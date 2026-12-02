@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Turn a finished PALM case into results: wind at each sensor, and maps 10/30/50 m above the surface.
+
+usage: post_case.py BUILD_DIR PALM_JOB_DIR OUT_DIR
+Speeds are given relative to the inflow wind at 10 m (u10 in cases.json), so they apply to any wind speed.
+Directions are geographic (degrees the wind comes from).
+"""
+import glob, json, math, os, sys
+import numpy as np
+
+
+def open_nc(path):
+    try:
+        import netCDF4
+        return netCDF4.Dataset(path)
+    except ImportError:
+        from scipy.io import netcdf_file
+        return netcdf_file(path, "r", mmap=False)
+
+
+def arr(v):
+    a = v[:]
+    a = np.ma.filled(a, np.nan) if np.ma.isMaskedArray(a) else np.asarray(a)
+    a = a.astype(float)
+    a[np.abs(a) > 1e6] = np.nan          # PALM fill values
+    return a
+
+
+def geo(u, v, fr):
+    """Model u (along wind) / v (across) -> speed and direction the wind comes from (deg)."""
+    xh, yh = fr["xh"], fr["yh"]
+    e = u * xh[0] + v * yh[0]
+    n = u * xh[1] + v * yh[1]
+    return np.hypot(e, n), (np.degrees(np.arctan2(-e, -n)) + 360.0) % 360.0, e, n
+
+
+def describe(nc):
+    return "; ".join(f"{k}{tuple(nc.variables[k].dimensions)}" for k in nc.variables)
+
+
+def mask_files(job, av):
+    pat = "*_av_masked*.nc" if av else "*_masked*.nc"
+    fs = sorted(glob.glob(os.path.join(job, "OUTPUT", pat)))
+    if not av:
+        fs = [f for f in fs if "_av_masked" not in f]
+    return fs
+
+
+def mask_number(path):
+    import re
+    m = re.search(r"M(\d+)", os.path.basename(path))
+    return int(m.group(1)) if m else None
+
+
+def main():
+    build, job, out = sys.argv[1:4]
+    os.makedirs(out, exist_ok=True)
+    info = json.load(open(os.path.join(build, "case.json")))
+    fr, u10 = info["frame"], info["inflow_profile"]["u10"]
+    res = dict(case=info["case"], direction=info["direction"], u10_inflow=u10, sensors=[], notes=[])
+
+    # ---------------- sensors: instantaneous masks every 2 s
+    inst = {mask_number(f): f for f in mask_files(job, av=False)}
+    print("instantaneous mask files:", {k: os.path.basename(v) for k, v in inst.items()})
+    for s in info["sensors"]:
+        m = s.get("mask")
+        if m is None or m not in inst:
+            print(f"  {s['name']}: no mask output")
+            continue
+        nc = open_nc(inst[m])
+        print(f"  {s['name']} ({os.path.basename(inst[m])}): {describe(nc)}")
+        U, V = arr(nc.variables["u"]), arr(nc.variables["v"])        # (time, k, y, x) expected
+        while U.ndim < 4:
+            U, V = U[None], V[None]
+        uc, vc = U[:, :, U.shape[2] // 2, U.shape[3] // 2], V[:, :, V.shape[2] // 2, V.shape[3] // 2]
+        spd, _, e, n = geo(uc, vc, fr)
+        levels = []
+        nt = spd.shape[0]
+        blk = max(1, min(nt, 300))                                   # 10-min blocks of 2-s samples
+        for k, kk in enumerate(s["ks"][:spd.shape[1]]):
+            z = kk * info["dz"] - info["dz"] / 2
+            me, mn = np.nanmean(e[:, k]), np.nanmean(n[:, k])
+            mean_spd = float(np.nanmean(spd[:, k]))
+            gusts = []
+            for b0 in range(0, nt - blk + 1, blk):
+                seg = spd[b0:b0 + blk, k]
+                if np.isfinite(seg).sum() > 10:
+                    g3 = np.convolve(np.nan_to_num(seg), np.ones(2) / 2, mode="valid")   # ~3-4 s gust from 2-s samples
+                    gusts.append(np.nanmax(g3) / max(np.nanmean(seg), 1e-6))
+            levels.append(dict(z=z, speed_ratio=mean_spd / u10,
+                               direction=float((math.degrees(math.atan2(-me, -mn)) + 360) % 360),
+                               gust_factor=float(np.mean(gusts)) if gusts else None,
+                               samples=int(np.isfinite(spd[:, k]).sum())))
+        # value at the assumed sensor height: log interpolation in z between model levels
+        h = s["height"]
+        zs = np.array([l["z"] for l in levels]); rs = np.array([l["speed_ratio"] for l in levels])
+        if h <= zs[0]:
+            at_h = rs[0] * math.log(h / 0.0005) / math.log(zs[0] / 0.0005)    # over water, z0 ~ 0.5 mm
+        else:
+            at_h = float(np.interp(math.log(h), np.log(zs), rs))
+        k_near = int(np.argmin(np.abs(zs - h)))
+        res["sensors"].append(dict(id=s["id"], name=s["name"], height=h, speed_ratio=at_h,
+                                   direction=levels[k_near]["direction"], gust_factor=levels[k_near]["gust_factor"],
+                                   levels=levels))
+        nc.close()
+
+    # ---------------- maps: averaged mask 1
+    av = [f for f in mask_files(job, av=True) if mask_number(f) == 1]
+    if av:
+        nc = open_nc(av[0])
+        print("map file:", os.path.basename(av[0]), describe(nc))
+        U, V = arr(nc.variables["u_av"]), arr(nc.variables["v_av"])
+        while U.ndim < 4:
+            U, V = U[None], V[None]
+        U, V = U[-1], V[-1]                                           # last (only) average
+        spd, dirn, _, _ = geo(U, V, fr)
+        water = np.load(os.path.join(build, "water.npy"))
+        ratio = spd / u10
+        np.savez_compressed(os.path.join(out, "maps.npz"), speed_ratio=ratio.astype(np.float32),
+                            direction=dirn.astype(np.float32), water=water.astype(np.float32),
+                            heights=np.array([10.0, 30.0, 50.0]), dx=info["dx"], frame=json.dumps(fr))
+        for k, zl in enumerate((10, 30, 50)[:ratio.shape[0]]):
+            r = ratio[k]
+            wm = (water > 0.5) & np.isfinite(r)
+            if wm.any():
+                print(f"  {zl} m above water: speed ratio median {np.nanmedian(r[wm]):.2f}, "
+                      f"10-90% {np.nanpercentile(r[wm], 10):.2f}-{np.nanpercentile(r[wm], 90):.2f}")
+        try:
+            import matplotlib; matplotlib.use("Agg")
+            import matplotlib.pyplot as plt
+            fig, ax = plt.subplots(figsize=(10, 7))
+            im = ax.imshow(np.where(water > 0.5, ratio[0], np.nan), origin="lower", cmap="viridis",
+                           extent=[0, fr["L"] / 1000, 0, fr["W"] / 1000], vmin=0.3, vmax=1.3)
+            ax.contour(np.linspace(0, fr["L"] / 1000, water.shape[1]), np.linspace(0, fr["W"] / 1000, water.shape[0]),
+                       water, levels=[0.5], colors="k", linewidths=0.5)
+            for s in info["sensors"]:
+                ax.plot(s["X"] / 1000, s["Y"] / 1000, "r^"); ax.annotate(s["name"], (s["X"] / 1000, s["Y"] / 1000), fontsize=7)
+            plt.colorbar(im, label="speed / inflow wind at 10 m (over water, 10 m up)")
+            ax.set_title(f"{info['case']}: wind from {info['direction']} deg - model frame, wind blows left to right")
+            fig.savefig(os.path.join(out, "map_10m.png"), dpi=110, bbox_inches="tight")
+        except Exception as ex:
+            res["notes"].append(f"map image skipped: {ex}")
+        nc.close()
+    else:
+        res["notes"].append("no averaged map output")
+
+    json.dump(res, open(os.path.join(out, "results.json"), "w"), indent=1)
+    print(f"\n{info['case']} - wind from {info['direction']} deg; speeds relative to the inflow wind at 10 m")
+    print(f"{'sensor':22s}{'height':>7s}{'speed':>7s}{'dir':>6s}{'gust':>6s}   by level (z: ratio/dir)")
+    for s in res["sensors"]:
+        lv = "  ".join(f"{l['z']:.0f}:{l['speed_ratio']:.2f}/{l['direction']:.0f}" for l in s["levels"])
+        g = f"{s['gust_factor']:.2f}" if s["gust_factor"] else "  -"
+        print(f"{s['name']:22s}{s['height']:6.0f}m{s['speed_ratio']:7.2f}{s['direction']:6.0f}{g:>6s}   {lv}")
+    names = {s["name"]: s for s in res["sensors"]}
+    if "John Garrow" in names:
+        jg = names["John Garrow"]
+        print("\nrelative to John Garrow (speed ratio, turning in deg; + = clockwise):")
+        for s in res["sensors"]:
+            if s is jg:
+                continue
+            turn = (s["direction"] - jg["direction"] + 540) % 360 - 180
+            print(f"  {s['name']:22s} {s['speed_ratio'] / jg['speed_ratio']:5.2f}  {turn:+5.0f}")
+
+
+if __name__ == "__main__":
+    main()
