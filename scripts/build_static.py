@@ -273,6 +273,7 @@ def build_fields(frame, base, layers, dx, dz):
          * ramp(YY, 0.0, 1500.0) * ramp(frame.W - YY, 0.0, 1500.0))
     zt = np.maximum(dem, 0.0) * w
     zt = np.where(water > 0.5, 0.0, zt)
+    zt[:, :3] = 0.0; zt[:, -3:] = 0.0                    # exactly flat at the inflow and outflow edges
 
     # canopy: trees + built-up as porous drag, faded out with the edge weight and kept off water
     land = (water <= 0.5) * w
@@ -375,7 +376,7 @@ def write_p3d(path, run, frame, stats, prof, sensors, dx, dz):
     L.append("&runtime_parameters")
     L.append("    end_time = 5400.0,")
     L.append("    create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,")
-    L.append("    disturbance_level_b = 20.0, disturbance_level_t = 400.0,")
+    L.append("    disturbance_level_b = 60.0, disturbance_level_t = 400.0,")
     L.append("    dt_run_control = 60.0, dt_dots = 60.0,")
     L.append("    averaging_interval = 1800.0, dt_averaging_input = 0.0,")
     # mask 1: whole-domain maps 10, 30, 50 m above ground/water, averaged over the last 30 min
