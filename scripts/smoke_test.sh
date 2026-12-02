@@ -16,9 +16,27 @@ mkdir -p "$PREFIX/JOBS/example_cbl/INPUT"
 cp "$HOME/palm_src/packages/palm/model/tests/cases/example_cbl/INPUT/example_cbl_p3d" "$PREFIX/JOBS/example_cbl/INPUT/"
 cd "$PREFIX"
 T0=$(date +%s)
-yes y | timeout 2400 palmrun -r example_cbl -c default -a "d3#" -X "$NP" -v -z > "$HOME/palmrun_example.log" 2>&1 || true
+# Answers come from a file, not a pipe: with 'yes |' the MPI processes palmrun starts keep the pipe open
+# and the step can never finish. setsid puts palmrun and everything it starts in one group we can stop.
+for i in $(seq 200); do echo y; done > "$HOME/answers.txt"
+LOG="$HOME/palmrun_example.log"; : > "$LOG"
+setsid palmrun -r example_cbl -c default -a "d3#" -X "$NP" -v -z < "$HOME/answers.txt" > "$LOG" 2>&1 &
+PID=$!
+LIMIT=${PALM_TEST_LIMIT:-1500}; SHOWN=0
+while kill -0 "$PID" 2>/dev/null; do
+  sleep 30
+  N=$(wc -l < "$LOG")                      # show new log lines as they arrive
+  [ "$N" -gt "$SHOWN" ] && { sed -n "$((SHOWN + 1)),${N}p" "$LOG" | tail -n 40; SHOWN=$N; } || true
+  if [ $(( $(date +%s) - T0 )) -gt "$LIMIT" ]; then
+    echo "!! PALM example still running after $LIMIT s - stopping it"
+    kill -TERM -- "-$PID" 2>/dev/null || true; sleep 10; kill -KILL -- "-$PID" 2>/dev/null || true
+    break
+  fi
+done
+wait "$PID" 2>/dev/null || true
 echo "example run took $(( $(date +%s) - T0 )) s"
-tail -30 "$HOME/palmrun_example.log"
+echo "--- last lines of palmrun log:"; tail -n 40 "$LOG"
+echo "--- newest RUN_CONTROL lines:"; find "$PREFIX/JOBS/example_cbl" -name '*RUN_CONTROL*' -exec tail -n 5 {} \; 2>/dev/null || true
 
 # Evidence of success and of the number of processes actually used
 J="$PREFIX/JOBS/example_cbl"
