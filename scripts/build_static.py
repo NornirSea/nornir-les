@@ -22,6 +22,7 @@ LAI_TREE = 2.5                 # leaf area index of a fully treed cell (open euc
 CROWN_BASE = 0.3               # crown starts at this fraction of tree height
 URBAN_H, URBAN_LAD = 10.0, 0.2 # built-up areas as a porous drag layer: height (m), leaf-area-density equivalent
 LAD_MAX = 1.0
+OUTFLOW_FLAT = 1500.0         # flat sea-level strip before the outflow edge, where PALM damps backflow jets
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -269,7 +270,7 @@ def build_fields(frame, base, layers, dx, dz):
     tfr = cell_mean(layers["tree_frac"])
 
     # edges: flat sea-level strip at the inflow, smooth ramps elsewhere
-    w = (ramp(XX, 1500.0, 2000.0) * ramp(frame.L - XX, 0.0, 1500.0)
+    w = (ramp(XX, 1500.0, 2000.0) * ramp(frame.L - XX, OUTFLOW_FLAT, 1500.0)
          * ramp(YY, 0.0, 1500.0) * ramp(frame.W - YY, 0.0, 1500.0))
     zt = np.maximum(dem, 0.0) * w
     zt = np.where(water > 0.5, 0.0, zt)
@@ -368,6 +369,7 @@ def write_p3d(path, run, frame, stats, prof, sensors, dx, dz):
     L.append("    call_psolver_at_all_substeps = .T.,")
     L.append("    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,")
     L.append("    inflow_disturbance_begin = 5, inflow_disturbance_end = 30,")
+    L.append(f"    outflow_damping_factor = 0.05, outflow_damping_width = {OUTFLOW_FLAT:.1f},")
     L.append(f"    rayleigh_damping_height = {start + 300:.1f}, rayleigh_damping_factor = 0.01,")
     L.append("/")
     L.append("&plant_canopy_parameters")
@@ -446,6 +448,8 @@ def main():
             problems.append(f"water share {stats['water_share'] * 100:.0f}%")
         if stats["tree_share"] < 0.02:
             problems.append(f"treed share {stats['tree_share'] * 100:.1f}%")
+        if any(s["inside"] and s["X"] > frame.L - OUTFLOW_FLAT for s in sensors):
+            problems.append("a sensor is inside the outflow damping zone")
         if any(not s["inside"] for s in sensors):
             problems.append("a sensor is outside the domain")
         if stats["lidar_share"] < 0.3:
