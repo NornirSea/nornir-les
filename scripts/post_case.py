@@ -38,11 +38,19 @@ def describe(nc):
     return "; ".join(f"{k}{tuple(nc.variables[k].dimensions)}" for k in nc.variables)
 
 
-def mask_files(job, av):
+NEST = ""          # "" = root domain, "N02" = first child
+
+
+def mask_files(job, av, nest=None):
+    nest = NEST if nest is None else nest
     pat = "*_av_masked*.nc" if av else "*_masked*.nc"
     fs = sorted(glob.glob(os.path.join(job, "OUTPUT", pat)))
     if not av:
         fs = [f for f in fs if "_av_masked" not in f]
+    if nest:
+        fs = [f for f in fs if nest in os.path.basename(f)]
+    else:
+        fs = [f for f in fs if "_N0" not in os.path.basename(f)]
     return fs
 
 
@@ -55,8 +63,16 @@ def mask_number(path):
 def main():
     build, job, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
+    global NEST
     info = json.load(open(os.path.join(build, "case.json")))
     fr, u10 = info["frame"], info["inflow_profile"]["u10"]
+    nested = bool(info.get("nested"))
+    NEST = "N02" if nested else ""
+    wfile = "water_N02.npy" if nested else "water.npy"
+    ext_L = info["child"]["L"] if nested else fr["L"]
+    ext_W = info["child"]["W"] if nested else fr["W"]
+    sx, sy = ("Xc", "Yc") if nested else ("X", "Y")
+    print("output files:", sorted(os.path.basename(f) for f in glob.glob(os.path.join(job, "OUTPUT", "*"))))
     res = dict(case=info["case"], direction=info["direction"], u10_inflow=u10, sensors=[], notes=[])
 
     # ---------------- sensors: instantaneous masks every 2 s
@@ -118,7 +134,7 @@ def main():
         print(f"  {U.shape[0]} time(s) in the map file")
         U, V = np.nanmean(U, axis=0), np.nanmean(V, axis=0)       # time mean
         spd, dirn, _, _ = geo(U, V, fr)
-        water = np.load(os.path.join(build, "water.npy"))
+        water = np.load(os.path.join(build, wfile))
         ratio = spd / u10
         np.savez_compressed(os.path.join(out, "maps.npz"), speed_ratio=ratio.astype(np.float32),
                             direction=dirn.astype(np.float32), water=water.astype(np.float32),
@@ -134,11 +150,11 @@ def main():
             import matplotlib.pyplot as plt
             fig, ax = plt.subplots(figsize=(10, 7))
             im = ax.imshow(np.where(water > 0.5, ratio[0], np.nan), origin="lower", cmap="viridis",
-                           extent=[0, fr["L"] / 1000, 0, fr["W"] / 1000], vmin=0.3, vmax=1.3)
-            ax.contour(np.linspace(0, fr["L"] / 1000, water.shape[1]), np.linspace(0, fr["W"] / 1000, water.shape[0]),
+                           extent=[0, ext_L / 1000, 0, ext_W / 1000], vmin=0.3, vmax=1.3)
+            ax.contour(np.linspace(0, ext_L / 1000, water.shape[1]), np.linspace(0, ext_W / 1000, water.shape[0]),
                        water, levels=[0.5], colors="k", linewidths=0.5)
             for s in info["sensors"]:
-                ax.plot(s["X"] / 1000, s["Y"] / 1000, "r^"); ax.annotate(s["name"], (s["X"] / 1000, s["Y"] / 1000), fontsize=7)
+                ax.plot(s[sx] / 1000, s[sy] / 1000, "r^"); ax.annotate(s["name"], (s[sx] / 1000, s[sy] / 1000), fontsize=7)
             plt.colorbar(im, label="speed / inflow wind at 10 m (over water, 10 m up)")
             ax.set_title(f"{info['case']}: wind from {info['direction']} deg - model frame, wind blows left to right")
             fig.savefig(os.path.join(out, "map_10m.png"), dpi=110, bbox_inches="tight")
@@ -148,6 +164,21 @@ def main():
     else:
         res["notes"].append("no map output")
 
+    if nested:
+        rs = [f for f in mask_files(job, av=False, nest="") if mask_number(f) == 1]
+        if rs:
+            nc = open_nc(rs[0])
+            U, V = arr(nc.variables["u"]), arr(nc.variables["v"])
+            while U.ndim < 4:
+                U, V = U[None], V[None]
+            spd, dirn, _, _ = geo(np.nanmean(U, 0), np.nanmean(V, 0), fr)
+            np.savez_compressed(os.path.join(out, "maps_root.npz"), speed_ratio=(spd / u10).astype(np.float32),
+                                direction=dirn.astype(np.float32), water=np.load(os.path.join(build, "water.npy")).astype(np.float32),
+                                dx=info["root"]["dx"], frame=json.dumps(fr))
+            print(f"root map saved ({U.shape[0]} snapshots)")
+            nc.close()
+        else:
+            res["notes"].append("no root map output")
     json.dump(res, open(os.path.join(out, "results.json"), "w"), indent=1)
     print(f"\n{info['case']} - wind from {info['direction']} deg; speeds relative to the inflow wind at 10 m")
     print(f"{'sensor':22s}{'height':>7s}{'speed':>7s}{'dir':>6s}{'gust':>6s}   by level (z: ratio/dir)")

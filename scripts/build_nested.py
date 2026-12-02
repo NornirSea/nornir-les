@@ -1,0 +1,552 @@
+#!/usr/bin/env python3
+"""Build PALM inputs for a nested case: a coarse root grid over the ranges and a finer child grid over the reach.
+
+New inputs compared with build_static.py:
+  - buildings: LIST building polygons, heights from the LIST 2 m LiDAR height model (data/list_chm_hobart.tif);
+               represented as drag from their real frontal area (they are smaller than the 50 m cells)
+  - trees:     LIST LiDAR heights outside buildings (Meta/WRI canopy heights where LIST has no data)
+  - Tasman Bridge: deck and piers as drag from their frontal area, from its surveyed centreline
+  - ground roughness by land type (ESA WorldCover) as a z0 field
+  - nesting: the root grid reaches far enough upwind to include the ranges
+
+usage:
+  build_nested.py CASE OUTDIR                real data (GitHub runner)
+  build_nested.py CASE OUTDIR --synthetic    made-up data, for testing anywhere
+writes OUTDIR/<run>_static, <run>_static_N02, <run>_p3d, <run>_p3d_N02, case.json, water.npy, water_N02.npy
+"""
+import json, math, os, sys
+import numpy as np
+from scipy.io import netcdf_file
+from matplotlib.path import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_static as bs
+
+ROOT = bs.ROOT
+LIST_CHM = os.path.join(ROOT, "data", "list_chm_hobart.tif")
+# roughness length by ESA WorldCover class (m); trees and buildings also get explicit drag
+Z0 = {10: 0.10, 20: 0.20, 30: 0.04, 40: 0.05, 50: 0.30, 60: 0.01, 70: 0.001, 80: 0.0002, 90: 0.05, 95: 0.30, 100: 0.03}
+Z0_EDGE = 0.01
+CD_CANOPY = 0.3          # canopy_drag_coeff given to PALM
+CD_BUILDING = 0.8        # effective drag of buildings (sheltered by neighbours)
+CD_BRIDGE = 1.5          # bluff deck and piers
+SMALL_BUILDING = 400.0   # m2: smaller buildings are placed at their centre, larger ones spread over their footprint
+LAI_TREE, CROWN_BASE, LAD_MAX = 2.5, 0.3, 2.0
+
+
+# ------------------------------------------------------------------ geometry
+class Dom:
+    """One PALM domain inside the root frame: cells at x0 + (i+0.5)dx along wind, y0 + (j+0.5)dx across."""
+    def __init__(self, frame, x0, y0, length, width, dx, dz):
+        self.f, self.x0, self.y0, self.L, self.W, self.dx, self.dz = frame, x0, y0, length, width, dx, dz
+        self.nx, self.ny = int(round(length / dx)), int(round(width / dx))
+
+    def centres(self):
+        X = self.x0 + (np.arange(self.nx) + 0.5) * self.dx
+        Y = self.y0 + (np.arange(self.ny) + 0.5) * self.dx
+        return np.meshgrid(X, Y)                  # (ny, nx), row 0 = south
+
+    def cell_of(self, X, Y):
+        i = np.floor((np.asarray(X) - self.x0) / self.dx).astype(int)
+        j = np.floor((np.asarray(Y) - self.y0) / self.dx).astype(int)
+        ok = (i >= 0) & (i < self.nx) & (j >= 0) & (j < self.ny)
+        return i, j, ok
+
+
+def root_frame(c, centre):
+    p = c["parent"]
+    fr = bs.Frame(dict(direction=c["direction"], length=p["length"], width=p["width"],
+                       centre_from_inflow=p["centre_from_inflow"]), centre)
+    fr.Yc = p.get("centre_from_side", p["width"] / 2)
+    return fr
+
+
+# ------------------------------------------------------------------ extra inputs
+def z0_layer(base, frame, synthetic, layers):
+    if synthetic:
+        cls = np.where(layers["water"] > 0.5, 80, np.where(layers["urban"] > 0.5, 50,
+                       np.where(layers["tree_frac"] > 0.3, 10, 30)))
+        lnz = np.log(np.vectorize(Z0.get)(cls).astype(float))
+        return lnz
+    import rasterio
+    from rasterio.crs import CRS
+    from rasterio.transform import from_origin
+    from rasterio.warp import reproject, transform_bounds, Resampling
+    from rasterio.windows import from_bounds
+    dst_crs = CRS.from_proj4(bs.eqc_crs(frame.lat0, frame.lon0))
+    lon1, lat1, lon2, lat2 = transform_bounds(dst_crs, "EPSG:4326", base.xmin, base.ymin, base.xmax, base.ymax)
+    url = "/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_S45E147_Map.tif"
+    with rasterio.open(url) as ds:
+        win = from_bounds(lon1, lat1, lon2, lat2, ds.transform).round_offsets().round_lengths()
+        lc = ds.read(1, window=win)
+        lut = np.full(256, Z0[30], np.float32)
+        for k, v in Z0.items():
+            lut[k] = v
+        lnz_src = np.log(lut[lc])
+        out = np.full((base.ny, base.nx), np.nan, np.float32)
+        reproject(lnz_src, out, src_transform=ds.window_transform(win), src_crs=ds.crs, src_nodata=np.nan,
+                  dst_transform=from_origin(base.xmin, base.ymax, base.res, base.res), dst_crs=dst_crs,
+                  dst_nodata=np.nan, resampling=Resampling.average)
+    return np.where(np.isfinite(out), out, math.log(Z0[30]))
+
+
+def fetch_buildings(frame, bbox_ll, log=print):
+    """LIST Building Polygons 2D (ArcGIS REST), paged by OBJECTID. Returns list of (ring lon/lat arrays, MEAN_HGT)."""
+    import requests
+    url = "https://services.thelist.tas.gov.au/arcgis/rest/services/Public/OpenDataWFS/MapServer/13/query"
+    out, last = [], -1
+    env = ",".join(f"{v:.5f}" for v in bbox_ll)
+    while True:
+        prm = dict(where=f"OBJECTID>{last}", geometry=env, geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
+                   spatialRel="esriSpatialRelIntersects", outFields="OBJECTID,MEAN_HGT", orderByFields="OBJECTID ASC",
+                   resultRecordCount=2000, f="geojson")
+        for attempt in range(5):
+            try:
+                js = requests.get(url, params=prm, timeout=120).json()
+                break
+            except Exception as ex:
+                log(f"  buildings page after {last}: {ex}")
+        feats = js.get("features", [])
+        if not feats:
+            break
+        for ft in feats:
+            g = ft.get("geometry") or {}
+            polys = g.get("coordinates", [])
+            if g.get("type") == "Polygon":
+                polys = [polys]
+            for poly in polys:
+                if poly:
+                    out.append((np.asarray(poly[0], float), ft["properties"].get("MEAN_HGT")))
+            last = max(last, ft["properties"]["OBJECTID"])
+        if len(feats) < 2000:
+            break
+    log(f"  LIST buildings: {len(out)} polygons")
+    return out
+
+
+def poly_metrics(ring_ll, frame):
+    e, n = bs.ll_to_en(ring_ll[:, 1], ring_ll[:, 0], frame.lat0, frame.lon0)
+    a = 0.5 * abs(np.dot(e[:-1], n[1:]) - np.dot(e[1:], n[:-1]))
+    return e, n, a, e.mean(), n.mean()
+
+
+def building_heights(polys, frame, synthetic, log=print):
+    """Height of each building: mean LiDAR height of its footprint pixels (>= 2 m); LIST MEAN_HGT or 5 m if none."""
+    if synthetic:
+        return np.array([h if h else 7.0 for _, h in polys], float), None
+    import rasterio
+    from rasterio.features import rasterize
+    from rasterio.warp import transform_geom
+    with rasterio.open(LIST_CHM) as ds:
+        a = ds.read(1)
+        tr, crs = ds.transform, ds.crs
+    shapes = []
+    for k, (ring, _) in enumerate(polys):
+        g = transform_geom("EPSG:4326", crs, {"type": "Polygon", "coordinates": [ring.tolist()]})
+        shapes.append((g, k + 1))
+    ids = rasterize(shapes, out_shape=a.shape, transform=tr, fill=0, dtype="int32", all_touched=False)
+    valid = (a != 255) & (ids > 0)
+    h = a.astype(np.float32) / 2.0
+    use = valid & (h >= 2.0)
+    s = np.bincount(ids[use], weights=h[use], minlength=len(polys) + 1)
+    c = np.bincount(ids[use], minlength=len(polys) + 1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        lid = np.where(c > 0, s / c, np.nan)[1:]
+    meta = np.array([hh if hh else np.nan for _, hh in polys], float)
+    H = np.where(np.isfinite(lid), lid, np.where(np.isfinite(meta), meta, 5.0))
+    H = np.clip(H, 2.5, 120.0)
+    log(f"  building heights: from LiDAR {np.isfinite(lid).mean() * 100:.0f}%, median {np.median(H):.1f} m, "
+        f"tallest {H.max():.0f} m")
+    # building mask (slightly dilated) for separating trees from buildings
+    bmask = rasterize([(g, 1) for g, _ in shapes], out_shape=a.shape, transform=tr, fill=0, dtype="uint8", all_touched=True)
+    return H, (a, tr, crs, bmask)
+
+
+def list_trees(base, frame, chm_pack, layers, log=print):
+    """Replace the Meta/WRI canopy with LIST LiDAR trees (outside buildings) wherever LIST has data."""
+    import rasterio
+    from rasterio.crs import CRS
+    from rasterio.transform import from_origin
+    from rasterio.warp import reproject, Resampling
+    a, tr, crs, bmask = chm_pack
+    h = a.astype(np.float32) / 2.0
+    valid = (a != 255).astype(np.float32)
+    tree = ((a != 255) & (h >= 3.0) & (bmask == 0)).astype(np.float32)
+    dst_crs = CRS.from_proj4(bs.eqc_crs(frame.lat0, frame.lon0))
+    dtr = from_origin(base.xmin, base.ymax, base.res, base.res)
+    out = {}
+    for name, src in (("valid", valid), ("frac", tree), ("hsum", tree * h)):
+        o = np.full((base.ny, base.nx), np.nan, np.float32)
+        reproject(src, o, src_transform=tr, src_crs=crs, dst_transform=dtr, dst_crs=dst_crs, dst_nodata=np.nan,
+                  resampling=Resampling.average)
+        out[name] = np.nan_to_num(o)
+    use = out["valid"] > 0.5
+    layers["tree_frac"] = np.where(use, out["frac"], layers["tree_frac"])
+    layers["chm_mean"] = np.where(use, out["hsum"], layers["chm_mean"])
+    log(f"  LIST LiDAR trees cover {use.mean() * 100:.0f}% of the area (Meta/WRI canopy used elsewhere)")
+
+
+def synthetic_buildings(frame):
+    rng = np.random.default_rng(3)
+    polys = []
+    for _ in range(3000):
+        e, n = rng.uniform(-3000, 3000), rng.uniform(-4000, 4000)
+        s = rng.choice([8, 12, 30])
+        ring = np.array([[e, n], [e + s, n], [e + s, n + s], [e, n + s], [e, n]])
+        lat, lon = bs.en_to_ll(ring[:, 0], ring[:, 1], frame.lat0, frame.lon0)
+        polys.append((np.column_stack([lon, lat]), None))
+    return polys
+
+
+# ------------------------------------------------------------------ bridge
+def bridge_drag(dom, frame, levels_top, chm_pack, log=print):
+    """Frontal area (m2) per cell and level of the Tasman Bridge deck and piers, for this wind direction."""
+    b = json.load(open(os.path.join(ROOT, "cases", "tasman_bridge.json")))
+    ll = np.asarray(b["line"], float)
+    e, n = bs.ll_to_en(ll[:, 1], ll[:, 0], frame.lat0, frame.lon0)
+    seg = np.hypot(np.diff(e), np.diff(n)); s_nodes = np.concatenate([[0], np.cumsum(seg)]); Ltot = s_nodes[-1]
+    ds = 5.0
+    s = np.arange(ds / 2, Ltot, ds)
+    pe, pn = np.interp(s, s_nodes, e), np.interp(s, s_nodes, n)
+    k = np.clip(np.searchsorted(s_nodes, s) - 1, 0, len(seg) - 1)
+    te, tn = np.diff(e)[k] / seg[k], np.diff(n)[k] / seg[k]                 # deck direction
+    wind = -np.array([math.sin(math.radians(frame_dir(frame))), math.cos(math.radians(frame_dir(frame)))])
+    across = np.abs(te * wind[1] - tn * wind[0])                             # |sin(angle deck vs wind)|
+    # deck top profile: LiDAR along the line if it looks like a bridge, otherwise the published profile
+    apex = 0.62 * Ltot
+    prof_top = np.where(s < apex, b["end_height"] + (b["deck_top_max"] - b["end_height"]) * s / apex,
+                        b["end_height"] + (b["deck_top_max"] - b["end_height"]) * (Ltot - s) / (Ltot - apex))
+    top = prof_top
+    if chm_pack is not None:
+        from rasterio.warp import transform as wtransform
+        a, tr, crs, _ = chm_pack
+        lat, lon = bs.en_to_ll(pe, pn, frame.lat0, frame.lon0)
+        xs, ys = wtransform("EPSG:4326", crs, lon.tolist(), lat.tolist())
+        inv = ~tr
+        cols = np.array([int((inv * (x, y))[0]) for x, y in zip(xs, ys)]); rows = np.array([int((inv * (x, y))[1]) for x, y in zip(xs, ys)])
+        ok = (rows >= 0) & (rows < a.shape[0]) & (cols >= 0) & (cols < a.shape[1])
+        v = np.full(len(s), np.nan)
+        v[ok] = a[rows[ok], cols[ok]].astype(float) / 2.0
+        v[v >= 127] = np.nan
+        good = np.isfinite(v) & (v > 5)
+        if good.mean() > 0.6 and np.nanmax(v) > 30 and np.nanmax(v) < 80:
+            top = np.where(good, v, prof_top)
+            log(f"  bridge deck from LiDAR: highest {np.nanmax(v):.0f} m over {good.mean() * 100:.0f}% of its length")
+        else:
+            log(f"  bridge deck: LiDAR heights not usable ({good.mean() * 100:.0f}% valid) - published profile used")
+    under = np.maximum(top - b["deck_depth"], 0.0)
+    X, Y = frame.en_to_model(pe, pn)
+    i, j, ok = dom.cell_of(X, Y)
+    nlev = len(levels_top)
+    fa = np.zeros((nlev, dom.ny, dom.nx))
+    z_lo = np.concatenate([[0.0], levels_top[:-1]])
+    for kk in range(nlev):
+        ov = np.clip(np.minimum(top, levels_top[kk]) - np.maximum(under, z_lo[kk]), 0, None)     # deck
+        np.add.at(fa[kk], (j[ok], i[ok]), (ov * ds * np.maximum(across, 0.15))[ok])
+    # piers: every pier_spacing outside the navigation span
+    nav0, nav1 = apex - b["nav_span_length"] / 2, apex + b["nav_span_length"] / 2
+    sp = np.arange(b["pier_spacing"], Ltot - 1, b["pier_spacing"])
+    sp = sp[(sp < nav0) | (sp > nav1)]
+    pe2, pn2 = np.interp(sp, s, pe), np.interp(sp, s, pn)
+    u2 = np.interp(sp, s, under)
+    X2, Y2 = frame.en_to_model(pe2, pn2)
+    i2, j2, ok2 = dom.cell_of(X2, Y2)
+    for kk in range(nlev):
+        ov = np.clip(np.minimum(u2, levels_top[kk]) - z_lo[kk], 0, None)
+        np.add.at(fa[kk], (j2[ok2], i2[ok2]), (ov * b["pier_width"])[ok2])
+    return fa, dict(length=float(Ltot), piers=int(len(sp)), top_max=float(np.nanmax(top)), cells=int((fa.sum(0) > 0).sum()))
+
+
+def frame_dir(frame):
+    return (math.degrees(math.atan2(-frame.xh[0], -frame.xh[1])) + 360) % 360
+
+
+# ------------------------------------------------------------------ domain fields
+def build_domain(dom, base, layers, lnz0, bld, taper, chm_pack, log=print):
+    f, dx, dz = dom.f, dom.dx, dom.dz
+    XX, YY = dom.centres()
+    n_off = max(3, int(round(dx / 10)))
+    offs = (np.arange(n_off) + 0.5) * dx / n_off - dx / 2
+
+    def cell_mean(arr, nan_ok=False):
+        acc = np.zeros(XX.shape); cnt = np.zeros(XX.shape)
+        for ox in offs:
+            for oy in offs:
+                e, n = f.model_to_en(XX + ox, YY + oy)
+                v = base.sample(arr, e, n).astype(float)
+                g = np.isfinite(v); acc[g] += v[g]; cnt[g] += 1
+        with np.errstate(invalid="ignore"):
+            out = acc / cnt
+        return out if nan_ok else np.nan_to_num(out)
+
+    dem = cell_mean(layers["dem"], True); fb = cell_mean(layers["dem_fallback"], True)
+    lidar_share = float(np.isfinite(dem).mean())
+    dem = np.nan_to_num(np.where(np.isfinite(dem), dem, fb))
+    water = cell_mean(layers["water"]); chm = cell_mean(layers["chm_mean"]); tfr = cell_mean(layers["tree_frac"])
+    lnz = cell_mean(lnz0)
+    if taper:
+        w = (bs.ramp(XX, 1500.0, 2000.0) * bs.ramp(f.L - XX, bs.OUTFLOW_FLAT, 1500.0)
+             * bs.ramp(YY, 0.0, 1500.0) * bs.ramp(f.W - YY, 0.0, 1500.0))
+    else:
+        w = np.ones_like(XX)
+    zt = np.maximum(dem, 0.0) * w
+    zt = np.where(water > 0.5, 0.0, zt)
+    if taper:
+        zt[:, :3] = 0.0; zt[:, -3:] = 0.0
+    z0 = np.exp(w * lnz + (1 - w) * math.log(Z0_EDGE))
+    z0 = np.where(water > 0.5, Z0[80], z0)
+    z0 = np.minimum(z0, 0.4 * dz / 2)
+    land = (water <= 0.5) * w
+
+    # vertical levels for canopy-type drag
+    H_top = 0.0
+    th = np.clip(np.where(tfr > 0.05, chm / np.maximum(tfr, 1e-6), 0.0), 0, 60)
+    tree_lai = tfr * LAI_TREE * land; tree_lai[th < 3] = 0.0
+    if (tree_lai > 0).any():
+        H_top = max(H_top, float(th[tree_lai > 0].max()))
+    bH = bld["H"]; H_top = max(H_top, float(bH.max()) if len(bH) else 0.0, 56.0)
+    K = int(math.ceil(H_top / dz))
+    levels_top = (np.arange(K) + 1) * dz
+    z_lo = levels_top - dz
+    fa = np.zeros((K, dom.ny, dom.nx))                    # frontal area (m2) of buildings per cell and level
+    # small buildings: whole frontal area in the cell of their centre
+    small = bld["A"] < SMALL_BUILDING
+    Xb, Yb = f.en_to_model(bld["E"], bld["N"])
+    ib, jb, okb = dom.cell_of(Xb, Yb)
+    sel = small & okb
+    for k in range(K):
+        ov = np.clip(np.minimum(bH[sel], levels_top[k]) - z_lo[k], 0, None)
+        np.add.at(fa[k], (jb[sel], ib[sel]), np.sqrt(bld["A"][sel]) * ov)
+    # large buildings: spread over sample points across their footprint
+    for e_pts, n_pts, A, H in bld["large"]:
+        Xp, Yp = f.en_to_model(e_pts, n_pts)
+        ip, jp, okp = dom.cell_of(Xp, Yp)
+        if not okp.any():
+            continue
+        share = math.sqrt(A) / len(e_pts)
+        for k in range(K):
+            ov = max(0.0, min(H, levels_top[k]) - z_lo[k])
+            if ov > 0:
+                np.add.at(fa[k], (jp[okp], ip[okp]), share * ov)
+    fa *= w[None]                                        # fade out at the root's edges
+    fb_, binfo = bridge_drag(dom, f, levels_top, chm_pack, log)
+    lad = np.zeros((K + 1, dom.ny, dom.nx), np.float32)
+    vol = dx * dx * dz
+    lad[1:] += (fa * CD_BUILDING / CD_CANOPY / vol).astype(np.float32)
+    lad[1:] += (fb_ * CD_BRIDGE / CD_CANOPY / vol).astype(np.float32)
+    for k in range(K):
+        lo, hi = CROWN_BASE * th, th
+        ov = np.clip(np.minimum(hi, levels_top[k]) - np.maximum(lo, z_lo[k]), 0, None)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            tl = np.where(hi - lo > 0, tree_lai / np.maximum(hi - lo, 1e-6), 0.0)
+        lad[k + 1] += (tl * ov / dz).astype(np.float32)
+    lad = np.minimum(lad, LAD_MAX)
+    # drop empty top levels
+    while lad.shape[0] > 2 and not lad[-1].any():
+        lad = lad[:-1]
+    zlad = np.arange(lad.shape[0]) * dz; zlad[1:] -= 0.5 * dz
+    stats = dict(nx=dom.nx, ny=dom.ny, zt_max=float(zt.max()), lidar_share=lidar_share,
+                 water_share=float((water > 0.5).mean()), tree_share=float((tree_lai > 0).mean()),
+                 building_cells=int((fa.sum(0) > 0).sum()), building_frontal_m2=float(fa.sum()),
+                 bridge=binfo, canopy_levels=int(lad.shape[0] - 1),
+                 z0_land_median=float(np.median(z0[water <= 0.5])) if (water <= 0.5).any() else None)
+    X1 = (np.arange(dom.nx) + 0.5) * dx; Y1 = (np.arange(dom.ny) + 0.5) * dx
+    return dict(zt=zt.astype(np.float32), z0=z0.astype(np.float32), lad=lad, zlad=zlad.astype(np.float32),
+                water=water.astype(np.float32), x=X1.astype(np.float32), y=Y1.astype(np.float32)), stats
+
+
+def write_static(path, fl, frame):
+    nc = netcdf_file(path, "w", version=2)
+    nc.Conventions = "CF-1.7"; nc.title = "Hobart LES nested-case static driver"
+    nc.origin_lat = float(frame.lat0); nc.origin_lon = float(frame.lon0)
+    nc.origin_x = 0.0; nc.origin_y = 0.0; nc.origin_z = 0.0; nc.rotation_angle = 0.0
+    nc.createDimension("x", len(fl["x"])); nc.createDimension("y", len(fl["y"])); nc.createDimension("zlad", len(fl["zlad"]))
+    for name in ("x", "y", "zlad"):
+        v = nc.createVariable(name, "f4", (name,)); v[:] = fl[name]; v.units = "m"
+    for name, unit, ln in (("zt", "m", "terrain_height"), ("z0", "m", "roughness_length")):
+        v = nc.createVariable(name, "f4", ("y", "x")); v._FillValue = np.float32(-9999.0); v.units = unit; v.long_name = ln
+        v[:] = fl[name]
+    v = nc.createVariable("lad", "f4", ("zlad", "y", "x")); v._FillValue = np.float32(-9999.0)
+    v.units = "m2 m-3"; v.long_name = "leaf_area_density"; v[:] = fl["lad"]
+    nc.close()
+
+
+# ------------------------------------------------------------------ namelists
+def profile_lines(prof):
+    u10, z0, cap = prof["u10"], prof["z0"], prof["cap_height"]
+    hs = [0.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 400.0, cap, 5000.0]
+    us = [0.0] + [u10 * math.log(min(h, cap) / z0) / math.log(10.0 / z0) for h in hs[1:]]
+    return ["    uv_heights = " + ", ".join(f"{h:.1f}" for h in hs) + ",",
+            "    u_profile  = " + ", ".join(f"{u:.3f}" for u in us) + ",",
+            "    v_profile  = " + ", ".join("0.0" for _ in hs) + ","]
+
+
+def nz16(n):
+    return int(math.ceil(n / 16.0)) * 16
+
+
+def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
+    # child: uniform grid to well above its terrain
+    nzc = nz16((sc["zt_max"] + 500.0) / child.dz)
+    child_top = nzc * child.dz
+    # root: uniform dz up to above the child top and the ranges, then stretched
+    start = math.ceil(max(child_top + 2 * root.dz, sr["zt_max"] + 400.0) / root.dz) * root.dz
+    n, z, d = int(start / root.dz), start, root.dz
+    while z < max(start + 1000.0, 2800.0):
+        d = min(d * 1.08, 120.0); z += d; n += 1
+    nzr = nz16(n + 2)
+    common = ["    neutral = .T., omega = 0.0,", "    topography = 'read_from_file',",
+              "    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,", "    call_psolver_at_all_substeps = .T.,"]
+    R = ["&nesting_parameters",
+         f"    domain_layouts = 'root',  1, -1, {c['cores'][0]}, 0.0, 0.0, 0.0,",
+         f"                     'reach', 2,  1, {c['cores'][1]}, {child.x0:.1f}, {child.y0:.1f}, 0.0,",
+         "    nesting_mode = 'one-way',", "/",
+         "&initialization_parameters",
+         f"    nx = {root.nx - 1}, ny = {root.ny - 1}, nz = {nzr},",
+         f"    dx = {root.dx}, dy = {root.dx}, dz = {root.dz},",
+         f"    dz_stretch_level_start = {start:.1f}, dz_stretch_factor = 1.08, dz_max = 120.0,",
+         "    initializing_actions = 'set_constant_profiles',", *profile_lines(prof), *common,
+         "    roughness_length = 0.02,",
+         "    bc_lr = 'dirichlet/radiation', bc_ns = 'cyclic', bc_uv_t = 'neumann',",
+         "    inflow_disturbance_begin = 5, inflow_disturbance_end = 20,",
+         f"    outflow_damping_factor = 0.05, outflow_damping_width = {bs.OUTFLOW_FLAT:.1f},",
+         f"    rayleigh_damping_height = {start + 300:.1f}, rayleigh_damping_factor = 0.01,",
+         "/",
+         "&plant_canopy_parameters", f"    canopy_mode = 'read_from_file', canopy_drag_coeff = {CD_CANOPY},", "/",
+         "&runtime_parameters",
+         "    end_time = 5460.0,",
+         "    create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,",
+         f"    disturbance_level_b = {3 * root.dz:.1f}, disturbance_level_t = 600.0,",
+         "    dt_run_control = 60.0, dt_dots = 60.0,",
+         "    data_output_masks(1,:) = 'u', 'v', 'w',",
+         f"    mask_x_loop(1,:) = {root.dx / 2:.1f}, {root.L - root.dx / 2:.1f}, {root.dx:.1f},",
+         f"    mask_y_loop(1,:) = {root.dx / 2:.1f}, {root.W - root.dx / 2:.1f}, {root.dx:.1f},",
+         "    mask_k_over_surface(1,:) = 1,",
+         "    dt_domask(1) = 300.0, skip_time_domask(1) = 3600.0,",
+         "/"]
+    open(os.path.join(outdir, f"{run}_p3d"), "w").write("\n".join(R) + "\n")
+    C = ["&initialization_parameters",
+         f"    nx = {child.nx - 1}, ny = {child.ny - 1}, nz = {nzc},",
+         f"    dx = {child.dx}, dy = {child.dx}, dz = {child.dz},",
+         "    initializing_actions = 'interpolate_from_parent',", *common,
+         "    roughness_length = 0.02,",
+         "/",
+         "&plant_canopy_parameters", f"    canopy_mode = 'read_from_file', canopy_drag_coeff = {CD_CANOPY},", "/",
+         "&runtime_parameters",
+         "    end_time = 5460.0,",
+         "    create_disturbances = .F.,",
+         "    dt_run_control = 60.0, dt_dots = 60.0,",
+         "    data_output_masks(1,:) = 'u', 'v', 'w',",
+         f"    mask_x_loop(1,:) = {child.dx / 2:.1f}, {child.L - child.dx / 2:.1f}, {child.dx:.1f},",
+         f"    mask_y_loop(1,:) = {child.dx / 2:.1f}, {child.W - child.dx / 2:.1f}, {child.dx:.1f},",
+         "    mask_k_over_surface(1,:) = 1, 2, 3,",
+         "    dt_domask(1) = 300.0, skip_time_domask(1) = 3600.0,"]
+    m = 1
+    for s in sensors:
+        if not s["inside"]:
+            continue
+        m += 1
+        xs = ", ".join(f"{s['Xc'] + o:.1f}" for o in (-child.dx, 0.0, child.dx))
+        ys = ", ".join(f"{s['Yc'] + o:.1f}" for o in (-child.dx, 0.0, child.dx))
+        C += [f"    ! mask {m}: {s['name']}", f"    data_output_masks({m},:) = 'u', 'v', 'w',",
+              f"    mask_x({m},:) = {xs},", f"    mask_y({m},:) = {ys},",
+              f"    mask_k_over_surface({m},:) = " + ", ".join(str(k) for k in s["ks"]) + ",",
+              f"    dt_domask({m}) = 2.0, skip_time_domask({m}) = 3600.0,"]
+        s["mask"] = m
+    C.append("/")
+    open(os.path.join(outdir, f"{run}_p3d_N02"), "w").write("\n".join(C) + "\n")
+    return dict(nz_root=nzr, nz_child=nzc, child_top=child_top, root_stretch_start=start, root_top=z)
+
+
+# ------------------------------------------------------------------ main
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    synthetic = "--synthetic" in sys.argv
+    name, outdir = args[0], args[1]
+    cfg = json.load(open(os.path.join(ROOT, "cases", "cases.json")))
+    c = cfg["nested"][name]
+    run = f"hobart_{name.lower()}"
+    os.makedirs(outdir, exist_ok=True)
+    fr = root_frame(c, cfg["centre"])
+    p, ch = c["parent"], c["child"]
+    root = Dom(fr, 0.0, 0.0, p["length"], p["width"], p["dx"], p["dz"])
+    child = Dom(fr, ch["x0"], ch["y0"], ch["length"], ch["width"], ch["dx"], ch["dz"])
+    # nesting and solver constraints
+    for d, label, per in ((root, "root", 32), (child, "child", 32)):
+        if d.nx % per or d.ny % per:
+            sys.exit(f"{label} grid {d.nx}x{d.ny} not a multiple of {per} cells")
+    if (ch["x0"] % p["dx"]) or (ch["y0"] % p["dx"]) or (p["dx"] % ch["dx"]) or (p["dz"] % ch["dz"]):
+        sys.exit("child must line up with the root grid (integer ratios, corner on a root grid line)")
+    inner = (ch["x0"] > 3500 and ch["x0"] + ch["length"] < p["length"] - bs.OUTFLOW_FLAT - 1500
+             and ch["y0"] > 1500 and ch["y0"] + ch["width"] < p["width"] - 1500)
+    if not inner:
+        sys.exit("child reaches into the root's tapered edges")
+    print(f"{run}: wind from {c['direction']} deg; root {p['length'] / 1000:.1f} x {p['width'] / 1000:.1f} km at {p['dx']:.0f} m, "
+          f"child {ch['length'] / 1000:.1f} x {ch['width'] / 1000:.1f} km at {ch['dx']:.0f} m")
+    base = bs.Base(fr.en_bbox())
+    layers = bs.synthetic_layers(base, fr) if synthetic else bs.real_layers(base, fr)
+    lnz0 = z0_layer(base, fr, synthetic, layers)
+    # buildings
+    lon1, lat1 = bs.en_to_ll(base.xmin, base.ymin, fr.lat0, fr.lon0)[::-1]
+    lon2, lat2 = bs.en_to_ll(base.xmax, base.ymax, fr.lat0, fr.lon0)[::-1]
+    polys = synthetic_buildings(fr) if synthetic else fetch_buildings(fr, (lon1, lat1, lon2, lat2))
+    H, chm_pack = building_heights(polys, fr, synthetic)
+    if chm_pack is not None:
+        list_trees(base, fr, chm_pack, layers)
+    E, N, A, large = [], [], [], []
+    for (ring, _), h in zip(polys, H):
+        e, n, a, ce, cn = poly_metrics(ring, fr)
+        E.append(ce); N.append(cn); A.append(a)
+        if a >= SMALL_BUILDING:
+            ne = max(4, int(math.sqrt(a) / 5))         # sample points every ~5 m across the footprint's box, keep inside
+            ge, gn = np.meshgrid(np.linspace(e.min(), e.max(), ne), np.linspace(n.min(), n.max(), ne))
+            inside = Path(np.column_stack([e, n])).contains_points(np.column_stack([ge.ravel(), gn.ravel()]))
+            if inside.any():
+                large.append((ge.ravel()[inside], gn.ravel()[inside], a, h))
+    bld = dict(E=np.array(E), N=np.array(N), A=np.array(A), H=np.asarray(H, float), large=large)
+    print(f"  buildings: {len(A)} ({len(large)} large ones spread over their footprints)")
+    fr_root, sr = build_domain(root, base, layers, lnz0, bld, True, chm_pack)
+    fr_child, sc = build_domain(child, base, layers, lnz0, bld, False, chm_pack)
+    write_static(os.path.join(outdir, f"{run}_static"), fr_root, fr)
+    write_static(os.path.join(outdir, f"{run}_static_N02"), fr_child, fr)
+    np.save(os.path.join(outdir, "water.npy"), fr_root["water"]); np.save(os.path.join(outdir, "water_N02.npy"), fr_child["water"])
+    sensors = []
+    for s in cfg["sensors"]:
+        e, n = bs.ll_to_en(s["lat"], s["lon"], fr.lat0, fr.lon0)
+        X, Y = fr.en_to_model(e, n)
+        Xc, Yc = float(X - child.x0), float(Y - child.y0)
+        kmax = max(3, int(math.ceil((s["height_range"][1] + child.dz) / child.dz)))
+        sensors.append(dict(s, X=float(X), Y=float(Y), Xc=Xc, Yc=Yc, ks=list(range(1, kmax + 1)),
+                            inside=bool(200 < Xc < child.L - 200 and 200 < Yc < child.W - 200)))
+    vert = write_namelists(outdir, run, c, root, child, sr, sc, cfg["inflow_profile"], sensors)
+    info = dict(run=run, case=name, direction=c["direction"], nested=True, source="synthetic" if synthetic else "real",
+                frame=dict(lat0=fr.lat0, lon0=fr.lon0, L=fr.L, W=fr.W, Xc=fr.Xc, Yc=fr.Yc, xh=fr.xh.tolist(), yh=fr.yh.tolist()),
+                root=dict(dx=root.dx, dz=root.dz, nx=root.nx, ny=root.ny), child=dict(dx=child.dx, dz=child.dz, nx=child.nx, ny=child.ny,
+                x0=child.x0, y0=child.y0, L=child.L, W=child.W), dx=child.dx, dz=child.dz,
+                stats_root=sr, stats_child=sc, vertical=vert, sensors=sensors, inflow_profile=cfg["inflow_profile"])
+    json.dump(info, open(os.path.join(outdir, "case.json"), "w"), indent=1)
+    pts = root.nx * root.ny * vert["nz_root"] + child.nx * child.ny * vert["nz_child"]
+    print(f"  root {root.nx}x{root.ny}x{vert['nz_root']}, child {child.nx}x{child.ny}x{vert['nz_child']} = {pts / 1e6:.1f} M points; "
+          f"child top {vert['child_top']:.0f} m, root uniform to {vert['root_stretch_start']:.0f} m, top {vert['root_top']:.0f} m")
+    for lab, s in (("root", sr), ("child", sc)):
+        print(f"  {lab}: terrain max {s['zt_max']:.0f} m; LiDAR {s['lidar_share'] * 100:.0f}%; water {s['water_share'] * 100:.0f}%, "
+              f"treed {s['tree_share'] * 100:.0f}%, building cells {s['building_cells']}, building frontal area {s['building_frontal_m2'] / 1e6:.2f} km2; "
+              f"bridge {s['bridge']}; land z0 median {s['z0_land_median']}")
+    for s in sensors:
+        print(f"  sensor {s['name']:20s} child x {s['Xc'] / 1000:6.2f} km, y {s['Yc'] / 1000:6.2f} km" + ("" if s["inside"] else "  OUTSIDE CHILD"))
+    if not synthetic:
+        probs = []
+        if sr["zt_max"] < 900:
+            probs.append(f"root terrain max only {sr['zt_max']:.0f} m - kunanyi missing?")
+        if sc["bridge"]["cells"] == 0:
+            probs.append("bridge not in the child")
+        if sc["building_cells"] < 200:
+            probs.append("almost no buildings in the child")
+        if any(not s["inside"] for s in sensors if s["name"] != "Tasman Bridge North"):
+            probs.append("a sensor is outside the child")
+        if probs:
+            sys.exit("Inputs look wrong: " + "; ".join(probs))
+
+
+if __name__ == "__main__":
+    main()

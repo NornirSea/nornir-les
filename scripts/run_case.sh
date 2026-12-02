@@ -15,7 +15,7 @@ fi
 
 J="$PREFIX/JOBS/$RUN"
 mkdir -p "$J/INPUT"
-cp "$BUILD/${RUN}_p3d" "$BUILD/${RUN}_static" "$J/INPUT/"
+cp "$BUILD/${RUN}"_p3d* "$BUILD/${RUN}"_static* "$J/INPUT/"      # includes the _N02 files of a nested case
 echo "case $RUN on $NP processes; inputs:"; ls -la "$J/INPUT"
 
 for i in $(seq 200); do echo y; done > "$HOME/answers_case.txt"
