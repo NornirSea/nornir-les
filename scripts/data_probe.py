@@ -16,7 +16,7 @@ def say(*a):
     s = " ".join(str(x) for x in a); print(s, flush=True); REPORT.append(s)
 
 # small test boxes (lon_min, lat_min, lon_max, lat_max)
-BOXES = {"Sandy Bay shore": (147.340, -42.905, 147.365, -42.885),
+BOXES = {"Sandy Bay shore": (147.320, -42.905, 147.345, -42.885),
          "kunanyi summit": (147.225, -42.905, 147.250, -42.885)}
 
 def stats(arr, nodata):
@@ -40,6 +40,10 @@ def wcs_variants(b):
     w = int((lo2 - lo1) * 111320 * math.cos(math.radians(la1)) / 5)
     h = int((la2 - la1) * 111320 / 5)
     base = dict(service="WCS", request="GetCoverage")
+    # Native GDA94 is the only form the server accepts (EPSG:4326 requests give HTTP 400/404)
+    yield "1.0.0 GDA94 coverage 1", dict(base, version="1.0.0", coverage="1", crs="EPSG:4283",
+                                         response_crs="EPSG:4283", bbox=f"{lo1},{la1},{lo2},{la2}",
+                                         width=w, height=h, format="GeoTIFF")
     yield "1.0.0 EPSG:4326 GeoTIFF", dict(base, version="1.0.0", coverage="Coverage1", crs="EPSG:4326",
                                           bbox=f"{lo1},{la1},{lo2},{la2}", width=w, height=h, format="GeoTIFF")
     yield "1.0.0 EPSG:4326 image/tiff", dict(base, version="1.0.0", coverage="Coverage1", crs="EPSG:4326",

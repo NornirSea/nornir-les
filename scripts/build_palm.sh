@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Build the PALM model system (v25.10) with Open MPI into ~/palm. Source stays in ~/palm_src.
+# Build the PALM model system (v25.10.1) with Open MPI into ~/palm. Source stays in ~/palm_src.
 # PALM's installer can stop with exit code 0 even when it aborts, so we check the results ourselves.
 set -euo pipefail
-VER=v25.10
+VER=v25.10.1
 SRC=$HOME/palm_src
 PREFIX=$HOME/palm
 rm -rf "$SRC" "$PREFIX"
-git clone -q --depth 1 --branch "$VER" https://gitlab.palm-model.org/releases/palm_model_system.git "$SRC"
+# PALM's GitLab refuses anonymous git clone and archive downloads, so fetch file by file
+python3 "$(dirname "$0")/fetch_palm.py" "$VER" "$SRC"
 cd "$SRC"
 python3 -m venv "$HOME/venv"
 "$HOME/venv/bin/pip" install --quiet --upgrade pip
