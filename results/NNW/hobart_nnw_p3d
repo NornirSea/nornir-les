@@ -20,16 +20,16 @@
     canopy_mode = 'read_from_file', canopy_drag_coeff = 0.3,
 /
 &runtime_parameters
-    end_time = 5400.0,
+    end_time = 5460.0,
     create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,
     disturbance_level_b = 60.0, disturbance_level_t = 400.0,
     dt_run_control = 60.0, dt_dots = 60.0,
     averaging_interval = 1800.0, dt_averaging_input = 0.0,
-    data_output_masks(1,:) = 'u_av', 'v_av', 'w_av',
+    data_output_masks(1,:) = 'u', 'v', 'w',
     mask_x_loop(1,:) = 25.0, 19175.0, 50.0,
     mask_y_loop(1,:) = 25.0, 12775.0, 50.0,
     mask_k_over_surface(1,:) = 1, 2, 3,
-    dt_domask(1) = 1800.0, skip_time_domask(1) = 3600.0,
+    dt_domask(1) = 300.0, skip_time_domask(1) = 3600.0,
     ! mask 2: Newtown Beacon
     data_output_masks(2,:) = 'u', 'v', 'w',
     mask_x(2,:) = 6771.1, 6821.1, 6871.1,
