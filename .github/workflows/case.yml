@@ -33,8 +33,20 @@ jobs:
       - name: Python packages
         run: pip install --quiet numpy scipy rasterio netCDF4 matplotlib requests affine
 
-      - name: Build model inputs (terrain, trees, buildings)
-        run: python scripts/build_static.py "$CASE" build
+      - name: Restore LIST LiDAR heights (from the prepare-data workflow)
+        uses: actions/cache/restore@v4
+        with:
+          path: data/list_chm_hobart.tif
+          key: list-chm-hobart-v1
+
+      - name: Build model inputs (terrain, trees, buildings, bridge, roughness)
+        run: |
+          if python -c "import json,sys; sys.exit(0 if sys.argv[1] in json.load(open('cases/cases.json')).get('nested', {}) else 1)" "$CASE"; then
+            [ -f data/list_chm_hobart.tif ] || { echo "LIST LiDAR heights missing - run the 'Prepare data' workflow first"; exit 1; }
+            python scripts/build_nested.py "$CASE" build
+          else
+            python scripts/build_static.py "$CASE" build
+          fi
 
       - name: Restore PALM build
         id: palm
@@ -60,7 +72,7 @@ jobs:
         run: |
           RUN=$(python -c "import json; print(json.load(open('build/case.json'))['run'])")
           python scripts/post_case.py build "$HOME/palm/JOBS/$RUN" "results/$CASE"
-          cp build/case.json "build/${RUN}_p3d" "results/$CASE/"
+          cp build/case.json build/"${RUN}"_p3d* "results/$CASE/"
 
       - name: Save results to the repository
         if: success()
