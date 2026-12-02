@@ -1,0 +1,87 @@
+name: LES case - Hobart reach
+
+on:
+  workflow_dispatch:
+    inputs:
+      case:
+        description: "Wind direction case (NNW, SSE or W)"
+        default: "NNW"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  case:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      CASE: ${{ github.event.inputs.case }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran g++ make cmake coreutils libopenmpi-dev openmpi-bin \
+            libnetcdff-dev netcdf-bin libfftw3-dev python3-pip python3-venv flex bison
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python packages
+        run: pip install --quiet numpy scipy rasterio netCDF4 matplotlib requests affine
+
+      - name: Build model inputs (terrain, trees, buildings)
+        run: python scripts/build_static.py "$CASE" build
+
+      - name: Restore PALM build
+        id: palm
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/palm_src
+            ~/palm
+            ~/.palm
+            ~/venv
+          key: palm-v25.10.1-noble-openmpi-v1
+
+      - name: Build PALM (if not cached)
+        if: steps.palm.outputs.cache-hit != 'true'
+        run: bash scripts/build_palm.sh
+
+      - name: Run PALM
+        timeout-minutes: 330
+        run: bash scripts/run_case.sh build
+
+      - name: Results
+        if: always()
+        run: |
+          RUN=$(python -c "import json; print(json.load(open('build/case.json'))['run'])")
+          python scripts/post_case.py build "$HOME/palm/JOBS/$RUN" "results/$CASE"
+          cp build/case.json "build/${RUN}_p3d" "results/$CASE/"
+
+      - name: Save results to the repository
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "results/$CASE"
+          git commit -m "LES results: $CASE" || echo "nothing to commit"
+          git pull --rebase --quiet && git push
+
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p out
+          cp -r build out/ 2>/dev/null || true
+          cp -r results out/ 2>/dev/null || true
+          cp ~/palmrun_*.log out/ 2>/dev/null || true
+          cp -r ~/palm/JOBS/*/MONITORING out/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: case-${{ github.event.inputs.case }}
+          path: out
