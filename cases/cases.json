@@ -1,17 +1,94 @@
 {
-  "centre": {"lat": -42.877, "lon": 147.348, "note": "middle of the Hobart reach sensors"},
-  "grid": {"dx": 50.0, "dz": 20.0},
-  "inflow_profile": {"u10": 8.0, "z0": 0.05, "cap_height": 600.0},
-  "cases": {
-    "NNW": {"direction": 337.5, "length": 20000.0, "width": 14000.0, "centre_from_inflow": 11500.0},
-    "SSE": {"direction": 157.5, "length": 20000.0, "width": 14000.0, "centre_from_inflow": 11500.0},
-    "W":   {"direction": 270.0, "length": 22000.0, "width": 14000.0, "centre_from_inflow": 14000.0}
+ "centre": {
+  "lat": -42.877,
+  "lon": 147.348,
+  "note": "middle of the Hobart reach sensors"
+ },
+ "grid": {
+  "dx": 50.0,
+  "dz": 20.0,
+  "note": "length and width must be multiples of 1600 m (32 cells) for the multigrid pressure solver on 4 cores"
+ },
+ "inflow_profile": {
+  "u10": 8.0,
+  "z0": 0.05,
+  "cap_height": 600.0
+ },
+ "cases": {
+  "NNW": {
+   "direction": 337.5,
+   "length": 19200.0,
+   "width": 12800.0,
+   "centre_from_inflow": 11000.0
   },
-  "sensors": [
-    {"id": 612, "name": "Newtown Beacon",      "lat": -42.84194, "lon": 147.32949, "height": 6,  "height_range": [4, 10]},
-    {"id": 602, "name": "Port Tower",          "lat": -42.88181, "lon": 147.33817, "height": 25, "height_range": [15, 35]},
-    {"id": 607, "name": "Tasman Bridge South", "lat": -42.86472, "lon": 147.34583, "height": 50, "height_range": [46, 61]},
-    {"id": 601, "name": "Tasman Bridge North", "lat": -42.86450, "lon": 147.34400, "height": 50, "height_range": [46, 61]},
-    {"id": 613, "name": "John Garrow",         "lat": -42.91497, "lon": 147.36657, "height": 6,  "height_range": [4, 10]}
-  ]
+  "SSE": {
+   "direction": 157.5,
+   "length": 19200.0,
+   "width": 12800.0,
+   "centre_from_inflow": 11000.0
+  },
+  "W": {
+   "direction": 270.0,
+   "length": 22400.0,
+   "width": 12800.0,
+   "centre_from_inflow": 14000.0
+  }
+ },
+ "sensors": [
+  {
+   "id": 612,
+   "name": "Newtown Beacon",
+   "lat": -42.84194,
+   "lon": 147.32949,
+   "height": 6,
+   "height_range": [
+    4,
+    10
+   ]
+  },
+  {
+   "id": 602,
+   "name": "Port Tower",
+   "lat": -42.88181,
+   "lon": 147.33817,
+   "height": 25,
+   "height_range": [
+    15,
+    35
+   ]
+  },
+  {
+   "id": 607,
+   "name": "Tasman Bridge South",
+   "lat": -42.86472,
+   "lon": 147.34583,
+   "height": 50,
+   "height_range": [
+    46,
+    61
+   ]
+  },
+  {
+   "id": 601,
+   "name": "Tasman Bridge North",
+   "lat": -42.8645,
+   "lon": 147.344,
+   "height": 50,
+   "height_range": [
+    46,
+    61
+   ]
+  },
+  {
+   "id": 613,
+   "name": "John Garrow",
+   "lat": -42.91497,
+   "lon": 147.36657,
+   "height": 6,
+   "height_range": [
+    4,
+    10
+   ]
+  }
+ ]
 }
