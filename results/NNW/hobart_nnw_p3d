@@ -1,0 +1,63 @@
+&initialization_parameters
+    nx = 383, ny = 255, nz = 80,
+    dx = 50.0, dy = 50.0, dz = 20.0,
+    dz_stretch_level_start = 800.0, dz_stretch_factor = 1.08, dz_max = 100.0,
+    topography = 'read_from_file',
+    initializing_actions = 'set_constant_profiles',
+    uv_heights = 0.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 400.0, 600.0, 5000.0,
+    u_profile  = 0.000, 5.570, 6.953, 8.000, 9.047, 10.430, 11.477, 12.523, 13.570, 14.182, 14.182,
+    v_profile  = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    neutral = .T., omega = 0.0,
+    roughness_length = 0.02,
+    bc_lr = 'dirichlet/radiation', bc_ns = 'cyclic', bc_uv_t = 'neumann',
+    call_psolver_at_all_substeps = .T.,
+    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,
+    inflow_disturbance_begin = 5, inflow_disturbance_end = 30,
+    outflow_damping_factor = 0.05, outflow_damping_width = 1500.0,
+    rayleigh_damping_height = 1100.0, rayleigh_damping_factor = 0.01,
+/
+&plant_canopy_parameters
+    canopy_mode = 'read_from_file', canopy_drag_coeff = 0.3,
+/
+&runtime_parameters
+    end_time = 5400.0,
+    create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,
+    disturbance_level_b = 60.0, disturbance_level_t = 400.0,
+    dt_run_control = 60.0, dt_dots = 60.0,
+    averaging_interval = 1800.0, dt_averaging_input = 0.0,
+    data_output_masks(1,:) = 'u_av', 'v_av', 'w_av',
+    mask_x_loop(1,:) = 25.0, 19175.0, 50.0,
+    mask_y_loop(1,:) = 25.0, 12775.0, 50.0,
+    mask_k_over_surface(1,:) = 1, 2, 3,
+    dt_domask(1) = 1800.0, skip_time_domask(1) = 3600.0,
+    ! mask 2: Newtown Beacon
+    data_output_masks(2,:) = 'u', 'v', 'w',
+    mask_x(2,:) = 6771.1, 6821.1, 6871.1,
+    mask_y(2,:) = 6448.4, 6498.4, 6548.4,
+    mask_k_over_surface(2,:) = 1, 2, 3,
+    dt_domask(2) = 2.0, skip_time_domask(2) = 3600.0,
+    ! mask 3: Port Tower
+    data_output_masks(3,:) = 'u', 'v', 'w',
+    mask_x(3,:) = 11137.6, 11187.6, 11237.6,
+    mask_y(3,:) = 5405.3, 5455.3, 5505.3,
+    mask_k_over_surface(3,:) = 1, 2, 3,
+    dt_domask(3) = 2.0, skip_time_domask(3) = 3600.0,
+    ! mask 4: Tasman Bridge South
+    data_output_masks(4,:) = 'u', 'v', 'w',
+    mask_x(4,:) = 9620.8, 9670.8, 9720.8,
+    mask_y(4,:) = 6709.2, 6759.2, 6809.2,
+    mask_k_over_surface(4,:) = 1, 2, 3, 4, 5,
+    dt_domask(4) = 2.0, skip_time_domask(4) = 3600.0,
+    ! mask 5: Tasman Bridge North
+    data_output_masks(5,:) = 'u', 'v', 'w',
+    mask_x(5,:) = 9541.1, 9591.1, 9641.1,
+    mask_y(5,:) = 6580.8, 6630.8, 6680.8,
+    mask_k_over_surface(5,:) = 1, 2, 3, 4, 5,
+    dt_domask(5) = 2.0, skip_time_domask(5) = 3600.0,
+    ! mask 6: John Garrow
+    data_output_masks(6,:) = 'u', 'v', 'w',
+    mask_x(6,:) = 15429.8, 15479.8, 15529.8,
+    mask_y(6,:) = 6132.3, 6182.3, 6232.3,
+    mask_k_over_surface(6,:) = 1, 2, 3,
+    dt_domask(6) = 2.0, skip_time_domask(6) = 3600.0,
+/
