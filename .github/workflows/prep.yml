@@ -1,0 +1,45 @@
+name: Prepare data - LIST LiDAR heights for Hobart
+
+on:
+  workflow_dispatch:
+
+jobs:
+  list-chm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Already prepared?
+        id: have
+        uses: actions/cache/restore@v4
+        with:
+          path: data/list_chm_hobart.tif
+          key: list-chm-hobart-v1
+          lookup-only: true
+
+      - uses: actions/setup-python@v5
+        if: steps.have.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Download LIST heights and cut out Hobart
+        if: steps.have.outputs.cache-hit != 'true'
+        run: |
+          pip install --quiet numpy requests rasterio
+          df -h / /mnt || true
+          # use whichever disk has more room for the 10 GB file
+          W=$HOME/chmwork
+          if [ -d /mnt ] && [ "$(df --output=avail -B1 /mnt | tail -1)" -gt "$(df --output=avail -B1 / | tail -1)" ]; then
+            sudo mkdir -p /mnt/chmwork && sudo chown "$USER" /mnt/chmwork && W=/mnt/chmwork
+          fi
+          mkdir -p data
+          python scripts/prep_list_chm.py data/list_chm_hobart.tif "$W"
+          ls -la data
+
+      - name: Save to cache
+        if: steps.have.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/list_chm_hobart.tif
+          key: list-chm-hobart-v1
