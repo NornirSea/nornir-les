@@ -376,17 +376,17 @@ def write_p3d(path, run, frame, stats, prof, sensors, dx, dz):
     L.append("    canopy_mode = 'read_from_file', canopy_drag_coeff = 0.3,")
     L.append("/")
     L.append("&runtime_parameters")
-    L.append("    end_time = 5400.0,")
+    L.append("    end_time = 5460.0,")
     L.append("    create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,")
     L.append("    disturbance_level_b = 60.0, disturbance_level_t = 400.0,")
     L.append("    dt_run_control = 60.0, dt_dots = 60.0,")
     L.append("    averaging_interval = 1800.0, dt_averaging_input = 0.0,")
-    # mask 1: whole-domain maps 10, 30, 50 m above ground/water, averaged over the last 30 min
-    L.append("    data_output_masks(1,:) = 'u_av', 'v_av', 'w_av',")
+    # mask 1: whole-domain maps 10, 30, 50 m above ground/water, snapshots every 5 min over the last 30 min (averaged afterwards)
+    L.append("    data_output_masks(1,:) = 'u', 'v', 'w',")
     L.append(f"    mask_x_loop(1,:) = {dx / 2:.1f}, {frame.L - dx / 2:.1f}, {dx:.1f},")
     L.append(f"    mask_y_loop(1,:) = {dx / 2:.1f}, {frame.W - dx / 2:.1f}, {dx:.1f},")
     L.append("    mask_k_over_surface(1,:) = 1, 2, 3,")
-    L.append("    dt_domask(1) = 1800.0, skip_time_domask(1) = 3600.0,")
+    L.append("    dt_domask(1) = 300.0, skip_time_domask(1) = 3600.0,")
     m = 1
     for s in sensors:
         if not s["inside"]:

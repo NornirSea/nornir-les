@@ -104,15 +104,19 @@ def main():
                                    levels=levels))
         nc.close()
 
-    # ---------------- maps: averaged mask 1
+    # ---------------- maps: mask 1 (averaged file if present, else mean of the snapshots)
     av = [f for f in mask_files(job, av=True) if mask_number(f) == 1]
-    if av:
-        nc = open_nc(av[0])
-        print("map file:", os.path.basename(av[0]), describe(nc))
-        U, V = arr(nc.variables["u_av"]), arr(nc.variables["v_av"])
+    snap = [f for f in mask_files(job, av=False) if mask_number(f) == 1]
+    if av or snap:
+        path = av[0] if av else snap[0]
+        nc = open_nc(path)
+        print("map file:", os.path.basename(path), describe(nc))
+        un, vn = ("u_av", "v_av") if av else ("u", "v")
+        U, V = arr(nc.variables[un]), arr(nc.variables[vn])
         while U.ndim < 4:
             U, V = U[None], V[None]
-        U, V = U[-1], V[-1]                                           # last (only) average
+        print(f"  {U.shape[0]} time(s) in the map file")
+        U, V = np.nanmean(U, axis=0), np.nanmean(V, axis=0)       # time mean
         spd, dirn, _, _ = geo(U, V, fr)
         water = np.load(os.path.join(build, "water.npy"))
         ratio = spd / u10
@@ -142,7 +146,7 @@ def main():
             res["notes"].append(f"map image skipped: {ex}")
         nc.close()
     else:
-        res["notes"].append("no averaged map output")
+        res["notes"].append("no map output")
 
     json.dump(res, open(os.path.join(out, "results.json"), "w"), indent=1)
     print(f"\n{info['case']} - wind from {info['direction']} deg; speeds relative to the inflow wind at 10 m")
