@@ -50,7 +50,7 @@ jobs:
             ~/palm
             ~/.palm
             ~/venv
-          key: palm-v25.10-noble-openmpi-v1
+          key: palm-v25.10.1-noble-openmpi-v1
 
       - name: Build PALM (first run only)
         if: steps.palm.outputs.cache-hit != 'true'
@@ -65,7 +65,7 @@ jobs:
             ~/palm
             ~/.palm
             ~/venv
-          key: palm-v25.10-noble-openmpi-v1
+          key: palm-v25.10.1-noble-openmpi-v1
 
       - name: PALM example on all cores
         run: bash scripts/smoke_test.sh
