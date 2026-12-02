@@ -331,7 +331,8 @@ def vertical(zt_max, dz):
     n, z, d = int(start / dz), start, dz
     while z < top:
         d = min(d * 1.08, 100.0); z += d; n += 1
-    return start, n + 2, z
+    n = int(math.ceil((n + 2) / 16.0)) * 16          # multigrid: nz divisible by 16
+    return start, n, z
 
 
 def sensor_masks(cfg, frame, dx, dz):
@@ -364,6 +365,7 @@ def write_p3d(path, run, frame, stats, prof, sensors, dx, dz):
     L.append("    roughness_length = 0.02,")
     L.append("    bc_lr = 'dirichlet/radiation', bc_ns = 'cyclic', bc_uv_t = 'neumann',")
     L.append("    call_psolver_at_all_substeps = .T.,")
+    L.append("    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,")
     L.append("    inflow_disturbance_begin = 5, inflow_disturbance_end = 30,")
     L.append(f"    rayleigh_damping_height = {start + 300:.1f}, rayleigh_damping_factor = 0.01,")
     L.append("/")
@@ -410,6 +412,9 @@ def main():
     dx, dz = cfg["grid"]["dx"], cfg["grid"]["dz"]
     run = f"hobart_{case_name.lower()}"
     os.makedirs(outdir, exist_ok=True)
+    for k in ("length", "width"):
+        if round(case[k] / dx) % 32:
+            sys.exit(f"{k} {case[k]} m is not a multiple of 32 cells - the multigrid solver needs that")
     frame = Frame(case, cfg["centre"])
     base = Base(frame.en_bbox())
     print(f"{run}: wind from {case['direction']} deg, domain {frame.L / 1000:.1f} x {frame.W / 1000:.1f} km at {dx} m")
