@@ -1,0 +1,29 @@
+name: Depth tiles - SeaMap Tasmania
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  depth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build chart-style depth tiles for Tasmanian waters
+        run: |
+          pip install --quiet numpy scipy rasterio pillow
+          rm -rf results/depth_tiles
+          python scripts/tas_depth.py results/depth_tiles
+      - name: Save to the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add -A results/depth_tiles
+          git commit -q -m "Depth tiles: SeaMap Tasmania" || exit 0
+          git pull --rebase -q && git push
