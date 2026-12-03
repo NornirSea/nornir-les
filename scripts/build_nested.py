@@ -414,7 +414,6 @@ def thermal_lines(th):
     if not th:
         return []
     return ["&land_surface_parameters",
-            "    dz_soil = 0.01, 0.02, 0.04, 0.06, 0.14, 0.26, 0.54, 1.86,",
             "    soil_temperature = " + ", ".join(f"{th['soil_temperature'] - d:.2f}" for d in (0, 0, 0.2, 0.5, 1, 1.5, 2, 3)) + ",",
             f"    deep_soil_temperature = {th['soil_temperature'] - 3.5:.2f},",
             "    soil_moisture = 0.25, 0.25, 0.25, 0.26, 0.27, 0.28, 0.29, 0.30,",
