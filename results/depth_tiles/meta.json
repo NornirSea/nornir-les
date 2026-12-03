@@ -1,0 +1,44 @@
+{
+ "bounds": [
+  143.4,
+  -43.8,
+  148.6,
+  -39.3
+ ],
+ "minzoom": 6,
+ "maxzoom": 13,
+ "bands": [
+  [
+   0,
+   2,
+   "#7db7e3"
+  ],
+  [
+   2,
+   5,
+   "#9ccaee"
+  ],
+  [
+   5,
+   10,
+   "#bcdcf3"
+  ],
+  [
+   10,
+   20,
+   "#d6e9f7"
+  ],
+  [
+   20,
+   30,
+   "#e6f1fa"
+  ],
+  [
+   30,
+   999,
+   "#f3f8fc"
+  ]
+ ],
+ "credit": "Depths: SeaMap Tasmania (IMAS, University of Tasmania), CC BY 4.0; coast: Copernicus GLO-30. Approximate - not for navigation.",
+ "built": "2026-12-03"
+}
