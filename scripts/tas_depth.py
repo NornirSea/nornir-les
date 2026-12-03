@@ -136,7 +136,9 @@ def build(feats, land=None, bbox=BBOX):
         del d, m, nearer
         log(f"  level {v:g} m done")
     depth = np.where(d2 < INF, (v1 * d2 + v2 * d1) / np.maximum(d1 + d2, 1e-3), v1).astype(np.float32)
-    depth[~water | (d1 > MAX_GAP_PX)] = np.nan
+    # shade only between two known levels: near a coast with no contours mapped (e.g. the west coast)
+    # there is nothing to interpolate to, so leave it for the coarse worldwide layer
+    depth[~water | (d1 > MAX_GAP_PX) | (d2 > MAX_GAP_PX)] = np.nan
     band = np.zeros((ny, nx), np.uint8)
     for i, (lo, hi, _) in enumerate(BANDS):
         band[(depth >= lo) & (depth < hi)] = i + 1
