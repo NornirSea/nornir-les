@@ -1,0 +1,35 @@
+name: Tides - CSIRO AusTEn constituents for Tasmania
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  austen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download CSIRO_tidal_const_v12.nc from the CSIRO Data Access Portal
+        run: |
+          curl -fsSL -H "Accept: application/json" https://data.csiro.au/dap/ws/v2/collections/45584v3/data -o files.json
+          url=$(python -c "import json;d=json.load(open('files.json'));f=[x for x in d['file'] if x['filename']=='CSIRO_tidal_const_v12.nc'][0];print(f.get('presignedLink',{}).get('href') or f['link']['href'])")
+          curl -fsSL --retry 5 -o const.nc "$url"; ls -l const.nc
+      - name: Cut to Tasmania and describe
+        run: |
+          pip install --quiet numpy scipy xarray netcdf4
+          mkdir -p results/austen
+          python scripts/austen_subset.py const.nc results/austen/tas_tidal_const.nc | tee results/austen/describe.txt
+          ls -l results/austen
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add results/austen
+          git commit -q -m "CSIRO AusTEn tidal constituents cut to Tasmania (CC BY-SA 4.0)" || exit 0
+          git pull --rebase -q && git push
