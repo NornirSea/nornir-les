@@ -1,0 +1,33 @@
+name: Inspect a case's model inputs (no PALM run)
+
+on:
+  workflow_dispatch:
+    inputs:
+      case:
+        description: "Nested case"
+        default: "NW"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    env:
+      CASE: ${{ github.event.inputs.case }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy scipy rasterio netCDF4 matplotlib requests affine
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/list_chm_hobart.tif
+          key: list-chm-hobart-v1
+      - name: Build and inspect
+        run: |
+          python scripts/build_nested.py "$CASE" build
+          ls build
+          python scripts/inspect_case.py build
