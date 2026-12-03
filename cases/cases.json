@@ -261,7 +261,7 @@
     "pt_surface": 291.15,
     "lapse_above": 0.6,
     "inversion": 600.0,
-    "q_surface": 0.008,
+    "q_surface": 0.007,
     "water_temperature": 289.65,
     "soil_temperature": 292.15,
     "origin": "2027-01-15 01:00:00 +00",
