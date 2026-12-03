@@ -1,0 +1,28 @@
+name: Page terrain - hillshade and contours
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  terrain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Terrain for the page grid
+        run: |
+          pip install --quiet numpy scipy rasterio requests affine
+          python scripts/page_terrain.py results/page/terrain.npz -18500 -12600 12800 13200 50
+      - name: Save to the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add results/page/terrain.npz
+          git commit -m "Page terrain (50 m)" || exit 0
+          git pull --rebase -q && git push
