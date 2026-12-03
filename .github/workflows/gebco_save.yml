@@ -1,0 +1,33 @@
+name: Depth tiles - save a GEBCO build into the repository
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of the 'Depth tiles - GEBCO 2026 world' build"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  save:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gebco2026-depth
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: results/gebco
+      - name: Commit
+        run: |
+          rm -f results/gebco/sample.txt
+          ls -l results/gebco
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add results/gebco
+          git commit -q -m "GEBCO 2026 shallow-water depth tiles (build run ${{ inputs.run_id }})" || exit 0
+          git pull --rebase -q && git push
