@@ -218,13 +218,13 @@
     "length": 32000.0,
     "width": 19200.0,
     "centre_from_inflow": 19000.0,
-    "centre_from_side": 10400.0
+    "centre_from_side": 8000.0
    },
    "child": {
     "dx": 50.0,
     "dz": 20.0,
     "x0": 13600.0,
-    "y0": 4000.0,
+    "y0": 1600.0,
     "length": 12800.0,
     "width": 12800.0
    },
