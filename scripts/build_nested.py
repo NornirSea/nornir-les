@@ -469,6 +469,11 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
                f"    pt_vertical_gradient_level = 0.0, {th['inversion']:.1f},",
                f"    q_surface = {th['q_surface']:.4f}, q_vertical_gradient = 0.0, -0.0001, q_vertical_gradient_level = 0.0, {th['inversion']:.1f},",
                f"    origin_date_time = '{th['origin']}', latitude = {c.get('latitude', -42.88):.3f}, longitude = 147.35,"]
+    elif c.get("stable"):   # dry stable stratification, no surface heating or cooling
+        sb = c["stable"]
+        rot = ["    neutral = .F., omega = 0.0,",
+               f"    pt_surface = {sb['pt_surface']:.2f}, pt_vertical_gradient = {sb['gradient']:.3f}, pt_vertical_gradient_level = 0.0,",
+               "    bc_pt_b = 'neumann', surface_heatflux = 0.0,"]
     else:
         rot = ["    neutral = .T., omega = 0.0,"]
     common = [*rot, "    topography = 'read_from_file',",
