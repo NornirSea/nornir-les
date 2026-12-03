@@ -1,0 +1,53 @@
+&initialization_parameters
+    nx = 255, ny = 255, nz = 64,
+    dx = 50.0, dy = 50.0, dz = 20.0,
+    initializing_actions = 'interpolate_from_parent',
+    neutral = .T., omega = 0.0,
+    topography = 'read_from_file',
+    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,
+    call_psolver_at_all_substeps = .T.,
+    roughness_length = 0.02,
+/
+&plant_canopy_parameters
+    canopy_mode = 'read_from_file', canopy_drag_coeff = 0.3,
+/
+&runtime_parameters
+    end_time = 5460.0,
+    create_disturbances = .F.,
+    dt_run_control = 60.0, dt_dots = 60.0,
+    data_output_masks(1,:) = 'u', 'v', 'w',
+    mask_x_loop(1,:) = 25.0, 12775.0, 50.0,
+    mask_y_loop(1,:) = 25.0, 12775.0, 50.0,
+    mask_k_over_surface(1,:) = 1, 2, 3,
+    dt_domask(1) = 300.0, skip_time_domask(1) = 3600.0,
+    ! mask 2: Newtown Beacon
+    data_output_masks(2,:) = 'u', 'v', 'w',
+    mask_x(2,:) = 9248.5, 9298.5, 9348.5,
+    mask_y(2,:) = 7858.3, 7908.3, 7958.3,
+    mask_k_over_surface(2,:) = 1, 2, 3,
+    dt_domask(2) = 2.0, skip_time_domask(2) = 3600.0,
+    ! mask 3: Port Tower
+    data_output_masks(3,:) = 'u', 'v', 'w',
+    mask_x(3,:) = 4815.2, 4865.2, 4915.2,
+    mask_y(3,:) = 7151.0, 7201.0, 7251.0,
+    mask_k_over_surface(3,:) = 1, 2, 3,
+    dt_domask(3) = 2.0, skip_time_domask(3) = 3600.0,
+    ! mask 4: Tasman Bridge South
+    data_output_masks(4,:) = 'u', 'v', 'w',
+    mask_x(4,:) = 6715.5, 6765.5, 6815.5,
+    mask_y(4,:) = 6526.8, 6576.8, 6626.8,
+    mask_k_over_surface(4,:) = 1, 2, 3, 4, 5,
+    dt_domask(4) = 2.0, skip_time_domask(4) = 3600.0,
+    ! mask 5: Tasman Bridge North
+    data_output_masks(5,:) = 'u', 'v', 'w',
+    mask_x(5,:) = 6739.9, 6789.9, 6839.9,
+    mask_y(5,:) = 6675.9, 6725.9, 6775.9,
+    mask_k_over_surface(5,:) = 1, 2, 3, 4, 5,
+    dt_domask(5) = 2.0, skip_time_domask(5) = 3600.0,
+    ! mask 6: John Garrow
+    data_output_masks(6,:) = 'u', 'v', 'w',
+    mask_x(6,:) = 1127.9, 1177.9, 1227.9,
+    mask_y(6,:) = 4836.8, 4886.8, 4936.8,
+    mask_k_over_surface(6,:) = 1, 2, 3,
+    dt_domask(6) = 2.0, skip_time_domask(6) = 3600.0,
+/

@@ -1,0 +1,191 @@
+{
+ "case": "S",
+ "direction": 180.0,
+ "u10_inflow": 8.0,
+ "sensors": [
+  {
+   "id": 612,
+   "name": "Newtown Beacon",
+   "height": 6,
+   "speed_ratio": 0.9996338556968443,
+   "direction": 166.5390132814391,
+   "gust_factor": 1.4664490687306684,
+   "levels": [
+    {
+     "z": 10.0,
+     "speed_ratio": 1.0539995500810777,
+     "direction": 166.5390132814391,
+     "gust_factor": 1.4664490687306684,
+     "samples": 930
+    },
+    {
+     "z": 30.0,
+     "speed_ratio": 1.1135391160378088,
+     "direction": 167.44912189783076,
+     "gust_factor": 1.4052863775511675,
+     "samples": 930
+    },
+    {
+     "z": 50.0,
+     "speed_ratio": 1.1607556928585414,
+     "direction": 168.8099723581132,
+     "gust_factor": 1.3137868165143882,
+     "samples": 930
+    }
+   ]
+  },
+  {
+   "id": 602,
+   "name": "Port Tower",
+   "height": 25,
+   "speed_ratio": 0.6831867694097089,
+   "direction": 159.85638497098319,
+   "gust_factor": 1.6258465784761593,
+   "levels": [
+    {
+     "z": 10.0,
+     "speed_ratio": 0.4536379073703538,
+     "direction": 159.52034979616724,
+     "gust_factor": 1.5720921994003747,
+     "samples": 930
+    },
+    {
+     "z": 30.0,
+     "speed_ratio": 0.7288619076943599,
+     "direction": 159.85638497098319,
+     "gust_factor": 1.6258465784761593,
+     "samples": 930
+    },
+    {
+     "z": 50.0,
+     "speed_ratio": 0.8198131457796988,
+     "direction": 161.67085798227606,
+     "gust_factor": 1.5366013152509022,
+     "samples": 930
+    }
+   ]
+  },
+  {
+   "id": 607,
+   "name": "Tasman Bridge South",
+   "height": 50,
+   "speed_ratio": 1.0821283159161967,
+   "direction": 179.45206330741212,
+   "gust_factor": 1.3474888273738193,
+   "levels": [
+    {
+     "z": 10.0,
+     "speed_ratio": 1.1369117227511296,
+     "direction": 184.34550990130774,
+     "gust_factor": 1.4441139817216466,
+     "samples": 930
+    },
+    {
+     "z": 30.0,
+     "speed_ratio": 1.1729768665210494,
+     "direction": 182.46604942378033,
+     "gust_factor": 1.4088503736014026,
+     "samples": 930
+    },
+    {
+     "z": 50.0,
+     "speed_ratio": 1.0821283159161967,
+     "direction": 179.45206330741212,
+     "gust_factor": 1.3474888273738193,
+     "samples": 930
+    },
+    {
+     "z": 70.0,
+     "speed_ratio": 1.3180444080420002,
+     "direction": 177.03590611335255,
+     "gust_factor": 1.3186823855836922,
+     "samples": 930
+    },
+    {
+     "z": 90.0,
+     "speed_ratio": 1.3687816707774227,
+     "direction": 175.15028679170928,
+     "gust_factor": 1.3029597330938951,
+     "samples": 930
+    }
+   ]
+  },
+  {
+   "id": 601,
+   "name": "Tasman Bridge North",
+   "height": 50,
+   "speed_ratio": 1.2728019629431213,
+   "direction": 176.12111535265467,
+   "gust_factor": 1.4607750516622466,
+   "levels": [
+    {
+     "z": 10.0,
+     "speed_ratio": 1.0347334432122093,
+     "direction": 178.22883282584098,
+     "gust_factor": 1.4830195245224367,
+     "samples": 930
+    },
+    {
+     "z": 30.0,
+     "speed_ratio": 0.9416113617631074,
+     "direction": 177.26370259800285,
+     "gust_factor": 1.4576717135923571,
+     "samples": 930
+    },
+    {
+     "z": 50.0,
+     "speed_ratio": 1.2728019629431213,
+     "direction": 176.12111535265467,
+     "gust_factor": 1.4607750516622466,
+     "samples": 930
+    },
+    {
+     "z": 70.0,
+     "speed_ratio": 1.3403449689805884,
+     "direction": 175.19299380667508,
+     "gust_factor": 1.461574384085787,
+     "samples": 930
+    },
+    {
+     "z": 90.0,
+     "speed_ratio": 1.3648216235629826,
+     "direction": 174.26974857813002,
+     "gust_factor": 1.4658770284049896,
+     "samples": 930
+    }
+   ]
+  },
+  {
+   "id": 613,
+   "name": "John Garrow",
+   "height": 6,
+   "speed_ratio": 1.1550844759729773,
+   "direction": 176.46623958824216,
+   "gust_factor": 1.0078835995291457,
+   "levels": [
+    {
+     "z": 10.0,
+     "speed_ratio": 1.2179044467561233,
+     "direction": 176.46623958824216,
+     "gust_factor": 1.0078835995291457,
+     "samples": 930
+    },
+    {
+     "z": 30.0,
+     "speed_ratio": 1.312486113242118,
+     "direction": 176.87287983947658,
+     "gust_factor": 1.0100132039140686,
+     "samples": 930
+    },
+    {
+     "z": 50.0,
+     "speed_ratio": 1.3937149486829614,
+     "direction": 177.40282859518402,
+     "gust_factor": 1.0129025822066144,
+     "samples": 930
+    }
+   ]
+  }
+ ],
+ "notes": []
+}
