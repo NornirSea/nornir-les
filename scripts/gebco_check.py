@@ -5,7 +5,7 @@ from PIL import Image
 sys.path.insert(0, 'scripts'); import gebco_tiles as g
 p, listfile, preview = sys.argv[1:4]
 buf = open(p, 'rb').read()
-want = [(8, x, y) for x in range(228, 236) for y in range(160, 168)]           # Tasmania / Bass Strait at z8
+want = [(8, x, y) for x in range(228, 236) for y in range(157, 165)]           # Tasmania / Bass Strait at z8
 rnd = random.Random(1); want += [(z, rnd.randrange(2 ** z), rnd.randrange(2 ** z)) for z in (6, 7, 8) for _ in range(300)]
 lines = []; found = 0
 for z, x, y in want:
@@ -22,7 +22,7 @@ with open(p, 'r+b') as f:
 print('official Python reader:', 'all match' if not bad else f'{bad} differ'); assert not bad
 mos = Image.new('RGBA', (8 * 256, 8 * 256), (40, 40, 40, 255))
 for x in range(228, 236):
-    for y in range(160, 168):
+    for y in range(157, 165):
         b = g.read_tile(buf, 8, x, y)
-        if b: mos.alpha_composite(Image.open(io.BytesIO(b)).convert('RGBA'), ((x - 228) * 256, (y - 160) * 256))
+        if b: mos.alpha_composite(Image.open(io.BytesIO(b)).convert('RGBA'), ((x - 228) * 256, (y - 157) * 256))
 mos.save(preview)
