@@ -1,0 +1,45 @@
+name: Depth tiles - GEBCO 2026 world
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gebco:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Download GEBCO 2026 (elevation GeoTIFFs and type identifier grid)
+        run: |
+          df -h . ; free -g
+          mkdir -p dl
+          curl -fsSL --retry 5 -o dl/tid.zip "https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2026/type_identifier_grid/geotiff/gebco_2026_tid_geotiff.zip?download=1"
+          curl -fsSL --retry 5 -o dl/elev.zip "https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2026/ice_surface_elevation/geotiff/gebco_2026_geotiff.zip?download=1"
+          ls -l dl; unzip -l dl/elev.zip; unzip -l dl/tid.zip
+      - name: Build shallow-water depth tiles
+        run: |
+          pip install --quiet numpy rasterio pillow pmtiles
+          mkdir -p out
+          python scripts/gebco_tiles.py out/gebco2026.pmtiles dl/elev.zip dl/tid.zip --zmin 6 --zmax 8
+          rm -f dl/elev.zip
+      - name: Check with the official PMTiles readers
+        run: |
+          python scripts/gebco_check.py out/gebco2026.pmtiles out/sample.txt out/preview_tas_z8.png
+          mkdir -p jscheck && cd jscheck && npm init -y >/dev/null && npm install --silent pmtiles@4
+          echo "pmtiles version: $(node -p "require('./node_modules/pmtiles/package.json').version")"
+          ls node_modules/pmtiles/dist
+          cp ../scripts/verify_pmtiles.mjs . && node verify_pmtiles.mjs ../out/gebco2026.pmtiles ../out/sample.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gebco2026-depth
+          path: out/
+          retention-days: 14
