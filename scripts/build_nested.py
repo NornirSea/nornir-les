@@ -421,7 +421,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          "    data_output_masks(1,:) = 'u', 'v', 'w',",
          f"    mask_x_loop(1,:) = {root.dx / 2:.1f}, {root.L - root.dx / 2:.1f}, {root.dx:.1f},",
          f"    mask_y_loop(1,:) = {root.dx / 2:.1f}, {root.W - root.dx / 2:.1f}, {root.dx:.1f},",
-         "    mask_k_over_surface(1,:) = 1,",
+         "    mask_k_over_surface(1,:) = 1, 2,",
          "    dt_domask(1) = 300.0, skip_time_domask(1) = 3600.0,",
          "/"]
     open(os.path.join(outdir, f"{run}_p3d"), "w").write("\n".join(R) + "\n")

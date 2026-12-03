@@ -164,6 +164,7 @@ def real_layers(base, frame, log=print):
                 if ds.nodata is not None:
                     a[a == ds.nodata] = np.nan
                 a[(a < -50) | (a > 2000)] = np.nan
+                a[a == 0] = np.nan          # outside its LiDAR coverage the service returns 0, not no-data
                 a = a[:px, :px]
             r0 = (nlat - 1 - j) * px            # mosaic row 0 = north
             mosaic[r0:r0 + a.shape[0], i * px:i * px + a.shape[1]] = a
