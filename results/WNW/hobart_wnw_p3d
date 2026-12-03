@@ -32,6 +32,6 @@
     data_output_masks(1,:) = 'u', 'v', 'w',
     mask_x_loop(1,:) = 50.0, 31950.0, 100.0,
     mask_y_loop(1,:) = 50.0, 19150.0, 100.0,
-    mask_k_over_surface(1,:) = 1,
+    mask_k_over_surface(1,:) = 1, 2,
     dt_domask(1) = 300.0, skip_time_domask(1) = 3600.0,
 /
