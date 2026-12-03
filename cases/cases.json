@@ -140,6 +140,98 @@
    "turning": {
     "latitude": -42.88
    }
+  },
+  "NW": {
+   "direction": 315.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ]
+  },
+  "N": {
+   "direction": 0.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ]
+  },
+  "SW": {
+   "direction": 225.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ]
+  },
+  "S": {
+   "direction": 180.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ]
   }
  }
 }
