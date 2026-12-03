@@ -17,13 +17,13 @@ jobs:
           python-version: "3.12"
       - name: Build chart-style depth tiles for Tasmanian waters
         run: |
-          pip install --quiet numpy scipy rasterio pillow
-          rm -rf results/depth_tiles
+          pip install --quiet numpy scipy rasterio pillow shapely mapbox-vector-tile
+          rm -rf results/depth_tiles results/depth_tiles_contours
           python scripts/tas_depth.py results/depth_tiles
       - name: Save to the repository
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
-          git add -A results/depth_tiles
+          git add -A results/depth_tiles results/depth_tiles_contours
           git commit -q -m "Depth tiles: SeaMap Tasmania" || exit 0
           git pull --rebase -q && git push

@@ -17,10 +17,16 @@ BBOX = (143.4, -43.8, 148.6, -39.3)          # lon/lat: Tasmania, King and Flind
 RES = 50.0                                   # grid cell, web-mercator metres (about 37 m on the ground)
 MAX_GAP_PX = 40                              # shade only within 2 km (mercator) of a contour or the coast
 ZOOMS = range(6, 14)
+VZOOMS = range(10, 15)                       # contour-line vector tiles
+# Mean sea level above lowest astronomical tide (LAT, chart datum). SeaMap depths are below MSL, so the
+# depth at lowest tide is the MSL depth minus this. 0.88 m in Storm Bay (IMAS); Burnie gauge MSL 1.949 m.
+# Rounded up, so shown depths err shallow.
+def z0(lat):
+    return np.where(np.asarray(lat) > -41.4, 2.0, 0.9)
 WFS = "https://geoserver.imas.utas.edu.au/geoserver/imas/wfs"
 # depth bands (m) and their colours, like a paper chart: darker in the shallows, white offshore
-BANDS = [(0, 2, "#7db7e3"), (2, 5, "#9ccaee"), (5, 10, "#bcdcf3"), (10, 20, "#d6e9f7"), (20, 30, "#e6f1fa"), (30, 999, "#f3f8fc")]
-CREDIT = "Depths: SeaMap Tasmania (IMAS, University of Tasmania), CC BY 4.0; coast: Copernicus GLO-30. Approximate - not for navigation."
+BANDS = [(-99, 0, "#c7d9ae"), (0, 2, "#7db7e3"), (2, 5, "#9ccaee"), (5, 10, "#bcdcf3"), (10, 20, "#d6e9f7"), (20, 30, "#e6f1fa"), (30, 999, "#f3f8fc")]
+CREDIT = "Depths at lowest astronomical tide (approx.): SeaMap Tasmania (IMAS, University of Tasmania), CC BY 4.0; coast: Copernicus GLO-30. Approximate - not for navigation."
 
 
 def log(*a):
@@ -138,21 +144,27 @@ def build(feats, land=None, bbox=BBOX):
     depth = np.where(d2 < INF, (v1 * d2 + v2 * d1) / np.maximum(d1 + d2, 1e-3), v1).astype(np.float32)
     # shade only between two known levels: near a coast with no contours mapped (e.g. the west coast)
     # there is nothing to interpolate to, so leave it for the coarse worldwide layer
-    depth[~water | (d1 > MAX_GAP_PX) | (d2 > MAX_GAP_PX)] = np.nan
-    band = np.zeros((ny, nx), np.uint8)
-    for i, (lo, hi, _) in enumerate(BANDS):
-        band[(depth >= lo) & (depth < hi)] = i + 1
-    log(f"  shaded cells: {(band > 0).mean() * 100:.1f}% of the box")
-    return band, float(x0), float(y1), bbox
+    depth[~water | (d1 > MAX_GAP_PX) | ((v1 == 0) & (d2 > MAX_GAP_PX))] = np.nan
+    # to lowest tide: subtract MSL-above-LAT for each row's latitude
+    lat_rows = np.degrees(2 * np.arctan(np.exp((float(y1) - (np.arange(ny) + 0.5) * RES) / R)) - np.pi / 2)
+    depth -= z0(lat_rows)[:, None].astype(np.float32)
+    log(f"  shaded cells: {np.isfinite(depth).mean() * 100:.1f}% of the box")
+    return depth, float(x0), float(y1), bbox
 
 
-def tiles(band, x0, y1, bbox, out):
+def tiles(depth, x0, y1, bbox, out):
+    """Raster tiles: depth sampled bilinearly at each tile pixel, so band edges are smooth curves
+    and the outer edge fades over about one grid cell instead of stepping."""
     from PIL import Image
-    ny, nx = band.shape
-    pal = [0, 0, 0]
+    ny, nx = depth.shape
+    ok = np.isfinite(depth); dz = np.where(ok, depth, 0).astype(np.float32); ok = ok.astype(np.float32)
+    pal, ALV = [0, 0, 0], (0.35, 0.7, 1.0)
+    alpha = [0]
     for _, _, hexc in BANDS:
-        pal += [int(hexc[i:i + 2], 16) for i in (1, 3, 5)]
+        for a in ALV:
+            pal += [int(hexc[i:i + 2], 16) for i in (1, 3, 5)]; alpha.append(int(round(a * 255)))
     pal += [0] * (768 - len(pal))
+    edges = np.array([lo for lo, _, _ in BANDS[1:]], np.float32)
     n_written = 0
     for z in ZOOMS:
         size = 2 * math.pi * R / 2 ** z
@@ -160,32 +172,92 @@ def tiles(band, x0, y1, bbox, out):
         ty0 = int((math.pi * R - merc(0, bbox[3])[1]) // size); ty1 = int((math.pi * R - merc(0, bbox[1])[1]) // size)
         px = (np.arange(256) + 0.5) / 256 * size
         for tx in range(tx0, tx1 + 1):
-            xs = -math.pi * R + tx * size + px
-            ix = ((xs - x0) / RES).astype(int)
-            okx = (ix >= 0) & (ix < nx)
-            if not okx.any():
+            fxs = (-math.pi * R + tx * size + px - x0) / RES - 0.5
+            if fxs[-1] < -1 or fxs[0] > nx:
                 continue
+            ix0 = np.clip(np.floor(fxs).astype(int), 0, nx - 2); wx = np.clip(fxs - ix0, 0, 1)
             for ty in range(ty0, ty1 + 1):
-                ys = math.pi * R - ty * size - px
-                iy = ((y1 - ys) / RES).astype(int)
-                oky = (iy >= 0) & (iy < ny)
-                if not oky.any():
+                fys = (y1 - (math.pi * R - ty * size - px)) / RES - 0.5
+                if fys[-1] < -1 or fys[0] > ny:
                     continue
-                tile = np.zeros((256, 256), np.uint8)
-                sub = band[np.clip(iy, 0, ny - 1)][:, np.clip(ix, 0, nx - 1)]
-                tile[np.ix_(oky, okx)] = sub[np.ix_(oky, okx)]
+                iy0 = np.clip(np.floor(fys).astype(int), 0, ny - 2); wy = np.clip(fys - iy0, 0, 1)
+                if not ok[iy0[0]:iy0[-1] + 2, ix0[0]:ix0[-1] + 2].any():
+                    continue
+                Y0, X0 = np.meshgrid(iy0, ix0, indexing="ij"); WY, WX = np.meshgrid(wy, wx, indexing="ij")
+                w00, w01, w10, w11 = (1 - WY) * (1 - WX), (1 - WY) * WX, WY * (1 - WX), WY * WX
+                o = ok[Y0, X0] * w00 + ok[Y0, X0 + 1] * w01 + ok[Y0 + 1, X0] * w10 + ok[Y0 + 1, X0 + 1] * w11
+                v = dz[Y0, X0] * w00 + dz[Y0, X0 + 1] * w01 + dz[Y0 + 1, X0] * w10 + dz[Y0 + 1, X0 + 1] * w11
+                d = np.where(o > 0, v / np.maximum(o, 1e-6), np.nan)
+                inside = (fxs[None, :] > -0.5) & (fxs[None, :] < nx - 0.5) & (fys[:, None] > -0.5) & (fys[:, None] < ny - 0.5)
+                a = np.where(inside, o, 0)
+                lev = np.digitize(a, [0.2, 0.5, 0.8])                       # 0 = clear, 1..3 alpha levels
+                b = np.digitize(np.nan_to_num(d, nan=0), edges)              # band index 0..len-1
+                tile = np.where(lev > 0, 1 + b * 3 + (lev - 1), 0).astype(np.uint8)
                 if not tile.any():
                     continue
-                im = Image.fromarray(tile, "P"); im.putpalette(pal)
-                d = os.path.join(out, str(z), str(tx)); os.makedirs(d, exist_ok=True)
-                im.save(os.path.join(d, f"{ty}.png"), transparency=0, optimize=True)
+                im = Image.fromarray(tile, "P"); im.putpalette(pal); im.info["transparency"] = bytes(alpha + [255] * (256 - len(alpha)))
+                dd = os.path.join(out, str(z), str(tx)); os.makedirs(dd, exist_ok=True)
+                im.save(os.path.join(dd, f"{ty}.png"), transparency=bytes(alpha + [255] * (256 - len(alpha))), optimize=True)
                 n_written += 1
         log(f"  zoom {z}: done ({n_written} tiles so far)")
     meta = dict(bounds=list(bbox), minzoom=min(ZOOMS), maxzoom=max(ZOOMS), bands=[[lo, hi, c] for lo, hi, c in BANDS], credit=CREDIT,
-                built=time.strftime("%Y-%m-%d"))
+                datum="LAT (approx.): MSL depth minus 0.9 m south of 41.4S, 2.0 m north of it", built=time.strftime("%Y-%m-%d"))
     json.dump(meta, open(os.path.join(out, "meta.json"), "w"), indent=1)
     size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out) for f in fs)
     log(f"{n_written} tiles, {size / 1e6:.1f} MB -> {out}")
+
+
+def contour_tiles(feats, out, bbox):
+    """Vector tiles (MVT) of the contour lines, labelled with depth at lowest tide."""
+    import mapbox_vector_tile
+    from shapely.geometry import LineString, box
+    from shapely import STRtree, clip_by_rect
+    from shapely.affinity import affine_transform
+    geoms, props = [], []
+    for f in feats:
+        v = f["properties"].get("CONTOUR")
+        if v is None:
+            continue
+        v = abs(float(v))
+        for ln in lines_of(f):
+            a = np.asarray(ln, float)
+            if len(a) < 2:
+                continue
+            mx, my = merc(a[:, 0], a[:, 1])
+            lat = float(np.median(a[:, 1]))
+            dl = v - float(z0(lat))
+            geoms.append(LineString(np.c_[mx, my])); props.append({"d": round(dl, 1), "m": v, "major": int(v % 10 == 0)})
+    tree = STRtree(geoms)
+    n = 0
+    for z in VZOOMS:
+        size = 2 * math.pi * R / 2 ** z
+        tol = size / 4096 * 1.5
+        simp = [g.simplify(tol) for g in geoms] if z < max(VZOOMS) else geoms
+        tx0 = int((merc(bbox[0], 0)[0] + math.pi * R) // size); tx1 = int((merc(bbox[2], 0)[0] + math.pi * R) // size)
+        ty0 = int((math.pi * R - merc(0, bbox[3])[1]) // size); ty1 = int((math.pi * R - merc(0, bbox[1])[1]) // size)
+        for tx in range(tx0, tx1 + 1):
+            for ty in range(ty0, ty1 + 1):
+                minx = -math.pi * R + tx * size; maxy = math.pi * R - ty * size
+                pad = size * 0.02
+                hit = tree.query(box(minx - pad, maxy - size - pad, minx + size + pad, maxy + pad))
+                if len(hit) == 0:
+                    continue
+                feats_t = []
+                for k in hit:
+                    g = clip_by_rect(simp[k], minx - pad, maxy - size - pad, minx + size + pad, maxy + pad)
+                    if g.is_empty:
+                        continue
+                    g = affine_transform(g, [4096 / size, 0, 0, -4096 / size, -minx * 4096 / size, maxy * 4096 / size])
+                    feats_t.append({"geometry": g, "properties": props[k]})
+                if not feats_t:
+                    continue
+                data = mapbox_vector_tile.encode([{"name": "depth", "features": feats_t}],
+                                                 default_options={"y_coord_down": True, "extents": 4096})
+                dd = os.path.join(out, str(z), str(tx)); os.makedirs(dd, exist_ok=True)
+                open(os.path.join(dd, f"{ty}.pbf"), "wb").write(data); n += 1
+        log(f"  contour zoom {z}: {n} tiles so far")
+    size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out) for f in fs)
+    log(f"{n} contour tiles, {size / 1e6:.1f} MB -> {out}")
 
 
 def main():
@@ -197,6 +269,9 @@ def main():
         shape = (int((y1 - y0) / RES) + 1, int((x1 - x0) / RES) + 1)
         land = np.zeros(shape, bool); land[:, :20] = True           # stand-in coast down the west edge
         band, x0, y1, bbox = build(feats, land, bbox)
+        tiles(band, x0, y1, bbox, out)
+        contour_tiles(feats, out + "_contours", bbox)
+        return
     else:
         log("Downloading SeaMap Tasmania contours ...")
         feats = fetch_contours()
@@ -204,6 +279,8 @@ def main():
             sys.exit(f"only {len(feats)} contours came back - stopping")
         band, x0, y1, bbox = build(feats)
     tiles(band, x0, y1, bbox, out)
+    del band
+    contour_tiles(feats, out + "_contours", bbox)
 
 
 if __name__ == "__main__":
