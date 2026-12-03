@@ -24,7 +24,7 @@ jobs:
         run: |
           pip install --quiet numpy scipy xarray netcdf4
           mkdir -p results/austen
-          python scripts/austen_subset.py const.nc results/austen/tas_tidal_const.nc | tee results/austen/describe.txt
+          python scripts/austen_subset.py const.nc results/austen/tas_tidal_const.npz | tee results/austen/describe.txt
           ls -l results/austen
       - name: Save
         run: |
