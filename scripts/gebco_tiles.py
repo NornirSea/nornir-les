@@ -18,7 +18,7 @@ from PIL import Image
 BANDS = [(0, 2, '#7db7e3'), (2, 5, '#9ccaee'), (5, 10, '#bcdcf3'), (10, 20, '#d6e9f7'), (20, 30, '#e6f1fa')]
 CITE = ('GEBCO Bathymetric Compilation Group 2026 (2026) The GEBCO_2026 Grid - a continuous terrain model '
         'for oceans and land at 15 arc-second intervals. doi:10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa')
-NAME_RE = re.compile(r'n(-?[\d.]+)_s(-?[\d.]+)_w(-?[\d.]+)_e(-?[\d.]+)\.tif$', re.I)
+NAME_RE = re.compile(r'n(-?[\d.]+)_s(-?[\d.]+)_w(-?[\d.]+)_e(-?[\d.]+)(?:_geotiff)?\.tif$', re.I)
 
 
 def classify(elev, tid):
@@ -100,7 +100,10 @@ def png(a):
 def make_tiles(G, cpd, zmin, zmax):
     step = max(1, cpd // 4)                      # presence map: 0.25 degree cells
     R, C = G.shape[0] // step, G.shape[1] // step
-    pres = (G[:R * step, :C * step].reshape(R, step, C, step) > 0).any(axis=(1, 3))
+    pres = np.zeros((R, C), bool)
+    for r in range(0, R, 64):                     # in strips, to keep memory down
+        r1 = min(R, r + 64)
+        pres[r:r1] = (G[r * step:r1 * step, :C * step].reshape(r1 - r, step, C, step) > 0).any(axis=(1, 3))
     pix = (np.arange(256) + .5) / 256
     for z in range(zmin, zmax + 1):
         n = 2 ** z; cnt = 0
