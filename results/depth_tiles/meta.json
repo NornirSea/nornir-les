@@ -9,6 +9,11 @@
  "maxzoom": 13,
  "bands": [
   [
+   -99,
+   0,
+   "#c7d9ae"
+  ],
+  [
    0,
    2,
    "#7db7e3"
@@ -39,6 +44,7 @@
    "#f3f8fc"
   ]
  ],
- "credit": "Depths: SeaMap Tasmania (IMAS, University of Tasmania), CC BY 4.0; coast: Copernicus GLO-30. Approximate - not for navigation.",
+ "credit": "Depths at lowest astronomical tide (approx.): SeaMap Tasmania (IMAS, University of Tasmania), CC BY 4.0; coast: Copernicus GLO-30. Approximate - not for navigation.",
+ "datum": "LAT (approx.): MSL depth minus 0.9 m south of 41.4S, 2.0 m north of it",
  "built": "2026-12-03"
 }
