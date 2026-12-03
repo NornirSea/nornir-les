@@ -232,6 +232,41 @@
     2,
     2
    ]
+  },
+  "SE_SEABREEZE": {
+   "direction": 135.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 8000.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 1600.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "thermal": {
+    "note": "summer sea-breeze afternoon: light SE wind, sun on the land, water held cool",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.008,
+    "water_temperature": 289.65,
+    "soil_temperature": 292.15,
+    "origin": "2027-01-15 01:00:00 +00",
+    "end_time": 7200.0
+   }
   }
  }
 }

@@ -352,11 +352,16 @@ def build_domain(dom, base, layers, lnz0, bld, taper, chm_pack, log=print):
                  bridge=binfo, canopy_levels=int(lad.shape[0] - 1),
                  z0_land_median=float(np.median(z0[water <= 0.5])) if (water <= 0.5).any() else None)
     X1 = (np.arange(dom.nx) + 0.5) * dx; Y1 = (np.arange(dom.ny) + 0.5) * dx
+    # surface class for the land-surface model (thermal cases): 0 water, 1 grass/open land (trees are the canopy above it),
+    # 2 paved (town, and under buildings)
+    urban = cell_mean(layers["urban"]) if "urban" in layers else np.zeros_like(water)
+    surf = np.where(water > 0.5, 0, np.where((urban > 0.5) | (fa.sum(0) > 0), 2, 1)).astype(np.int8)
+    stats["paved_share"] = float((surf == 2).mean())
     return dict(zt=zt.astype(np.float32), z0=z0.astype(np.float32), lad=lad, zlad=zlad.astype(np.float32),
-                water=water.astype(np.float32), x=X1.astype(np.float32), y=Y1.astype(np.float32)), stats
+                water=water.astype(np.float32), surf=surf, x=X1.astype(np.float32), y=Y1.astype(np.float32)), stats
 
 
-def write_static(path, fl, frame):
+def write_static(path, fl, frame, thermal=None):
     nc = netcdf_file(path, "w", version=2)
     nc.Conventions = "CF-1.7"; nc.title = "Hobart LES nested-case static driver"
     nc.origin_lat = float(frame.lat0); nc.origin_lon = float(frame.lon0)
@@ -369,6 +374,19 @@ def write_static(path, fl, frame):
         v[:] = fl[name]
     v = nc.createVariable("lad", "f4", ("zlad", "y", "x")); v._FillValue = np.float32(-9999.0)
     v.units = "m2 m-3"; v.long_name = "leaf_area_density"; v[:] = fl["lad"]
+    if thermal:            # surface types for PALM's land-surface model; exactly one of vegetation/pavement/water per cell
+        sf = fl["surf"]
+        for name, ln, val in (("vegetation_type", "vegetation_type_classification", np.where(sf == 1, 3, -127)),   # 3 short grass
+                              ("pavement_type", "pavement_type_classification", np.where(sf == 2, 1, -127)),      # 1 asphalt/concrete
+                              ("water_type", "water_type_classification", np.where(sf == 0, 3, -127)),            # 3 ocean (estuary)
+                              ("soil_type", "soil_type_classification", np.where(sf > 0, 2, -127))):              # 2 medium soil
+            v = nc.createVariable(name, "b", ("y", "x")); v._FillValue = np.int8(-127); v.units = "1"; v.long_name = ln
+            if name == "soil_type": v.lod = np.int32(1)
+            v[:] = val.astype(np.int8)
+        nc.createDimension("nwater_pars", 7)
+        wp = np.full((7,) + sf.shape, -9999.0, np.float32); wp[0][sf == 0] = thermal["water_temperature"]
+        v = nc.createVariable("water_pars", "f4", ("nwater_pars", "y", "x")); v._FillValue = np.float32(-9999.0)
+        v.units = "1"; v.long_name = "water_parameters"; v[:] = wp
     nc.close()
 
 
@@ -392,6 +410,18 @@ def profile_lines(prof, turning=None):
             "    v_profile  = " + ", ".join("0.0" for _ in hs) + ","], None
 
 
+def thermal_lines(th):
+    if not th:
+        return []
+    return ["&land_surface_parameters",
+            "    dz_soil = 0.01, 0.02, 0.04, 0.06, 0.14, 0.26, 0.54, 1.86,",
+            "    soil_temperature = " + ", ".join(f"{th['soil_temperature'] - d:.2f}" for d in (0, 0, 0.2, 0.5, 1, 1.5, 2, 3)) + ",",
+            f"    deep_soil_temperature = {th['soil_temperature'] - 3.5:.2f},",
+            "    soil_moisture = 0.25, 0.25, 0.25, 0.26, 0.27, 0.28, 0.29, 0.30,",
+            "/",
+            "&radiation_parameters", "    radiation_scheme = 'clear-sky', dt_radiation = 60.0,", "/"]
+
+
 def nz16(n):
     return int(math.ceil(n / 16.0)) * 16
 
@@ -406,10 +436,19 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
     while z < max(start + 1000.0, 2800.0):
         d = min(d * 1.08, 120.0); z += d; n += 1
     nzr = nz16(n + 2)
+    th = c.get("thermal")
+    if th:
+        prof = dict(prof, u10=th["u10"])
     plines, ek = profile_lines(prof, c.get("turning"))
     if ek:   # Earth's rotation on, driven by the upper wind, so the wind turns with height everywhere
         rot = [f"    neutral = .T., omega = {ekman.OMEGA:.6E}, latitude = {c['turning']['latitude']:.3f},",
                f"    ug_surface = {ek['ug']:.3f}, vg_surface = {ek['vg']:.3f},"]
+    elif th:   # light wind, sun on the land, water held cool: stable layer over the water, convection over the hills
+        rot = ["    neutral = .F., humidity = .T., omega = 0.0,",
+               f"    pt_surface = {th['pt_surface']:.2f}, pt_vertical_gradient = 0.0, {th['lapse_above']:.2f},",
+               f"    pt_vertical_gradient_level = 0.0, {th['inversion']:.1f},",
+               f"    q_surface = {th['q_surface']:.4f},",
+               f"    origin_date_time = '{th['origin']}', latitude = {c.get('latitude', -42.88):.3f}, longitude = 147.35,"]
     else:
         rot = ["    neutral = .T., omega = 0.0,"]
     common = [*rot, "    topography = 'read_from_file',",
@@ -430,8 +469,9 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          f"    rayleigh_damping_height = {start + 300:.1f}, rayleigh_damping_factor = 0.01,",
          "/",
          "&plant_canopy_parameters", f"    canopy_mode = 'read_from_file', canopy_drag_coeff = {CD_CANOPY},", "/",
+         *thermal_lines(th),
          "&runtime_parameters",
-         "    end_time = 5460.0,",
+         f"    end_time = {th['end_time'] if th else 5460.0:.1f},",
          "    create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,",
          f"    disturbance_level_b = {3 * root.dz:.1f}, disturbance_level_t = 600.0,",
          "    dt_run_control = 60.0, dt_dots = 60.0,",
@@ -449,8 +489,9 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          "    roughness_length = 0.02,",
          "/",
          "&plant_canopy_parameters", f"    canopy_mode = 'read_from_file', canopy_drag_coeff = {CD_CANOPY},", "/",
+         *thermal_lines(th),
          "&runtime_parameters",
-         "    end_time = 5460.0,",
+         f"    end_time = {th['end_time'] if th else 5460.0:.1f},",
          "    create_disturbances = .F.,",
          "    dt_run_control = 60.0, dt_dots = 60.0,",
          "    data_output_masks(1,:) = 'u', 'v', 'w',",
@@ -530,8 +571,8 @@ def main():
     print(f"  buildings: {len(A)} ({len(large)} large ones spread over their footprints)")
     fr_root, sr = build_domain(root, base, layers, lnz0, bld, True, chm_pack)
     fr_child, sc = build_domain(child, base, layers, lnz0, bld, False, chm_pack)
-    write_static(os.path.join(outdir, f"{run}_static"), fr_root, fr)
-    write_static(os.path.join(outdir, f"{run}_static_N02"), fr_child, fr)
+    write_static(os.path.join(outdir, f"{run}_static"), fr_root, fr, c.get("thermal"))
+    write_static(os.path.join(outdir, f"{run}_static_N02"), fr_child, fr, c.get("thermal"))
     np.save(os.path.join(outdir, "water.npy"), fr_root["water"]); np.save(os.path.join(outdir, "water_N02.npy"), fr_child["water"])
     sensors = []
     for s in cfg["sensors"]:
@@ -546,7 +587,8 @@ def main():
                 frame=dict(lat0=fr.lat0, lon0=fr.lon0, L=fr.L, W=fr.W, Xc=fr.Xc, Yc=fr.Yc, xh=fr.xh.tolist(), yh=fr.yh.tolist()),
                 root=dict(dx=root.dx, dz=root.dz, nx=root.nx, ny=root.ny), child=dict(dx=child.dx, dz=child.dz, nx=child.nx, ny=child.ny,
                 x0=child.x0, y0=child.y0, L=child.L, W=child.W), dx=child.dx, dz=child.dz,
-                stats_root=sr, stats_child=sc, vertical=vert, sensors=sensors, inflow_profile=cfg["inflow_profile"])
+                stats_root=sr, stats_child=sc, vertical=vert, sensors=sensors, inflow_profile=cfg["inflow_profile"],
+                thermal=c.get("thermal"))
     json.dump(info, open(os.path.join(outdir, "case.json"), "w"), indent=1)
     pts = root.nx * root.ny * vert["nz_root"] + child.nx * child.ny * vert["nz_child"]
     print(f"  root {root.nx}x{root.ny}x{vert['nz_root']}, child {child.nx}x{child.ny}x{vert['nz_child']} = {pts / 1e6:.1f} M points; "
