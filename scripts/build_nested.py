@@ -402,6 +402,23 @@ def profile_lines(prof, turning=None):
                  "    u_profile  = " + ", ".join(f"{u:.3f}" for u in p["u"]) + ",",
                  "    v_profile  = " + ", ".join(f"{v:.3f}" for v in p["v"]) + ","]
         return lines, p
+    if prof.get("points"):
+        # measured shape: log law up to the first point, then straight lines between [height m, speed / u10,
+        # direction offset deg (negative = backed, from the surface direction)], constant above the last point
+        u10, z0 = prof["u10"], prof["z0"]; pts = sorted(prof["points"])
+        hs = [0.0, 2.0, 5.0, 10.0, 20.0, 50.0] + [p[0] for p in pts] + [5000.0]
+        def at(h):
+            if h <= pts[0][0]:
+                return (u10 * math.log(max(h, 1e-3) / z0) / math.log(10.0 / z0) if h > 0 else 0.0), 0.0
+            for (z1, r1, d1), (z2, r2, d2) in zip(pts, pts[1:]):
+                if h <= z2:
+                    t = (h - z1) / (z2 - z1); return u10 * (r1 + t * (r2 - r1)), d1 + t * (d2 - d1)
+            return u10 * pts[-1][1], pts[-1][2]
+        sp = [at(h) for h in hs]
+        us = [U * math.cos(math.radians(d)) for U, d in sp]; vs = [-U * math.sin(math.radians(d)) for U, d in sp]
+        return ["    uv_heights = " + ", ".join(f"{h:.1f}" for h in hs) + ",",
+                "    u_profile  = " + ", ".join(f"{u:.3f}" for u in us) + ",",
+                "    v_profile  = " + ", ".join(f"{v:.3f}" for v in vs) + ","], None
     u10, z0, cap = prof["u10"], prof["z0"], prof["cap_height"]
     hs = [0.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 400.0, cap, 5000.0]
     us = [0.0] + [u10 * math.log(min(h, cap) / z0) / math.log(10.0 / z0) for h in hs[1:]]
@@ -438,6 +455,10 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
     th = c.get("thermal")
     if th:
         prof = dict(prof, u10=th["u10"])
+    end = th["end_time"] if th else c.get("end_time", 5460.0)
+    skip = c.get("skip_time", 3600.0)
+    if c.get("profile_points"):
+        prof = dict(prof, points=c["profile_points"])
     plines, ek = profile_lines(prof, c.get("turning"))
     if ek:   # Earth's rotation on, driven by the upper wind, so the wind turns with height everywhere
         rot = [f"    neutral = .T., omega = {ekman.OMEGA:.6E}, latitude = {c['turning']['latitude']:.3f},",
@@ -470,7 +491,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          "&plant_canopy_parameters", f"    canopy_mode = 'read_from_file', canopy_drag_coeff = {CD_CANOPY},", "/",
          *thermal_lines(th),
          "&runtime_parameters",
-         f"    end_time = {th['end_time'] if th else 5460.0:.1f},",
+         f"    end_time = {end:.1f},",
          "    create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,",
          f"    disturbance_level_b = {3 * root.dz:.1f}, disturbance_level_t = 600.0,",
          "    dt_run_control = 60.0, dt_dots = 60.0,",
@@ -478,7 +499,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          f"    mask_x_loop(1,:) = {root.dx / 2:.1f}, {root.L - root.dx / 2:.1f}, {root.dx:.1f},",
          f"    mask_y_loop(1,:) = {root.dx / 2:.1f}, {root.W - root.dx / 2:.1f}, {root.dx:.1f},",
          "    mask_k_over_surface(1,:) = 1, 2,",
-         "    dt_domask(1) = 300.0, skip_time_domask(1) = 3600.0,",
+         f"    dt_domask(1) = 300.0, skip_time_domask(1) = {skip:.1f},",
          "/"]
     open(os.path.join(outdir, f"{run}_p3d"), "w").write("\n".join(R) + "\n")
     C = ["&initialization_parameters",
@@ -490,14 +511,14 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          "&plant_canopy_parameters", f"    canopy_mode = 'read_from_file', canopy_drag_coeff = {CD_CANOPY},", "/",
          *thermal_lines(th),
          "&runtime_parameters",
-         f"    end_time = {th['end_time'] if th else 5460.0:.1f},",
+         f"    end_time = {end:.1f},",
          "    create_disturbances = .F.,",
          "    dt_run_control = 60.0, dt_dots = 60.0,",
          "    data_output_masks(1,:) = 'u', 'v', 'w',",
          f"    mask_x_loop(1,:) = {child.dx / 2:.1f}, {child.L - child.dx / 2:.1f}, {child.dx:.1f},",
          f"    mask_y_loop(1,:) = {child.dx / 2:.1f}, {child.W - child.dx / 2:.1f}, {child.dx:.1f},",
          "    mask_k_over_surface(1,:) = 1, 2, 3,",
-         "    dt_domask(1) = 300.0, skip_time_domask(1) = 3600.0,"]
+         f"    dt_domask(1) = 300.0, skip_time_domask(1) = {skip:.1f},"]
     m = 1
     for s in sensors:
         if not s["inside"]:
@@ -508,7 +529,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
         C += [f"    ! mask {m}: {s['name']}", f"    data_output_masks({m},:) = 'u', 'v', 'w',",
               f"    mask_x({m},:) = {xs},", f"    mask_y({m},:) = {ys},",
               f"    mask_k_over_surface({m},:) = " + ", ".join(str(k) for k in s["ks"]) + ",",
-              f"    dt_domask({m}) = 2.0, skip_time_domask({m}) = 3600.0,"]
+              f"    dt_domask({m}) = 2.0, skip_time_domask({m}) = {skip:.1f},"]
         s["mask"] = m
     C.append("/")
     open(os.path.join(outdir, f"{run}_p3d_N02"), "w").write("\n".join(C) + "\n")
@@ -528,6 +549,8 @@ def main():
     name, outdir = args[0], args[1]
     cfg = json.load(open(os.path.join(ROOT, "cases", "cases.json")))
     c = cfg["nested"][name]
+    global LAI_TREE
+    LAI_TREE = c.get("lai_tree", LAI_TREE)
     run = f"hobart_{name.lower()}"
     os.makedirs(outdir, exist_ok=True)
     fr = root_frame(c, cfg["centre"])

@@ -267,6 +267,130 @@
     "origin": "2027-01-15 01:00:00 +00",
     "end_time": 6300.0
    }
+  },
+  "NW_P": {
+   "direction": 315.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     650.0,
+     1.43,
+     0.0
+    ],
+    [
+     1350.0,
+     2.3,
+     -10.0
+    ],
+    [
+     3000.0,
+     2.85,
+     -16.0
+    ]
+   ],
+   "note": "test: measured upper-wind profile (IFS, NW hours 2025-26) ",
+   "end_time": 4800.0,
+   "skip_time": 3000.0
+  },
+  "NW_L": {
+   "direction": 315.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "lai_tree": 1.2,
+   "note": "test: lighter tree drag (LAI 1.2)",
+   "end_time": 4800.0,
+   "skip_time": 3000.0
+  },
+  "NW_PL": {
+   "direction": 315.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     650.0,
+     1.43,
+     0.0
+    ],
+    [
+     1350.0,
+     2.3,
+     -10.0
+    ],
+    [
+     3000.0,
+     2.85,
+     -16.0
+    ]
+   ],
+   "lai_tree": 1.2,
+   "note": "test: measured upper-wind profile (IFS, NW hours 2025-26) lighter tree drag (LAI 1.2)",
+   "end_time": 4800.0,
+   "skip_time": 3000.0
   }
  }
 }
