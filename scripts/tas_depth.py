@@ -207,26 +207,37 @@ def tiles(depth, x0, y1, bbox, out):
     log(f"{n_written} tiles, {size / 1e6:.1f} MB -> {out}")
 
 
-def contour_tiles(feats, out, bbox):
-    """Vector tiles (MVT) of the contour lines, labelled with depth at lowest tide."""
+CHART_LEVELS = [2, 5, 10, 20, 30]           # depth contours at lowest tide, like a chart
+
+
+def iso_lines(depth, x0, y1):
+    """Lines at exactly 2, 5, 10, 20 and 30 m below lowest tide, traced from the depth surface
+    (lightly smoothed so they follow the seabed rather than the 50 m grid)."""
+    import contourpy
+    from scipy.ndimage import gaussian_filter
+    from shapely.geometry import LineString
+    ok = np.isfinite(depth)
+    w = gaussian_filter(ok.astype(np.float32), 1.0)
+    z = gaussian_filter(np.where(ok, depth, 0).astype(np.float32), 1.0) / np.maximum(w, 1e-6)
+    z = np.ma.masked_array(z, mask=~ok)
+    gen = contourpy.contour_generator(z=z, name="serial", line_type="Separate")
+    geoms, props = [], []
+    for lev in CHART_LEVELS:
+        for ln in gen.lines(lev):
+            if len(ln) < 4:
+                continue
+            mx = x0 + (ln[:, 0] + 0.5) * RES; my = y1 - (ln[:, 1] + 0.5) * RES
+            geoms.append(LineString(np.c_[mx, my])); props.append({"d": lev, "major": int(lev >= 10)})
+        log(f"  {lev} m line traced")
+    return geoms, props
+
+
+def contour_tiles(geoms, props, out, bbox):
+    """Vector tiles (MVT) of the depth lines."""
     import mapbox_vector_tile
-    from shapely.geometry import LineString, box
+    from shapely.geometry import box
     from shapely import STRtree, clip_by_rect
     from shapely.affinity import affine_transform
-    geoms, props = [], []
-    for f in feats:
-        v = f["properties"].get("CONTOUR")
-        if v is None:
-            continue
-        v = abs(float(v))
-        for ln in lines_of(f):
-            a = np.asarray(ln, float)
-            if len(a) < 2:
-                continue
-            mx, my = merc(a[:, 0], a[:, 1])
-            lat = float(np.median(a[:, 1]))
-            dl = v - float(z0(lat))
-            geoms.append(LineString(np.c_[mx, my])); props.append({"d": round(dl, 1), "m": v, "major": int(v % 10 == 0)})
     tree = STRtree(geoms)
     n = 0
     for z in VZOOMS:
@@ -270,7 +281,7 @@ def main():
         land = np.zeros(shape, bool); land[:, :20] = True           # stand-in coast down the west edge
         band, x0, y1, bbox = build(feats, land, bbox)
         tiles(band, x0, y1, bbox, out)
-        contour_tiles(feats, out + "_contours", bbox)
+        contour_tiles(*iso_lines(band, x0, y1), out + "_contours", bbox)
         return
     else:
         log("Downloading SeaMap Tasmania contours ...")
@@ -279,8 +290,9 @@ def main():
             sys.exit(f"only {len(feats)} contours came back - stopping")
         band, x0, y1, bbox = build(feats)
     tiles(band, x0, y1, bbox, out)
+    g, pr = iso_lines(band, x0, y1)
     del band
-    contour_tiles(feats, out + "_contours", bbox)
+    contour_tiles(g, pr, out + "_contours", bbox)
 
 
 if __name__ == "__main__":

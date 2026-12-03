@@ -17,7 +17,7 @@ jobs:
           python-version: "3.12"
       - name: Build chart-style depth tiles for Tasmanian waters
         run: |
-          pip install --quiet numpy scipy rasterio pillow shapely mapbox-vector-tile
+          pip install --quiet numpy scipy rasterio pillow shapely mapbox-vector-tile contourpy
           rm -rf results/depth_tiles results/depth_tiles_contours
           python scripts/tas_depth.py results/depth_tiles
       - name: Save to the repository
