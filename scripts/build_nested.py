@@ -21,6 +21,7 @@ from matplotlib.path import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_static as bs
+import ekman
 
 ROOT = bs.ROOT
 LIST_CHM = os.path.join(ROOT, "data", "list_chm_hobart.tif")
@@ -372,13 +373,23 @@ def write_static(path, fl, frame):
 
 
 # ------------------------------------------------------------------ namelists
-def profile_lines(prof):
+def profile_lines(prof, turning=None):
+    """Inflow wind profile. With `turning` (dict with latitude) the wind turns and strengthens with height
+    as in a real (Ekman) boundary layer, driven by an upper (geostrophic) wind; otherwise a log law, one direction."""
+    if turning:
+        hs = [0.0, 2.0, 5.0, 10.0, 20.0, 35.0, 50.0, 75.0, 100.0, 150.0, 200.0, 300.0, 400.0, 500.0, 600.0,
+              800.0, 1000.0, 1250.0, 1500.0, 2000.0, 3000.0, 5000.0]
+        p = ekman.profile(prof["u10"], prof["z0"], turning["latitude"], hs)
+        lines = ["    uv_heights = " + ", ".join(f"{h:.1f}" for h in hs) + ",",
+                 "    u_profile  = " + ", ".join(f"{u:.3f}" for u in p["u"]) + ",",
+                 "    v_profile  = " + ", ".join(f"{v:.3f}" for v in p["v"]) + ","]
+        return lines, p
     u10, z0, cap = prof["u10"], prof["z0"], prof["cap_height"]
     hs = [0.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 400.0, cap, 5000.0]
     us = [0.0] + [u10 * math.log(min(h, cap) / z0) / math.log(10.0 / z0) for h in hs[1:]]
     return ["    uv_heights = " + ", ".join(f"{h:.1f}" for h in hs) + ",",
             "    u_profile  = " + ", ".join(f"{u:.3f}" for u in us) + ",",
-            "    v_profile  = " + ", ".join("0.0" for _ in hs) + ","]
+            "    v_profile  = " + ", ".join("0.0" for _ in hs) + ","], None
 
 
 def nz16(n):
@@ -395,7 +406,13 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
     while z < max(start + 1000.0, 2800.0):
         d = min(d * 1.08, 120.0); z += d; n += 1
     nzr = nz16(n + 2)
-    common = ["    neutral = .T., omega = 0.0,", "    topography = 'read_from_file',",
+    plines, ek = profile_lines(prof, c.get("turning"))
+    if ek:   # Earth's rotation on, driven by the upper wind, so the wind turns with height everywhere
+        rot = [f"    neutral = .T., omega = {ekman.OMEGA:.6E}, latitude = {c['turning']['latitude']:.3f},",
+               f"    ug_surface = {ek['ug']:.3f}, vg_surface = {ek['vg']:.3f},"]
+    else:
+        rot = ["    neutral = .T., omega = 0.0,"]
+    common = [*rot, "    topography = 'read_from_file',",
               "    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,", "    call_psolver_at_all_substeps = .T.,"]
     R = ["&nesting_parameters",
          f"    domain_layouts = 'root',  1, -1, {c['cores'][0]}, 0.0, 0.0, 0.0,",
@@ -405,7 +422,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          f"    nx = {root.nx - 1}, ny = {root.ny - 1}, nz = {nzr},",
          f"    dx = {root.dx}, dy = {root.dx}, dz = {root.dz},",
          f"    dz_stretch_level_start = {start:.1f}, dz_stretch_factor = 1.08, dz_max = 120.0,",
-         "    initializing_actions = 'set_constant_profiles',", *profile_lines(prof), *common,
+         "    initializing_actions = 'set_constant_profiles',", *plines, *common,
          "    roughness_length = 0.02,",
          "    bc_lr = 'dirichlet/radiation', bc_ns = 'cyclic', bc_uv_t = 'neumann',",
          "    inflow_disturbance_begin = 5, inflow_disturbance_end = 20,",
@@ -455,7 +472,13 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
         s["mask"] = m
     C.append("/")
     open(os.path.join(outdir, f"{run}_p3d_N02"), "w").write("\n".join(C) + "\n")
-    return dict(nz_root=nzr, nz_child=nzc, child_top=child_top, root_stretch_start=start, root_top=z)
+    turn = None
+    if ek:
+        turn = dict(upper_wind=ek["G"], surface_turned_deg=ek["turn"],
+                    upper_from=(c["direction"] - ek["turn"]) % 360)
+        print(f"  turning with height: upper wind {ek['G']:.1f} m/s from {turn['upper_from']:.1f} deg; "
+              f"10 m wind from {c['direction']} deg ({ek['turn']:+.1f} deg)")
+    return dict(nz_root=nzr, nz_child=nzc, child_top=child_top, root_stretch_start=start, root_top=z, turning=turn)
 
 
 # ------------------------------------------------------------------ main
