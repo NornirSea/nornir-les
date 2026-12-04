@@ -1,9 +1,9 @@
 # Changelog
 
-What changed, in plain English, newest first. Releases are tagged `models-vX.Y` in git.
+What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
-## Models 1.0 (4 Dec 2026)
+## Models 1.0 (4 Dec 2026) · commit b7229d6
 First numbered version: the model set behind Windfield 1.0.0.
 
 **Wind cases (PALM LES, 100 m outer model with a 50 m inner model over Hobart reach)**
