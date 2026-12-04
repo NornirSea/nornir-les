@@ -6,6 +6,8 @@ name: Studio order (untuned LES anywhere)
 # done the result is committed to studio/orders/ and the Pages site is republished (by the world wind
 # workflow, which publishes the whole site including studio/).
 
+run-name: ${{ github.event_name == 'issues' && format('Studio order #{0}', github.event.issue.number) || format('Studio {0}', inputs.tag || 'manual run') }}
+
 on:
   issues:
     types: [opened]
@@ -14,6 +16,9 @@ on:
       order:
         description: 'Order JSON, e.g. {"name":"Test","bbox":[w,s,e,n],"directions":[315]}'
         required: true
+      tag:
+        description: "Label shown in the run list (the Studio page sets it, to find the run again)"
+        default: ""
       build_only:
         description: "Only build the model inputs (tests the data download; no PALM, nothing published)"
         default: "false"

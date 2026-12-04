@@ -33,7 +33,7 @@ SIDE_RAMP = 1500.0                         # cyclic side edges
 SIDE_GAP, DOWN_GAP = 800.0, 1000.0         # full-terrain margin beside / downwind of the area
 DXS = (50.0, 100.0, 200.0)                 # grid spacings people can pick; dz = 0.4 dx, at most 40 m
 NZ_GUESS = 64                              # levels assumed before the terrain is known
-MAX_HOURS = 4.0                            # per direction (GitHub runners stop at 6 h)
+MAX_HOURS = 3.0                            # per direction, estimated; GitHub stops a job at 6 h, so this leaves room for a 2x miss
 MAX_CELLS = 400 * 320                      # horizontal grid cells
 K_TIME = 2.6e-9                            # hours per (grid point x simulated second / dx), from the Hobart runs at 8-10 m/s
 LAI_TREE, CROWN_BASE, URBAN_H, URBAN_LAD, LAD_MAX = 2.5, 0.3, 10.0, 0.2, 1.0

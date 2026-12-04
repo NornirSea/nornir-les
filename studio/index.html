@@ -158,9 +158,25 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <button class="btn go" id="run" disabled>RUN MODEL</button>
         <p class="note" id="runNote"></p>
         <details><summary>What happens when I press Run (prototype)</summary>
-          <p>No checkout in this test version. GitHub opens with the order filled in; press <b>Submit new issue</b> while signed in to the Nornir account and the model starts. Progress is posted on that issue and the result appears under <b>My models</b>. Directions run side by side.</p>
+          <p>No checkout in this test version. With GitHub connected (below), Run starts the model straight away on GitHub's computers: one job per direction, side by side, each kept under about 3 hours. Follow it under <b>My models</b>; the result appears there a few minutes after it finishes.</p>
           <pre id="orderJson"></pre>
         </details>
+      </section>
+      <section class="card">
+        <div class="lbl">GITHUB <span id="ghState">not connected</span></div>
+        <div id="ghOff">
+          <p class="note" style="margin-top:0">For testing, runs use the Nornir GitHub account. Connect it once on this device with an access token that can only start Nornir LES runs:</p>
+          <ol class="note" style="padding-left:18px">
+            <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub › new fine-grained token</a> (signed in as the Nornir account).</li>
+            <li>Resource owner <b>NornirSea</b>; Repository access: <b>Only select repositories › nornir-les</b>.</li>
+            <li>Permissions › Repository › <b>Actions: Read and write</b>. Nothing else. Expiry 30 to 90 days.</li>
+            <li>Generate, copy and paste it here.</li>
+          </ol>
+          <div class="field"><input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…" style="max-width:none"><button class="btn" id="ghSave">Connect</button></div>
+          <p class="note">The token stays in this browser only; it is never sent anywhere but GitHub.</p>
+        </div>
+        <div id="ghOn" hidden><div class="row" style="justify-content:space-between"><span class="note" style="margin:0" id="ghWho"></span><button class="btn" id="ghForget">Forget token</button></div></div>
+        <p class="bad" id="ghErr" hidden></p>
       </section>
     </div>
 
@@ -207,7 +223,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 // ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
 const REPO = 'NornirSea/nornir-les';
 const S = {U10: 8, IN_FLAT: 1500, IN_RAMP: 2000, OUT_FLAT: 1500, OUT_RAMP: 1500, SIDE_RAMP: 1500, SIDE_GAP: 800, DOWN_GAP: 1000,
-           DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 4, MAX_CELLS: 400 * 320, K_TIME: 2.6e-9, MIN_SIDE: 1500, MAX_SIDE: 60000, MAX_DIRS: 8};
+           DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 3, MAX_CELLS: 400 * 320, K_TIME: 2.6e-9, MIN_SIDE: 1500, MAX_SIDE: 60000, MAX_DIRS: 8};
 const PRICE = {base: 9, perHour: 6};          // dummy prices (A$) shown in the prototype only
 const GRID_NOTE = {200: 'Big areas and the broad pattern: valleys, headlands, wind shadows of ranges. Fast and cheap.',
                    100: 'Bays, harbours and farms: the main bends and wind shadows.',
@@ -408,6 +424,7 @@ function refreshNew() {
   map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
   $('orderJson').textContent = JSON.stringify(currentOrder());
   $('run').disabled = !(N.ok && $('ack').checked);
+  $('run').textContent = GH.ok ? 'RUN MODEL' : 'RUN MODEL (VIA GITHUB ISSUE)';
   $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
   tiles([['AREA', km ? `${(km[0] / 1000).toFixed(1)}<small>×</small>${(km[1] / 1000).toFixed(1)}<small>km</small>` : '–'],
          ['GRID', `${N.dx}<small>m</small>`], ['DIRECTIONS', dl.length || '–'],
@@ -417,9 +434,49 @@ function refreshNew() {
     : !dl.length ? 'Pick the wind directions to model' : N.ok ? 'Check the blue outlines take in the hills that matter, then run' : 'Too big for this grid';
 }
 $('ack').onchange = () => refresh(); $('name').oninput = () => refresh();
-$('run').onclick = () => {
+// ------------------------------------------------------------ GitHub: start runs and follow them
+const GH = {token: store('ghtoken') || null, ok: false};
+async function gh(path, opt = {}) {
+  const headers = {Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
+  if (GH.token && !opt.anon) headers.Authorization = 'Bearer ' + GH.token;
+  if (opt.body) headers['Content-Type'] = 'application/json';
+  return fetch(path.startsWith('http') ? path : 'https://api.github.com' + path, {method: opt.method || 'GET', headers, body: opt.body, cache: 'no-store'});
+}
+function ghShow(err) {
+  $('ghOff').hidden = GH.ok; $('ghOn').hidden = !GH.ok;
+  $('ghState').textContent = GH.ok ? 'connected' : 'not connected';
+  $('ghErr').hidden = !err; $('ghErr').textContent = err || '';
+  refresh();
+}
+async function ghCheck() {
+  if (!GH.token) { GH.ok = false; return ghShow(); }
+  try {
+    const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml`);
+    GH.ok = r.ok;
+    if (r.ok) $('ghWho').textContent = 'Runs start straight from this page.';
+    ghShow(r.ok ? '' : r.status === 401 ? 'GitHub did not accept that token (wrong or expired).' : `GitHub said ${r.status}: check the token is for NornirSea / nornir-les.`);
+  } catch (e) { GH.ok = false; ghShow('Could not reach GitHub.'); }
+}
+$('ghSave').onclick = () => { const t = $('ghTok').value.trim(); if (!t) return; GH.token = t; store('ghtoken', t); $('ghTok').value = ''; ghCheck(); };
+$('ghForget').onclick = () => { GH.token = null; GH.ok = false; try { localStorage.removeItem('wfs_ghtoken'); } catch (e) {} ghShow(); };
+ghCheck();
+
+$('run').onclick = async () => {
   const o = currentOrder();
   if (!o.name) o.name = 'Area ' + new Date().toISOString().slice(0, 10);
+  if (GH.ok) {
+    const tag = `${o.name} · ${Math.random().toString(36).slice(2, 6)}`;
+    $('run').disabled = true; $('runNote').textContent = 'Starting…';
+    try {
+      const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
+        body: JSON.stringify({ref: 'main', inputs: {order: JSON.stringify(o), tag, build_only: 'false'}})});
+      if (r.status !== 204) throw new Error(r.status === 403 || r.status === 404 ? 'the token needs Actions: Read and write on nornir-les' : 'GitHub said ' + r.status);
+      $('runNote').dataset.sent = `Started "${o.name}". Follow it under My models.`;
+      RUNS.watch = Date.now(); setTab('mine');
+      setTimeout(loadRuns, 4000);
+    } catch (e) { $('runNote').dataset.sent = 'Could not start the run: ' + e.message; }
+    refresh(); return;
+  }
   const title = 'Studio order: ' + o.name;
   const body = 'Nornir Windfield Studio order (prototype, no charge). Press **Submit new issue** to start the model run; progress is posted here.\n\n' +
     '```json\n' + JSON.stringify(o) + '\n```\n';
@@ -435,12 +492,42 @@ async function loadMine() {
   try { const r = await fetch('orders/index.json?t=' + Date.now(), {cache: 'no-store'}); M.idx = r.ok ? await r.json() : {orders: []}; }
   catch (e) { M.idx = {orders: []}; }
   renderList(); refresh();
-  try {      // orders still running: open issues titled "Studio order: ..."
-    const r = await fetch(`https://api.github.com/repos/${REPO}/issues?state=open&per_page=30`);
-    const q = (r.ok ? await r.json() : []).filter(i => !i.pull_request && /^Studio order:/.test(i.title));
-    $('queueCard').hidden = !q.length;
-    $('queue').innerHTML = q.map(i => `<div class="item" style="cursor:default"><b>${esc(i.title.replace(/^Studio order:\s*/, ''))}</b>` +
-      `<small>Started ${new Date(i.created_at).toLocaleString()} · <a href="${esc(i.html_url)}" target="_blank" rel="noopener">progress</a></small></div>`).join('');
+  loadRuns();
+}
+// runs in progress (and recent failures), from the GitHub Actions list; checked every 30 s with a token, every 2 min without
+const RUNS = {timer: null, watch: 0, active: 0};
+const STEP = {'Build model inputs from world-wide data': 'reading terrain', 'Run PALM': 'running the model', 'Build PALM (if not cached)': 'setting up',
+              'Results for the Studio page': 'making maps', 'System packages (PALM)': 'setting up'};
+async function loadRuns() {
+  clearTimeout(RUNS.timer);
+  try {
+    const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/runs?per_page=12`, {anon: !GH.ok});
+    const runs = r.ok ? (await r.json()).workflow_runs : [];
+    const now = Date.now();
+    const show = runs.filter(x => x.status !== 'completed' ||
+      (x.conclusion !== 'success' && x.conclusion !== 'skipped' && now - Date.parse(x.updated_at) < 864e5));
+    const html = [];
+    for (const x of show) {
+      let line = 'queued';
+      if (x.status !== 'completed') {
+        try {
+          const j = (await (await gh(x.jobs_url, {anon: !GH.ok})).json()).jobs || [];
+          const dirs = j.filter(k => /^run \(/.test(k.name)), done = dirs.filter(k => k.status === 'completed').length;
+          const cur = dirs.find(k => k.status === 'in_progress')?.steps?.find(s => s.status === 'in_progress')?.name;
+          const pub = j.find(k => k.name === 'publish' && k.status === 'in_progress');
+          line = pub ? 'publishing' : dirs.length ? `${done} of ${dirs.length} directions done${cur && STEP[cur] ? ' · ' + STEP[cur] : ''}` : 'checking the order';
+        } catch (e) {}
+      } else line = x.conclusion === 'cancelled' ? 'cancelled' : 'failed';
+      const mins = Math.round((now - Date.parse(x.run_started_at || x.created_at)) / 60000);
+      html.push(`<div class="item" style="cursor:default"><b>${esc(x.display_title.replace(/^Studio (order: )?/, ''))}</b>` +
+        `<small${x.status === 'completed' ? ' style="color:var(--bad)"' : ''}>${esc(line)} · ${mins < 120 ? mins + ' min' : (mins / 60).toFixed(1) + ' h'} · ` +
+        `<a href="${esc(x.html_url)}" target="_blank" rel="noopener">details</a></small></div>`);
+    }
+    const active = show.filter(x => x.status !== 'completed').length;
+    if (active < RUNS.active) setTimeout(loadMine, 6 * 60000);     // one finished: the site republishes a few minutes later
+    RUNS.active = active;
+    $('queueCard').hidden = !html.length; $('queue').innerHTML = html.join('');
+    if (active || now - RUNS.watch < 120000) RUNS.timer = setTimeout(loadRuns, GH.ok ? 30000 : 120000);
   } catch (e) { $('queueCard').hidden = true; }
 }
 function renderList() {
