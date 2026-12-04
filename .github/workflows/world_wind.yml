@@ -1,0 +1,55 @@
+name: World wind forecast tiles (ECMWF 0.1 degree open data)
+
+# Four times a day, after each ECMWF run's 0.1 degree data is out (about 9.5 h after the run time), cut the
+# newest run's 10 m wind and gust into small tiles and publish them on this repository's GitHub Pages site
+# (nothing is committed, so the repository doesn't grow). Needs Pages turned on once:
+# Settings > Pages > Build and deployment > Source: GitHub Actions.
+
+on:
+  schedule:
+    - cron: "40 4,10,16,22 * * *"
+  workflow_dispatch:
+    inputs:
+      last_step:
+        description: "Last forecast hour (144 = 6 days; 21 = quick test)"
+        default: "144"
+      deploy:
+        description: "Publish to Pages"
+        default: "true"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: world-wind
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: pip install --quiet eccodes numpy scipy
+      - name: Cut the newest run into tiles
+        run: |
+          python3 scripts/world_wind.py site/wind --last-step "${{ github.event.inputs.last_step || '144' }}"
+          echo "<!doctype html><title>Nornir wind tiles</title><p>Wind forecast tiles for Windfield. Data: ECMWF IFS open data, CC BY 4.0. See <a href='wind/latest.json'>wind/latest.json</a>." > site/index.html
+          du -sh site; find site -name '*.bin' | wc -l
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: github.event_name == 'schedule' || github.event.inputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
