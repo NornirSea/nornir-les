@@ -144,7 +144,7 @@ const S = {U10: 8, IN_FLAT: 1500, IN_RAMP: 2000, OUT_FLAT: 1500, OUT_RAMP: 1500,
 const PRICE = {base: 9, perHour: 6};          // dummy prices (A$) shown in the prototype only
 const R = 6371000, RAD = Math.PI / 180;
 const POINTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-const dirName = d => (d % 22.5 === 0) ? POINTS[Math.round(d / 22.5) % 16] : d + '°';
+const dirName = d => { const k = Math.round(d / 22.5); return Math.abs(d - k * 22.5) < 0.6 ? POINTS[k % 16] : d + '°'; };   // orders store whole degrees (22.5 -> 22)
 
 function kmBox(b) {
   const lat0 = (b[1] + b[3]) / 2, lon0 = (b[0] + b[2]) / 2;

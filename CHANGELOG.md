@@ -3,7 +3,7 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
-## Studio prototype 0.1 (5 Dec 2026) · commit PENDING
+## Studio prototype 0.1 (5 Dec 2026) · commit e89e1cb
 A first working Windfield Studio, for testing only: https://nornirsea.github.io/nornir-les/studio/ (not linked from anywhere, but public).
 
 - **Page:** draw an area anywhere on a world map, pick up to 8 wind directions, see the model size, run time and a dummy price (nothing is charged), tick that you understand it is untuned, then Run. The page shows the whole model outline for each direction and where it uses real terrain, so you can see what is left out.
