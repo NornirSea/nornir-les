@@ -20,13 +20,8 @@ jobs:
             ~/.palm
             ~/venv
           key: palm-v25.10.1-noble-openmpi-v1
-      - name: Print the STG namelist, defaults and checks
+      - name: Print the STG check routine and namelist
         run: |
           set +e
-          f=$(find ~/palm_src -name 'synthetic_turbulence_generator_mod.f90' | head -1); echo "$f"; wc -l "$f"
-          echo "---- namelist"; grep -n -i "namelist" -A14 "$f" | head -40
-          echo "---- module variables"; awk 'NR<400' "$f" | grep -n -iE "::" | grep -viE "^\s*!" | head -90
-          echo "---- messages"; grep -n -iE "message_string" -A2 "$f" | head -140
-          echo "---- parametrisation"; grep -n -iE "SUBROUTINE|boundary_layer_depth|zi_ribulk|scale_us|scale_wm|u_star|blend" "$f" | head -60
-          echo "---- in other files"; grep -rln -iE "syn_turb_gen" ~/palm_src/packages/palm/model/src | head
-          grep -rn -iE "syn_turb_gen" ~/palm_src/packages/palm/model/src/check_parameters.f90 ~/palm_src/packages/palm/model/src/pmc_interface_mod.f90 | head -20
+          f=$(find ~/palm_src -name 'synthetic_turbulence_generator_mod.f90' | head -1)
+          sed -n '358,486p;1102,1144p' "$f"
