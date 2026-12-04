@@ -1,0 +1,55 @@
+&initialization_parameters
+    nx = 255, ny = 255, nz = 64,
+    dx = 50.0, dy = 50.0, dz = 20.0,
+    initializing_actions = 'interpolate_from_parent',
+    neutral = .F., omega = 0.0,
+    pt_surface = 287.25, pt_vertical_gradient = 0.200, pt_vertical_gradient_level = 0.0,
+    bc_pt_b = 'neumann', surface_heatflux = 0.0,
+    topography = 'read_from_file',
+    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,
+    call_psolver_at_all_substeps = .T.,
+    roughness_length = 0.02,
+/
+&plant_canopy_parameters
+    canopy_mode = 'read_from_file', canopy_drag_coeff = 0.3,
+/
+&runtime_parameters
+    end_time = 4800.0,
+    create_disturbances = .F.,
+    dt_run_control = 60.0, dt_dots = 60.0,
+    data_output_masks(1,:) = 'u', 'v', 'w',
+    mask_x_loop(1,:) = 25.0, 12775.0, 50.0,
+    mask_y_loop(1,:) = 25.0, 12775.0, 50.0,
+    mask_k_over_surface(1,:) = 1, 2, 3,
+    dt_domask(1) = 300.0, skip_time_domask(1) = 3000.0,
+    ! mask 2: Newtown Beacon
+    data_output_masks(2,:) = 'u', 'v', 'w',
+    mask_x(2,:) = 9173.2, 9223.2, 9273.2,
+    mask_y(2,:) = 4659.9, 4709.9, 4759.9,
+    mask_k_over_surface(2,:) = 1, 2, 3,
+    dt_domask(2) = 2.0, skip_time_domask(2) = 3000.0,
+    ! mask 3: Port Tower
+    data_output_masks(3,:) = 'u', 'v', 'w',
+    mask_x(3,:) = 5538.2, 5588.2, 5638.2,
+    mask_y(3,:) = 7294.6, 7344.6, 7394.6,
+    mask_k_over_surface(3,:) = 1, 2, 3,
+    dt_domask(3) = 2.0, skip_time_domask(3) = 3000.0,
+    ! mask 4: Tasman Bridge South
+    data_output_masks(4,:) = 'u', 'v', 'w',
+    mask_x(4,:) = 6440.6, 6490.6, 6540.6,
+    mask_y(4,:) = 5509.5, 5559.5, 5609.5,
+    mask_k_over_surface(4,:) = 1, 2, 3, 4, 5,
+    dt_domask(4) = 2.0, skip_time_domask(4) = 3000.0,
+    ! mask 5: Tasman Bridge North
+    data_output_masks(5,:) = 'u', 'v', 'w',
+    mask_x(5,:) = 6563.3, 6613.3, 6663.3,
+    mask_y(5,:) = 5597.6, 5647.6, 5697.6,
+    mask_k_over_surface(5,:) = 1, 2, 3, 4, 5,
+    dt_domask(5) = 2.0, skip_time_domask(5) = 3000.0,
+    ! mask 6: John Garrow
+    data_output_masks(6,:) = 'u', 'v', 'w',
+    mask_x(6,:) = 1294.6, 1344.6, 1394.6,
+    mask_y(6,:) = 8265.5, 8315.5, 8365.5,
+    mask_k_over_surface(6,:) = 1, 2, 3,
+    dt_domask(6) = 2.0, skip_time_domask(6) = 3000.0,
+/
