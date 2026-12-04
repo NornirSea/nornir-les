@@ -20,10 +20,15 @@ jobs:
             ~/.palm
             ~/venv
           key: palm-v25.10.1-noble-openmpi-v1
-      - name: PALM's own turbulence parametrisation and the iofile line
+      - name: How the generator reads STG_PROFILES and sets the inflow
         run: |
           set +e
-          f=$(find ~/palm_src -name 'synthetic_turbulence_generator_mod.f90' | head -1)
-          awk '/SUBROUTINE parametrize_turbulence/{p=1} p{print NR": "$0} /END SUBROUTINE parametrize_turbulence/{exit}' "$f" | grep -v "^[0-9]*: *$" | head -120
-          echo "---- iofiles"; grep -n "STG_PROFILES\|^PARIN \|PIDS_STATIC" ~/palm_src/packages/palm/model/share/config/.palm.iofiles | cat -A | cut -c1-220
-          grep -n "random_generator" ~/palm_src/packages/palm/model/src/modules.f90 | head -3
+          f=$(find ~/palm_src -name 'synthetic_turbulence_generator_mod.f90' | head -1); echo "$f"; wc -l "$f"
+          echo "==== reading the profile file"
+          awk '/SUBROUTINE stg_read_profiles|SUBROUTINE read_stg_data/{p=1} p{print NR": "$0} p&&/END SUBROUTINE/{exit}' "$f" | grep -v "^[0-9]*: *$" | head -90
+          echo "==== every place STG_PROFILES / the read statement appears"
+          grep -n -i "STG_PROFILES\|READ *( *90\|READ *( *9[0-9]" "$f" | head -20
+          echo "==== mean inflow and how disturbances are added at the left boundary"
+          grep -n -i "mean_inflow_profiles\|u_init\|nxl == 0\|u(.*,.*, *-1)\|u(.*,.*, *0 *)\|dist_yz(.*1\|mc_factor\|velocity_seed" "$f" | head -60
+          echo "==== the routine that applies the disturbances"
+          awk '/SUBROUTINE stg_main/{p=1} p{print NR": "$0} p&&/END SUBROUTINE stg_main/{exit}' "$f" | grep -v "^[0-9]*: *$" | grep -v "^[0-9]*: *!" | head -160
