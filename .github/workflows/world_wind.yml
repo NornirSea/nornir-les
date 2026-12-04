@@ -38,6 +38,7 @@ jobs:
         run: |
           python3 scripts/world_wind.py site/wind --last-step "${{ github.event.inputs.last_step || '144' }}"
           echo "<!doctype html><title>Nornir wind tiles</title><p>Wind forecast tiles for Windfield. Data: ECMWF IFS open data, CC BY 4.0. See <a href='wind/latest.json'>wind/latest.json</a>." > site/index.html
+          cp -r studio site/studio          # Windfield Studio prototype page and finished models
           du -sh site; find site -name '*.bin' | wc -l
       - uses: actions/upload-pages-artifact@v3
         with:

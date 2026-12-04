@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Windfield Studio · prototype</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--ink:#0f1d2b;--mut:#5b6b7a;--line:#d9e0e6;--bg:#f6f8fa;--acc:#0b6e99;--acc2:#e9f4f9;--warn:#8a5a00;--warnbg:#fff6e0;--bad:#a12622}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+#app{display:flex;height:100%}
+#side{width:360px;flex:none;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);z-index:2}
+#side header{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+#side header h1{font-size:17px;margin:0;letter-spacing:.2px}
+#side header .proto{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:4px;padding:1px 6px;vertical-align:2px}
+#side header p{margin:4px 0 0;color:var(--mut);font-size:12.5px}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:10px;font:inherit;font-weight:600;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--acc);border-bottom-color:var(--acc)}
+.pane{flex:1;overflow:auto;padding:14px 16px 24px}
+.pane[hidden]{display:none}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:18px 0 8px}
+h2:first-child{margin-top:0}
+.btn{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:6px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}
+.btn.sec{background:#fff;color:var(--acc)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.note{font-size:12.5px;color:var(--mut)}
+.warn{background:var(--warnbg);border:1px solid #f0d9a0;color:#5c3d00;border-radius:6px;padding:10px 12px;font-size:12.5px}
+.warn ul{margin:6px 0 0;padding-left:18px}
+.bad{color:var(--bad);font-weight:600}
+input[type=text],input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:100%}
+#compass{position:relative;width:228px;height:228px;margin:4px auto 0;border-radius:50%;background:radial-gradient(circle,#fff 52%,var(--acc2) 53%)}
+#compass button{position:absolute;width:40px;height:26px;margin:-13px 0 0 -20px;border:1px solid var(--line);background:#fff;border-radius:13px;font:600 11.5px system-ui;color:var(--ink);cursor:pointer}
+#compass button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#compass .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:11.5px;color:var(--mut);width:110px}
+table.est{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+table.est td,table.est th{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right}
+table.est td:first-child,table.est th:first-child{text-align:left}
+.price{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-weight:600}
+.price s{color:var(--mut);font-weight:400}
+label.ck{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin:10px 0}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.card:hover{border-color:var(--acc)}
+.card.on{border-color:var(--acc);background:var(--acc2)}
+.card b{display:block}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:2px 9px;margin:2px 3px 2px 0;font-size:12px;cursor:pointer;background:#fff}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.wait{color:var(--mut);border-style:dashed;cursor:default}
+#map{flex:1;position:relative}
+#ov{position:absolute;inset:0;pointer-events:none;z-index:1}
+#hud{position:absolute;left:12px;bottom:28px;z-index:2;background:rgba(255,255,255,.94);border-radius:8px;padding:8px 10px;box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:12.5px;min-width:200px}
+#hud[hidden]{display:none}
+#legend{display:flex;height:10px;border-radius:3px;overflow:hidden;margin:4px 0 2px}
+#legend span{flex:1}
+#legLab{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+#probe{margin-top:6px;font-weight:600;min-height:18px}
+#basebar{position:absolute;right:12px;top:12px;z-index:2;display:flex;gap:4px}
+#basebar button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 9px;font:600 12px system-ui;cursor:pointer}
+#basebar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#drawHint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:2;background:var(--ink);color:#fff;border-radius:6px;padding:6px 12px;font-size:13px}
+#drawHint[hidden]{display:none}
+.ctl{display:grid;grid-template-columns:110px 1fr;gap:6px 8px;align-items:center;font-size:12.5px}
+details{font-size:12.5px;margin-top:8px}
+pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;border-radius:6px;font-size:11.5px}
+@media (max-width:760px){#app{flex-direction:column-reverse}#side{width:100%;height:52%;border-right:0;border-top:1px solid var(--line)}#map{min-height:48%}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <header>
+      <h1>Windfield Studio <span class="proto">PROTOTYPE · TESTING</span></h1>
+      <p>Pick an area and wind directions. A turbulence-resolving model (LES) of the wind over the real terrain runs in a few hours.</p>
+    </header>
+    <div class="tabs"><button id="tNew" class="on">New model</button><button id="tMine">My models</button></div>
+
+    <section id="pNew" class="pane">
+      <h2>1 · Area</h2>
+      <div class="row"><button class="btn" id="draw">Draw area</button><span class="note" id="areaTxt">Drag a box on the map.</span></div>
+      <p class="note" style="margin:8px 0 0">Draw generously. Hills and valleys <b>outside</b> the area shape the wind inside it, and the model only includes real terrain a short way beyond your box. Upwind matters most.</p>
+
+      <h2>2 · Wind directions</h2>
+      <div id="compass"><div class="mid" id="dirTxt">Pick up to 8 directions the wind blows <b>from</b></div></div>
+
+      <h2>3 · Model</h2>
+      <div id="estBox" class="note">Draw an area and pick at least one direction.</div>
+
+      <h2>4 · Before you run it</h2>
+      <div class="warn"><b>This is an untuned model.</b>
+        <ul>
+          <li>It uses free world-wide data: Copernicus 30 m terrain, ESA WorldCover surface types and Meta / WRI tree heights. Nothing is checked against local wind measurements.</li>
+          <li>The air is neutral (no sea breeze, no cold-air drainage, no stable layers). Real winds turn and change with stability; tuned venue models account for this, this one doesn't.</li>
+          <li><b>Surrounding topography matters.</b> Terrain beyond the dashed outline is not in the model at all, and near the outline it is smoothed down to sea level. If high ground sits upwind or beside your area, make the area bigger.</li>
+          <li>The terrain is a surface model: some buildings and trees are counted as ground.</li>
+          <li>Not for safety-critical decisions or navigation.</li>
+        </ul>
+      </div>
+      <label class="ck"><input type="checkbox" id="ack"> I understand this is an untuned prototype model and that terrain outside the area is left out.</label>
+      <div class="ctl"><span>Name</span><input type="text" id="name" maxlength="60" placeholder="e.g. Pittwater, my farm, Bay of Islands"></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="run" disabled>Run model</button><span class="note" id="runNote"></span></div>
+      <details><summary>What happens when I press Run (prototype)</summary>
+        <p>In this test version there is no checkout. GitHub opens with the order filled in; press <b>Submit new issue</b> while signed in to the Nornir account and the model starts. Progress is posted on that issue and the result appears under <b>My models</b> (usually 1 to 5 hours per direction; directions run side by side).</p>
+        <pre id="orderJson"></pre>
+      </details>
+    </section>
+
+    <section id="pMine" class="pane" hidden>
+      <div id="queue"></div>
+      <div id="list"><p class="note">Loading…</p></div>
+      <div id="view" hidden>
+        <h2>Display</h2>
+        <div class="ctl">
+          <span>Forecast wind</span><div class="row"><input type="number" id="wkn" value="15" min="1" max="80" step="1" style="width:80px"> kn at 10 m</div>
+          <span>Height</span><select id="lvl"></select>
+          <span>Show</span><div><label><input type="checkbox" id="onlyWater"> over water only</label><br><label><input type="checkbox" id="arrows" checked> arrows</label></div>
+          <span>Opacity</span><input type="range" id="op" min="0.2" max="1" step="0.05" value="0.8">
+        </div>
+        <div id="runWarn"></div>
+        <details><summary>About this model run</summary><div id="about" class="note"></div></details>
+      </div>
+    </section>
+  </aside>
+  <main id="map">
+    <canvas id="ov"></canvas>
+    <div id="basebar"><button data-b="map" class="on">Map</button><button data-b="sat">Satellite</button><button data-b="relief" class="on" id="reliefBtn">Relief</button></div>
+    <div id="drawHint" hidden>Drag a box over the area · Esc to cancel</div>
+    <div id="hud" hidden>
+      <div><b id="hudTitle"></b></div>
+      <div id="legend"></div><div id="legLab"></div>
+      <div id="probe" class="note">Hover or tap the map</div>
+    </div>
+  </main>
+</div>
+<script>
+'use strict';
+// ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
+const REPO = 'NornirSea/nornir-les';
+const S = {U10: 8, IN_FLAT: 1500, IN_RAMP: 2000, OUT_FLAT: 1500, OUT_RAMP: 1500, SIDE_RAMP: 1500, SIDE_GAP: 800, DOWN_GAP: 1000,
+           DXS: [50, 100], NZ_GUESS: 64, MAX_HOURS: 4, MAX_CELLS: 400 * 320, K_TIME: 2.6e-9, MIN_SIDE: 1500, MAX_SIDE: 30000, MAX_DIRS: 8};
+const PRICE = {base: 9, perHour: 6};          // dummy prices (A$) shown in the prototype only
+const R = 6371000, RAD = Math.PI / 180;
+const POINTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const dirName = d => (d % 22.5 === 0) ? POINTS[Math.round(d / 22.5) % 16] : d + '°';
+
+function kmBox(b) {
+  const lat0 = (b[1] + b[3]) / 2, lon0 = (b[0] + b[2]) / 2;
+  return [R * (b[2] - b[0]) * RAD * Math.cos(lat0 * RAD), R * (b[3] - b[1]) * RAD, lat0, lon0];
+}
+function endTime(L) { const skip = Math.max(2400, Math.ceil(1.2 * L / 10 / 300) * 300); return [skip + 1800, skip]; }
+function hours(points, end, dx) { return S.K_TIME * points * end / dx * (S.U10 / 8) + 0.3; }
+function layout(b, d, dx) {
+  const [wx, hy, lat0, lon0] = kmBox(b);
+  const xh = [-Math.sin(d * RAD), -Math.cos(d * RAD)];
+  const along = Math.abs(wx * xh[0]) + Math.abs(hy * xh[1]), across = Math.abs(wx * xh[1]) + Math.abs(hy * xh[0]);
+  const fetch = Math.min(Math.max(2000, 0.25 * along), 5000), blk = 32 * dx;
+  const L = Math.ceil((S.IN_FLAT + S.IN_RAMP + fetch + along + S.DOWN_GAP + S.OUT_FLAT + S.OUT_RAMP) / blk) * blk;
+  const W = Math.ceil((2 * (S.SIDE_RAMP + S.SIDE_GAP) + across) / blk) * blk;
+  const [end, skip] = endTime(L), nx = L / dx, ny = W / dx;
+  return {direction: d, dx, dz: 0.4 * dx, L, W, Xc: S.IN_FLAT + S.IN_RAMP + fetch + along / 2, nx, ny, fetch, along, across,
+          lat0, lon0, end_time: end, skip, hours: hours(nx * ny * S.NZ_GUESS, end, dx)};
+}
+function planOne(b, d) {
+  for (const dx of S.DXS) { const l = layout(b, d, dx); if (l.nx * l.ny <= S.MAX_CELLS && l.hours <= S.MAX_HOURS) return l; }
+  return null;
+}
+// model (X along the wind from the inflow edge, Y across) <-> lon/lat, as in build_static.Frame
+function frameOf(l) {
+  const t = l.direction * RAD;
+  return {lat0: l.lat0, lon0: l.lon0, Xc: l.Xc, Yc: l.W / 2, xh: [-Math.sin(t), -Math.cos(t)], yh: [Math.cos(t), -Math.sin(t)]};
+}
+function toLL(f, X, Y) {
+  const dX = X - f.Xc, dY = Y - f.Yc, e = dX * f.xh[0] + dY * f.yh[0], n = dX * f.xh[1] + dY * f.yh[1];
+  return [f.lon0 + e / (R * Math.cos(f.lat0 * RAD)) / RAD, f.lat0 + n / R / RAD];
+}
+function toModel(f, lon, lat) {
+  const e = (lon - f.lon0) * RAD * R * Math.cos(f.lat0 * RAD), n = (lat - f.lat0) * RAD * R;
+  return [f.Xc + e * f.xh[0] + n * f.xh[1], f.Yc + e * f.yh[0] + n * f.yh[1]];
+}
+const rect = (f, X0, X1, Y0, Y1) => [toLL(f, X0, Y0), toLL(f, X1, Y0), toLL(f, X1, Y1), toLL(f, X0, Y1), toLL(f, X0, Y0)];
+
+// ------------------------------------------------------------ map
+const $ = id => document.getElementById(id);
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const map = new maplibregl.Map({container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [147.33, -42.9], zoom: 9,
+  attributionControl: {compact: true}, dragRotate: false});
+map.touchZoomRotate.disableRotation();
+map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-left');
+window.__m = () => map;
+const empty = {type: 'FeatureCollection', features: []};
+let ready = false;
+map.on('load', () => {
+  map.addSource('sat', {type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 18, attribution: 'Imagery © Esri'});
+  map.addLayer({id: 'sat', type: 'raster', source: 'sat', layout: {visibility: 'none'}});
+  map.addSource('dem', {type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+    encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: 'Terrain: Mapzen, AWS'});
+  map.addLayer({id: 'relief', type: 'hillshade', source: 'dem', paint: {'hillshade-exaggeration': 0.55, 'hillshade-shadow-color': '#2b3a44'}});
+  map.addSource('field', {type: 'image', url: blankPng(), coordinates: [[0, 1], [1, 1], [1, 0], [0, 0]]});
+  map.addLayer({id: 'field', type: 'raster', source: 'field', layout: {visibility: 'none'}, paint: {'raster-opacity': 0.8, 'raster-fade-duration': 0, 'raster-resampling': 'linear'}});
+  for (const id of ['domain', 'zone', 'box']) map.addSource(id, {type: 'geojson', data: empty});
+  map.addLayer({id: 'domain', type: 'line', source: 'domain', paint: {'line-color': '#0f1d2b', 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': 0.7}});
+  map.addLayer({id: 'zone', type: 'line', source: 'zone', paint: {'line-color': '#0b6e99', 'line-width': 1.4, 'line-opacity': 0.8}});
+  map.addLayer({id: 'boxf', type: 'fill', source: 'box', paint: {'fill-color': '#0b6e99', 'fill-opacity': 0.08}});
+  map.addLayer({id: 'box', type: 'line', source: 'box', paint: {'line-color': '#e0453a', 'line-width': 2.2}});
+  ready = true; refresh(); loadMine();
+});
+function blankPng() { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL(); }
+document.querySelectorAll('#basebar button').forEach(b => b.onclick = () => {
+  const k = b.dataset.b;
+  if (k === 'relief') { b.classList.toggle('on'); map.setLayoutProperty('relief', 'visibility', b.classList.contains('on') ? 'visible' : 'none'); return; }
+  document.querySelectorAll('#basebar [data-b=map],#basebar [data-b=sat]').forEach(x => x.classList.toggle('on', x === b));
+  map.setLayoutProperty('sat', 'visibility', k === 'sat' ? 'visible' : 'none');
+});
+
+// ------------------------------------------------------------ tabs
+let tab = 'new';
+function setTab(t) {
+  tab = t; $('tNew').classList.toggle('on', t === 'new'); $('tMine').classList.toggle('on', t === 'mine');
+  $('pNew').hidden = t !== 'new'; $('pMine').hidden = t !== 'mine';
+  if (t === 'mine') loadMine();
+  refresh();
+}
+$('tNew').onclick = () => setTab('new'); $('tMine').onclick = () => setTab('mine');
+
+// ------------------------------------------------------------ new order
+const N = {bbox: null, dirs: new Set()};
+POINTS.forEach((p, i) => {
+  const b = document.createElement('button'), a = i * 22.5 * RAD;
+  b.textContent = p; b.dataset.d = i * 22.5;
+  b.style.left = (114 + 94 * Math.sin(a)) + 'px'; b.style.top = (114 - 94 * Math.cos(a)) + 'px';
+  b.onclick = () => {
+    const d = i * 22.5;
+    if (N.dirs.has(d)) N.dirs.delete(d); else if (N.dirs.size < S.MAX_DIRS) N.dirs.add(d);
+    b.classList.toggle('on', N.dirs.has(d)); refresh();
+  };
+  $('compass').appendChild(b);
+});
+let drawing = null;
+function startDraw() {
+  drawing = {a: null}; $('drawHint').hidden = false; map.getCanvas().style.cursor = 'crosshair';
+  map.dragPan.disable(); map.boxZoom.disable();
+}
+function endDraw() {
+  drawing = null; $('drawHint').hidden = true; map.getCanvas().style.cursor = '';
+  map.dragPan.enable(); map.boxZoom.enable();
+}
+$('draw').onclick = () => drawing ? endDraw() : startDraw();
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawing) endDraw(); });
+function dragAt(ll, done) {
+  if (!drawing) return;
+  if (!drawing.a) { drawing.a = ll; return; }
+  const a = drawing.a, b = ll;
+  N.bbox = [Math.min(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)].map(v => +v.toFixed(5));
+  refresh();
+  if (done) endDraw();
+}
+map.on('mousedown', e => { if (drawing) { e.preventDefault(); dragAt(e.lngLat); } });
+map.on('mousemove', e => { if (drawing && drawing.a) dragAt(e.lngLat); else probe(e.lngLat); });
+map.on('mouseup', e => { if (drawing && drawing.a) dragAt(e.lngLat, true); });
+map.on('touchstart', e => { if (drawing && e.points.length === 1) { e.preventDefault(); dragAt(e.lngLat); } });
+map.on('touchmove', e => { if (drawing && drawing.a) { e.preventDefault(); dragAt(e.lngLat); } });
+map.on('touchend', e => { if (drawing && drawing.a) dragAt(e.lngLat, true); });
+map.on('click', e => { if (!drawing) probe(e.lngLat); });
+
+function orderErrors() {
+  const out = [];
+  if (!N.bbox) return ['Draw an area.'];
+  const [wx, hy] = kmBox(N.bbox);
+  if (Math.min(wx, hy) < S.MIN_SIDE) out.push(`The area is too small: each side needs at least ${S.MIN_SIDE / 1000} km.`);
+  if (Math.max(wx, hy) > S.MAX_SIDE) out.push(`The area is too big: each side can be at most ${S.MAX_SIDE / 1000} km.`);
+  if (N.bbox[1] < -60 || N.bbox[3] > 72) out.push('Terrain data covers 60° S to 72° N only.');
+  if (!N.dirs.size) out.push('Pick at least one wind direction.');
+  return out;
+}
+function currentOrder() {
+  return {v: 1, name: $('name').value.trim().replace(/[^\w .,'()&-]/g, '').slice(0, 60), bbox: N.bbox,
+          directions: [...N.dirs].sort((a, b) => a - b)};
+}
+function refreshNew() {
+  const box = N.bbox ? [[N.bbox[0], N.bbox[1]], [N.bbox[2], N.bbox[1]], [N.bbox[2], N.bbox[3]], [N.bbox[0], N.bbox[3]], [N.bbox[0], N.bbox[1]]] : null;
+  const fc = rings => ({type: 'FeatureCollection', features: rings.map(r => ({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: r}}))});
+  map.getSource('box').setData(box ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [box]}} : empty);
+  $('areaTxt').textContent = N.bbox ? (() => { const [a, b] = kmBox(N.bbox); return `${(a / 1000).toFixed(1)} × ${(b / 1000).toFixed(1)} km`; })() : 'Drag a box on the map.';
+  $('dirTxt').innerHTML = N.dirs.size ? `<b>${N.dirs.size}</b> direction${N.dirs.size > 1 ? 's' : ''}:<br>${[...N.dirs].sort((a, b) => a - b).map(dirName).join(' ')}` : 'Pick up to 8 directions the wind blows <b>from</b>';
+  const errs = orderErrors(), doms = [], zones = [];
+  let html = '';
+  if (errs.length && !(N.bbox && N.dirs.size === 0 && errs.length === 1)) html = errs.map(e => `<div class="bad">${e}</div>`).join('');
+  if (N.bbox && N.dirs.size && !errs.length) {
+    let tot = 0, hmax = 0, rows = '', ok = true;
+    for (const d of [...N.dirs].sort((a, b) => a - b)) {
+      const l = planOne(N.bbox, d);
+      if (!l) { ok = false; rows += `<tr><td>${dirName(d)}</td><td colspan="3" class="bad">area too big</td></tr>`; continue; }
+      const f = frameOf(l);
+      doms.push(rect(f, 0, l.L, 0, l.W));
+      zones.push(rect(f, S.IN_FLAT + S.IN_RAMP, l.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, l.W - S.SIDE_RAMP));
+      const price = Math.round(PRICE.base + PRICE.perHour * l.hours);
+      tot += price; hmax = Math.max(hmax, l.hours);
+      rows += `<tr><td>${dirName(d)}</td><td>${l.dx} m</td><td>${(l.nx * l.ny / 1000).toFixed(0)}k</td><td>~${l.hours.toFixed(1)} h</td><td>A$${price}</td></tr>`;
+    }
+    html = `<table class="est"><tr><th>From</th><th>Grid</th><th>Cells</th><th>Compute</th><th>Price</th></tr>${rows}</table>` +
+      (ok ? `<div class="price"><span>Total <s>A$${tot}</s> free in the prototype</span><span>ready in ~${Math.ceil(hmax + 0.5)} h</span></div>` +
+            `<p class="note">Dashed: the whole model for each direction. Blue: where it uses real terrain (outside that the ground is smoothed to sea level). Times grow in mountains.</p>`
+          : `<p class="bad">Draw a smaller area for the directions marked.</p>`);
+    N.ok = ok;
+  } else N.ok = false;
+  $('estBox').innerHTML = html || 'Draw an area and pick at least one direction.';
+  map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
+  const ord = currentOrder();
+  $('orderJson').textContent = JSON.stringify(ord);
+  const can = N.ok && $('ack').checked;
+  $('run').disabled = !can;
+  $('runNote').textContent = N.ok && !$('ack').checked ? 'Tick the box above first.' : '';
+}
+$('ack').onchange = () => refresh(); $('name').oninput = () => refresh();
+$('run').onclick = () => {
+  const o = currentOrder();
+  if (!o.name) o.name = 'Area ' + new Date().toISOString().slice(0, 10);
+  const title = 'Studio order: ' + o.name;
+  const body = 'Windfield Studio order (prototype, no charge). Press **Submit new issue** to start the model run; progress is posted here.\n\n' +
+    '```json\n' + JSON.stringify(o) + '\n```\n';
+  const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+  window.__lastOrderUrl = url;
+  window.open(url, '_blank', 'noopener');
+  $('runNote').textContent = 'Opened GitHub. Submit the issue there, then check My models.';
+};
+
+// ------------------------------------------------------------ my models
+const M = {idx: null, order: null, run: null, data: null, lvl: 0, rgba: null};
+async function loadMine() {
+  if (!ready) return;
+  try {
+    const r = await fetch('orders/index.json?t=' + Date.now(), {cache: 'no-store'});
+    M.idx = r.ok ? await r.json() : {orders: []};
+  } catch (e) { M.idx = {orders: []}; }
+  renderList();
+  try {      // orders still running: open issues titled "Studio order: ..."
+    const r = await fetch(`https://api.github.com/repos/${REPO}/issues?state=open&per_page=30`);
+    const iss = r.ok ? await r.json() : [];
+    const q = iss.filter(i => !i.pull_request && /^Studio order:/.test(i.title));
+    $('queue').innerHTML = q.length ? '<h2>In progress</h2>' + q.map(i => `<div class="card"><b>${esc(i.title.replace(/^Studio order:\s*/, ''))}</b>` +
+      `<span class="note">Started ${new Date(i.created_at).toLocaleString()} · <a href="${i.html_url}" target="_blank" rel="noopener">progress</a></span></div>`).join('') : '';
+  } catch (e) { $('queue').innerHTML = ''; }
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+function renderList() {
+  const os = (M.idx?.orders || []).slice().reverse();
+  $('list').innerHTML = '<h2>Finished</h2>' + (os.length ? os.map(o => {
+    const done = new Set(o.runs.map(r => r.direction));
+    return `<div class="card${M.order?.id === o.id ? ' on' : ''}" data-id="${esc(o.id)}"><b>${esc(o.name)}</b>` +
+      `<span class="note">${o.done} · ${o.runs.length} of ${o.directions.length} directions</span><div>` +
+      o.directions.map(d => done.has(d) ? `<span class="chip${M.run?.direction === d && M.order?.id === o.id ? ' on' : ''}" data-d="${d}">${dirName(d)}</span>`
+                                        : `<span class="chip wait" title="failed or not finished">${dirName(d)}</span>`).join('') + '</div></div>';
+  }).join('') : '<p class="note">No models yet. Make one under New model.</p>');
+  $('list').querySelectorAll('.card').forEach(c => c.onclick = ev => {
+    const o = M.idx.orders.find(x => x.id === c.dataset.id), chip = ev.target.closest('.chip:not(.wait)');
+    const d = chip ? +chip.dataset.d : (M.order?.id === o.id && M.run ? M.run.direction : o.runs[0]?.direction);
+    if (d === undefined) return;
+    openRun(o, o.runs.find(r => r.direction === d), M.order?.id !== o.id);
+  });
+}
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function openRun(o, run, fit) {
+  M.order = o; M.run = run; renderList(); $('probe').textContent = 'Hover or tap the map';
+  const r = await fetch('orders/' + run.file);
+  const d = await r.json();
+  d.R = d.ratio.map(b64); d.D = d.dir.map(b64); d.Wt = b64(d.water);
+  M.data = d;
+  $('lvl').innerHTML = d.heights.map((h, k) => `<option value="${k}">${h} m above the surface</option>`).join('');
+  $('lvl').value = Math.min(M.lvl, d.heights.length - 1);
+  $('view').hidden = false;
+  $('runWarn').innerHTML = d.warnings.length ? `<div class="warn" style="margin-top:10px"><b>Notes for this run</b><ul>${d.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : '';
+  $('about').innerHTML = `Wind from ${dirName(d.direction)} (${d.direction}°). Grid ${d.dx} m across, ${d.dz} m vertical; shown ${d.nx} × ${d.ny} cells. ` +
+    `Untuned: neutral air, inflow ${d.u10} m/s at 10 m, speeds are shares of that inflow wind so they scale with the forecast. ` +
+    `Water ${(d.stats.water_share * 100).toFixed(0)}%, trees ${(d.stats.tree_share * 100).toFixed(0)}%, built-up ${(d.stats.urban_share * 100).toFixed(0)}%. ` +
+    `Data: Copernicus DEM GLO-30 (© DLR/Airbus, ESA), ESA WorldCover 2021 (CC BY 4.0), Meta/WRI canopy height (CC BY 4.0). Model: PALM. Made ${d.made}.`;
+  if (fit) map.fitBounds([[o.bbox[0], o.bbox[1]], [o.bbox[2], o.bbox[3]]], {padding: 60, duration: 600});
+  paint(); refresh();
+}
+// colour by knots (our own ramp)
+const KS = [[0, [40, 60, 140]], [4, [50, 110, 190]], [8, [45, 160, 190]], [12, [70, 180, 120]], [16, [150, 200, 70]], [20, [235, 215, 60]],
+            [25, [245, 150, 50]], [30, [225, 70, 50]], [38, [170, 40, 110]], [50, [100, 40, 140]]];
+function kcol(k) {
+  if (k <= KS[0][0]) return KS[0][1];
+  for (let i = 1; i < KS.length; i++) if (k <= KS[i][0]) {
+    const [a, ca] = KS[i - 1], [b, cb] = KS[i], t = (k - a) / (b - a);
+    return [0, 1, 2].map(j => ca[j] + (cb[j] - ca[j]) * t);
+  }
+  return KS[KS.length - 1][1];
+}
+function paint() {
+  const d = M.data; if (!d) return;
+  const k = +$('lvl').value, wkn = Math.max(0.5, +$('wkn').value || 15), only = $('onlyWater').checked;
+  const c = document.createElement('canvas'); c.width = d.nx; c.height = d.ny;
+  const ctx = c.getContext('2d'), im = ctx.createImageData(d.nx, d.ny), R_ = d.R[k];
+  for (let i = 0; i < d.nx * d.ny; i++) {
+    const q = R_[i];
+    if (q === 255 || (only && d.Wt[i] < 50)) { im.data[i * 4 + 3] = 0; continue; }
+    const col = kcol(q / 100 * wkn);
+    im.data[i * 4] = col[0]; im.data[i * 4 + 1] = col[1]; im.data[i * 4 + 2] = col[2]; im.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(im, 0, 0);
+  map.getSource('field').updateImage({url: c.toDataURL(), coordinates: d.corners.slice(0, 4)});
+  map.setLayoutProperty('field', 'visibility', 'visible');
+  map.setPaintProperty('field', 'raster-opacity', +$('op').value);
+  // legend
+  const top = Math.max(20, Math.ceil(wkn * 1.5 / 5) * 5);
+  $('legend').innerHTML = Array.from({length: 24}, (_, i) => `<span style="background:rgb(${kcol(i / 23 * top).map(Math.round).join(',')})"></span>`).join('');
+  $('legLab').innerHTML = [0, top / 4, top / 2, top * 3 / 4, top].map(v => `<span>${Math.round(v)}</span>`).join('') ;
+  $('hudTitle').textContent = `${M.order.name} · from ${dirName(d.direction)} · ${d.heights[k]} m · knots at ${wkn} kn forecast`;
+  drawArrows();
+}
+['lvl', 'wkn', 'onlyWater', 'op'].forEach(id => $(id).addEventListener('input', paint));
+$('arrows').onchange = drawArrows;
+
+function cellAt(lon, lat) {
+  const d = M.data; if (!d) return null;
+  const [X, Y] = toModel(d.frame, lon, lat);
+  const i = Math.floor((X - d.frame.X0) / d.dx), j = Math.floor((d.frame.Y1 - Y) / d.dx);
+  if (i < 0 || j < 0 || i >= d.nx || j >= d.ny) return null;
+  return j * d.nx + i;
+}
+function probe(ll) {
+  if (tab !== 'mine' || !M.data) return;
+  const c = cellAt(ll.lng, ll.lat), d = M.data, k = +$('lvl').value, wkn = +$('wkn').value || 15;
+  if (c === null || d.R[k][c] === 255) { $('probe').textContent = 'Outside the model'; return; }
+  const r = d.R[k][c] / 100, dir = Math.round(d.D[k][c] * 360 / 256) % 360;
+  $('probe').innerHTML = `${(r * wkn).toFixed(1)} kn from ${dir}° <span class="note">(${Math.round(r * 100)}% of the forecast${d.Wt[c] >= 50 ? ', over water' : ''})</span>`;
+}
+const ov = $('ov');
+function drawArrows() {
+  const W = map.getCanvas().clientWidth, H = map.getCanvas().clientHeight, dpr = devicePixelRatio || 1;
+  if (ov.width !== Math.round(W * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); ov.style.width = W + 'px'; ov.style.height = H + 'px'; }
+  const ctx = ov.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const d = M.data;
+  if (!d || tab !== 'mine' || !$('arrows').checked) return;
+  const k = +$('lvl').value, wkn = +$('wkn').value || 15, only = $('onlyWater').checked, step = 38;
+  ctx.lineCap = 'round';
+  for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
+    const ll = map.unproject([x, y]), c = cellAt(ll.lng, ll.lat);
+    if (c === null || d.R[k][c] === 255 || (only && d.Wt[c] < 50)) continue;
+    const r = d.R[k][c] / 100, to = (d.D[k][c] * 360 / 256 + 180) * RAD;
+    const len = 7 + 9 * Math.min(r, 1.6), dx = Math.sin(to), dy = -Math.cos(to);
+    const x0 = x - dx * len / 2, y0 = y - dy * len / 2, x1 = x + dx * len / 2, y1 = y + dy * len / 2;
+    for (const [w, col] of [[3.2, 'rgba(255,255,255,.75)'], [1.4, 'rgba(15,29,43,.9)']]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+      ctx.moveTo(x1, y1); ctx.lineTo(x1 - 5 * dx + 3.2 * dy, y1 - 5 * dy - 3.2 * dx);
+      ctx.moveTo(x1, y1); ctx.lineTo(x1 - 5 * dx - 3.2 * dy, y1 - 5 * dy + 3.2 * dx); ctx.stroke();
+    }
+  }
+}
+map.on('move', drawArrows); map.on('resize', drawArrows);
+
+function refresh() {
+  if (!ready) return;
+  const mine = tab === 'mine';
+  if (mine) {
+    map.getSource('box').setData(M.order ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[[M.order.bbox[0], M.order.bbox[1]], [M.order.bbox[2], M.order.bbox[1]], [M.order.bbox[2], M.order.bbox[3]], [M.order.bbox[0], M.order.bbox[3]], [M.order.bbox[0], M.order.bbox[1]]]]}} : empty);
+    map.getSource('domain').setData(empty); map.getSource('zone').setData(empty);
+    if (drawing) endDraw();
+  } else refreshNew();
+  map.setLayoutProperty('field', 'visibility', mine && M.data ? 'visible' : 'none');
+  $('hud').hidden = !(mine && M.data);
+  drawArrows();
+}
+window.__studio = {N, M, layout, planOne, toLL, toModel, refresh, setTab, openRun, S};
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+name: Studio order (untuned LES anywhere)
+
+# Prototype of Windfield Studio. An order comes from the Studio page as a GitHub issue titled
+# "Studio order: <name>" with the order as a ```json block. Only issues opened by the repository's
+# owner, members or collaborators start runs. Each wind direction runs as its own job; when they are
+# done the result is committed to studio/orders/ and the Pages site is republished (by the world wind
+# workflow, which publishes the whole site including studio/).
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      order:
+        description: 'Order JSON, e.g. {"name":"Test","bbox":[w,s,e,n],"directions":[315]}'
+        required: true
+      build_only:
+        description: "Only build the model inputs (tests the data download; no PALM, nothing published)"
+        default: "false"
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+jobs:
+  plan:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (startsWith(github.event.issue.title, 'Studio order') &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      id: ${{ steps.o.outputs.id }}
+      dirs: ${{ steps.o.outputs.dirs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy scipy
+      - name: Read and check the order
+        id: o
+        env:
+          BODY: ${{ github.event.issue.body }}
+          INPUT: ${{ github.event.inputs.order }}
+          NUM: ${{ github.event.issue.number }}
+          RUNID: ${{ github.run_id }}
+        run: python scripts/studio_order.py
+      - name: Tell the issue
+        if: always() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUM: ${{ github.event.issue.number }}
+        run: |
+          [ -f summary.md ] || echo "Something went wrong reading the order - see the workflow log." > summary.md
+          echo "" >> summary.md; echo "[Workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)" >> summary.md
+          gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body-file summary.md
+          if [ "${{ steps.o.outcome }}" != "success" ]; then gh issue close "$NUM" --repo "$GITHUB_REPOSITORY" --reason "not planned"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order
+          path: order.json
+
+  run:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        direction: ${{ fromJSON(needs.plan.outputs.dirs) }}
+    env:
+      DIR: ${{ matrix.direction }}
+      BUILD_ONLY: ${{ github.event.inputs.build_only == 'true' }}
+      PALM_CASE_LIMIT: "16500"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: order
+      - name: System packages (PALM)
+        if: env.BUILD_ONLY != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran g++ make cmake coreutils libopenmpi-dev openmpi-bin \
+            libnetcdff-dev netcdf-bin libfftw3-dev python3-pip python3-venv flex bison
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy scipy rasterio netCDF4 matplotlib requests affine
+      - name: Build model inputs from world-wide data
+        run: python scripts/studio_build.py build order.json "$DIR" build
+      - name: Picture of the inputs
+        if: always()
+        run: |
+          python - <<'EOF'
+          import json, numpy as np, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+          i = json.load(open("build/case.json")); zt = np.load("build/zt.npy"); wa = np.load("build/water.npy")
+          L, W, z = i["frame"]["L"] / 1000, i["frame"]["W"] / 1000, i["zone"]
+          fig, ax = plt.subplots(1, 2, figsize=(14, 5))
+          for a, arr, t in ((ax[0], zt, "terrain used (m)"), (ax[1], wa, "water share")):
+              im = a.imshow(arr, origin="lower", extent=[0, L, 0, W]); plt.colorbar(im, ax=a); a.set_title(t)
+              a.add_patch(plt.Rectangle((z["X0"] / 1000, z["Y0"] / 1000), (z["X1"] - z["X0"]) / 1000, (z["Y1"] - z["Y0"]) / 1000, fill=False, ec="r"))
+          fig.suptitle(f"{i['run']}: wind from {i['direction']} deg blows left to right; red = real-terrain zone")
+          fig.savefig("build/inputs.png", dpi=90, bbox_inches="tight")
+          EOF
+      - name: Restore PALM build
+        id: palm
+        if: env.BUILD_ONLY != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/palm_src
+            ~/palm
+            ~/.palm
+            ~/venv
+          key: palm-v25.10.1-noble-openmpi-v1
+      - name: Build PALM (if not cached)
+        if: env.BUILD_ONLY != 'true' && steps.palm.outputs.cache-hit != 'true'
+        run: bash scripts/build_palm.sh
+      - name: Run PALM
+        if: env.BUILD_ONLY != 'true'
+        timeout-minutes: 320
+        run: bash scripts/run_case.sh build
+      - name: Results for the Studio page
+        if: env.BUILD_ONLY != 'true'
+        run: |
+          RUN=$(python -c "import json; print(json.load(open('build/case.json'))['run'])")
+          python scripts/post_case.py build "$HOME/palm/JOBS/$RUN" res
+          mkdir -p out
+          python scripts/studio_publish.py export build res "out/$(printf %03d "$DIR").json"
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p logs
+          cp build/case.json build/*_p3d build/inputs.png logs/ 2>/dev/null || true
+          cp res/map_10m.png logs/ 2>/dev/null || true
+          cp ~/palmrun_*.log logs/ 2>/dev/null || true
+          cp -r ~/palm/JOBS/*/MONITORING logs/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-${{ matrix.direction }}
+          path: logs
+      - uses: actions/upload-artifact@v4
+        if: env.BUILD_ONLY != 'true'
+        with:
+          name: run-${{ matrix.direction }}
+          path: out
+
+  publish:
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success' && github.event.inputs.build_only != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: studio-publish
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ID: ${{ needs.plan.outputs.id }}
+      NUM: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: order
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: run-*
+          path: dl
+          merge-multiple: true
+        continue-on-error: true
+      - name: Save the result
+        id: save
+        run: |
+          N=$(ls dl/*.json 2>/dev/null | wc -l)
+          echo "n=$N" >> "$GITHUB_OUTPUT"
+          [ "$N" -gt 0 ] || { echo "no direction finished"; exit 0; }
+          mkdir -p "studio/orders/$ID"
+          cp dl/*.json "studio/orders/$ID/"
+          python scripts/studio_publish.py index order.json "studio/orders/$ID" studio/orders/index.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add studio/orders
+          git commit -m "Studio results: $ID"
+          for i in 1 2 3 4; do git pull --rebase --quiet && git push && break; sleep 10; done
+      - name: Republish the site
+        if: steps.save.outputs.n != '0'
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/world_wind.yml/dispatches" \
+            -f ref=main -f "inputs[last_step]=144" -f "inputs[deploy]=true"
+      - name: Tell the issue
+        if: always() && github.event_name == 'issues'
+        run: |
+          N="${{ steps.save.outputs.n }}"
+          TOTAL=$(python3 -c "import json; print(len(json.load(open('order.json'))['directions']))")
+          if [ "${N:-0}" -gt 0 ]; then
+            printf 'Finished: %s of %s directions. The model will show under **My models** on the [Studio page](https://nornirsea.github.io/nornir-les/studio/) in a few minutes, once the site has republished.\n' "$N" "$TOTAL" > done.md
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body-file done.md
+            gh issue close "$NUM" --repo "$GITHUB_REPOSITORY" --reason completed
+          else
+            echo "No direction finished - see the [workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)." > done.md
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body-file done.md
+            gh issue close "$NUM" --repo "$GITHUB_REPOSITORY" --reason "not planned"
+          fi

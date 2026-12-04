@@ -3,6 +3,15 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
+## Studio prototype 0.1 (5 Dec 2026) · commit PENDING
+A first working Windfield Studio, for testing only: https://nornirsea.github.io/nornir-les/studio/ (not linked from anywhere, but public).
+
+- **Page:** draw an area anywhere on a world map, pick up to 8 wind directions, see the model size, run time and a dummy price (nothing is charged), tick that you understand it is untuned, then Run. The page shows the whole model outline for each direction and where it uses real terrain, so you can see what is left out.
+- **Ordering:** Run opens a GitHub issue with the order filled in. Submitting it (only the owner, members or collaborators count) starts one job per direction; progress is posted on the issue, which closes when the result is published.
+- **Model:** untuned PALM LES from free world-wide data - Copernicus 30 m terrain, ESA WorldCover water and built-up areas, Meta / WRI tree heights. Neutral air, 8 m/s inflow, 50 m grid for small areas and 100 m for bigger ones, about 1 to 4 hours per direction. It warns when hills just upwind or beside the area were smoothed away at the model edges.
+- **My models:** finished models on the map as wind shading (knots for the forecast wind you type in) and arrows, at three heights, with an over-water-only option. A model download is about 0.3 to 0.7 MB per direction.
+- New files: `studio/index.html`, `scripts/studio_build.py`, `scripts/studio_order.py`, `scripts/studio_publish.py`, `.github/workflows/studio.yml`. The world wind workflow now also publishes `studio/`.
+
 ## Models 1.0 (4 Dec 2026) · commit b7229d6
 First numbered version: the model set behind Windfield 1.0.0.
 
