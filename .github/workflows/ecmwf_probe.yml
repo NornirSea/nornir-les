@@ -16,7 +16,7 @@ jobs:
           for day in $D $Y; do for run in 00z 06z 12z 18z; do
             for path in ifs/0p1/oper ifs/0p25/oper ifs/0p1 ifs/0p25; do
               n=$(curl -fsSL "$B/$day/$run/$path/" 2>/dev/null | grep -c 'grib2' || true)
-              [ "${n:-0}" -gt 0 ] && echo "$day $run $path : $n grib2 files"
+              if [ "${n:-0}" -gt 0 ]; then echo "$day $run $path : $n grib2 files"; fi
             done
           done; done
       - name: One 0.1 degree run in detail
@@ -28,8 +28,8 @@ jobs:
             echo "$L" | grep -c grib2 | xargs echo "files:"
             echo "$L" | grep -o '[0-9]*-[0-9]*h-oper-fc[^"<]*\.\(grib2\|index\)' | sort -u | head -12
             echo "$L" | grep -o '[0-9]*-[0-9]*h-oper-fc[^"<]*\.grib2' | sort -u | sed 's/.*-\([0-9]*\)h-.*/\1/' | sort -n | tr '\n' ' '; echo
-            echo "$L" | grep -A0 -o 'grib2 *[^ ]* *[^ ]* *[0-9]*' | head -5
-            F=$(echo "$L" | grep -o '[0-9]*-24h-oper-fc[^"<]*\.index' | head -1)
+            echo "$L" | sed 's/<[^>]*>/ /g' | grep -E 'grib2' | grep -E -- '-(24|90|144|240)h-' | head -8
+            F=$(echo "$L" | grep -o '[0-9]*-24h-oper-fc[^"<]*sfc[^"<]*\.index' | head -1); [ -n "$F" ] || F=$(echo "$L" | grep -o '[0-9]*-24h-oper-fc[^"<]*\.index' | head -1)
             echo "== index $F"; curl -fsSL "$B/$day/$run/ifs/0p1/oper/$F" | head -3
             curl -fsSL "$B/$day/$run/ifs/0p1/oper/$F" | python3 -c "
           import sys, json
