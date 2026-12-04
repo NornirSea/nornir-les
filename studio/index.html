@@ -1,147 +1,217 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f13">
 <meta name="robots" content="noindex,nofollow">
-<title>Windfield Studio · prototype</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<title>Nornir Windfield Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-:root{--ink:#0f1d2b;--mut:#5b6b7a;--line:#d9e0e6;--bg:#f6f8fa;--acc:#0b6e99;--acc2:#e9f4f9;--warn:#8a5a00;--warnbg:#fff6e0;--bad:#a12622}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-#app{display:flex;height:100%}
-#side{width:360px;flex:none;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);z-index:2}
-#side header{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
-#side header h1{font-size:17px;margin:0;letter-spacing:.2px}
-#side header .proto{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:4px;padding:1px 6px;vertical-align:2px}
-#side header p{margin:4px 0 0;color:var(--mut);font-size:12.5px}
-.tabs{display:flex;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;border:0;background:none;padding:10px;font:inherit;font-weight:600;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent}
-.tabs button.on{color:var(--acc);border-bottom-color:var(--acc)}
-.pane{flex:1;overflow:auto;padding:14px 16px 24px}
-.pane[hidden]{display:none}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:18px 0 8px}
-h2:first-child{margin-top:0}
-.btn{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:6px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}
-.btn.sec{background:#fff;color:var(--acc)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.note{font-size:12.5px;color:var(--mut)}
-.warn{background:var(--warnbg);border:1px solid #f0d9a0;color:#5c3d00;border-radius:6px;padding:10px 12px;font-size:12.5px}
-.warn ul{margin:6px 0 0;padding-left:18px}
-.bad{color:var(--bad);font-weight:600}
-input[type=text],input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:100%}
-#compass{position:relative;width:228px;height:228px;margin:4px auto 0;border-radius:50%;background:radial-gradient(circle,#fff 52%,var(--acc2) 53%)}
-#compass button{position:absolute;width:40px;height:26px;margin:-13px 0 0 -20px;border:1px solid var(--line);background:#fff;border-radius:13px;font:600 11.5px system-ui;color:var(--ink);cursor:pointer}
-#compass button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-#compass .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:11.5px;color:var(--mut);width:110px}
-table.est{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
-table.est td,table.est th{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right}
+/* Same look as the Windfield app: carbon panels, condensed numerals, signal orange for "act on this".
+   LAYOUT: all controls in one column on the left, map fills the rest; on a phone the map sits on top. */
+:root{color-scheme:dark;--bg:#0b0f13;--panel:#131a21;--panel2:#18212a;--line:#24303b;--ink:#eef3f6;--mute:#8b9aa7;
+  --sig:#ff6a1a;--cur:#46d3f5;--good:#9be36d;--warn:#ffc46b;--bad:#ff7a66;--r:14px;
+  --num:"Barlow Condensed","Arial Narrow",sans-serif;--txt:"Barlow",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--txt);overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit;color:inherit}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+a{color:var(--cur)}
+.app{display:grid;grid-template-columns:330px minmax(0,1fr);gap:10px;height:100%;padding:10px}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.brand{padding:14px 16px}
+.brand .mark{font:600 13px var(--num);letter-spacing:.06em;color:var(--mute)}
+.brand h1{margin:2px 0 0;font:700 34px/1 var(--num);letter-spacing:.01em}
+.brand h1 span{color:var(--sig)}.brand h1 em{font-style:normal;color:var(--mute);font-weight:600}
+.brand .sub{color:var(--mute);font-size:13px;margin-top:6px}
+.proto{display:inline-block;font:600 12px var(--num);letter-spacing:.05em;color:var(--bg);background:var(--warn);border-radius:5px;padding:1px 6px;margin-top:8px}
+.lbl{font:600 13px var(--num);letter-spacing:.04em;color:var(--mute);margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.big{font:700 44px/1 var(--num);font-variant-numeric:tabular-nums}
+.big small{font-size:18px;color:var(--mute);margin-left:3px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--bg);border-radius:10px;padding:4px}
+.seg button{border:0;background:none;border-radius:7px;min-height:40px;font:600 16px var(--num);letter-spacing:.03em;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--sig)}
+.seg button small{display:block;font:500 11px var(--num);color:var(--mute);margin-top:-2px}
+input[type=range]{width:100%;accent-color:var(--sig);height:32px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;cursor:pointer;font-size:14px}
+.tog input{appearance:none;width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;cursor:pointer;flex:none;margin:0}
+.tog input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--mute);transition:transform .15s}
+.tog input:checked{background:#5a2d12}.tog input:checked::after{transform:translateX(18px);background:var(--sig)}
+.ramp{height:8px;border-radius:4px;margin-top:6px}
+.ticks{display:flex;justify-content:space-between;font:500 12px var(--num);color:var(--mute);margin-top:2px}
+.panels{overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+.row{display:flex;gap:10px;align-items:center}
+.note{color:var(--mute);font-size:12.5px;margin:8px 0 0}
+.field{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:42px}
+.field input{flex:1;max-width:190px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:15px}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:9px;min-height:40px;padding:0 14px;font:600 16px var(--num);letter-spacing:.03em;cursor:pointer}
+.btn.on{border-color:var(--sig);color:var(--sig)}
+.btn.go{background:var(--sig);border-color:var(--sig);color:#140800;width:100%;min-height:48px;font-size:19px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.bad{color:var(--bad);font-size:13px;margin-top:6px}
+.warnlist{margin:0;padding-left:18px;color:var(--ink);font-size:13px}.warnlist li{margin:4px 0}.warnlist b{color:var(--warn)}
+#compass{position:relative;width:236px;height:236px;margin:6px auto 2px;border-radius:50%;background:radial-gradient(circle,var(--panel) 50%,var(--bg) 51%)}
+#compass button{position:absolute;width:42px;height:28px;margin:-14px 0 0 -21px;border:1px solid var(--line);background:var(--panel2);border-radius:8px;font:600 14px var(--num);color:var(--mute);cursor:pointer}
+#compass button.on{border-color:var(--sig);color:var(--ink);box-shadow:inset 0 -2px 0 var(--sig)}
+#compass .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font:600 14px var(--num);color:var(--mute);width:112px}
+#compass .mid b{display:block;font:700 30px/1 var(--num);color:var(--ink)}
+table.est{color:var(--ink);width:100%;border-collapse:collapse;font:500 15px var(--num);font-variant-numeric:tabular-nums}
+table.est td,table.est th{padding:4px 3px;border-top:1px solid var(--line);text-align:right}
+table.est th{font-weight:600;font-size:12.5px;color:var(--mute);border-top:0;letter-spacing:.04em}
 table.est td:first-child,table.est th:first-child{text-align:left}
-.price{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-weight:600}
-.price s{color:var(--mut);font-weight:400}
-label.ck{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin:10px 0}
-.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
-.card:hover{border-color:var(--acc)}
-.card.on{border-color:var(--acc);background:var(--acc2)}
-.card b{display:block}
-.chip{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:2px 9px;margin:2px 3px 2px 0;font-size:12px;cursor:pointer;background:#fff}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.chip.wait{color:var(--mut);border-style:dashed;cursor:default}
-#map{flex:1;position:relative}
-#ov{position:absolute;inset:0;pointer-events:none;z-index:1}
-#hud{position:absolute;left:12px;bottom:28px;z-index:2;background:rgba(255,255,255,.94);border-radius:8px;padding:8px 10px;box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:12.5px;min-width:200px}
-#hud[hidden]{display:none}
-#legend{display:flex;height:10px;border-radius:3px;overflow:hidden;margin:4px 0 2px}
-#legend span{flex:1}
-#legLab{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
-#probe{margin-top:6px;font-weight:600;min-height:18px}
-#basebar{position:absolute;right:12px;top:12px;z-index:2;display:flex;gap:4px}
-#basebar button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 9px;font:600 12px system-ui;cursor:pointer}
-#basebar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-#drawHint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:2;background:var(--ink);color:#fff;border-radius:6px;padding:6px 12px;font-size:13px}
-#drawHint[hidden]{display:none}
-.ctl{display:grid;grid-template-columns:110px 1fr;gap:6px 8px;align-items:center;font-size:12.5px}
-details{font-size:12.5px;margin-top:8px}
-pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;border-radius:6px;font-size:11.5px}
-@media (max-width:760px){#app{flex-direction:column-reverse}#side{width:100%;height:52%;border-right:0;border-top:1px solid var(--line)}#map{min-height:48%}}
+.price{color:var(--ink);display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}
+.price s{font-size:22px;color:var(--mute)}
+.item{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:6px;cursor:pointer;background:var(--panel2)}
+.item.on{border-color:var(--sig)}
+.item b{font:600 17px var(--num)}.item small{display:block;color:var(--mute);font-size:12px}
+.dchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.dchips span{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font:600 14px var(--num);color:var(--mute);background:var(--bg)}
+.dchips span.ok{color:var(--ink);cursor:pointer}.dchips span.on{border-color:var(--sig);color:var(--sig)}
+.dchips span.no{border-style:dashed;opacity:.6}
+details{font-size:13px;color:var(--mute);margin-top:8px}details summary{cursor:pointer}
+pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;border-radius:8px;font-size:11.5px}
+/* map */
+.mapwrap{position:relative;border-radius:var(--r);overflow:hidden;background:#1d252c;border:1px solid var(--line);min-height:0}
+.mapwrap canvas.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#map{position:absolute;inset:0}
+.maplibregl-ctrl-attrib{font:11px var(--txt)}
+.maplibregl-ctrl-bottom-right{bottom:62px}
+.inst{position:absolute;left:10px;right:64px;top:10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;pointer-events:none}
+.tile{background:rgba(11,15,19,.86);border:1px solid var(--line);border-radius:10px;padding:5px 9px 6px;backdrop-filter:blur(4px)}
+.tile b{display:block;font:600 12px var(--num);letter-spacing:.05em;color:var(--mute)}
+.tile span{font:700 30px/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile span small{font-size:14px;color:var(--mute);margin-left:2px}
+.tile.sig span{color:var(--sig)}
+.rail{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.rail button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.86);cursor:pointer;display:grid;place-items:center}
+.rail button svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
+.rail button[aria-pressed=true],.rail button[aria-expanded=true]{border-color:var(--sig)}
+.rail button[aria-pressed=true] svg,.rail button[aria-expanded=true] svg{stroke:var(--sig)}
+.probe{position:absolute;left:10px;bottom:10px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;max-width:min(380px,60%)}
+.probe b{font:700 20px var(--num)}
+.lpop{position:absolute;right:62px;top:10px;width:250px;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
+.lpop .seg{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.legs{position:absolute;right:10px;bottom:10px}
+.leg{width:200px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:600 12px var(--num);color:var(--mute)}
+[hidden]{display:none!important}
+.hint{position:absolute;left:50%;top:74px;transform:translateX(-50%);background:var(--sig);color:#140800;border-radius:9px;padding:7px 14px;font:600 16px var(--num);letter-spacing:.03em;z-index:4;white-space:nowrap}
+@media (max-width:900px){
+  body{overflow:auto}
+  .app{display:flex;flex-direction:column;height:auto;min-height:100%;padding:8px;gap:8px}
+  #colL{display:contents}
+  .brand{order:1;padding:10px 12px}.brand h1{font-size:26px}
+  .mapwrap{order:2;height:60dvh;min-height:380px}
+  #tabs{order:3}.panels{order:4;overflow:visible}
+  .inst{grid-template-columns:repeat(3,minmax(0,1fr));right:62px}
+  .tile span{font-size:21px}.tile span small{font-size:12px}
+  .probe{max-width:calc(100% - 20px);bottom:58px}
+  .leg{width:160px}
+  .hint{font-size:13px;top:120px}
+}
+@media (prefers-reduced-motion:reduce){.tog input::after{transition:none}}
 </style>
 </head>
 <body>
-<div id="app">
-  <aside id="side">
-    <header>
-      <h1>Windfield Studio <span class="proto">PROTOTYPE · TESTING</span></h1>
-      <p>Pick an area and wind directions. A turbulence-resolving model (LES) of the wind over the real terrain runs in a few hours.</p>
-    </header>
-    <div class="tabs"><button id="tNew" class="on">New model</button><button id="tMine">My models</button></div>
+<div class="app">
+  <div class="col" id="colL">
+    <div class="card brand"><div class="mark">NORNIR</div><h1>Wind<span>field</span> <em>Studio</em></h1>
+      <div class="sub">Turbulence-resolving wind models (LES) for any area, over real terrain, ready in a few hours.</div>
+      <div class="proto">PROTOTYPE · TESTING ONLY</div></div>
+    <div class="seg" id="tabs"><button data-t="new" aria-pressed="true">New model</button><button data-t="mine" aria-pressed="false">My models</button></div>
 
-    <section id="pNew" class="pane">
-      <h2>1 · Area</h2>
-      <div class="row"><button class="btn" id="draw">Draw area</button><span class="note" id="areaTxt">Drag a box on the map.</span></div>
-      <p class="note" style="margin:8px 0 0">Draw generously. Hills and valleys <b>outside</b> the area shape the wind inside it, and the model only includes real terrain a short way beyond your box. Upwind matters most.</p>
-
-      <h2>2 · Wind directions</h2>
-      <div id="compass"><div class="mid" id="dirTxt">Pick up to 8 directions the wind blows <b>from</b></div></div>
-
-      <h2>3 · Model</h2>
-      <div id="estBox" class="note">Draw an area and pick at least one direction.</div>
-
-      <h2>4 · Before you run it</h2>
-      <div class="warn"><b>This is an untuned model.</b>
-        <ul>
-          <li>It uses free world-wide data: Copernicus 30 m terrain, ESA WorldCover surface types and Meta / WRI tree heights. Nothing is checked against local wind measurements.</li>
-          <li>The air is neutral (no sea breeze, no cold-air drainage, no stable layers). Real winds turn and change with stability; tuned venue models account for this, this one doesn't.</li>
-          <li><b>Surrounding topography matters.</b> Terrain beyond the dashed outline is not in the model at all, and near the outline it is smoothed down to sea level. If high ground sits upwind or beside your area, make the area bigger.</li>
-          <li>The terrain is a surface model: some buildings and trees are counted as ground.</li>
+    <div class="panels" id="pNew">
+      <section class="card">
+        <div class="lbl">AREA <span id="areaKm"></span></div>
+        <button class="btn" id="draw" style="width:100%">Draw area on the map</button>
+        <p class="note">Draw generously. Hills and valleys <b>outside</b> the area shape the wind inside it, and the model only includes real terrain a short way beyond your box. Upwind matters most.</p>
+      </section>
+      <section class="card">
+        <div class="lbl">WIND FROM <span>up to 8</span></div>
+        <div id="compass"><div class="mid" id="dirTxt"><b>0</b>directions</div></div>
+      </section>
+      <section class="card">
+        <div class="lbl">GRID <span>model cell size</span></div>
+        <div class="seg" id="grid"><button data-g="200" aria-pressed="false">200 m<small>regional</small></button><button data-g="100" aria-pressed="true">100 m<small>standard</small></button><button data-g="50" aria-pressed="false">50 m<small>fine</small></button></div>
+        <p class="note" id="gridNote"></p>
+      </section>
+      <section class="card">
+        <div class="lbl">ESTIMATE</div>
+        <div id="estBox" class="note" style="margin:0">Draw an area and pick at least one direction.</div>
+      </section>
+      <section class="card">
+        <div class="lbl">BEFORE YOU RUN IT</div>
+        <ul class="warnlist">
+          <li><b>Untuned model.</b> Free world-wide data (Copernicus 30 m terrain, ESA WorldCover, Meta / WRI tree heights), not checked against local wind measurements.</li>
+          <li><b>Neutral air.</b> No sea breeze, cold-air drainage or stable layers, which turn and change real winds. Tuned venue models allow for these.</li>
+          <li><b>Surrounding topography matters.</b> Terrain outside the dashed outline is not in the model, and near the outline it is smoothed to sea level. If high ground sits upwind or beside your area, make the area bigger.</li>
+          <li>The terrain is a surface model, so some buildings and trees count as ground.</li>
           <li>Not for safety-critical decisions or navigation.</li>
         </ul>
-      </div>
-      <label class="ck"><input type="checkbox" id="ack"> I understand this is an untuned prototype model and that terrain outside the area is left out.</label>
-      <div class="ctl"><span>Name</span><input type="text" id="name" maxlength="60" placeholder="e.g. Pittwater, my farm, Bay of Islands"></div>
-      <div class="row" style="margin-top:12px"><button class="btn" id="run" disabled>Run model</button><span class="note" id="runNote"></span></div>
-      <details><summary>What happens when I press Run (prototype)</summary>
-        <p>In this test version there is no checkout. GitHub opens with the order filled in; press <b>Submit new issue</b> while signed in to the Nornir account and the model starts. Progress is posted on that issue and the result appears under <b>My models</b> (usually 1 to 5 hours per direction; directions run side by side).</p>
-        <pre id="orderJson"></pre>
-      </details>
-    </section>
-
-    <section id="pMine" class="pane" hidden>
-      <div id="queue"></div>
-      <div id="list"><p class="note">Loading…</p></div>
-      <div id="view" hidden>
-        <h2>Display</h2>
-        <div class="ctl">
-          <span>Forecast wind</span><div class="row"><input type="number" id="wkn" value="15" min="1" max="80" step="1" style="width:80px"> kn at 10 m</div>
-          <span>Height</span><select id="lvl"></select>
-          <span>Show</span><div><label><input type="checkbox" id="onlyWater"> over water only</label><br><label><input type="checkbox" id="arrows" checked> arrows</label></div>
-          <span>Opacity</span><input type="range" id="op" min="0.2" max="1" step="0.05" value="0.8">
-        </div>
-        <div id="runWarn"></div>
-        <details><summary>About this model run</summary><div id="about" class="note"></div></details>
-      </div>
-    </section>
-  </aside>
-  <main id="map">
-    <canvas id="ov"></canvas>
-    <div id="basebar"><button data-b="map" class="on">Map</button><button data-b="sat">Satellite</button><button data-b="relief" class="on" id="reliefBtn">Relief</button></div>
-    <div id="drawHint" hidden>Drag a box over the area · Esc to cancel</div>
-    <div id="hud" hidden>
-      <div><b id="hudTitle"></b></div>
-      <div id="legend"></div><div id="legLab"></div>
-      <div id="probe" class="note">Hover or tap the map</div>
+        <label class="tog" style="margin-top:8px">I understand<input type="checkbox" id="ack"></label>
+        <div class="field"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Pittwater"></div>
+        <button class="btn go" id="run" disabled>RUN MODEL</button>
+        <p class="note" id="runNote"></p>
+        <details><summary>What happens when I press Run (prototype)</summary>
+          <p>No checkout in this test version. GitHub opens with the order filled in; press <b>Submit new issue</b> while signed in to the Nornir account and the model starts. Progress is posted on that issue and the result appears under <b>My models</b>. Directions run side by side.</p>
+          <pre id="orderJson"></pre>
+        </details>
+      </section>
     </div>
-  </main>
+
+    <div class="panels" id="pMine" hidden>
+      <section class="card" id="queueCard" hidden><div class="lbl">RUNNING</div><div id="queue"></div></section>
+      <section class="card"><div class="lbl">MODELS</div><div id="list"><p class="note">Loading…</p></div></section>
+      <section class="card" id="viewCard" hidden>
+        <div class="lbl">FORECAST WIND <span>10 m, open conditions</span></div>
+        <div class="row"><div class="big" id="wknv">15<small>kn</small></div><input type="range" id="wkn" min="2" max="45" step="1" value="15" aria-label="Forecast wind in knots"></div>
+        <div class="lbl" style="margin-top:12px">HEIGHT <span>above the ground or water</span></div>
+        <div class="seg" id="lvl"></div>
+        <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
+        <div class="seg" id="show"><button data-k="shade" aria-pressed="true">Shade</button><button data-k="arrows" aria-pressed="true">Arrows</button></div>
+        <label class="tog" style="margin-top:6px">Over water only<input type="checkbox" id="onlyWater"></label>
+        <div class="lbl" style="margin-top:8px">OPACITY</div>
+        <input type="range" id="op" min="0.2" max="1" step="0.05" value="0.8" aria-label="Shading opacity">
+      </section>
+      <section class="card" id="notesCard" hidden><div class="lbl">ABOUT THIS RUN</div><div id="runWarn"></div><div id="about" class="note"></div></section>
+    </div>
+  </div>
+
+  <div class="mapwrap" id="fig">
+    <div id="map"></div><canvas class="ov" id="ov"></canvas>
+    <div class="inst" id="inst"></div>
+    <div class="rail">
+      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="fitBtn" aria-label="Show the whole area"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="layersBtn" aria-label="Map style and layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg></button>
+    </div>
+    <div class="lpop" id="lpop" hidden>
+      <div class="lbl">MAP</div>
+      <div class="seg" id="styles"><button data-s="positron">Light</button><button data-s="liberty">Streets</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
+      <label class="tog" style="margin-top:10px">Terrain shading<input type="checkbox" id="lShade" checked></label>
+    </div>
+    <div class="hint" id="hint" hidden>DRAG A BOX OVER THE AREA · ESC TO CANCEL</div>
+    <div class="probe" id="probe">Draw an area, then pick wind directions</div>
+    <div class="legs"><div class="leg" id="legWind" hidden><div>Wind, knots</div><div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div></div></div>
+  </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script>
 'use strict';
 // ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
 const REPO = 'NornirSea/nornir-les';
 const S = {U10: 8, IN_FLAT: 1500, IN_RAMP: 2000, OUT_FLAT: 1500, OUT_RAMP: 1500, SIDE_RAMP: 1500, SIDE_GAP: 800, DOWN_GAP: 1000,
-           DXS: [50, 100], NZ_GUESS: 64, MAX_HOURS: 4, MAX_CELLS: 400 * 320, K_TIME: 2.6e-9, MIN_SIDE: 1500, MAX_SIDE: 30000, MAX_DIRS: 8};
+           DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 4, MAX_CELLS: 400 * 320, K_TIME: 2.6e-9, MIN_SIDE: 1500, MAX_SIDE: 60000, MAX_DIRS: 8};
 const PRICE = {base: 9, perHour: 6};          // dummy prices (A$) shown in the prototype only
+const GRID_NOTE = {200: 'Big areas and the broad pattern: valleys, headlands, wind shadows of ranges. Fast and cheap.',
+                   100: 'Bays, harbours and farms: the main bends and wind shadows.',
+                   50: 'Racing areas and sites: gusty patches, shadows of headlands and trees. Smaller areas only.'};
 const R = 6371000, RAD = Math.PI / 180;
 const POINTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const dirName = d => { const k = Math.round(d / 22.5); return Math.abs(d - k * 22.5) < 0.6 ? POINTS[k % 16] : d + '°'; };   // orders store whole degrees (22.5 -> 22)
@@ -150,6 +220,7 @@ function kmBox(b) {
   const lat0 = (b[1] + b[3]) / 2, lon0 = (b[0] + b[2]) / 2;
   return [R * (b[2] - b[0]) * RAD * Math.cos(lat0 * RAD), R * (b[3] - b[1]) * RAD, lat0, lon0];
 }
+const dzFor = dx => Math.min(0.4 * dx, 40);
 function endTime(L) { const skip = Math.max(2400, Math.ceil(1.2 * L / 10 / 300) * 300); return [skip + 1800, skip]; }
 function hours(points, end, dx) { return S.K_TIME * points * end / dx * (S.U10 / 8) + 0.3; }
 function layout(b, d, dx) {
@@ -160,13 +231,11 @@ function layout(b, d, dx) {
   const L = Math.ceil((S.IN_FLAT + S.IN_RAMP + fetch + along + S.DOWN_GAP + S.OUT_FLAT + S.OUT_RAMP) / blk) * blk;
   const W = Math.ceil((2 * (S.SIDE_RAMP + S.SIDE_GAP) + across) / blk) * blk;
   const [end, skip] = endTime(L), nx = L / dx, ny = W / dx;
-  return {direction: d, dx, dz: 0.4 * dx, L, W, Xc: S.IN_FLAT + S.IN_RAMP + fetch + along / 2, nx, ny, fetch, along, across,
+  return {direction: d, dx, dz: dzFor(dx), L, W, Xc: S.IN_FLAT + S.IN_RAMP + fetch + along / 2, nx, ny, fetch, along, across,
           lat0, lon0, end_time: end, skip, hours: hours(nx * ny * S.NZ_GUESS, end, dx)};
 }
-function planOne(b, d) {
-  for (const dx of S.DXS) { const l = layout(b, d, dx); if (l.nx * l.ny <= S.MAX_CELLS && l.hours <= S.MAX_HOURS) return l; }
-  return null;
-}
+const fits = l => l.nx * l.ny <= S.MAX_CELLS && l.hours <= S.MAX_HOURS;
+function planOne(b, d, dx) { const l = layout(b, d, dx); return fits(l) ? l : null; }
 // model (X along the wind from the inflow edge, Y across) <-> lon/lat, as in build_static.Frame
 function frameOf(l) {
   const t = l.direction * RAD;
@@ -181,56 +250,83 @@ function toModel(f, lon, lat) {
   return [f.Xc + e * f.xh[0] + n * f.xh[1], f.Yc + e * f.yh[0] + n * f.yh[1]];
 }
 const rect = (f, X0, X1, Y0, Y1) => [toLL(f, X0, Y0), toLL(f, X1, Y0), toLL(f, X1, Y1), toLL(f, X0, Y1), toLL(f, X0, Y0)];
+const boxRing = b => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wfs_' + k)); localStorage.setItem('wfs_' + k, JSON.stringify(v)); } catch (e) { return null; } };
+
+// ------------------------------------------------------------ wind colours: the same knots scale as the Windfield app
+const STOPS = [[0,[143,39,194]],[5,[49,61,245]],[7.5,[70,123,143]],[10,[107,194,82]],[12.5,[151,205,67]],[15,[221,219,88]],[17.5,[228,175,60]],
+  [20,[239,142,73]],[22.5,[236,80,40]],[25,[234,51,36]],[30,[184,38,25]],[35,[138,25,16]],[40,[92,13,7]],[45,[46,4,2]],[50,[100,100,100]]];
+const KMAX = 50;
+const col = kn => { kn = Math.max(0, Math.min(KMAX, kn)); for (let i = 1; i < STOPS.length; i++) if (kn <= STOPS[i][0]) { const [a, ca] = STOPS[i-1], [b, cb] = STOPS[i], t = (kn - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * t)); } return STOPS[STOPS.length-1][1]; };
+const css = c => `rgb(${c.join(',')})`;
+$('ramp').style.background = 'linear-gradient(90deg,' + STOPS.map(s => `${css(s[1])} ${s[0] / KMAX * 100}%`).join(',') + ')';
+$('ticks').innerHTML = [0, 10, 20, 30, 40, 50].map(v => `<span>${v}</span>`).join('');
 
 // ------------------------------------------------------------ map
-const $ = id => document.getElementById(id);
-const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-const map = new maplibregl.Map({container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [147.33, -42.9], zoom: 9,
-  attributionControl: {compact: true}, dragRotate: false});
+const STYLES = {liberty: 'https://tiles.openfreemap.org/styles/liberty', positron: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark',
+  satellite: {version: 8, sources: {sat: {type: 'raster', tileSize: 256, maxzoom: 19,
+    tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'}},
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', layers: [{id: 'sat', type: 'raster', source: 'sat'}]}};
+let styleName = STYLES[store('style')] ? store('style') : 'positron';
+const darkMap = () => styleName === 'dark' || styleName === 'satellite';
+const map = new maplibregl.Map({container: 'map', style: STYLES[styleName], center: [147.33, -42.9], zoom: 9,
+  maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: {compact: true}});
 map.touchZoomRotate.disableRotation();
-map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-left');
 window.__m = () => map;
 const empty = {type: 'FeatureCollection', features: []};
-let ready = false;
-map.on('load', () => {
-  map.addSource('sat', {type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 18, attribution: 'Imagery © Esri'});
-  map.addLayer({id: 'sat', type: 'raster', source: 'sat', layout: {visibility: 'none'}});
-  map.addSource('dem', {type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-    encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: 'Terrain: Mapzen, AWS'});
-  map.addLayer({id: 'relief', type: 'hillshade', source: 'dem', paint: {'hillshade-exaggeration': 0.55, 'hillshade-shadow-color': '#2b3a44'}});
-  map.addSource('field', {type: 'image', url: blankPng(), coordinates: [[0, 1], [1, 1], [1, 0], [0, 0]]});
-  map.addLayer({id: 'field', type: 'raster', source: 'field', layout: {visibility: 'none'}, paint: {'raster-opacity': 0.8, 'raster-fade-duration': 0, 'raster-resampling': 'linear'}});
+let ready = false, field = null;            // field = {url, coords} of the current wind shading image
+function addLayers() {
+  const firstSym = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
+  if (!map.getSource('dem')) map.addSource('dem', {type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
+    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: 'Terrain: Mapzen, AWS'});
+  if (styleName !== 'satellite' && !map.getLayer('shade')) map.addLayer({id: 'shade', type: 'hillshade', source: 'dem',
+    layout: {visibility: $('lShade').checked ? 'visible' : 'none'},
+    paint: {'hillshade-exaggeration': .45, 'hillshade-shadow-color': darkMap() ? '#000' : '#5a5a5a', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315}}, firstSym);
+  map.addSource('field', {type: 'image', url: field?.url || blankPng(), coordinates: field?.coords || [[0, 1], [1, 1], [1, 0], [0, 0]]});
+  map.addLayer({id: 'field', type: 'raster', source: 'field', layout: {visibility: 'none'},
+    paint: {'raster-opacity': +$('op').value, 'raster-fade-duration': 0, 'raster-resampling': 'linear'}}, firstSym);
+  const ink = darkMap() ? '#eef3f6' : '#0b0f13';
   for (const id of ['domain', 'zone', 'box']) map.addSource(id, {type: 'geojson', data: empty});
-  map.addLayer({id: 'domain', type: 'line', source: 'domain', paint: {'line-color': '#0f1d2b', 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': 0.7}});
-  map.addLayer({id: 'zone', type: 'line', source: 'zone', paint: {'line-color': '#0b6e99', 'line-width': 1.4, 'line-opacity': 0.8}});
-  map.addLayer({id: 'boxf', type: 'fill', source: 'box', paint: {'fill-color': '#0b6e99', 'fill-opacity': 0.08}});
-  map.addLayer({id: 'box', type: 'line', source: 'box', paint: {'line-color': '#e0453a', 'line-width': 2.2}});
-  ready = true; refresh(); loadMine();
-});
+  map.addLayer({id: 'domain', type: 'line', source: 'domain', paint: {'line-color': ink, 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': .65}});
+  map.addLayer({id: 'zone', type: 'line', source: 'zone', paint: {'line-color': '#46d3f5', 'line-width': 1.6, 'line-opacity': .9}});
+  map.addLayer({id: 'boxf', type: 'fill', source: 'box', paint: {'fill-color': '#ff6a1a', 'fill-opacity': .07}});
+  map.addLayer({id: 'box', type: 'line', source: 'box', paint: {'line-color': '#ff6a1a', 'line-width': 2.4}});
+  ready = true; refresh();
+}
+map.on('style.load', addLayers);
+map.once('load', () => { loadMine(); if (innerWidth < 700) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });
 function blankPng() { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL(); }
-document.querySelectorAll('#basebar button').forEach(b => b.onclick = () => {
-  const k = b.dataset.b;
-  if (k === 'relief') { b.classList.toggle('on'); map.setLayoutProperty('relief', 'visibility', b.classList.contains('on') ? 'visible' : 'none'); return; }
-  document.querySelectorAll('#basebar [data-b=map],#basebar [data-b=sat]').forEach(x => x.classList.toggle('on', x === b));
-  map.setLayoutProperty('sat', 'visibility', k === 'sat' ? 'visible' : 'none');
-});
+function setStyle(name) {
+  styleName = STYLES[name] ? name : 'positron'; store('style', styleName);
+  for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.s === styleName);
+  ready = false; map.setStyle(STYLES[styleName]);
+}
+for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
+$('lShade').onchange = () => map.getLayer('shade') && map.setLayoutProperty('shade', 'visibility', $('lShade').checked ? 'visible' : 'none');
+$('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut();
+$('layersBtn').onclick = () => { const o = $('lpop').hidden; $('lpop').hidden = !o; $('layersBtn').setAttribute('aria-expanded', o); };
+$('fitBtn').onclick = () => { const b = tab === 'mine' ? M.order?.bbox : N.bbox; if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding: 80, duration: 500}); };
 
 // ------------------------------------------------------------ tabs
 let tab = 'new';
 function setTab(t) {
-  tab = t; $('tNew').classList.toggle('on', t === 'new'); $('tMine').classList.toggle('on', t === 'mine');
+  tab = t; for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === t);
   $('pNew').hidden = t !== 'new'; $('pMine').hidden = t !== 'mine';
-  if (t === 'mine') loadMine();
+  if (t === 'mine') loadMine(); else if (drawing) endDraw();
   refresh();
 }
-$('tNew').onclick = () => setTab('new'); $('tMine').onclick = () => setTab('mine');
+for (const b of $('tabs').children) b.onclick = () => setTab(b.dataset.t);
+const tiles = list => { $('inst').innerHTML = list.map(([k, v, cls]) => `<div class="tile ${cls || ''}"><b>${k}</b><span>${v}</span></div>`).join(''); };
 
 // ------------------------------------------------------------ new order
-const N = {bbox: null, dirs: new Set()};
+const N = {bbox: null, dirs: new Set(), dx: 100, ok: false};
 POINTS.forEach((p, i) => {
   const b = document.createElement('button'), a = i * 22.5 * RAD;
   b.textContent = p; b.dataset.d = i * 22.5;
-  b.style.left = (114 + 94 * Math.sin(a)) + 'px'; b.style.top = (114 - 94 * Math.cos(a)) + 'px';
+  b.style.left = (118 + 96 * Math.sin(a)) + 'px'; b.style.top = (118 - 96 * Math.cos(a)) + 'px';
   b.onclick = () => {
     const d = i * 22.5;
     if (N.dirs.has(d)) N.dirs.delete(d); else if (N.dirs.size < S.MAX_DIRS) N.dirs.add(d);
@@ -238,15 +334,10 @@ POINTS.forEach((p, i) => {
   };
   $('compass').appendChild(b);
 });
+for (const b of $('grid').children) b.onclick = () => { N.dx = +b.dataset.g; for (const x of $('grid').children) x.setAttribute('aria-pressed', x === b); refresh(); };
 let drawing = null;
-function startDraw() {
-  drawing = {a: null}; $('drawHint').hidden = false; map.getCanvas().style.cursor = 'crosshair';
-  map.dragPan.disable(); map.boxZoom.disable();
-}
-function endDraw() {
-  drawing = null; $('drawHint').hidden = true; map.getCanvas().style.cursor = '';
-  map.dragPan.enable(); map.boxZoom.enable();
-}
+function startDraw() { drawing = {a: null}; $('hint').hidden = false; $('draw').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; map.dragPan.disable(); map.boxZoom.disable(); refresh(); }
+function endDraw() { drawing = null; $('hint').hidden = true; $('draw').classList.remove('on'); map.getCanvas().style.cursor = ''; map.dragPan.enable(); map.boxZoom.enable(); refresh(); }
 $('draw').onclick = () => drawing ? endDraw() : startDraw();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawing) endDraw(); });
 function dragAt(ll, done) {
@@ -254,11 +345,10 @@ function dragAt(ll, done) {
   if (!drawing.a) { drawing.a = ll; return; }
   const a = drawing.a, b = ll;
   N.bbox = [Math.min(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)].map(v => +v.toFixed(5));
-  refresh();
-  if (done) endDraw();
+  if (done) endDraw(); else refresh();
 }
 map.on('mousedown', e => { if (drawing) { e.preventDefault(); dragAt(e.lngLat); } });
-map.on('mousemove', e => { if (drawing && drawing.a) dragAt(e.lngLat); else probe(e.lngLat); });
+map.on('mousemove', e => { if (drawing && drawing.a) dragAt(e.lngLat); else if (matchMedia('(hover:hover)').matches) probe(e.lngLat); });
 map.on('mouseup', e => { if (drawing && drawing.a) dragAt(e.lngLat, true); });
 map.on('touchstart', e => { if (drawing && e.points.length === 1) { e.preventDefault(); dragAt(e.lngLat); } });
 map.on('touchmove', e => { if (drawing && drawing.a) { e.preventDefault(); dragAt(e.lngLat); } });
@@ -267,95 +357,103 @@ map.on('click', e => { if (!drawing) probe(e.lngLat); });
 
 function orderErrors() {
   const out = [];
-  if (!N.bbox) return ['Draw an area.'];
+  if (!N.bbox) return out;
   const [wx, hy] = kmBox(N.bbox);
   if (Math.min(wx, hy) < S.MIN_SIDE) out.push(`The area is too small: each side needs at least ${S.MIN_SIDE / 1000} km.`);
   if (Math.max(wx, hy) > S.MAX_SIDE) out.push(`The area is too big: each side can be at most ${S.MAX_SIDE / 1000} km.`);
   if (N.bbox[1] < -60 || N.bbox[3] > 72) out.push('Terrain data covers 60° S to 72° N only.');
-  if (!N.dirs.size) out.push('Pick at least one wind direction.');
   return out;
 }
-function currentOrder() {
-  return {v: 1, name: $('name').value.trim().replace(/[^\w .,'()&-]/g, '').slice(0, 60), bbox: N.bbox,
-          directions: [...N.dirs].sort((a, b) => a - b)};
-}
+const currentOrder = () => ({v: 1, name: $('name').value.trim().replace(/[^\w .,'()&-]/g, '').slice(0, 60), bbox: N.bbox,
+                              directions: [...N.dirs].sort((a, b) => a - b), dx: N.dx});
 function refreshNew() {
-  const box = N.bbox ? [[N.bbox[0], N.bbox[1]], [N.bbox[2], N.bbox[1]], [N.bbox[2], N.bbox[3]], [N.bbox[0], N.bbox[3]], [N.bbox[0], N.bbox[1]]] : null;
   const fc = rings => ({type: 'FeatureCollection', features: rings.map(r => ({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: r}}))});
-  map.getSource('box').setData(box ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [box]}} : empty);
-  $('areaTxt').textContent = N.bbox ? (() => { const [a, b] = kmBox(N.bbox); return `${(a / 1000).toFixed(1)} × ${(b / 1000).toFixed(1)} km`; })() : 'Drag a box on the map.';
-  $('dirTxt').innerHTML = N.dirs.size ? `<b>${N.dirs.size}</b> direction${N.dirs.size > 1 ? 's' : ''}:<br>${[...N.dirs].sort((a, b) => a - b).map(dirName).join(' ')}` : 'Pick up to 8 directions the wind blows <b>from</b>';
+  map.getSource('box').setData(N.bbox ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [boxRing(N.bbox)]}} : empty);
+  const km = N.bbox ? kmBox(N.bbox) : null;
+  $('areaKm').textContent = km ? `${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km` : '';
+  $('draw').textContent = drawing ? 'Drawing… (tap again to cancel)' : N.bbox ? 'Redraw area' : 'Draw area on the map';
+  const dl = [...N.dirs].sort((a, b) => a - b);
+  $('dirTxt').innerHTML = `<b>${dl.length}</b>${dl.length === 1 ? 'direction' : 'directions'}`;
+  $('gridNote').textContent = GRID_NOTE[N.dx];
   const errs = orderErrors(), doms = [], zones = [];
-  let html = '';
-  if (errs.length && !(N.bbox && N.dirs.size === 0 && errs.length === 1)) html = errs.map(e => `<div class="bad">${e}</div>`).join('');
-  if (N.bbox && N.dirs.size && !errs.length) {
-    let tot = 0, hmax = 0, rows = '', ok = true;
-    for (const d of [...N.dirs].sort((a, b) => a - b)) {
-      const l = planOne(N.bbox, d);
-      if (!l) { ok = false; rows += `<tr><td>${dirName(d)}</td><td colspan="3" class="bad">area too big</td></tr>`; continue; }
+  let html = '', tot = 0, hmax = 0;
+  N.ok = false;
+  if (errs.length) html = errs.map(e => `<div class="bad">${e}</div>`).join('');
+  else if (!N.bbox || !dl.length) html = !N.bbox ? 'Draw an area and pick at least one direction.' : 'Pick at least one wind direction.';
+  else {
+    let rows = '', ok = true;
+    for (const d of dl) {
+      const l = planOne(N.bbox, d, N.dx);
+      if (!l) {
+        ok = false;
+        const c = S.DXS.filter(x => x > N.dx && planOne(N.bbox, d, x));
+        rows += `<tr><td>${dirName(d)}</td><td colspan="3" style="color:var(--bad)">too big${c.length ? ` · try ${c[0]} m` : ''}</td></tr>`;
+        continue;
+      }
       const f = frameOf(l);
       doms.push(rect(f, 0, l.L, 0, l.W));
       zones.push(rect(f, S.IN_FLAT + S.IN_RAMP, l.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, l.W - S.SIDE_RAMP));
       const price = Math.round(PRICE.base + PRICE.perHour * l.hours);
       tot += price; hmax = Math.max(hmax, l.hours);
-      rows += `<tr><td>${dirName(d)}</td><td>${l.dx} m</td><td>${(l.nx * l.ny / 1000).toFixed(0)}k</td><td>~${l.hours.toFixed(1)} h</td><td>A$${price}</td></tr>`;
+      rows += `<tr><td>${dirName(d)}</td><td>${l.nx}×${l.ny}</td><td>~${l.hours.toFixed(1)} h</td><td>A$${price}</td></tr>`;
     }
-    html = `<table class="est"><tr><th>From</th><th>Grid</th><th>Cells</th><th>Compute</th><th>Price</th></tr>${rows}</table>` +
-      (ok ? `<div class="price"><span>Total <s>A$${tot}</s> free in the prototype</span><span>ready in ~${Math.ceil(hmax + 0.5)} h</span></div>` +
-            `<p class="note">Dashed: the whole model for each direction. Blue: where it uses real terrain (outside that the ground is smoothed to sea level). Times grow in mountains.</p>`
-          : `<p class="bad">Draw a smaller area for the directions marked.</p>`);
+    html = `<table class="est"><tr><th>FROM</th><th>CELLS</th><th>COMPUTE</th><th>PRICE</th></tr>${rows}</table>`;
+    if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">TOTAL</div><div class="big">A$${tot}</div></div>` +
+                    `<div style="text-align:right;font:600 16px var(--num);color:var(--good)">FREE IN THE<br>PROTOTYPE</div></div>` +
+                    `<p class="note">Dashed: the whole model for each direction. Blue: where it uses real terrain; outside it the ground is smoothed to sea level. Mountains add time.</p>`;
+    else html += `<p class="bad">Pick a coarser grid or draw a smaller area for the directions marked.</p>`;
     N.ok = ok;
-  } else N.ok = false;
-  $('estBox').innerHTML = html || 'Draw an area and pick at least one direction.';
+  }
+  $('estBox').innerHTML = html;
   map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
-  const ord = currentOrder();
-  $('orderJson').textContent = JSON.stringify(ord);
-  const can = N.ok && $('ack').checked;
-  $('run').disabled = !can;
-  $('runNote').textContent = N.ok && !$('ack').checked ? 'Tick the box above first.' : '';
+  $('orderJson').textContent = JSON.stringify(currentOrder());
+  $('run').disabled = !(N.ok && $('ack').checked);
+  $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
+  tiles([['AREA', km ? `${(km[0] / 1000).toFixed(1)}<small>×</small>${(km[1] / 1000).toFixed(1)}<small>km</small>` : '–'],
+         ['GRID', `${N.dx}<small>m</small>`], ['DIRECTIONS', dl.length || '–'],
+         ['COMPUTE', N.ok ? `${hmax.toFixed(1)}<small>h</small>` : '–'], ['READY IN', N.ok ? `~${Math.ceil(hmax + 0.5)}<small>h</small>` : '–'],
+         ['PRICE', N.ok ? `A$${tot}` : '–', 'sig']]);
+  $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
+    : !dl.length ? 'Pick the wind directions to model' : N.ok ? 'Check the blue outlines take in the hills that matter, then run' : 'Too big for this grid';
 }
 $('ack').onchange = () => refresh(); $('name').oninput = () => refresh();
 $('run').onclick = () => {
   const o = currentOrder();
   if (!o.name) o.name = 'Area ' + new Date().toISOString().slice(0, 10);
   const title = 'Studio order: ' + o.name;
-  const body = 'Windfield Studio order (prototype, no charge). Press **Submit new issue** to start the model run; progress is posted here.\n\n' +
+  const body = 'Nornir Windfield Studio order (prototype, no charge). Press **Submit new issue** to start the model run; progress is posted here.\n\n' +
     '```json\n' + JSON.stringify(o) + '\n```\n';
   const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
-  window.__lastOrderUrl = url;
   window.open(url, '_blank', 'noopener');
-  $('runNote').textContent = 'Opened GitHub. Submit the issue there, then check My models.';
+  $('runNote').dataset.sent = 'GitHub opened in a new tab. Submit the issue there, then check My models.';
+  refresh();
 };
 
 // ------------------------------------------------------------ my models
-const M = {idx: null, order: null, run: null, data: null, lvl: 0, rgba: null};
+const M = {idx: null, order: null, run: null, data: null, lvl: 0, probe: null, show: {shade: true, arrows: true}};
 async function loadMine() {
-  if (!ready) return;
-  try {
-    const r = await fetch('orders/index.json?t=' + Date.now(), {cache: 'no-store'});
-    M.idx = r.ok ? await r.json() : {orders: []};
-  } catch (e) { M.idx = {orders: []}; }
-  renderList();
+  try { const r = await fetch('orders/index.json?t=' + Date.now(), {cache: 'no-store'}); M.idx = r.ok ? await r.json() : {orders: []}; }
+  catch (e) { M.idx = {orders: []}; }
+  renderList(); refresh();
   try {      // orders still running: open issues titled "Studio order: ..."
     const r = await fetch(`https://api.github.com/repos/${REPO}/issues?state=open&per_page=30`);
-    const iss = r.ok ? await r.json() : [];
-    const q = iss.filter(i => !i.pull_request && /^Studio order:/.test(i.title));
-    $('queue').innerHTML = q.length ? '<h2>In progress</h2>' + q.map(i => `<div class="card"><b>${esc(i.title.replace(/^Studio order:\s*/, ''))}</b>` +
-      `<span class="note">Started ${new Date(i.created_at).toLocaleString()} · <a href="${i.html_url}" target="_blank" rel="noopener">progress</a></span></div>`).join('') : '';
-  } catch (e) { $('queue').innerHTML = ''; }
+    const q = (r.ok ? await r.json() : []).filter(i => !i.pull_request && /^Studio order:/.test(i.title));
+    $('queueCard').hidden = !q.length;
+    $('queue').innerHTML = q.map(i => `<div class="item" style="cursor:default"><b>${esc(i.title.replace(/^Studio order:\s*/, ''))}</b>` +
+      `<small>Started ${new Date(i.created_at).toLocaleString()} · <a href="${esc(i.html_url)}" target="_blank" rel="noopener">progress</a></small></div>`).join('');
+  } catch (e) { $('queueCard').hidden = true; }
 }
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 function renderList() {
   const os = (M.idx?.orders || []).slice().reverse();
-  $('list').innerHTML = '<h2>Finished</h2>' + (os.length ? os.map(o => {
-    const done = new Set(o.runs.map(r => r.direction));
-    return `<div class="card${M.order?.id === o.id ? ' on' : ''}" data-id="${esc(o.id)}"><b>${esc(o.name)}</b>` +
-      `<span class="note">${o.done} · ${o.runs.length} of ${o.directions.length} directions</span><div>` +
-      o.directions.map(d => done.has(d) ? `<span class="chip${M.run?.direction === d && M.order?.id === o.id ? ' on' : ''}" data-d="${d}">${dirName(d)}</span>`
-                                        : `<span class="chip wait" title="failed or not finished">${dirName(d)}</span>`).join('') + '</div></div>';
-  }).join('') : '<p class="note">No models yet. Make one under New model.</p>');
-  $('list').querySelectorAll('.card').forEach(c => c.onclick = ev => {
-    const o = M.idx.orders.find(x => x.id === c.dataset.id), chip = ev.target.closest('.chip:not(.wait)');
+  $('list').innerHTML = os.length ? os.map(o => {
+    const done = new Set(o.runs.map(r => r.direction)), dx = o.runs[0]?.dx;
+    return `<div class="item${M.order?.id === o.id ? ' on' : ''}" data-id="${esc(o.id)}"><b>${esc(o.name)}</b>` +
+      `<small>${esc(o.done)}${dx ? ` · ${dx} m grid` : ''} · ${o.runs.length} of ${o.directions.length} directions</small><div class="dchips">` +
+      o.directions.map(d => done.has(d) ? `<span class="ok${M.run?.direction === d && M.order?.id === o.id ? ' on' : ''}" data-d="${d}">${dirName(d)}</span>`
+                                        : `<span class="no" title="failed or not finished">${dirName(d)}</span>`).join('') + '</div></div>';
+  }).join('') : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>';
+  $('list').querySelectorAll('.item').forEach(c => c.onclick = ev => {
+    const o = M.idx.orders.find(x => x.id === c.dataset.id), chip = ev.target.closest('span.ok');
     const d = chip ? +chip.dataset.d : (M.order?.id === o.id && M.run ? M.run.direction : o.runs[0]?.direction);
     if (d === undefined) return;
     openRun(o, o.runs.find(r => r.direction === d), M.order?.id !== o.id);
@@ -363,91 +461,79 @@ function renderList() {
 }
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openRun(o, run, fit) {
-  M.order = o; M.run = run; renderList(); $('probe').textContent = 'Hover or tap the map';
-  const r = await fetch('orders/' + run.file);
-  const d = await r.json();
+  M.order = o; M.run = run; renderList(); M.probe = null;
+  const d = await (await fetch('orders/' + run.file)).json();
   d.R = d.ratio.map(b64); d.D = d.dir.map(b64); d.Wt = b64(d.water);
-  M.data = d;
-  $('lvl').innerHTML = d.heights.map((h, k) => `<option value="${k}">${h} m above the surface</option>`).join('');
-  $('lvl').value = Math.min(M.lvl, d.heights.length - 1);
-  $('view').hidden = false;
-  $('runWarn').innerHTML = d.warnings.length ? `<div class="warn" style="margin-top:10px"><b>Notes for this run</b><ul>${d.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : '';
-  $('about').innerHTML = `Wind from ${dirName(d.direction)} (${d.direction}°). Grid ${d.dx} m across, ${d.dz} m vertical; shown ${d.nx} × ${d.ny} cells. ` +
-    `Untuned: neutral air, inflow ${d.u10} m/s at 10 m, speeds are shares of that inflow wind so they scale with the forecast. ` +
+  M.data = d; M.lvl = Math.min(M.lvl, d.heights.length - 1);
+  $('lvl').innerHTML = d.heights.map((h, k) => `<button data-k="${k}" aria-pressed="${k === M.lvl}">${h} m</button>`).join('');
+  for (const b of $('lvl').children) b.onclick = () => { M.lvl = +b.dataset.k; for (const x of $('lvl').children) x.setAttribute('aria-pressed', x === b); paint(); };
+  $('viewCard').hidden = false; $('notesCard').hidden = false;
+  $('runWarn').innerHTML = d.warnings.length ? `<ul class="warnlist">${d.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
+  $('about').innerHTML = `Wind from ${dirName(d.direction)} (${d.direction}°). ${d.dx} m grid, ${d.dz} m layers; ${d.nx} × ${d.ny} cells shown. ` +
+    `Untuned: neutral air, inflow ${d.u10} m/s at 10 m; speeds are shares of that inflow wind, so they scale with the forecast. ` +
     `Water ${(d.stats.water_share * 100).toFixed(0)}%, trees ${(d.stats.tree_share * 100).toFixed(0)}%, built-up ${(d.stats.urban_share * 100).toFixed(0)}%. ` +
-    `Data: Copernicus DEM GLO-30 (© DLR/Airbus, ESA), ESA WorldCover 2021 (CC BY 4.0), Meta/WRI canopy height (CC BY 4.0). Model: PALM. Made ${d.made}.`;
-  if (fit) map.fitBounds([[o.bbox[0], o.bbox[1]], [o.bbox[2], o.bbox[3]]], {padding: 60, duration: 600});
-  paint(); refresh();
-}
-// colour by knots (our own ramp)
-const KS = [[0, [40, 60, 140]], [4, [50, 110, 190]], [8, [45, 160, 190]], [12, [70, 180, 120]], [16, [150, 200, 70]], [20, [235, 215, 60]],
-            [25, [245, 150, 50]], [30, [225, 70, 50]], [38, [170, 40, 110]], [50, [100, 40, 140]]];
-function kcol(k) {
-  if (k <= KS[0][0]) return KS[0][1];
-  for (let i = 1; i < KS.length; i++) if (k <= KS[i][0]) {
-    const [a, ca] = KS[i - 1], [b, cb] = KS[i], t = (k - a) / (b - a);
-    return [0, 1, 2].map(j => ca[j] + (cb[j] - ca[j]) * t);
-  }
-  return KS[KS.length - 1][1];
+    `Data: Copernicus DEM GLO-30 (© DLR/Airbus, ESA), ESA WorldCover 2021 (CC BY 4.0), Meta/WRI canopy height (CC BY 4.0). Model: PALM. Made ${esc(d.made)}.`;
+  if (fit) map.fitBounds([[o.bbox[0], o.bbox[1]], [o.bbox[2], o.bbox[3]]], {padding: 80, duration: 600});
+  paint();
 }
 function paint() {
-  const d = M.data; if (!d) return;
-  const k = +$('lvl').value, wkn = Math.max(0.5, +$('wkn').value || 15), only = $('onlyWater').checked;
+  const d = M.data; if (!d || !ready) return;
+  const k = M.lvl, wkn = +$('wkn').value, only = $('onlyWater').checked;
+  $('wknv').innerHTML = `${wkn}<small>kn</small>`;
   const c = document.createElement('canvas'); c.width = d.nx; c.height = d.ny;
-  const ctx = c.getContext('2d'), im = ctx.createImageData(d.nx, d.ny), R_ = d.R[k];
+  const ctx = c.getContext('2d'), im = ctx.createImageData(d.nx, d.ny), Rk = d.R[k];
   for (let i = 0; i < d.nx * d.ny; i++) {
-    const q = R_[i];
-    if (q === 255 || (only && d.Wt[i] < 50)) { im.data[i * 4 + 3] = 0; continue; }
-    const col = kcol(q / 100 * wkn);
-    im.data[i * 4] = col[0]; im.data[i * 4 + 1] = col[1]; im.data[i * 4 + 2] = col[2]; im.data[i * 4 + 3] = 255;
+    const q = Rk[i];
+    if (q === 255 || (only && d.Wt[i] < 50)) continue;
+    const cl = col(q / 100 * wkn);
+    im.data[i * 4] = cl[0]; im.data[i * 4 + 1] = cl[1]; im.data[i * 4 + 2] = cl[2]; im.data[i * 4 + 3] = 255;
   }
   ctx.putImageData(im, 0, 0);
-  map.getSource('field').updateImage({url: c.toDataURL(), coordinates: d.corners.slice(0, 4)});
-  map.setLayoutProperty('field', 'visibility', 'visible');
+  field = {url: c.toDataURL(), coords: d.corners.slice(0, 4)};
+  map.getSource('field').updateImage({url: field.url, coordinates: field.coords});
   map.setPaintProperty('field', 'raster-opacity', +$('op').value);
-  // legend
-  const top = Math.max(20, Math.ceil(wkn * 1.5 / 5) * 5);
-  $('legend').innerHTML = Array.from({length: 24}, (_, i) => `<span style="background:rgb(${kcol(i / 23 * top).map(Math.round).join(',')})"></span>`).join('');
-  $('legLab').innerHTML = [0, top / 4, top / 2, top * 3 / 4, top].map(v => `<span>${Math.round(v)}</span>`).join('') ;
-  $('hudTitle').textContent = `${M.order.name} · from ${dirName(d.direction)} · ${d.heights[k]} m · knots at ${wkn} kn forecast`;
-  drawArrows();
+  refresh();
 }
-['lvl', 'wkn', 'onlyWater', 'op'].forEach(id => $(id).addEventListener('input', paint));
-$('arrows').onchange = drawArrows;
+['wkn', 'onlyWater', 'op'].forEach(id => $(id).addEventListener('input', paint));
+for (const b of $('show').children) b.onclick = () => { M.show[b.dataset.k] = !M.show[b.dataset.k]; b.setAttribute('aria-pressed', M.show[b.dataset.k]); refresh(); };
 
 function cellAt(lon, lat) {
   const d = M.data; if (!d) return null;
   const [X, Y] = toModel(d.frame, lon, lat);
   const i = Math.floor((X - d.frame.X0) / d.dx), j = Math.floor((d.frame.Y1 - Y) / d.dx);
-  if (i < 0 || j < 0 || i >= d.nx || j >= d.ny) return null;
-  return j * d.nx + i;
+  return (i < 0 || j < 0 || i >= d.nx || j >= d.ny) ? null : j * d.nx + i;
 }
-function probe(ll) {
-  if (tab !== 'mine' || !M.data) return;
-  const c = cellAt(ll.lng, ll.lat), d = M.data, k = +$('lvl').value, wkn = +$('wkn').value || 15;
-  if (c === null || d.R[k][c] === 255) { $('probe').textContent = 'Outside the model'; return; }
-  const r = d.R[k][c] / 100, dir = Math.round(d.D[k][c] * 360 / 256) % 360;
-  $('probe').innerHTML = `${(r * wkn).toFixed(1)} kn from ${dir}° <span class="note">(${Math.round(r * 100)}% of the forecast${d.Wt[c] >= 50 ? ', over water' : ''})</span>`;
+function probe(ll) { if (tab === 'mine' && M.data) { M.probe = ll; mineTiles(); } }
+function mineTiles() {
+  const d = M.data, k = M.lvl, wkn = +$('wkn').value;
+  const c = M.probe ? cellAt(M.probe.lng, M.probe.lat) : null, ok = c !== null && d.R[k][c] !== 255;
+  const r = ok ? d.R[k][c] / 100 : 0, dir = ok ? Math.round(d.D[k][c] * 360 / 256) % 360 : 0;
+  tiles([['WIND', ok ? `${(r * wkn).toFixed(1)}<small>kn</small>` : '–', 'sig'], ['FROM', ok ? `${String(dir).padStart(3, '0')}<small>°</small>` : '–'],
+         ['OF FORECAST', ok ? `${Math.round(r * 100)}<small>%</small>` : '–'], ['HEIGHT', `${d.heights[k]}<small>m</small>`],
+         ['MODEL', dirName(d.direction)], ['GRID', `${d.dx}<small>m</small>`]]);
+  $('probe').innerHTML = !M.probe ? 'Tap the map to read the wind there' : !ok ? 'Outside the model'
+    : `<b>${(r * wkn).toFixed(1)} kn</b> from ${dir}° · ${Math.round(r * 100)}% of the forecast${d.Wt[c] >= 50 ? ' · over water' : ''}`;
 }
 const ov = $('ov');
 function drawArrows() {
-  const W = map.getCanvas().clientWidth, H = map.getCanvas().clientHeight, dpr = devicePixelRatio || 1;
-  if (ov.width !== Math.round(W * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); ov.style.width = W + 'px'; ov.style.height = H + 'px'; }
+  const W = ov.clientWidth, H = ov.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); }
   const ctx = ov.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   const d = M.data;
-  if (!d || tab !== 'mine' || !$('arrows').checked) return;
-  const k = +$('lvl').value, wkn = +$('wkn').value || 15, only = $('onlyWater').checked, step = 38;
+  if (!d || tab !== 'mine' || !M.show.arrows) return;
+  const k = M.lvl, only = $('onlyWater').checked, step = 40;
+  const [halo, ink] = darkMap() ? ['rgba(11,15,19,.7)', 'rgba(238,243,246,.95)'] : ['rgba(255,255,255,.75)', 'rgba(11,15,19,.9)'];
   ctx.lineCap = 'round';
   for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
     const ll = map.unproject([x, y]), c = cellAt(ll.lng, ll.lat);
     if (c === null || d.R[k][c] === 255 || (only && d.Wt[c] < 50)) continue;
     const r = d.R[k][c] / 100, to = (d.D[k][c] * 360 / 256 + 180) * RAD;
-    const len = 7 + 9 * Math.min(r, 1.6), dx = Math.sin(to), dy = -Math.cos(to);
+    const len = 8 + 10 * Math.min(r, 1.6), dx = Math.sin(to), dy = -Math.cos(to);
     const x0 = x - dx * len / 2, y0 = y - dy * len / 2, x1 = x + dx * len / 2, y1 = y + dy * len / 2;
-    for (const [w, col] of [[3.2, 'rgba(255,255,255,.75)'], [1.4, 'rgba(15,29,43,.9)']]) {
-      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-      ctx.moveTo(x1, y1); ctx.lineTo(x1 - 5 * dx + 3.2 * dy, y1 - 5 * dy - 3.2 * dx);
-      ctx.moveTo(x1, y1); ctx.lineTo(x1 - 5 * dx - 3.2 * dy, y1 - 5 * dy + 3.2 * dx); ctx.stroke();
+    for (const [w, cl] of [[3.4, halo], [1.5, ink]]) {
+      ctx.strokeStyle = cl; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+      ctx.moveTo(x1, y1); ctx.lineTo(x1 - 5 * dx + 3.3 * dy, y1 - 5 * dy - 3.3 * dx);
+      ctx.moveTo(x1, y1); ctx.lineTo(x1 - 5 * dx - 3.3 * dy, y1 - 5 * dy + 3.3 * dx); ctx.stroke();
     }
   }
 }
@@ -457,15 +543,15 @@ function refresh() {
   if (!ready) return;
   const mine = tab === 'mine';
   if (mine) {
-    map.getSource('box').setData(M.order ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[[M.order.bbox[0], M.order.bbox[1]], [M.order.bbox[2], M.order.bbox[1]], [M.order.bbox[2], M.order.bbox[3]], [M.order.bbox[0], M.order.bbox[3]], [M.order.bbox[0], M.order.bbox[1]]]]}} : empty);
+    map.getSource('box').setData(M.order ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [boxRing(M.order.bbox)]}} : empty);
     map.getSource('domain').setData(empty); map.getSource('zone').setData(empty);
-    if (drawing) endDraw();
+    if (M.data) mineTiles(); else { tiles([['MODELS', M.idx?.orders?.length ?? '–']]); $('probe').textContent = 'Pick a model to show it on the map'; }
   } else refreshNew();
-  map.setLayoutProperty('field', 'visibility', mine && M.data ? 'visible' : 'none');
-  $('hud').hidden = !(mine && M.data);
+  map.setLayoutProperty('field', 'visibility', mine && M.data && M.show.shade && field ? 'visible' : 'none');
+  $('legWind').hidden = !(mine && M.data && M.show.shade);
   drawArrows();
 }
-window.__studio = {N, M, layout, planOne, toLL, toModel, refresh, setTab, openRun, S};
+window.__studio = {N, M, layout, planOne, toLL, toModel, refresh, setTab, openRun, S, setStyle};
 </script>
 </body>
 </html>

@@ -31,14 +31,14 @@ IN_FLAT, IN_RAMP = 1500.0, 2000.0          # inflow edge: flat sea-level strip, 
 OUT_FLAT, OUT_RAMP = 1500.0, 1500.0        # outflow edge (PALM damps backflow in the flat strip)
 SIDE_RAMP = 1500.0                         # cyclic side edges
 SIDE_GAP, DOWN_GAP = 800.0, 1000.0         # full-terrain margin beside / downwind of the area
-DXS = (50.0, 100.0)                        # grid spacings we offer; dz = 0.4 dx
+DXS = (50.0, 100.0, 200.0)                 # grid spacings people can pick; dz = 0.4 dx, at most 40 m
 NZ_GUESS = 64                              # levels assumed before the terrain is known
 MAX_HOURS = 4.0                            # per direction (GitHub runners stop at 6 h)
 MAX_CELLS = 400 * 320                      # horizontal grid cells
 K_TIME = 2.6e-9                            # hours per (grid point x simulated second / dx), from the Hobart runs at 8-10 m/s
 LAI_TREE, CROWN_BASE, URBAN_H, URBAN_LAD, LAD_MAX = 2.5, 0.3, 10.0, 0.2, 1.0
 DSM_TREE_SHARE = 0.6                       # share of mean canopy height taken off the surface model (radar sees into crowns)
-MIN_SIDE, MAX_SIDE = 1500.0, 30000.0       # ordered area, m
+MIN_SIDE, MAX_SIDE = 1500.0, 60000.0       # ordered area, m
 LIMITS = dict(max_directions=8, max_hours=MAX_HOURS, min_side_km=MIN_SIDE / 1000, max_side_km=MAX_SIDE / 1000)
 
 
@@ -72,9 +72,12 @@ def check_order(order):
         raise ValueError(f"each side of the area must be {MIN_SIDE / 1000:g} to {MAX_SIDE / 1000:g} km "
                          f"(this one is {wx / 1000:.1f} x {hy / 1000:.1f} km)")
     dirs = sorted(set(dirs))
+    dx = float(order.get("dx", 100))
+    if dx not in DXS:
+        raise ValueError("grid must be 50, 100 or 200 m")
     if not 1 <= len(dirs) <= LIMITS["max_directions"]:
         raise ValueError(f"pick 1 to {LIMITS['max_directions']} wind directions")
-    return dict(id=oid, name=name, bbox=bbox, directions=dirs)
+    return dict(id=oid, name=name, bbox=bbox, directions=dirs, dx=dx)
 
 
 def layout(order, direction, dx):
@@ -90,7 +93,7 @@ def layout(order, direction, dx):
     Xc = IN_FLAT + IN_RAMP + fetch + along / 2
     end, skip = end_time(L)
     nx, ny = int(L / dx), int(W / dx)
-    return dict(direction=direction, dx=dx, dz=0.4 * dx, L=L, W=W, Xc=Xc, nx=nx, ny=ny, fetch=fetch,
+    return dict(direction=direction, dx=dx, dz=dz_for(dx), L=L, W=W, Xc=Xc, nx=nx, ny=ny, fetch=fetch,
                 along=along, across=across, lat0=lat0, lon0=lon0, end_time=end, skip=skip,
                 hours=hours(nx * ny * NZ_GUESS, end, dx))
 
@@ -105,18 +108,24 @@ def hours(points, end, dx):
     return K_TIME * points * end / dx * (U10 / 8.0) + 0.3          # + building PALM inputs and output
 
 
+def dz_for(dx):
+    return min(0.4 * dx, 40.0)
+
+
+def fits(lay):
+    return lay["nx"] * lay["ny"] <= MAX_CELLS and lay["hours"] <= MAX_HOURS
+
+
 def plan(order):
+    """One layout per direction at the grid the order asked for."""
     out = []
     for d in order["directions"]:
-        best = None
-        for dx in DXS:
-            lay = layout(order, d, dx)
-            if lay["nx"] * lay["ny"] <= MAX_CELLS and lay["hours"] <= MAX_HOURS:
-                best = lay
-                break
-        if best is None:
-            raise ValueError(f"the area is too big for one model run (wind from {d} deg) - draw a smaller area")
-        out.append(best)
+        lay = layout(order, d, order["dx"])
+        if not fits(lay):
+            coarser = [dx for dx in DXS if dx > order["dx"] and fits(layout(order, d, dx))]
+            hint = f"pick the {coarser[0]:g} m grid or draw a smaller area" if coarser else "draw a smaller area"
+            raise ValueError(f"the area is too big for a {order['dx']:g} m model with wind from {d} deg - {hint}")
+        out.append(lay)
     return out
 
 
@@ -320,7 +329,7 @@ def write_p3d(path, lay, stats, dx, dz):
         "&initialization_parameters",
         f"    nx = {stats['nx'] - 1}, ny = {stats['ny'] - 1}, nz = {nz},",
         f"    dx = {dx}, dy = {dx}, dz = {dz},",
-        f"    dz_stretch_level_start = {start:.1f}, dz_stretch_factor = 1.08, dz_max = {2.5 * dx:.1f},",
+        f"    dz_stretch_level_start = {start:.1f}, dz_stretch_factor = 1.08, dz_max = {min(2.5 * dx, 200.0):.1f},",
         "    topography = 'read_from_file',",
         "    initializing_actions = 'set_constant_profiles',",
         "    uv_heights = " + ", ".join(f"{h:.1f}" for h in hs) + ",",
@@ -355,18 +364,19 @@ def write_p3d(path, lay, stats, dx, dz):
 
 
 def build(order, direction, outdir, synthetic=False):
-    lays = {p["dx"]: layout(order, direction, p["dx"]) for p in [dict(dx=d) for d in DXS]}
-    first = next(p for p in plan(dict(order, directions=[direction])))
-    # one download covers every grid we might fall back to (coarser grids are never smaller)
-    big = Frame(dict(length=lays[DXS[-1]]["L"], width=lays[DXS[-1]]["W"], direction=direction,
-                     centre_from_inflow=lays[DXS[-1]]["Xc"]), dict(lat=first["lat0"], lon=first["lon0"]))
-    res = 10.0 if big.L * big.W < 4e8 else 20.0
+    first = plan(dict(order, directions=[direction]))[0]
+    # if mountains make the chosen grid too slow, fall back to a coarser one
+    cands = [d for d in DXS if d >= first["dx"] and layout(order, direction, d)["nx"] * layout(order, direction, d)["ny"] <= MAX_CELLS]
+    lays = {d: layout(order, direction, d) for d in cands}
+    # one download covers every grid we might use (coarser grids are never smaller)
+    last = lays[cands[-1]]
+    big = Frame(dict(length=last["L"], width=last["W"], direction=direction, centre_from_inflow=last["Xc"]),
+                dict(lat=first["lat0"], lon=first["lon0"]))
+    res = 10.0 if big.L * big.W < 4e8 else 20.0 if big.L * big.W < 1.6e9 else 40.0
     base = Base(big.en_bbox(margin=300.0), res)
     layers = None
-    for dx in [d for d in DXS if d >= first["dx"]]:
+    for dx in cands:
         lay = lays[dx]
-        if lay["nx"] * lay["ny"] > MAX_CELLS:
-            continue
         frame = Frame(dict(length=lay["L"], width=lay["W"], direction=direction, centre_from_inflow=lay["Xc"]),
                       dict(lat=lay["lat0"], lon=lay["lon0"]))
         if layers is None:
@@ -388,6 +398,9 @@ def build(order, direction, outdir, synthetic=False):
     np.save(os.path.join(outdir, "water.npy"), fields["water"])
     np.save(os.path.join(outdir, "zt.npy"), fields["zt"])
     warnings = []
+    if dx != first["dx"]:
+        warnings.append(f"Run on a {dx:g} m grid instead of {first['dx']:g} m: the terrain is too high for the finer grid "
+                        "to finish in time. Draw a smaller area for a finer model.")
     if stats["flattened_upwind_m"] > 80:
         warnings.append(f"Hills up to {stats['flattened_upwind_m']:.0f} m high just upwind of the area were smoothed "
                         "away at the model edge. Draw the area further upwind to include them.")
