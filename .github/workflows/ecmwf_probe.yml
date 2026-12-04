@@ -1,0 +1,57 @@
+name: ECMWF open data probe (what the 0.1 and 0.25 degree runs hold)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: List the latest runs and their wind fields
+        run: |
+          set -u
+          B=https://data.ecmwf.int/forecasts
+          D=$(date -u +%Y%m%d); Y=$(date -u -d yesterday +%Y%m%d)
+          echo "== top of $B/$D/"; curl -fsSL "$B/$D/" | grep -o 'href="[^"]*"' | head -20 || true
+          for day in $D $Y; do for run in 00z 06z 12z 18z; do
+            for path in ifs/0p1/oper ifs/0p25/oper ifs/0p1 ifs/0p25; do
+              n=$(curl -fsSL "$B/$day/$run/$path/" 2>/dev/null | grep -c 'grib2' || true)
+              [ "${n:-0}" -gt 0 ] && echo "$day $run $path : $n grib2 files"
+            done
+          done; done
+      - name: One 0.1 degree run in detail
+        run: |
+          set -u
+          B=https://data.ecmwf.int/forecasts
+          for day in $(date -u +%Y%m%d) $(date -u -d yesterday +%Y%m%d); do for run in 12z 00z; do
+            L=$(curl -fsSL "$B/$day/$run/ifs/0p1/oper/" 2>/dev/null) || continue
+            echo "$L" | grep -c grib2 | xargs echo "files:"
+            echo "$L" | grep -o '[0-9]*-[0-9]*h-oper-fc[^"<]*\.\(grib2\|index\)' | sort -u | head -12
+            echo "$L" | grep -o '[0-9]*-[0-9]*h-oper-fc[^"<]*\.grib2' | sort -u | sed 's/.*-\([0-9]*\)h-.*/\1/' | sort -n | tr '\n' ' '; echo
+            echo "$L" | grep -A0 -o 'grib2 *[^ ]* *[^ ]* *[0-9]*' | head -5
+            F=$(echo "$L" | grep -o '[0-9]*-24h-oper-fc[^"<]*\.index' | head -1)
+            echo "== index $F"; curl -fsSL "$B/$day/$run/ifs/0p1/oper/$F" | head -3
+            curl -fsSL "$B/$day/$run/ifs/0p1/oper/$F" | python3 -c "
+          import sys, json
+          for line in sys.stdin:
+              j = json.loads(line); print(j.get('param'), j.get('levtype'), j.get('levelist',''), j.get('step'), j.get('_length'))
+          " | sort -u | head -80
+            exit 0
+          done; done
+          echo "no 0.1 degree run found"
+      - name: 0.25 degree index for comparison
+        run: |
+          B=https://data.ecmwf.int/forecasts; day=$(date -u -d yesterday +%Y%m%d)
+          L=$(curl -fsSL "$B/$day/12z/ifs/0p25/oper/")
+          echo "$L" | grep -o '[0-9]*-[0-9]*h-oper-fc\.grib2' | sed 's/.*-\([0-9]*\)h-.*/\1/' | sort -n | tr '\n' ' '; echo
+          F=$(echo "$L" | grep -o '[0-9]*-24h-oper-fc\.index' | head -1)
+          curl -fsSL "$B/$day/12z/ifs/0p25/oper/$F" | python3 -c "
+          import sys, json
+          for line in sys.stdin:
+              j = json.loads(line)
+              if j.get('levtype') == 'sfc': print(j.get('param'), j.get('step'), j.get('_length'))
+          " | sort -u
+      - name: Can we decode GRIB here?
+        run: |
+          pip install --quiet eccodes numpy 2>&1 | tail -2
+          python3 -c "import eccodes; print('eccodes', eccodes.__version__ if hasattr(eccodes,'__version__') else 'ok', eccodes.codes_get_api_version())"
