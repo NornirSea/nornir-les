@@ -438,6 +438,42 @@ def thermal_lines(th):
             "&radiation_parameters", "    radiation_scheme = 'clear-sky', dt_radiation = 60.0,", "/"]
 
 
+def stg_profiles(path, nz, dz, start, u10, stg):
+    """STG_PROFILES for PALM's synthetic turbulence generator (outer model only), from PALM's own neutral
+    parametrisation (synthetic_turbulence_generator_mod: parametrize_turbulence) with the friction velocity
+    of wind coming off open water. Line format (one header line, then k = 0..nz):
+    zu, luy, luz, tu, lvy, lvz, tv, lwy, lwz, tw, r11, r21, r22, r31, r32, r33, d1, d2, d3, d5"""
+    zi = stg["bl_depth"]; us = 0.4 * u10 / math.log(10.0 / stg["z0"])
+    # model levels: uniform dz, stretched by 1.08 per level above `start` up to 120 m (as in the namelist)
+    zw = [0.0]; d = dz
+    while len(zw) < nz + 2:
+        if zw[-1] >= start: d = min(d * 1.08, 120.0)
+        zw.append(zw[-1] + d)
+    zu = [-dz / 2] + [(zw[k - 1] + zw[k]) / 2 for k in range(1, nz + 2)]
+    rows = []
+    def at(z):
+        zz = min(max(z, dz / 2), zi) / zi
+        r11 = us ** 2 * (5.0 - 4.0 * zz); r22 = us ** 2 * (2.0 - zz)
+        r33 = us ** 2 * (1.5 * zz ** (2 / 3) * math.exp(-2 * zz) + 1.7 - zz)
+        r31 = -us ** 2 * (1.0 - zz); r32 = 0.0; r21 = 0.5 * (r31 + r32)
+        t = min(1800.0, 3.33 * zz * (1 - 0.67 * zz) / us * zi)
+        lat = min(math.sqrt(r22) * t, zi); vert = min(math.sqrt(r33) * t, zi)
+        return r11, r21, r22, r31, r32, r33, t, lat, vert
+    top = at(zi)
+    for k in range(nz + 1):
+        z = zu[max(k, 1)]
+        r11, r21, r22, r31, r32, r33, t, lat, vert = at(z)
+        if z > zi:      # fade out above the turbulent layer, as PALM's blending does
+            f = math.exp(-9.3 * (z - zi) / max(top[8], 100.0))
+            r11, r21, r22, r31, r33 = [max(v * f, 1e-10) if v > 0 else min(v * f, -1e-10) for v in (r11, r21, r22, r31, r33)]
+        lat = max(lat, 100.0); vert = max(vert, dz)
+        rows.append(f"{z:10.2f} {lat:9.2f} {vert:9.2f} {t:9.2f} {lat:9.2f} {vert:9.2f} {t:9.2f} {lat:9.2f} {vert:9.2f} {t:9.2f} "
+                    f"{r11:12.6e} {r21:12.6e} {r22:12.6e} {r31:12.6e} {r32:12.6e} {r33:12.6e} 0.0 0.0 0.0 0.0")
+    with open(path, "w") as f:
+        f.write("# zu luy luz tu lvy lvz tv lwy lwz tw r11 r21 r22 r31 r32 r33 d1 d2 d3 d5\n" + "\n".join(rows) + "\n")
+    return us
+
+
 def nz16(n):
     return int(math.ceil(n / 16.0)) * 16
 
@@ -495,6 +531,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          "/",
          "&plant_canopy_parameters", f"    canopy_mode = 'read_from_file', canopy_drag_coeff = {CD_CANOPY},", "/",
          *thermal_lines(th),
+         *([ "&stg_par", f"    boundary_layer_depth = {c['stg']['bl_depth']:.1f},", "/"] if c.get("stg") else []),
          "&runtime_parameters",
          f"    end_time = {end:.1f},",
          "    create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,",
@@ -507,6 +544,9 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          f"    dt_domask(1) = 300.0, skip_time_domask(1) = {skip:.1f},",
          "/"]
     open(os.path.join(outdir, f"{run}_p3d"), "w").write("\n".join(R) + "\n")
+    if c.get("stg"):     # synthetic turbulence at the outer model's inflow edge (PALM allows it in the outer model only)
+        us = stg_profiles(os.path.join(outdir, f"{run}_stg"), nzr, root.dz, start, prof["u10"], c["stg"])
+        print(f"  synthetic inflow turbulence: u* {us:.2f} m/s, layer {c['stg']['bl_depth']:.0f} m")
     C = ["&initialization_parameters",
          f"    nx = {child.nx - 1}, ny = {child.ny - 1}, nz = {nzc},",
          f"    dx = {child.dx}, dy = {child.dx}, dz = {child.dz},",
