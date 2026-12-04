@@ -3,7 +3,7 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
-## Studio prototype 0.2 (5 Dec 2026) · commit PENDING
+## Studio prototype 0.2 (5 Dec 2026) · commit 5d508ae
 - Renamed **Nornir Windfield Studio** and restyled to match the Windfield app: dark panels, condensed numerals, orange for actions, the same wind colours in knots, the same map styles (Light, Streets, Dark, Satellite) and terrain shading. All controls are in one column on the left; the readout tiles across the top of the map show area, grid, compute time and price while ordering, and wind, direction and share of the forecast while viewing.
 - **Grid choice: 200 m, 100 m or 50 m.** The price follows the compute time, so a finer grid costs more and only fits smaller areas (the page says which grid to try when an area is too big). Areas can now be up to 60 km a side at 200 m. If the terrain turns out too high for the chosen grid to finish in time, the run drops to the next coarser grid and says so.
 - No change to download size: a model is still about 0.3 to 0.7 MB per direction (200 m models are smaller, about 0.1 MB).
