@@ -438,11 +438,24 @@ def thermal_lines(th):
             "&radiation_parameters", "    radiation_scheme = 'clear-sky', dt_radiation = 60.0,", "/"]
 
 
-def stg_profiles(path, nz, dz, start, u10, stg):
+def stg_profiles(path, nz, dz, start, u10, stg, plines):
     """STG_PROFILES for PALM's synthetic turbulence generator (outer model only), from PALM's own neutral
     parametrisation (synthetic_turbulence_generator_mod: parametrize_turbulence) with the friction velocity
     of wind coming off open water. Line format (one header line, then k = 0..nz):
-    zu, luy, luz, tu, lvy, lvz, tv, lwy, lwz, tw, r11, r21, r22, r31, r32, r33, d1, d2, d3, d5"""
+    zu, luy, luz, tu, lvy, lvz, tv, lwy, lwz, tw, r11, r21, r22, r31, r32, r33, d1, d2, d3, d5
+    d1, d2 are the MEAN INFLOW WIND (u, v) at each level: PALM copies them into mean_inflow_profiles and then
+    u_init/v_init (stg_init, PALM 25.10.1), replacing the namelist profile. They must be the same wind as
+    u_profile / v_profile (plines), or the inflow edge feeds in the wrong wind (0.0 here made SSE_N run backwards).
+    d3 (temperature, not used by PALM) and d5 (initial SGS energy, max taken) stay 0."""
+    # the namelist profile, interpolated linearly to each level as PALM does for u_init / v_init
+    get = lambda key: [float(x) for x in next(l for l in plines if l.strip().startswith(key)).split("=")[1].strip().rstrip(",").split(",")]
+    ph, pu, pv = get("uv_heights"), get("u_profile"), get("v_profile")
+    def wind(z):
+        if z <= ph[0]: return pu[0], pv[0]
+        for k in range(1, len(ph)):
+            if z <= ph[k]:
+                t = (z - ph[k - 1]) / (ph[k] - ph[k - 1]); return pu[k - 1] + t * (pu[k] - pu[k - 1]), pv[k - 1] + t * (pv[k] - pv[k - 1])
+        return pu[-1], pv[-1]
     zi = stg["bl_depth"]; us = 0.4 * u10 / math.log(10.0 / stg["z0"])
     # model levels: uniform dz, stretched by 1.08 per level above `start` up to 120 m (as in the namelist)
     zw = [0.0]; d = dz
@@ -467,8 +480,9 @@ def stg_profiles(path, nz, dz, start, u10, stg):
             f = math.exp(-9.3 * (z - zi) / max(top[8], 100.0))
             r11, r21, r22, r31, r33 = [max(v * f, 1e-10) if v > 0 else min(v * f, -1e-10) for v in (r11, r21, r22, r31, r33)]
         lat = max(lat, 100.0); vert = max(vert, dz)
+        mu, mv = wind(max(z, 0.0)) if k > 0 else (0.0, 0.0)          # k = 0 is below the ground: no wind
         rows.append(f"{z:10.2f} {lat:9.2f} {vert:9.2f} {t:9.2f} {lat:9.2f} {vert:9.2f} {t:9.2f} {lat:9.2f} {vert:9.2f} {t:9.2f} "
-                    f"{r11:12.6e} {r21:12.6e} {r22:12.6e} {r31:12.6e} {r32:12.6e} {r33:12.6e} 0.0 0.0 0.0 0.0")
+                    f"{r11:12.6e} {r21:12.6e} {r22:12.6e} {r31:12.6e} {r32:12.6e} {r33:12.6e} {mu:.4f} {mv:.4f} 0.0 0.0")
     with open(path, "w") as f:
         f.write("# zu luy luz tu lvy lvz tv lwy lwz tw r11 r21 r22 r31 r32 r33 d1 d2 d3 d5\n" + "\n".join(rows) + "\n")
     return us
@@ -545,7 +559,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          "/"]
     open(os.path.join(outdir, f"{run}_p3d"), "w").write("\n".join(R) + "\n")
     if c.get("stg"):     # synthetic turbulence at the outer model's inflow edge (PALM allows it in the outer model only)
-        us = stg_profiles(os.path.join(outdir, f"{run}_stg"), nzr, root.dz, start, prof["u10"], c["stg"])
+        us = stg_profiles(os.path.join(outdir, f"{run}_stg"), nzr, root.dz, start, prof["u10"], c["stg"], plines)
         print(f"  synthetic inflow turbulence: u* {us:.2f} m/s, layer {c['stg']['bl_depth']:.0f} m")
     C = ["&initialization_parameters",
          f"    nx = {child.nx - 1}, ny = {child.ny - 1}, nz = {nzc},",
