@@ -20,9 +20,10 @@ jobs:
             ~/.palm
             ~/venv
           key: palm-v25.10.1-noble-openmpi-v1
-      - name: STG_PROFILES reader and iofile line
+      - name: PALM's own turbulence parametrisation and the iofile line
         run: |
           set +e
           f=$(find ~/palm_src -name 'synthetic_turbulence_generator_mod.f90' | head -1)
-          sed -n '700,830p' "$f"
-          echo "---- iofiles"; sed -n '1,40p' ~/palm_src/packages/palm/model/share/config/.palm.iofiles | grep -n -i "STATIC\|STG\|PARIN"
+          awk '/SUBROUTINE parametrize_turbulence/{p=1} p{print NR": "$0} /END SUBROUTINE parametrize_turbulence/{exit}' "$f" | grep -v "^[0-9]*: *$" | head -120
+          echo "---- iofiles"; grep -n "STG_PROFILES\|^PARIN \|PIDS_STATIC" ~/palm_src/packages/palm/model/share/config/.palm.iofiles | cat -A | cut -c1-220
+          grep -n "random_generator" ~/palm_src/packages/palm/model/src/modules.f90 | head -3
