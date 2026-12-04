@@ -22,13 +22,11 @@ jobs:
           key: palm-v25.10.1-noble-openmpi-v1
       - name: Print the STG namelist, defaults and checks
         run: |
-          f=$(find ~/palm_src -name 'synthetic_turbulence_generator_mod.f90' | head -1); echo "$f"
-          grep -n -i "NAMELIST /stg_parameters/" -A12 "$f"
-          echo "---- declarations with defaults"
-          grep -n -iE "^\s*(REAL|LOGICAL|INTEGER|CHARACTER).*::.*(=|!)" "$f" | grep -iE "dt_stg|boundary_layer|stg|seed|use_|blend|scale|length|tu_|reynolds|r11|kmax|adjust" | head -60
-          echo "---- error/check messages"
-          grep -n -iE "message_string *=" -A2 "$f" | head -120
-          echo "---- how Reynolds stresses and length scales are set without input profiles"
-          grep -n -iE "SUBROUTINE (calc_scaling|parametrize|stg_init|calc_length)|zi_ribulk|u_star|w_convective|boundary_layer_depth" "$f" | head -40
-          echo "---- nesting interplay"
-          grep -rn -iE "syn_turb_gen|use_syn" $(dirname "$f")/pmc_interface_mod.f90 $(dirname "$f")/check_parameters.f90 2>/dev/null | head -20
+          set +e
+          f=$(find ~/palm_src -name 'synthetic_turbulence_generator_mod.f90' | head -1); echo "$f"; wc -l "$f"
+          echo "---- namelist"; grep -n -i "namelist" -A14 "$f" | head -40
+          echo "---- module variables"; awk 'NR<400' "$f" | grep -n -iE "::" | grep -viE "^\s*!" | head -90
+          echo "---- messages"; grep -n -iE "message_string" -A2 "$f" | head -140
+          echo "---- parametrisation"; grep -n -iE "SUBROUTINE|boundary_layer_depth|zi_ribulk|scale_us|scale_wm|u_star|blend" "$f" | head -60
+          echo "---- in other files"; grep -rln -iE "syn_turb_gen" ~/palm_src/packages/palm/model/src | head
+          grep -rn -iE "syn_turb_gen" ~/palm_src/packages/palm/model/src/check_parameters.f90 ~/palm_src/packages/palm/model/src/pmc_interface_mod.f90 | head -20
