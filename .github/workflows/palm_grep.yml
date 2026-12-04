@@ -17,6 +17,8 @@ jobs:
           path: |
             ~/palm_src
             ~/palm
+            ~/.palm
+            ~/venv
           key: palm-v25.10.1-noble-openmpi-v1
       - name: Print the STG namelist, defaults and checks
         run: |
