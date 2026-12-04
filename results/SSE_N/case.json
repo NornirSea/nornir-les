@@ -46,7 +46,7 @@
   "water_share": 0.30402018229166666,
   "tree_share": 0.5821126302083334,
   "building_cells": 13017,
-  "building_frontal_m2": 4560423.066835722,
+  "building_frontal_m2": 4560408.401170702,
   "bridge": {
    "length": 1354.3223790886157,
    "piers": 29,
@@ -64,8 +64,8 @@
   "lidar_share": 0.8237457275390625,
   "water_share": 0.2099456787109375,
   "tree_share": 0.699859619140625,
-  "building_cells": 21687,
-  "building_frontal_m2": 3333563.35237019,
+  "building_cells": 21686,
+  "building_frontal_m2": 3333548.6867051707,
   "bridge": {
    "length": 1354.3223790886157,
    "piers": 29,
@@ -74,7 +74,7 @@
   },
   "canopy_levels": 3,
   "z0_land_median": 0.09999999680245637,
-  "paved_share": 0.34857177734375
+  "paved_share": 0.3485565185546875
  },
  "vertical": {
   "nz_root": 64,
