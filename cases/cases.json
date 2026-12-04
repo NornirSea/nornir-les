@@ -625,6 +625,211 @@
     "gradient": 0.35,
     "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
    }
+  },
+  "SSE_S": {
+   "direction": 157.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 8000.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 1600.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     798.0,
+     0.73,
+     -24.0
+    ],
+    [
+     1494.0,
+     0.8,
+     -30.0
+    ],
+    [
+     3000.0,
+     1.39,
+     110.0
+    ]
+   ],
+   "note": "SSE with stable air and its measured upper winds (weaker aloft, turning strongly): second approach to SSE beside SSE_N",
+   "end_time": 4800.0,
+   "skip_time": 3000.0,
+   "stable": {
+    "pt_surface": 286.55,
+    "gradient": 0.32,
+    "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+   }
+  },
+  "SE_S": {
+   "direction": 135.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 8000.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 1600.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     813.0,
+     0.73,
+     -18.0
+    ],
+    [
+     1512.0,
+     0.77,
+     -39.0
+    ],
+    [
+     3000.0,
+     1.39,
+     124.0
+    ]
+   ],
+   "note": "first SE model (the SE sea breeze aside): stable air and measured upper winds",
+   "end_time": 4800.0,
+   "skip_time": 3000.0,
+   "stable": {
+    "pt_surface": 287.25,
+    "gradient": 0.2,
+    "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+   }
+  },
+  "E_S": {
+   "direction": 90.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 8000.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 1600.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     801.0,
+     0.91,
+     -27.0
+    ],
+    [
+     1501.0,
+     1.01,
+     -100.0
+    ],
+    [
+     3000.0,
+     1.51,
+     -102.0
+    ]
+   ],
+   "note": "first easterly model: stable air and measured upper winds",
+   "end_time": 4800.0,
+   "skip_time": 3000.0,
+   "stable": {
+    "pt_surface": 287.85,
+    "gradient": 0.19,
+    "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+   }
+  },
+  "WSW_P": {
+   "direction": 247.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     766.0,
+     1.67,
+     -7.0
+    ],
+    [
+     1453.0,
+     2.16,
+     -8.0
+    ],
+    [
+     3000.0,
+     3.1,
+     -15.0
+    ]
+   ],
+   "note": "WSW with its measured upper-wind profile (air is not stable in WSW hours, so neutral)"
   }
  }
 }
