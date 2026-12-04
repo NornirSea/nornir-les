@@ -3,7 +3,7 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
-## Studio prototype 0.3 (5 Dec 2026) · commit PENDING
+## Studio prototype 0.3 (5 Dec 2026) · commit 65d14d0
 - **Run starts the model straight from the page.** Connect GitHub once per device with a fine-grained access token that can only start runs in nornir-les (Actions: read and write); it is kept in that browser only. Without a token, Run still falls back to the pre-filled GitHub issue.
 - **Live progress under My models:** each run shows how many directions are done and what it is doing (reading terrain, running the model, making maps, publishing), with recent failures in red and a link to the details. The list refreshes every 30 seconds, and finished models appear by themselves a few minutes after publishing.
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
