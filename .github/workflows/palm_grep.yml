@@ -20,13 +20,9 @@ jobs:
             ~/.palm
             ~/venv
           key: palm-v25.10.1-noble-openmpi-v1
-      - name: How STG_PROFILES is read and passed in
+      - name: STG_PROFILES reader and iofile line
         run: |
           set +e
           f=$(find ~/palm_src -name 'synthetic_turbulence_generator_mod.f90' | head -1)
-          grep -n -i "STG_PROFILES" "$f"
-          echo "---- reader"; n=$(grep -n -i "SUBROUTINE stg_read_profiles\|OPEN( *90" "$f" | head -3); echo "$n"
-          awk '/SUBROUTINE (read_parameters|stg_read|read_stg)/{p=1} p{print NR": "$0} /END SUBROUTINE (read_parameters|stg_read|read_stg)/{p=0}' "$f" | head -90
-          echo "---- stg_init around reading"; grep -n -iE "file_stg_exist|parametrize_inflow_turbulence|CALL (read|parametr|calc)" "$f" | head -30
-          echo "---- iofiles"; grep -rn -i "stg" ~/palm_src/packages/palm/model/share/palmrun/ ~/palm_src/packages/palm/model/share/config/.palm.iofiles ~/.palm/.palm.iofiles 2>/dev/null | head; find ~/palm_src ~/.palm -name '.palm.iofiles' | head -3
-          echo "---- our run script inputs"; grep -n "INPUT\|_static\|cp \|ln " scripts/run_case.sh | head -20
+          sed -n '700,830p' "$f"
+          echo "---- iofiles"; sed -n '1,40p' ~/palm_src/packages/palm/model/share/config/.palm.iofiles | grep -n -i "STATIC\|STG\|PARIN"
