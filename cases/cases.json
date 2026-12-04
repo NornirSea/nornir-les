@@ -519,6 +519,112 @@
     "note": "wind off Storm Bay: open-water friction, ~600 m turbulent layer"
    },
    "note": "SSE on the two-grid set-up, with synthetic turbulence fed in at the inflow edge"
+  },
+  "N_S": {
+   "direction": 0.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 11200.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4800.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     754.0,
+     1.55,
+     -6.0
+    ],
+    [
+     1462.0,
+     2.3,
+     -21.0
+    ],
+    [
+     3000.0,
+     2.37,
+     -33.0
+    ]
+   ],
+   "note": "stable air + measured upper winds for N (as NW_S); domain shifted so kunanyi has more room",
+   "end_time": 4800.0,
+   "skip_time": 3000.0,
+   "stable": {
+    "pt_surface": 289.45,
+    "gradient": 0.22,
+    "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+   }
+  },
+  "NNW_S": {
+   "direction": 337.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 11200.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4800.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     754.0,
+     1.81,
+     -2.0
+    ],
+    [
+     1458.0,
+     2.6,
+     -15.0
+    ],
+    [
+     3000.0,
+     2.73,
+     -22.0
+    ]
+   ],
+   "note": "stable air + measured upper winds for NNW (as NW_S); domain shifted so kunanyi has more room",
+   "end_time": 4800.0,
+   "skip_time": 3000.0,
+   "stable": {
+    "pt_surface": 291.85,
+    "gradient": 0.35,
+    "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+   }
   }
  }
 }
