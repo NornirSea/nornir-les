@@ -505,6 +505,8 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
     th = c.get("thermal")
     if th:
         prof = dict(prof, u10=th["u10"])
+    elif c.get("u10"):                         # a case's own wind strength (light-air or strong-wind versions)
+        prof = dict(prof, u10=float(c["u10"]))
     end = th["end_time"] if th else c.get("end_time", 5460.0)
     skip = c.get("skip_time", 3600.0)
     if c.get("profile_points"):
@@ -663,7 +665,7 @@ def main():
         kmax = max(3, int(math.ceil((s["height_range"][1] + child.dz) / child.dz)))
         sensors.append(dict(s, X=float(X), Y=float(Y), Xc=Xc, Yc=Yc, ks=list(range(1, kmax + 1)),
                             inside=bool(200 < Xc < child.L - 200 and 200 < Yc < child.W - 200)))
-    inflow = dict(cfg["inflow_profile"], **({"u10": c["thermal"]["u10"]} if c.get("thermal") else {}))   # what the run really used
+    inflow = dict(cfg["inflow_profile"], **({"u10": c["thermal"]["u10"]} if c.get("thermal") else {"u10": float(c["u10"])} if c.get("u10") else {}))   # what the run really used
     vert = write_namelists(outdir, run, c, root, child, sr, sc, cfg["inflow_profile"], sensors)
     info = dict(run=run, case=name, direction=c["direction"], nested=True, source="synthetic" if synthetic else "real",
                 frame=dict(lat0=fr.lat0, lon0=fr.lon0, L=fr.L, W=fr.W, Xc=fr.Xc, Yc=fr.Yc, xh=fr.xh.tolist(), yh=fr.yh.tolist()),

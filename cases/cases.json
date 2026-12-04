@@ -830,6 +830,276 @@
     ]
    ],
    "note": "WSW with its measured upper-wind profile (air is not stable in WSW hours, so neutral)"
+  },
+  "WNW_LA": {
+   "direction": 292.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "u10": 4.51,
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     801.0,
+     1.8,
+     -6.0
+    ],
+    [
+     1490.0,
+     2.39,
+     -10.0
+    ],
+    [
+     3000.0,
+     2.81,
+     -11.0
+    ]
+   ],
+   "note": "light air: WNW at 9 kn with the stable air and upper winds measured in light WNW hours",
+   "end_time": 7200.0,
+   "skip_time": 4800.0,
+   "stable": {
+    "pt_surface": 282.15,
+    "gradient": 0.46,
+    "note": "measured (IFS) in this direction, hours with John Garrow 6-12 kn, 2025-26"
+   }
+  },
+  "NW_LA": {
+   "direction": 315.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "u10": 4.52,
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     782.0,
+     1.8,
+     0.0
+    ],
+    [
+     1479.0,
+     2.54,
+     -10.0
+    ],
+    [
+     3000.0,
+     2.9,
+     -11.0
+    ]
+   ],
+   "note": "light air: NW at 9 kn, measured stable air and upper winds in light NW hours",
+   "end_time": 7200.0,
+   "skip_time": 4800.0,
+   "stable": {
+    "pt_surface": 284.4,
+    "gradient": 0.46,
+    "note": "measured (IFS) in this direction, hours with John Garrow 6-12 kn, 2025-26"
+   }
+  },
+  "SE_LA": {
+   "direction": 135.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 8000.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 1600.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "u10": 4.59,
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     804.0,
+     0.92,
+     -32.0
+    ],
+    [
+     1506.0,
+     0.92,
+     -102.0
+    ],
+    [
+     3000.0,
+     1.66,
+     126.0
+    ]
+   ],
+   "note": "light air: SE at 9 kn, measured stable air and upper winds in light SE hours",
+   "end_time": 7200.0,
+   "skip_time": 4800.0,
+   "stable": {
+    "pt_surface": 286.0,
+    "gradient": 0.29,
+    "note": "measured (IFS) in this direction, hours with John Garrow 6-12 kn, 2025-26"
+   }
+  },
+  "WNW_X": {
+   "direction": 292.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 10400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4000.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "u10": 13.92,
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     653.0,
+     1.17,
+     -1.0
+    ],
+    [
+     1364.0,
+     1.62,
+     -6.0
+    ],
+    [
+     3000.0,
+     2.15,
+     -14.0
+    ]
+   ],
+   "note": "strong wind: WNW at 27 kn with the air and upper winds measured in WNW hours over 25 kn",
+   "end_time": 3600.0,
+   "skip_time": 2400.0,
+   "stable": {
+    "pt_surface": 285.45,
+    "gradient": 0.24,
+    "note": "measured (IFS) in this direction, hours with John Garrow > 25 kn, 2025-26"
+   }
+  },
+  "N_X": {
+   "direction": 0.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 32000.0,
+    "width": 19200.0,
+    "centre_from_inflow": 19000.0,
+    "centre_from_side": 11200.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 13600.0,
+    "y0": 4800.0,
+    "length": 12800.0,
+    "width": 12800.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "u10": 10.31,
+   "profile_points": [
+    [
+     100.0,
+     1.43,
+     0.0
+    ],
+    [
+     690.0,
+     1.17,
+     -2.0
+    ],
+    [
+     1392.0,
+     1.79,
+     -17.0
+    ],
+    [
+     3000.0,
+     1.4,
+     -21.0
+    ]
+   ],
+   "note": "stronger wind: N at 20 kn, measured air and upper winds in N hours over 18 kn",
+   "end_time": 4200.0,
+   "skip_time": 2700.0,
+   "stable": {
+    "pt_surface": 286.9,
+    "gradient": 0.42,
+    "note": "measured (IFS) in this direction, hours with John Garrow > 18 kn, 2025-26"
+   }
   }
  }
 }
