@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.7.2 (5 Dec 2026) · commit PENDING
+### 0.7.2 (5 Dec 2026) · commit 07cb156
 - **Run times recalibrated from every Studio run so far.** The Patagonia models ran 2 to 10 times longer than estimated, and one direction hit the time limit. Over hills the model's time step is set by the rising and sinking air in its 40 m (or 20 m) layers, not by the cell width, and high ground shortens it further; the estimate now works that way. Checked against all ten real runs (0.1 to 4.8 h): every estimate is now longer than the real time, the closest at 87% of it.
 - The limit per direction is now 4.5 estimated hours (real runs about 4 h at most), so a run can no longer reach GitHub's cap. Big, very mountainous areas are refused before any model time is used, with a suggestion to pick a coarser grid or a smaller area. The page assumes 300 m hills until the run reads the real terrain.
 - Landing and Studio text now say up to about 4 hours.
