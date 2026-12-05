@@ -87,12 +87,17 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 #map{position:absolute;inset:0}
 .maplibregl-ctrl-attrib{font:11px var(--txt)}
 .maplibregl-ctrl-bottom-right{bottom:62px}
-.inst{position:absolute;left:10px;right:64px;top:10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;pointer-events:none}
-.tile{background:rgba(11,15,19,.86);border:1px solid var(--line);border-radius:10px;padding:5px 9px 6px;backdrop-filter:blur(4px)}
-.tile b{display:block;font:600 12px var(--num);letter-spacing:.05em;color:var(--mute)}
-.tile span{font:700 30px/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tile span small{font-size:14px;color:var(--mute);margin-left:2px}
-.tile.sig span{color:var(--sig)}
+.wpop{z-index:4}
+.wpop .maplibregl-popup-content{background:rgba(11,15,19,.94);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;backdrop-filter:blur(6px)}
+.wpop .maplibregl-popup-tip{border-top-color:rgba(11,15,19,.94)!important;border-bottom-color:rgba(11,15,19,.94)!important;border-left-color:transparent;border-right-color:transparent}
+.wpop.maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:rgba(11,15,19,.94)!important;border-top-color:transparent!important;border-bottom-color:transparent!important}
+.wpop.maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:rgba(11,15,19,.94)!important;border-top-color:transparent!important;border-bottom-color:transparent!important}
+.wpop .maplibregl-popup-close-button{color:var(--mute);font-size:22px;width:30px;height:30px;right:2px;top:2px}
+.wpop .wk{font:700 30px/1 var(--num);color:var(--sig);font-variant-numeric:tabular-nums}
+.wpop .wk small{font-size:15px;color:var(--mute);margin-left:3px}
+.wpop .wd{font:600 17px var(--num);margin:3px 0 6px}
+.wpop .wr{display:flex;justify-content:space-between;gap:14px;color:var(--mute);font:600 12.5px var(--num);letter-spacing:.03em}
+.wpop .wr span{color:var(--ink)}
 .rail{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .rail button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.86);cursor:pointer;display:grid;place-items:center}
 .rail button svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
@@ -105,7 +110,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 .legs{position:absolute;right:10px;bottom:10px}
 .leg{width:200px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:600 12px var(--num);color:var(--mute)}
 [hidden]{display:none!important}
-.hint{position:absolute;left:50%;top:74px;transform:translateX(-50%);background:var(--sig);color:#140800;border-radius:9px;padding:7px 14px;font:600 16px var(--num);letter-spacing:.03em;z-index:4;white-space:nowrap}
+.hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--sig);color:#140800;border-radius:9px;padding:7px 14px;font:600 16px var(--num);letter-spacing:.03em;z-index:4;white-space:nowrap}
 @media (max-width:900px){
   body{overflow:auto}
   .app{display:flex;flex-direction:column;height:auto;min-height:100%;padding:8px;gap:8px}
@@ -113,11 +118,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   .brand{order:1;padding:10px 12px}.brand h1{font-size:26px}
   .mapwrap{order:2;height:60dvh;min-height:380px}
   #tabs{order:3}.panels{order:4;overflow:visible}
-  .inst{grid-template-columns:repeat(3,minmax(0,1fr));right:62px}
-  .tile span{font-size:21px}.tile span small{font-size:12px}
   .probe{max-width:calc(100% - 20px);bottom:58px}
   .leg{width:160px}
-  .hint{font-size:13px;top:120px}
+  .hint{font-size:13px;top:64px}
 }
 
 /* slide-out menu (phones and iPad portrait): the name, credits and shortcuts live here so the map gets the room */
@@ -139,7 +142,6 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 .dfoot{margin-top:auto;padding:14px 18px;color:var(--mute);font-size:12px}
 @media (max-width:900px){
   .menuBtn{display:grid}
-  .inst{left:62px}
   #colL>.brand{display:none}
   .mapwrap{height:68dvh}
 }
@@ -243,7 +245,6 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 
   <div class="mapwrap" id="fig">
     <div id="map"></div><canvas class="ov" id="fl"></canvas><canvas class="ov" id="ov"></canvas>
-    <div class="inst" id="inst"></div>
     <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div class="rail">
       <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -387,7 +388,9 @@ function setTab(t) {
   refresh();
 }
 for (const b of $('tabs').children) b.onclick = () => setTab(b.dataset.t);
-const tiles = list => { $('inst').innerHTML = list.map(([k, v, cls]) => `<div class="tile ${cls || ''}"><b>${k}</b><span>${v}</span></div>`).join(''); };
+// wind details pop up where you tap the map (they used to sit in six boxes across the top of the map)
+const WP = {pop: null, quiet: false};
+function windPopClose() { if (WP.pop) { WP.quiet = true; WP.pop.remove(); WP.quiet = false; WP.pop = null; } }
 
 // ------------------------------------------------------------ new order
 const N = {bbox: null, dirs: new Set(), dx: 100, ok: false};
@@ -421,7 +424,8 @@ map.on('mouseup', e => { if (drawing && drawing.a) dragAt(e.lngLat, true); });
 map.on('touchstart', e => { if (drawing && e.points.length === 1) { e.preventDefault(); dragAt(e.lngLat); } });
 map.on('touchmove', e => { if (drawing && drawing.a) { e.preventDefault(); dragAt(e.lngLat); } });
 map.on('touchend', e => { if (drawing && drawing.a) dragAt(e.lngLat, true); });
-map.on('click', e => { if (!drawing) probe(e.lngLat); });
+map.on('click', e => { if (!drawing) probe(e.lngLat, true); });
+map.getContainer().addEventListener('mouseleave', () => { if (M.hover) { M.hover = null; if (tab === 'mine' && M.data) mineTiles(); } });
 
 function orderErrors() {
   const out = [];
@@ -478,10 +482,6 @@ function refreshNew() {
   $('run').disabled = !(N.ok && $('ack').checked);
   $('run').textContent = GH.ok ? 'RUN MODEL' : 'RUN MODEL (VIA GITHUB ISSUE)';
   $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
-  tiles([['AREA', km ? `${(km[0] / 1000).toFixed(1)}<small>×</small>${(km[1] / 1000).toFixed(1)}<small>km</small>` : '–'],
-         ['GRID', `${N.dx}<small>m</small>`], ['WINDS', dl.length || '–'],
-         ['COMPUTE', N.ok ? `${hmax.toFixed(1)}<small>h</small>` : '–'], ['READY IN', N.ok ? `~${Math.ceil(hmax + 0.5)}<small>h</small>` : '–'],
-         ['PRICE', N.ok ? `A$${tot}` : '–', 'sig']]);
   $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
     : !dl.length ? 'Pick the wind directions to model' : N.ok ? 'Check the blue outlines take in the hills that matter, then run' : 'Too big for this grid';
 }
@@ -640,7 +640,7 @@ function renderList() {
 }
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openRun(o, run, fit) {
-  M.order = o; M.run = run; renderList(); M.probe = null;
+  M.order = o; M.run = run; renderList(); M.probe = null; M.hover = null; windPopClose();
   const d = await (await fetch('../orders/' + run.file)).json();
   d.R = d.ratio.map(b64); d.D = d.dir.map(b64); d.Wt = b64(d.water);
   d.E = d.R.map((Rk, k) => Float32Array.from(Rk, (q, i) => q === 255 ? NaN : q / 100 * Math.sin((d.D[k][i] * 360 / 256 + 180) * RAD)));   // toward east
@@ -687,17 +687,42 @@ function cellAt(lon, lat) {
   const i = Math.floor((X - d.frame.X0) / d.dx), j = Math.floor((d.frame.Y1 - Y) / d.dx);
   return (i < 0 || j < 0 || i >= d.nx || j >= d.ny) ? null : j * d.nx + i;
 }
-function probe(ll) { if (tab === 'mine' && M.data) { M.probe = ll; mineTiles(); } }
-function mineTiles() {
+function probe(ll, tap) {
+  if (tab !== 'mine' || !M.data) return;
+  if (tap) { M.probe = ll; M.hover = null; } else M.hover = ll;
+  mineTiles(tap);
+}
+function mineTiles(pop = true) {
   const d = M.data, k = M.lvl, wkn = +$('wkn').value;
-  const c = M.probe ? cellAt(M.probe.lng, M.probe.lat) : null, ok = c !== null && d.R[k][c] !== 255;
+  const at = M.hover || M.probe, c = at ? cellAt(at.lng, at.lat) : null, ok = c !== null && d.R[k][c] !== 255;
   const r = ok ? d.R[k][c] / 100 : 0, dir = ok ? Math.round(d.D[k][c] * 360 / 256) % 360 : 0;
-  tiles([['WIND', ok ? `${(r * wkn).toFixed(1)}<small>kn</small>` : '–', 'sig'], ['FROM', ok && r * 100 >= CALM ? `${String(dir).padStart(3, '0')}<small>°</small>` : ok ? 'VAR' : '–'],
-         ['OF FORECAST', ok ? `${Math.round(r * 100)}<small>%</small>` : '–'], ['HEIGHT', `${d.heights[k]}<small>m</small>`],
-         ['MODEL', dirName(d.direction)], ['GRID', `${d.dx}<small>m</small>`]]);
-  $('probe').innerHTML = !M.probe ? 'Tap the map to read the wind there' : !ok ? 'Outside the model'
+  $('probe').hidden = !!(M.probe && !M.hover);   // the popup shows it; the strip is for hovering with a mouse
+  $('probe').innerHTML = !at ? 'Tap the map to read the wind there' : !ok ? 'Outside the model'
     : r * 100 < CALM ? `<b>${(r * wkn).toFixed(1)} kn</b> · nearly calm here (sheltered), direction varies`
     : `<b>${(r * wkn).toFixed(1)} kn</b> from ${dir}° · ${Math.round(r * 100)}% of the forecast${d.Wt[c] >= 50 ? ' · over water' : ''}`;
+  if (pop) windPop();
+}
+// the tapped spot's wind in a popup on the map; it follows the forecast-wind slider, the height and the model
+function windPop() {
+  const d = M.data, k = M.lvl, wkn = +$('wkn').value, at = M.probe;
+  const c = at ? cellAt(at.lng, at.lat) : null, ok = c !== null && d.R[k][c] !== 255;
+  if (!at) { windPopClose(); return; }
+  let html;
+  if (!ok) html = `<div class="wd" style="margin:0">Outside the model</div><div class="wr">Tap inside the coloured area</div>`;
+  else {
+    const r = d.R[k][c] / 100, dir = Math.round(d.D[k][c] * 360 / 256) % 360, calm = r * 100 < CALM;
+    html = `<div class="wk">${(r * wkn).toFixed(1)}<small>kn</small></div>` +
+      `<div class="wd">${calm ? 'Nearly calm · direction varies' : `from ${String(dir).padStart(3, '0')}° ${POINTS[Math.round(dir / 22.5) % 16]}`}</div>` +
+      `<div class="wr">OF FORECAST<span>${Math.round(r * 100)}%</span></div>` +
+      `<div class="wr">HEIGHT<span>${d.heights[k]} m</span></div>` +
+      `<div class="wr">SURFACE<span>${d.Wt[c] >= 50 ? 'water' : 'land'}</span></div>` +
+      `<div class="wr">MODEL<span>${dirName(d.direction)} · ${d.dx} m</span></div>`;
+  }
+  if (!WP.pop) {
+    WP.pop = new maplibregl.Popup({className: 'wpop', maxWidth: '240px', focusAfterOpen: false, offset: 8});
+    WP.pop.on('close', () => { if (!WP.quiet) { M.probe = null; WP.pop = null; mineTiles(); } });
+    WP.pop.setLngLat(at).setHTML(html).addTo(map);
+  } else WP.pop.setLngLat(at).setHTML(html);
 }
 const ov = $('ov');
 const CALM = 15;      // below 15% of the open wind the model's direction means little (sheltered pockets, inside tree canopy): no arrows or streaks
@@ -801,8 +826,9 @@ function refresh() {
   if (mine) {
     map.getSource('box').setData(M.order ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [boxRing(M.order.bbox)]}} : empty);
     map.getSource('domain').setData(empty); map.getSource('zone').setData(empty);
-    if (M.data) mineTiles(); else { tiles([['MODELS', M.idx?.orders?.length ?? '–']]); $('probe').textContent = 'Pick a model to show it on the map'; }
-  } else refreshNew();
+    $('probe').hidden = false;
+    if (M.data) mineTiles(); else { windPopClose(); $('probe').textContent = 'Pick a model to show it on the map'; }
+  } else { windPopClose(); refreshNew(); }
   map.setLayoutProperty('field', 'visibility', mine && M.data && M.show.shade && field ? 'visible' : 'none');
   $('legWind').hidden = !(mine && M.data && (M.show.shade || M.show.flow));
   drawArrows();
