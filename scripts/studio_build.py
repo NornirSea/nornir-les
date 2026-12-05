@@ -340,7 +340,7 @@ def write_p3d(path, lay, stats, dx, dz):
         "    bc_lr = 'dirichlet/radiation', bc_ns = 'cyclic', bc_uv_t = 'neumann',",
         "    call_psolver_at_all_substeps = .T.,",
         "    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,",
-        "    inflow_disturbance_begin = 5, inflow_disturbance_end = 30,",
+        f"    inflow_disturbance_begin = 5, inflow_disturbance_end = {min(30, int((IN_FLAT + IN_RAMP) / dx) - 2)},",
         f"    outflow_damping_factor = 0.05, outflow_damping_width = {OUT_FLAT:.1f},",
         f"    rayleigh_damping_height = {start + 300:.1f}, rayleigh_damping_factor = 0.01,",
         "/",
@@ -350,7 +350,7 @@ def write_p3d(path, lay, stats, dx, dz):
         "&runtime_parameters",
         f"    end_time = {lay['end_time']:.1f},",
         "    create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,",
-        "    disturbance_level_b = 60.0, disturbance_level_t = 400.0,",
+        f"    disturbance_level_b = {max(60.0, 2.5 * dz + 1):.1f}, disturbance_level_t = {max(400.0, 2.5 * dz + 300):.1f},",   # PALM needs b >= zu(3) = 2.5 dz
         "    dt_run_control = 60.0, dt_dots = 60.0,",
         "    data_output_masks(1,:) = 'u', 'v', 'w',",
         f"    mask_x_loop(1,:) = {dx / 2:.1f}, {L - dx / 2:.1f}, {dx:.1f},",
