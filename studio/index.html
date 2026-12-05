@@ -190,7 +190,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <div class="lbl" style="margin-top:12px">HEIGHT <span>above the ground or water</span></div>
         <div class="seg" id="lvl"></div>
         <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
-        <div class="seg" id="show"><button data-k="shade" aria-pressed="true">Shade</button><button data-k="arrows" aria-pressed="true">Arrows</button></div>
+        <div class="seg" id="show"><button data-k="flow" aria-pressed="true">Flow</button><button data-k="arrows" aria-pressed="false">Arrows</button><button data-k="shade" aria-pressed="true">Shade</button></div>
         <label class="tog" style="margin-top:6px">Over water only<input type="checkbox" id="onlyWater"></label>
         <div class="lbl" style="margin-top:8px">OPACITY</div>
         <input type="range" id="op" min="0.2" max="1" step="0.05" value="0.8" aria-label="Shading opacity">
@@ -200,7 +200,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   </div>
 
   <div class="mapwrap" id="fig">
-    <div id="map"></div><canvas class="ov" id="ov"></canvas>
+    <div id="map"></div><canvas class="ov" id="fl"></canvas><canvas class="ov" id="ov"></canvas>
     <div class="inst" id="inst"></div>
     <div class="rail">
       <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -492,7 +492,8 @@ $('run').onclick = async () => {
 };
 
 // ------------------------------------------------------------ my models
-const M = {idx: null, order: null, run: null, data: null, lvl: 0, probe: null, show: {shade: true, arrows: true}};
+const M = {idx: null, order: null, run: null, data: null, lvl: 0, probe: null, show: {shade: true, arrows: false, flow: !matchMedia('(prefers-reduced-motion: reduce)').matches}};
+if (!M.show.flow) document.querySelector('#show [data-k=flow]').setAttribute('aria-pressed', 'false');
 async function loadMine() {
   try { const r = await fetch('orders/index.json?t=' + Date.now(), {cache: 'no-store'}); M.idx = r.ok ? await r.json() : {orders: []}; }
   catch (e) { M.idx = {orders: []}; }
@@ -632,6 +633,54 @@ function drawArrows() {
 }
 map.on('move', drawArrows); map.on('resize', drawArrows);
 
+// flow lines: particles drift with the modelled wind and leave fading trails (like the Windfield app)
+const fl = $('fl'), FL = {P: [], raf: 0, W: 0, H: 0, moving: false};
+function flowSize() {
+  const W = fl.clientWidth, H = fl.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  if (fl.width !== Math.round(W * dpr) || fl.height !== Math.round(H * dpr)) { fl.width = Math.round(W * dpr); fl.height = Math.round(H * dpr); }
+  FL.W = W; FL.H = H; fl.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function flowCell(x, y) {
+  const ll = map.unproject([x, y]), c = cellAt(ll.lng, ll.lat), d = M.data;
+  return c === null || d.R[M.lvl][c] === 255 || ($('onlyWater').checked && d.Wt[c] < 50) ? null : c;
+}
+function spawn(p) {
+  for (let k = 0; k < 12; k++) { p.x = Math.random() * FL.W; p.y = Math.random() * FL.H; if (flowCell(p.x, p.y) !== null) break; }
+  p.age = 0; p.life = 40 + Math.random() * 60;
+}
+function flowReset() {
+  const ctx = fl.getContext('2d'); flowSize(); ctx.clearRect(0, 0, FL.W, FL.H);
+  const n = Math.round(Math.min(2600, FL.W * FL.H / 340));
+  FL.P = Array.from({length: n}, () => { const p = {}; spawn(p); p.age = Math.random() * p.life; return p; });
+}
+function flowOn() { return !!(M.data && tab === 'mine' && M.show.flow && ready); }
+function flowStep() {
+  FL.raf = 0;
+  if (!flowOn()) { fl.getContext('2d').clearRect(0, 0, fl.width, fl.height); return; }
+  const ctx = fl.getContext('2d'), d = M.data, k = M.lvl, wkn = +$('wkn').value;
+  ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, FL.W, FL.H);
+  ctx.globalCompositeOperation = 'source-over';
+  if (!FL.moving) {
+    ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+    ctx.strokeStyle = darkMap() ? 'rgba(238,243,246,0.8)' : 'rgba(11,15,19,0.6)';
+    ctx.beginPath();
+    for (const p of FL.P) {
+      const c = p.age++ > p.life ? null : flowCell(p.x, p.y);
+      if (c === null) { spawn(p); continue; }
+      const kn = d.R[k][c] / 100 * wkn, to = (d.D[k][c] * 360 / 256 + 180) * RAD, sp = 0.35 + 0.07 * kn;     // pixels per frame
+      const nx = p.x + Math.sin(to) * sp, ny = p.y - Math.cos(to) * sp;
+      ctx.moveTo(p.x, p.y); ctx.lineTo(nx, ny); p.x = nx; p.y = ny;
+    }
+    ctx.stroke();
+  }
+  FL.raf = requestAnimationFrame(flowStep);
+}
+function flowStart() { if (flowOn() && !FL.raf) { flowReset(); FL.raf = requestAnimationFrame(flowStep); } }
+map.on('movestart', () => { FL.moving = true; fl.getContext('2d').clearRect(0, 0, fl.width, fl.height); });
+map.on('moveend', () => { FL.moving = false; if (flowOn()) flowReset(); });
+map.on('resize', () => { if (flowOn()) flowReset(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(FL.raf); FL.raf = 0; } else flowStart(); });
+
 function refresh() {
   if (!ready) return;
   const mine = tab === 'mine';
@@ -643,6 +692,7 @@ function refresh() {
   map.setLayoutProperty('field', 'visibility', mine && M.data && M.show.shade && field ? 'visible' : 'none');
   $('legWind').hidden = !(mine && M.data && M.show.shade);
   drawArrows();
+  if (flowOn()) { if (!FL.raf) flowStart(); else flowReset(); }
 }
 window.__studio = {N, M, layout, planOne, toLL, toModel, refresh, setTab, openRun, S, setStyle};
 </script>
