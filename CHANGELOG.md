@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.6.3 (5 Dec 2026) · commit PENDING
+### 0.6.3 (5 Dec 2026) · commit cb6d852
 - The forecast-versus-model pictures now have **moving** wind streaks on both halves instead of fixed streamlines: straight and even on the 9 km forecast side, bending around the hills on the model side. They run only while the picture is on screen. The pictures get smaller (0.12 MB wide, 0.14 MB phone) plus 0.06 MB of wind data.
 - "LES" is spelled out as **Large Eddy Simulator** throughout the landing page.
 
