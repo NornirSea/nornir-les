@@ -9,6 +9,10 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.6.3 (5 Dec 2026) · commit PENDING
+- The forecast-versus-model pictures now have **moving** wind streaks on both halves instead of fixed streamlines: straight and even on the 9 km forecast side, bending around the hills on the model side. They run only while the picture is on screen. The pictures get smaller (0.12 MB wide, 0.14 MB phone) plus 0.06 MB of wind data.
+- "LES" is spelled out as **Large Eddy Simulator** throughout the landing page.
+
 ### 0.6.2 (5 Dec 2026) · commit 21d2399
 - Landing page comparison pictures redrawn: both halves now show the wind flow as streamlines (straight, one direction per square on the forecast side; bending around every hill on the model side), the colours are lighter so the hills, shoreline and place names (Hobart, Sandy Bay, New Town, Tasman Bridge, Lindisfarne, Bellerive, Howrah) read through, and the forecast squares show their single speed. The model side is labelled as our best-scoring model, the 50 m Hobart west-north-westerly. Pictures grow to 0.22 MB (wide) and 0.27 MB (phone).
 

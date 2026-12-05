@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0f13">
 <meta name="robots" content="noindex,nofollow">
 <title>Nornir Windfield Studio · see the wind your forecast can't</title>
-<meta name="description" content="Turbulence-resolving wind models (LES) for any area on Earth, over the real hills, trees and buildings. Draw an area, pick the wind directions, see where the wind funnels, drops and swings.">
+<meta name="description" content="Large Eddy Simulator wind models for any area on Earth, over the real hills, trees and buildings. Draw an area, pick the wind directions, see where the wind funnels, drops and swings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -62,6 +62,7 @@ nav .btn{min-height:40px;font-size:17px;padding:0 16px}
 .stat span{color:var(--mute);font-size:14px}
 /* compare */
 .cmp{margin-top:40px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);position:relative}
+.cmp canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cmp .lab{position:absolute;top:14px;font:600 15px var(--num);letter-spacing:.06em;background:rgba(11,15,19,.85);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
 .cmp .lab.l{left:14px}.cmp .lab.r{left:calc(50% + 14px)}.cmp .lab.r{color:var(--sig)}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
@@ -151,7 +152,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
     <p class="lead">A forecast gives you one wind speed for a 9 km square. Windfield Studio models the wind across your patch, over the real hills, valleys, trees and buildings, and shows where it funnels, where it dies and which way it swings.</p>
     <div class="ctas"><a class="btn go" href="app/">Start a model</a><a class="btn" href="#examples">See examples</a></div>
   </div>
-  <div class="cap">Live: the Derwent at Hobart in a 16 kn west-north-westerly, from Nornir's LES model.<div class="key">0 <i id="capkey"></i> 30 kn</div></div>
+  <div class="cap">Live: the Derwent at Hobart in a 16 kn west-north-westerly, from Nornir's Large Eddy Simulator.<div class="key">0 <i id="capkey"></i> 30 kn</div></div>
 </header>
 
 <div class="wrap"><div class="stats reveal">
@@ -165,20 +166,20 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   <p class="eyebrow reveal">The forecast's blind spot</p>
   <h2 class="reveal">Same wind. Very different picture.</h2>
   <p class="lead reveal">Global forecasts work in squares about 9 km across. Everything inside a square gets one number. In the same 15 kn west-north-westerly, the water of the Hobart reach actually runs from about <b>5 kn to 20 kn</b>: calm under the western hills, funnelling hard down the middle. (Shown: our best-scoring model, the Hobart west-north-westerly at 50 m, within about 10% of the local wind stations.)</p>
-  <div class="cmp reveal"><picture><source media="(max-width:700px)" srcset="assets/compare_tall.jpg" width="800" height="1115"><img src="assets/compare.jpg" alt="The reach split into 9 km forecast squares, each one colour, next to the LES model, which shows fast and slow lanes across the water and over the hills." loading="lazy" width="1400" height="482"></picture><span class="lab l">9 KM FORECAST GRID</span><span class="lab r">WINDFIELD 50 M MODEL</span></div>
+  <div class="cmp reveal"><picture><source media="(max-width:700px)" srcset="assets/compare_tall.jpg" width="800" height="1115"><img src="assets/compare.jpg" alt="The reach split into 9 km forecast squares, each one colour, next to the Large Eddy Simulator, which shows fast and slow lanes across the water and over the hills." loading="lazy" width="1400" height="482"></picture><canvas id="cmpfx" aria-hidden="true"></canvas><span class="lab l">9 KM FORECAST GRID</span><span class="lab r">50 M LARGE EDDY SIMULATOR</span></div>
   <div class="grid3">
     <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 20l6-10 4 6 3-4 5 8z"/></svg></div><h3>Real terrain</h3><p>Every ridge, gully and headland from 30 m world-wide elevation data. Hills bend the wind, speed it over crests and leave calm patches behind.</p></div>
     <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5M5 14c2-2 4-2 7 0s5 2 7 0"/></svg></div><h3>Real surfaces</h3><p>Water, forest and built-up areas from satellite land cover, plus tree heights. Wind races over open water and drags through trees and towns.</p></div>
-    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg></div><h3>Real turbulence</h3><p>A large-eddy simulation computes the swirls and wakes themselves instead of averaging them away, with PALM, the LES model used in research.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg></div><h3>Real turbulence</h3><p>A Large Eddy Simulator computes the swirls and wakes themselves instead of averaging them away. Studio uses PALM, a research-grade Large Eddy Simulator.</p></div>
   </div>
 </div></section>
 
 <section class="alt" id="les"><div class="wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center" id="lesgrid">
   <div class="reveal">
-    <p class="eyebrow">LES in plain English</p>
+    <p class="eyebrow">Large Eddy Simulation in plain English</p>
     <h2>The model scientists use, made easy.</h2>
-    <p class="lead">Most weather models average the wind over big squares and long stretches of time, then estimate the gusts. A <b>large-eddy simulation (LES)</b> fills a box of air over the real ground with millions of cells and works out, second by second, how the air moves through every one of them. The big eddies, wakes and funnels come out of the physics instead of being guessed.</p>
-    <p class="lead">LES is how researchers study wind over cities and mountains, and how wind-energy teams check a site. Until now it took a computing budget and a specialist. Studio sets it up for you: draw a box, pick the wind directions, and a few hours later the result is on a map.</p>
+    <p class="lead">Most weather models average the wind over big squares and long stretches of time, then estimate the gusts. A <b>Large Eddy Simulator</b> fills a box of air over the real ground with millions of cells and works out, second by second, how the air moves through every one of them. The big eddies, wakes and funnels come out of the physics instead of being guessed.</p>
+    <p class="lead">Large Eddy Simulators are how researchers study wind over cities and mountains, and how wind-energy teams check a site. Until now it took a computing budget and a specialist. Studio sets it up for you: draw a box, pick the wind directions, and a few hours later the result is on a map.</p>
   </div>
   <div class="reveal"><img src="assets/ex_s.jpg" alt="Southerly wind over the Derwent: streamlines bend around the hills, with faster lanes over the water." loading="lazy" style="border-radius:var(--r);border:1px solid var(--line)"></div>
 </div></section>
@@ -243,7 +244,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   <details><summary>How is this different from a forecast app?</summary><p>A forecast tells you how strong the wind will be over the region. Studio tells you how the land rearranges that wind across your patch: where the same forecast means 5 kn and where it means 20. Use them together: the forecast for the day, Studio for the where.</p></details>
   <details><summary>How accurate is it?</summary><p>Studio models are untuned: they get the pattern from the terrain and surfaces right, but they assume neutral air, so sea breezes, night-time drainage and stable layers aren't in them. Nornir's tuned venue models add those and are checked against wind stations; Hobart's westerly model is within about 10% of measured speeds.</p></details>
   <details><summary>How big an area should I draw?</summary><p>Bigger than you think. Hills a few kilometres upwind shape the wind over your site, and the model smooths the ground away near its edges. Studio shows the outline of the full model for each direction, so you can check the hills that matter are inside it.</p></details>
-  <details><summary>Where does the data come from?</summary><p>Terrain from Copernicus 30 m elevation, water and built-up areas from ESA WorldCover, tree heights from the Meta and World Resources Institute canopy map. The wind is computed with PALM, an open-source research LES model.</p></details>
+  <details><summary>Where does the data come from?</summary><p>Terrain from Copernicus 30 m elevation, water and built-up areas from ESA WorldCover, tree heights from the Meta and World Resources Institute canopy map. The wind is computed with PALM, an open-source research Large Eddy Simulator.</p></details>
   <details><summary>Can I use it for safety decisions?</summary><p>No. It is a planning tool. Always use official forecasts and warnings, and your own judgement on the day.</p></details>
 </div></section>
 
@@ -258,7 +259,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
 
 <footer><div class="wrap">
   <div><div class="logo"><small>NORNIR</small><b>Wind<span>field</span> <em>Studio</em></b></div><p>Made in Tasmania. <span class="proto">PROTOTYPE</span> for testing; not for navigation or safety-critical use.</p></div>
-  <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Example pictures: Nornir's Hobart LES models. Maps in Studio: OpenFreeMap, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
+  <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Example pictures: Nornir's Hobart Large Eddy Simulator models. Maps in Studio: OpenFreeMap, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
 </div></footer>
 
 <script>
@@ -340,6 +341,55 @@ document.querySelectorAll('#gal .reveal').forEach(watch);
   document.addEventListener('visibilitychange', () => { run = !document.hidden; });
   addEventListener('resize', () => { clearTimeout(reset.t); reset.t = setTimeout(reset, 150); });
   window.__hero = {P, map: () => map};
+  loop();
+})();
+
+// forecast grid vs model: moving streaks on both halves of the picture
+(async () => {
+  const cv = $('cmpfx'), ctx = cv.getContext('2d'), img = document.querySelector('.cmp img');
+  let C; try { C = await (await fetch('assets/cmp.json')).json(); } catch (e) { return; }
+  const dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const F = [[dec(C.coarse[0]), dec(C.coarse[1])], [dec(C.fine[0]), dec(C.fine[1])]];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, halves = [], P = [], run = false;
+  function size() {
+    const dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight;
+    if (!W || !H) return false;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const tall = (img.currentSrc || '').includes('tall');
+    if (tall) { const a = H / (2 + C.gap); halves = [[0, 0, W, a], [0, a * (1 + C.gap), W, a]]; }
+    else { const a = W / (2 + C.gap); halves = [[0, 0, a, H], [a * (1 + C.gap), 0, a, H]]; }
+    const n = Math.min(1800, Math.round(W * H / 380));
+    P = Array.from({length: n}, (_, k) => { const p = {h: k % 2}; spawn(p); p.age = Math.random() * p.life; return p; });
+    return true;
+  }
+  function cell(p) {
+    const [x0, y0, w, h] = halves[p.h], i = Math.floor((p.x - x0) / w * C.nx), j = Math.floor((p.y - y0) / h * C.ny);
+    if (i < 0 || j < 0 || i >= C.nx || j >= C.ny) return -1;
+    const q = j * C.nx + i; return F[p.h][0][q] === 255 ? -1 : q;
+  }
+  function spawn(p) { const [x0, y0, w, h] = halves[p.h]; p.x = x0 + Math.random() * w; p.y = y0 + Math.random() * h; p.age = 0; p.life = 50 + Math.random() * 70; }
+  function frame() {
+    ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,.07)'; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const p of P) {
+      const q = p.age++ > p.life ? -1 : cell(p);
+      if (q < 0) { spawn(p); continue; }
+      const kn = F[p.h][0][q] / 4, to = (F[p.h][1][q] * 360 / 256 + 180) * Math.PI / 180, v = 0.2 + 0.06 * kn;
+      const nx = p.x + Math.sin(to) * v, ny = p.y - Math.cos(to) * v;
+      ctx.moveTo(p.x, p.y); ctx.lineTo(nx, ny); p.x = nx; p.y = ny;
+    }
+    ctx.stroke();
+  }
+  const start = () => { if (!size()) return; if (still) for (let i = 0; i < 80; i++) frame(); };
+  if (img.complete) start(); else img.addEventListener('load', start);
+  addEventListener('resize', () => { clearTimeout(start.t); start.t = setTimeout(start, 150); });
+  if (still) return;
+  new IntersectionObserver(es => { run = es[0].isIntersecting && !document.hidden; }).observe(cv);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) run = false; });
+  const loop = () => { if (run && W) frame(); requestAnimationFrame(loop); };
+  window.__cmp = () => P.length;
   loop();
 })();
 </script>

@@ -142,18 +142,14 @@ def compare(P, case, ref_kn, crop, out, w_px=1400, block_km=9.0, stacked=False):
         img = np.clip(base * (1 - a) + colours(np.nan_to_num(f)) * shade * a, 0, 1)
         ax.imshow(img, interpolation="nearest" if coarse else "bilinear"); ax.axis("off")
         ax.contour(water.astype(float), levels=[0.5], colors=[(1, 1, 1, 0.8)], linewidths=0.8)
-        U, V = np.nan_to_num(u), -np.nan_to_num(v)
-        if not coarse:
-            U[np.nan_to_num(kn) < 1.5] = 0; V[np.nan_to_num(kn) < 1.5] = 0
-        ax.streamplot(X, Y, U, V, density=(2.2, 2.2 * ny / nx), color=(1, 1, 1, 0.75), linewidth=0.7, arrowsize=0.7,
-                      broken_streamlines=True, maxlength=1.0)
+        # (moving streaks are drawn on top by the page, from cmp.json)
         if coarse:
             for k in range(0, max(nx, ny), b):
                 ax.axvline(k - 0.5, color=(1, 1, 1, 0.5), lw=1.0); ax.axhline(k - 0.5, color=(1, 1, 1, 0.5), lw=1.0)
             for j in range(0, ny, b):
                 for i in range(0, nx, b):
                     if np.isfinite(ck[min(j + 1, ny - 1), min(i + 1, nx - 1)]) and i + b * 0.5 < nx and j + b * 0.5 < ny:
-                        ax.text(i + 10, j + 22, f"{ck[j + 1, i + 1]:.0f} kn", color="white", fontsize=fs + 3, fontweight="bold", path_effects=halo)
+                        ax.text(i + 10, j + 62, f"{ck[j + 1, i + 1]:.0f} kn", color="white", fontsize=fs + 3, fontweight="bold", path_effects=halo)
         for name, la, lo in PLACES:
             x, y = place_xy(P["meta"], crop, la, lo)
             if 8 < x < nx - 40 and 8 < y < ny - 8:
@@ -163,6 +159,16 @@ def compare(P, case, ref_kn, crop, out, w_px=1400, block_km=9.0, stacked=False):
     fig.savefig(out, dpi=100, pil_kwargs=dict(quality=86, optimize=True, progressive=True))
     plt.close(fig)
     print(f"{out}: {os.path.getsize(out) / 1e3:.0f} kB")
+    # wind for the page's moving streaks: both halves on a 100 m grid, speed (knots x 4) and direction (x256/360)
+    st = 2
+    def enc(k, u, v):
+        k2, u2, v2 = k[::st, ::st], u[::st, ::st], v[::st, ::st]
+        spd = np.where(np.isfinite(k2), np.clip(np.rint(k2 * 4), 0, 254), 255).astype(np.uint8)
+        d = np.where(np.isfinite(u2), np.rint((np.degrees(np.arctan2(u2, v2)) + 180) % 360 / 360 * 256) % 256, 0).astype(np.uint8)   # direction it blows FROM
+        return base64.b64encode(spd.tobytes()).decode(), base64.b64encode(d.tobytes()).decode()
+    cs, cd = enc(ck, cu, cv); fs_, fd = enc(kn, ue, vn)
+    json.dump(dict(nx=int(math.ceil(nx / st)), ny=int(math.ceil(ny / st)), gap=0.012, coarse=[cs, cd], fine=[fs_, fd]),
+              open(os.path.join(os.path.dirname(out), "cmp.json"), "w"), separators=(",", ":"))
 
 
 def hero(P, case, crop, out_dir, step=2):
