@@ -1,0 +1,66 @@
+name: Studio rename
+
+# Renames a finished Studio model in studio/orders/index.json and republishes the site.
+# Started from the Studio page (needs a token that can start workflows, i.e. write access to this repository).
+run-name: "Studio rename ${{ inputs.id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Model id, e.g. d47474188245"
+        required: true
+      name:
+        description: "New name"
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: studio-publish
+  cancel-in-progress: false
+
+jobs:
+  rename:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      ID: ${{ inputs.id }}
+      NAME: ${{ inputs.name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          saved=0
+          for i in 1 2 3 4 5; do
+            git fetch --quiet origin main && git reset --quiet --hard origin/main
+            python3 - <<'EOF'
+          import json, os, re, sys
+          oid, name = os.environ["ID"], re.sub(r"[^\w .,'()&-]", "", os.environ["NAME"])[:60].strip()
+          if not re.fullmatch(r"[a-z0-9_]{1,24}", oid) or not name:
+              sys.exit("bad id or empty name")
+          p = "studio/orders/index.json"
+          idx = json.load(open(p))
+          hit = [o for o in idx["orders"] if o["id"] == oid]
+          if not hit:
+              sys.exit(f"no model {oid}")
+          print(f"{oid}: {hit[0]['name']!r} -> {name!r}")
+          hit[0]["name"] = name
+          json.dump(idx, open(p, "w"), indent=1)
+          EOF
+            git add studio/orders/index.json
+            git diff --cached --quiet && { echo "name unchanged"; exit 0; }
+            git commit --quiet -m "Studio: rename $ID"
+            if git push --quiet origin HEAD:main; then echo "saved"; saved=1; break; fi
+            sleep $((5 * i))
+          done
+          [ "$saved" = 1 ] || { echo "could not save the new name"; exit 1; }
+      - name: Republish the site
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/world_wind.yml/dispatches" \
+            -f ref=main -f "inputs[last_step]=144" -f "inputs[deploy]=true"

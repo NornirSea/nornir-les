@@ -70,6 +70,11 @@ table.est td:first-child,table.est th:first-child{text-align:left}
 .item{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:6px;cursor:pointer;background:var(--panel2)}
 .item.on{border-color:var(--sig)}
 .item b{font:600 17px var(--num)}.item small{display:block;color:var(--mute);font-size:12px}
+.item .top{display:flex;align-items:center;gap:8px}.item .top b{flex:1}
+.item .ren{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:2px 8px;font:600 13px var(--num);letter-spacing:.04em;color:var(--mute);cursor:pointer}
+.item .ren:hover{color:var(--ink);border-color:var(--sig)}
+.item .edit{display:flex;gap:6px;align-items:center}.item .edit input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--sig);border-radius:7px;padding:5px 8px;font:600 16px var(--num)}
+.item .pend{color:var(--warn)}
 .dchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .dchips span{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font:600 14px var(--num);color:var(--mute);background:var(--bg)}
 .dchips span.ok{color:var(--ink);cursor:pointer}.dchips span.on{border-color:var(--sig);color:var(--sig)}
@@ -539,15 +544,49 @@ async function loadRuns() {
     if (active || now - RUNS.watch < 120000) RUNS.timer = setTimeout(loadRuns, GH.ok ? 30000 : 120000);
   } catch (e) { $('queueCard').hidden = true; }
 }
+// renaming: shown at once on this device; with GitHub connected it is also saved for everyone (a small job updates the list)
+const cleanName = t => t.trim().replace(/[^\w .,'()&-]/g, '').slice(0, 60).trim();
+const NAMES = store('names') || {};
+const nameOf = o => NAMES[o.id] || o.name;
+function tidyNames() {            // drop local names the published list has caught up with
+  let ch = false;
+  for (const o of M.idx?.orders || []) if (NAMES[o.id] && (NAMES[o.id] === o.name)) { delete NAMES[o.id]; ch = true; }
+  if (ch) store('names', NAMES);
+}
+async function rename(o, name) {
+  name = cleanName(name);
+  if (!name || name === nameOf(o)) return renderList();
+  NAMES[o.id] = name; store('names', NAMES); renderList();
+  if (!GH.ok) { $('renNote').textContent = 'Renamed on this device. Connect GitHub (New model tab) to save names for every device.'; return; }
+  try {
+    const r = await gh(`/repos/${REPO}/actions/workflows/studio_rename.yml/dispatches`, {method: 'POST',
+      body: JSON.stringify({ref: 'main', inputs: {id: o.id, name}})});
+    $('renNote').textContent = r.status === 204 ? `Saving "${name}" for every device; it takes a few minutes.` : `Renamed on this device only (GitHub said ${r.status}).`;
+  } catch (e) { $('renNote').textContent = 'Renamed on this device only (could not reach GitHub).'; }
+}
 function renderList() {
+  tidyNames();
   const os = (M.idx?.orders || []).slice().reverse();
-  $('list').innerHTML = os.length ? os.map(o => {
-    const done = new Set(o.runs.map(r => r.direction)), dx = o.runs[0]?.dx;
-    return `<div class="item${M.order?.id === o.id ? ' on' : ''}" data-id="${esc(o.id)}"><b>${esc(o.name)}</b>` +
+  $('list').innerHTML = (os.length ? os.map(o => {
+    const done = new Set(o.runs.map(r => r.direction)), dx = o.runs[0]?.dx, pend = NAMES[o.id] && NAMES[o.id] !== o.name;
+    return `<div class="item${M.order?.id === o.id ? ' on' : ''}" data-id="${esc(o.id)}"><div class="top"><b>${esc(nameOf(o))}</b>` +
+      `<button class="ren" data-ren="${esc(o.id)}" aria-label="Rename ${esc(nameOf(o))}">Rename</button></div>` +
+      (pend ? `<small class="pend">${GH.ok ? 'new name saving… (a few minutes)' : 'renamed on this device only'}</small>` : '') +
       `<small>${esc(o.done)}${dx ? ` · ${dx} m grid` : ''} · ${o.runs.length} of ${o.directions.length} directions</small><div class="dchips">` +
       o.directions.map(d => done.has(d) ? `<span class="ok${M.run?.direction === d && M.order?.id === o.id ? ' on' : ''}" data-d="${d}">${dirName(d)}</span>`
                                         : `<span class="no" title="failed or not finished">${dirName(d)}</span>`).join('') + '</div></div>';
-  }).join('') : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>';
+  }).join('') : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>') + '<p class="note" id="renNote"></p>';
+  $('list').querySelectorAll('.ren').forEach(bt => bt.onclick = ev => {
+    ev.stopPropagation();
+    const o = M.idx.orders.find(x => x.id === bt.dataset.ren), top = bt.parentElement;
+    top.outerHTML = `<div class="edit"><input maxlength="60" value="${esc(nameOf(o))}" aria-label="New name"><button class="ren" data-ok>Save</button><button class="ren" data-no>Cancel</button></div>`;
+    const ed = $('list').querySelector(`.item[data-id="${CSS.escape(o.id)}"] .edit`), inp = ed.querySelector('input');
+    ed.onclick = e => e.stopPropagation();
+    inp.focus(); inp.select();
+    inp.onkeydown = e => { if (e.key === 'Enter') rename(o, inp.value); if (e.key === 'Escape') renderList(); };
+    ed.querySelector('[data-ok]').onclick = () => rename(o, inp.value);
+    ed.querySelector('[data-no]').onclick = () => renderList();
+  });
   $('list').querySelectorAll('.item').forEach(c => c.onclick = ev => {
     const o = M.idx.orders.find(x => x.id === c.dataset.id), chip = ev.target.closest('span.ok');
     const d = chip ? +chip.dataset.d : (M.order?.id === o.id && M.run ? M.run.direction : o.runs[0]?.direction);
