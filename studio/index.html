@@ -560,9 +560,12 @@ async function openRun(o, run, fit) {
   M.order = o; M.run = run; renderList(); M.probe = null;
   const d = await (await fetch('orders/' + run.file)).json();
   d.R = d.ratio.map(b64); d.D = d.dir.map(b64); d.Wt = b64(d.water);
+  d.E = d.R.map((Rk, k) => Float32Array.from(Rk, (q, i) => q === 255 ? NaN : q / 100 * Math.sin((d.D[k][i] * 360 / 256 + 180) * RAD)));   // toward east
+  d.N = d.R.map((Rk, k) => Float32Array.from(Rk, (q, i) => q === 255 ? NaN : q / 100 * Math.cos((d.D[k][i] * 360 / 256 + 180) * RAD)));   // toward north
+  if (M.lvl === 0 && d.dz >= 40 && d.heights.length > 1 && !M.lvlSet) M.lvl = 1;   // coarse grids: the first layer is inside the trees
   M.data = d; M.lvl = Math.min(M.lvl, d.heights.length - 1);
   $('lvl').innerHTML = d.heights.map((h, k) => `<button data-k="${k}" aria-pressed="${k === M.lvl}">${h} m</button>`).join('');
-  for (const b of $('lvl').children) b.onclick = () => { M.lvl = +b.dataset.k; for (const x of $('lvl').children) x.setAttribute('aria-pressed', x === b); paint(); };
+  for (const b of $('lvl').children) b.onclick = () => { M.lvl = +b.dataset.k; M.lvlSet = true; for (const x of $('lvl').children) x.setAttribute('aria-pressed', x === b); paint(); };
   $('viewCard').hidden = false; $('notesCard').hidden = false;
   $('runWarn').innerHTML = d.warnings.length ? `<ul class="warnlist">${d.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
   $('about').innerHTML = `Wind from ${dirName(d.direction)} (${d.direction}°). ${d.dx} m grid, ${d.dz} m layers; ${d.nx} × ${d.ny} cells shown. ` +
@@ -646,9 +649,22 @@ function flowSize() {
   if (fl.width !== Math.round(W * dpr) || fl.height !== Math.round(H * dpr)) { fl.width = Math.round(W * dpr); fl.height = Math.round(H * dpr); }
   FL.W = W; FL.H = H; fl.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
 }
+// wind at a screen point, blended smoothly between the four nearest model cells (east and north parts, in shares of the
+// open wind), so streaks curve gently instead of turning at every cell edge; null outside the model
 function flowCell(x, y) {
-  const ll = map.unproject([x, y]), c = cellAt(ll.lng, ll.lat), d = M.data;
-  return c === null || d.R[M.lvl][c] === 255 || d.R[M.lvl][c] < CALM || ($('onlyWater').checked && d.Wt[c] < 50) ? null : c;
+  const d = M.data, ll = map.unproject([x, y]);
+  const [X, Y] = toModel(d.frame, ll.lng, ll.lat);
+  const fi = (X - d.frame.X0) / d.dx - 0.5, fj = (d.frame.Y1 - Y) / d.dx - 0.5;
+  if (fi < -0.5 || fj < -0.5 || fi > d.nx - 0.5 || fj > d.ny - 0.5) return null;
+  if ($('onlyWater').checked) { const c = cellAt(ll.lng, ll.lat); if (c === null || d.Wt[c] < 50) return null; }
+  const i0 = Math.floor(fi), j0 = Math.floor(fj), ti = fi - i0, tj = fj - j0, E = d.E[M.lvl], Nn = d.N[M.lvl];
+  let e = 0, n = 0, w = 0;
+  for (const [i, j, wt] of [[i0, j0, (1 - ti) * (1 - tj)], [i0 + 1, j0, ti * (1 - tj)], [i0, j0 + 1, (1 - ti) * tj], [i0 + 1, j0 + 1, ti * tj]]) {
+    if (i < 0 || j < 0 || i >= d.nx || j >= d.ny || wt <= 0) continue;
+    const q = j * d.nx + i; if (Number.isNaN(E[q])) continue;
+    e += E[q] * wt; n += Nn[q] * wt; w += wt;
+  }
+  return w > 0.25 ? [e / w, n / w] : null;
 }
 function spawn(p) {
   for (let k = 0; k < 12; k++) { p.x = Math.random() * FL.W; p.y = Math.random() * FL.H; if (flowCell(p.x, p.y) !== null) break; }
@@ -672,8 +688,10 @@ function flowStep() {
     for (const p of FL.P) {
       const c = p.age++ > p.life ? null : flowCell(p.x, p.y);
       if (c === null) { spawn(p); continue; }
-      const kn = d.R[k][c] / 100 * wkn, to = (d.D[k][c] * 360 / 256 + 180) * RAD, sp = 0.35 + 0.07 * kn;     // pixels per frame
-      const nx = p.x + Math.sin(to) * sp, ny = p.y - Math.cos(to) * sp;
+      const r = Math.hypot(c[0], c[1]), kn = r * wkn;
+      if (r < 0.02) { p.age = p.life + 1; continue; }                               // still air: let it fade, start again elsewhere
+      const sp = 0.08 * kn + 0.15;                                                   // pixels per frame
+      const nx = p.x + c[0] / r * sp, ny = p.y - c[1] / r * sp;
       segs[coloured ? Math.min(NB - 1, Math.floor(kn / 2.5)) : 0].push(p.x, p.y, nx, ny); p.x = nx; p.y = ny;
     }
     ctx.lineCap = 'round';

@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.5.1 (5 Dec 2026) · commit PENDING
+- **Smoother flow lines.** Each streak now follows the wind blended between the four nearest model cells, so it curves gently instead of snapping to a new direction at every cell edge (100 m or 200 m squares). Streaks no longer all end along a straight cell edge where a calm pocket starts: they slow down and fade out in still air and start again elsewhere.
+- On the 100 m and 200 m grids the viewer opens at the middle height, because the lowest layer sits inside the tree canopy, where the model's wind is slow and swirls about. The lowest height is still one tap away.
+- No change to download size or drawing speed (60 frames a second in testing).
+
 ### 0.5 (5 Dec 2026) · commit 4e140dd
 - **Map shows through the wind shading.** The shading now sits just above the base map's land and water colours: roads, buildings, street names and place names are drawn on top of it, and the terrain shadows lie over it so the hills and valleys stay visible (on the Light, Streets and Dark maps; satellite has no separate roads or labels).
 - **Coloured flow lines** when Shade is off: the streaks take the same knots colours as the shading, with the colour key showing. With Shade on they stay plain so they don't fight the colours.
