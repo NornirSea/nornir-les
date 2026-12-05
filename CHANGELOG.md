@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.9 (6 Dec 2026) · commit PENDING
+### 0.9 (6 Dec 2026) · commit 756214d
 - The six boxes across the top of the map (area, grid, winds, compute, ready in, price / wind, from, % of forecast…) are gone, so the map is clear. The area, grid, compute time and price are all still in the Estimate card under New model.
 - In My models, tap anywhere on the wind map and a popup opens at that spot: wind speed, direction it comes from (degrees and compass point), % of the forecast wind, height, water or land, and which model it is. It updates as you move the forecast-wind slider or change height; tap the × to close it. With a mouse, the strip at the bottom still reads the wind as you hover.
 - Speed: slightly quicker (no boxes redrawn on every mouse move). Download size: unchanged (about 0.001 MB smaller).
