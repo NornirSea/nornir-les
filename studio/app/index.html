@@ -312,6 +312,12 @@ function addLayers() {
   if (styleName !== 'satellite' && !map.getLayer('shade')) map.addLayer({id: 'shade', type: 'hillshade', source: 'dem',   // over the wind colours, so the hills show through
     layout: {visibility: $('lShade').checked ? 'visible' : 'none'},
     paint: {'hillshade-exaggeration': .55, 'hillshade-shadow-color': darkMap() ? '#000' : '#3d4650', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315}}, above);
+  // thin black line along every shore, over the wind shading so the water's edge stays clear
+  let wsrc = L.find(l => l['source-layer'] === 'water')?.source;
+  if (!wsrc) { if (!map.getSource('omt')) map.addSource('omt', {type: 'vector', url: 'https://tiles.openfreemap.org/planet'}); wsrc = 'omt'; }
+  map.addLayer({id: 'coast', type: 'line', source: wsrc, 'source-layer': 'water',
+    paint: {'line-color': '#000', 'line-opacity': styleName === 'satellite' ? .9 : .8,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 8, .6, 12, 1, 15, 1.6]}}, above);
   const ink = darkMap() ? '#eef3f6' : '#0b0f13';
   for (const id of ['domain', 'zone', 'box']) map.addSource(id, {type: 'geojson', data: empty});
   map.addLayer({id: 'domain', type: 'line', source: 'domain', paint: {'line-color': ink, 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': .65}});

@@ -9,6 +9,9 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.7.1 (5 Dec 2026) · commit PENDING
+- A thin black line now runs along every shore in Studio, drawn above the wind shading and terrain shadows (below roads and labels), so the edge of the water stays clear under the colours. It thickens a little as you zoom in, and also shows on the satellite map. Uses the map's own water outlines: no extra download beyond a few map tiles on satellite; no change to speed.
+
 ### 0.7 (5 Dec 2026) · commit d0e2017
 - **Rename your models.** Each model under My models has a Rename button: type the new name and press Save (or Enter). It changes straight away on that device; with GitHub connected a small job (`studio_rename.yml`) also saves it to the model list and republishes, so every device shows it within a few minutes. Without GitHub it stays a name on that device only.
 - No change to speed or download size.
