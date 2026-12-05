@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.4 (5 Dec 2026)
+### 0.4 (5 Dec 2026) · commit 85fbe45
 - **Flow lines** in the model viewer, as in the Windfield app: streaks drift with the modelled wind at the height you pick, faster where the wind is stronger, dark on light maps and white on dark or satellite maps. On by default (off if the device asks for reduced motion); Arrows are now off by default. Smooth (60 frames a second) in testing; the streaks pause while the map moves and stop when the page is hidden, so it doesn't drain a phone. No extra download.
 
 ### 0.3.2 fix
