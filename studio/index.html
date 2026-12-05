@@ -296,15 +296,17 @@ window.__m = () => map;
 const empty = {type: 'FeatureCollection', features: []};
 let ready = false, field = null;            // field = {url, coords} of the current wind shading image
 function addLayers() {
-  const firstSym = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
+  // layer order, bottom to top: base map fills (land, water, parks) > wind shading > terrain shadows > roads, buildings, labels
+  const L = map.getStyle().layers;
+  const above = (L.find(l => ['transportation', 'building', 'aeroway', 'transportation_name'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
   if (!map.getSource('dem')) map.addSource('dem', {type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
     tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: 'Terrain: Mapzen, AWS'});
-  if (styleName !== 'satellite' && !map.getLayer('shade')) map.addLayer({id: 'shade', type: 'hillshade', source: 'dem',
-    layout: {visibility: $('lShade').checked ? 'visible' : 'none'},
-    paint: {'hillshade-exaggeration': .45, 'hillshade-shadow-color': darkMap() ? '#000' : '#5a5a5a', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315}}, firstSym);
   map.addSource('field', {type: 'image', url: field?.url || blankPng(), coordinates: field?.coords || [[0, 1], [1, 1], [1, 0], [0, 0]]});
   map.addLayer({id: 'field', type: 'raster', source: 'field', layout: {visibility: 'none'},
-    paint: {'raster-opacity': +$('op').value, 'raster-fade-duration': 0, 'raster-resampling': 'linear'}}, firstSym);
+    paint: {'raster-opacity': +$('op').value, 'raster-fade-duration': 0, 'raster-resampling': 'linear'}}, above);
+  if (styleName !== 'satellite' && !map.getLayer('shade')) map.addLayer({id: 'shade', type: 'hillshade', source: 'dem',   // over the wind colours, so the hills show through
+    layout: {visibility: $('lShade').checked ? 'visible' : 'none'},
+    paint: {'hillshade-exaggeration': .55, 'hillshade-shadow-color': darkMap() ? '#000' : '#3d4650', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315}}, above);
   const ink = darkMap() ? '#eef3f6' : '#0b0f13';
   for (const id of ['domain', 'zone', 'box']) map.addSource(id, {type: 'geojson', data: empty});
   map.addLayer({id: 'domain', type: 'line', source: 'domain', paint: {'line-color': ink, 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': .65}});
@@ -665,17 +667,24 @@ function flowStep() {
   ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, FL.W, FL.H);
   ctx.globalCompositeOperation = 'source-over';
   if (!FL.moving) {
-    ctx.lineWidth = 1.2; ctx.lineCap = 'round';
-    ctx.strokeStyle = darkMap() ? 'rgba(238,243,246,0.8)' : 'rgba(11,15,19,0.6)';
-    ctx.beginPath();
+    // with shading on the streaks are plain (dark on light maps, white on dark ones); with it off they carry the speed colours
+    const coloured = !M.show.shade, NB = 21, segs = coloured ? Array.from({length: NB}, () => []) : [[]];
     for (const p of FL.P) {
       const c = p.age++ > p.life ? null : flowCell(p.x, p.y);
       if (c === null) { spawn(p); continue; }
       const kn = d.R[k][c] / 100 * wkn, to = (d.D[k][c] * 360 / 256 + 180) * RAD, sp = 0.35 + 0.07 * kn;     // pixels per frame
       const nx = p.x + Math.sin(to) * sp, ny = p.y - Math.cos(to) * sp;
-      ctx.moveTo(p.x, p.y); ctx.lineTo(nx, ny); p.x = nx; p.y = ny;
+      segs[coloured ? Math.min(NB - 1, Math.floor(kn / 2.5)) : 0].push(p.x, p.y, nx, ny); p.x = nx; p.y = ny;
     }
-    ctx.stroke();
+    ctx.lineCap = 'round';
+    segs.forEach((sg, b) => {
+      if (!sg.length) return;
+      ctx.lineWidth = coloured ? 1.8 : 1.2;
+      ctx.strokeStyle = coloured ? css(col(b * 2.5 + 1.25)) : darkMap() ? 'rgba(238,243,246,0.8)' : 'rgba(11,15,19,0.6)';
+      ctx.beginPath();
+      for (let i = 0; i < sg.length; i += 4) { ctx.moveTo(sg[i], sg[i + 1]); ctx.lineTo(sg[i + 2], sg[i + 3]); }
+      ctx.stroke();
+    });
   }
   FL.raf = requestAnimationFrame(flowStep);
 }
@@ -694,7 +703,7 @@ function refresh() {
     if (M.data) mineTiles(); else { tiles([['MODELS', M.idx?.orders?.length ?? '–']]); $('probe').textContent = 'Pick a model to show it on the map'; }
   } else refreshNew();
   map.setLayoutProperty('field', 'visibility', mine && M.data && M.show.shade && field ? 'visible' : 'none');
-  $('legWind').hidden = !(mine && M.data && M.show.shade);
+  $('legWind').hidden = !(mine && M.data && (M.show.shade || M.show.flow));
   drawArrows();
   if (flowOn()) { if (!FL.raf) flowStart(); else flowReset(); }
 }
