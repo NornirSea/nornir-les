@@ -10,7 +10,7 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import studio_build as sb  # noqa: E402
 
-PAGE = "https://nornirsea.github.io/nornir-les/studio/"
+PAGE = "https://nornirsea.github.io/nornir-les/studio/app/"
 
 
 def out(**kv):

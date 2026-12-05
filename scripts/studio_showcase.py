@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Pictures and hero data for the Windfield Studio landing page, from the Hobart reach LES pack.
+
+usage: studio_showcase.py LES_PACK.json OUT_DIR
+
+Reads the Windfield app's Hobart reach pack (published model output: terrain, water and the wind speed and
+direction for each modelled wind) and writes:
+  hero.jpg            dark relief with the westerly wind field, background for the animated hero
+  hero.json           the same wind field at 100 m for the hero's moving streaks (speed and direction, one byte each)
+  ex_<case>.jpg       gallery pictures: relief, wind colours in knots, streamlines
+  compare.jpg         what a 9 km forecast grid sees next to what the LES model sees
+"""
+import base64, gzip, json, math, os, sys, zlib
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import LightSource
+
+# same knots scale as the Windfield app and Studio
+STOPS = [(0, (143, 39, 194)), (5, (49, 61, 245)), (7.5, (70, 123, 143)), (10, (107, 194, 82)), (12.5, (151, 205, 67)), (15, (221, 219, 88)),
+         (17.5, (228, 175, 60)), (20, (239, 142, 73)), (22.5, (236, 80, 40)), (25, (234, 51, 36)), (30, (184, 38, 25)), (35, (138, 25, 16)),
+         (40, (92, 13, 7)), (45, (46, 4, 2)), (50, (100, 100, 100))]
+
+
+def colours(kn):
+    xs = np.array([s[0] for s in STOPS]); cs = np.array([s[1] for s in STOPS], float) / 255
+    k = np.clip(kn, 0, 50)
+    return np.stack([np.interp(k, xs, cs[:, i]) for i in range(3)], -1)
+
+
+def load(path):
+    d = json.load(open(path))
+    raw = base64.b64decode(d["bin"])
+    for f in (gzip.decompress, zlib.decompress):
+        try:
+            raw = f(raw); break
+        except Exception:
+            pass
+    nx, ny = d["nx"], d["ny"]
+
+    def part(n, dt):
+        o, l = d["parts"][n]
+        return np.frombuffer(raw[o:o + l], dt)
+    out = dict(meta=d, dem=part("dem", np.uint16).reshape(ny, nx) / 4.0, water=part("water", np.uint8).reshape(ny, nx) > 0)
+    for c in d["cases"]:
+        n = c["name"]
+        out[n] = (part(n + "_sp", np.uint8).reshape(ny, nx), part(n + "_dr", np.uint8).reshape(ny, nx))
+    return out
+
+
+def fields(P, case, ref_kn):
+    sp, dr = P[case]
+    ok = sp < 255
+    kn = np.where(ok, sp / 100.0 * ref_kn, np.nan)
+    to = np.radians(dr * 360.0 / 256 + 180)
+    return kn, np.where(ok, np.sin(to), np.nan), np.where(ok, np.cos(to), np.nan)
+
+
+def relief(dem, water, dark=True):
+    ls = LightSource(azdeg=315, altdeg=40)
+    hs = ls.hillshade(dem, vert_exag=2.2, dx=50, dy=50)
+    land = np.stack([0.11 + 0.30 * hs] * 3, -1) if dark else np.stack([0.55 + 0.42 * hs] * 3, -1)
+    sea = np.array([0.04, 0.09, 0.14]) if dark else np.array([0.70, 0.80, 0.88])
+    return np.where(water[..., None], sea, land), hs
+
+
+def picture(P, case, ref_kn, crop, out, w_px=1200, stream=True, title=None):
+    j0, j1, i0, i1 = crop
+    if (j1 - j0) > 0.8 * (i1 - i0):
+        w_px = 1000                                              # squarer pictures: keep them under ~250 kB
+    dem, water = P["dem"][j0:j1, i0:i1], P["water"][j0:j1, i0:i1]
+    kn, ue, vn = (a[j0:j1, i0:i1] for a in fields(P, case, ref_kn))
+    base, hs = relief(dem, water)
+    col = colours(np.nan_to_num(kn))
+    a = np.where(np.isfinite(kn), np.where(water, 0.9, 0.42), 0.0)[..., None]
+    shade = (0.45 + 0.55 * hs)[..., None]
+    img = base * (1 - a) + col * np.where(water[..., None], 1.0, shade) * a
+    ny, nx = dem.shape
+    fig = plt.figure(figsize=(w_px / 100, w_px / 100 * ny / nx), dpi=100)
+    ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off")
+    ax.imshow(img, origin="upper", extent=[0, nx, ny, 0], interpolation="bilinear")
+    ax.contour(np.arange(nx) + 0.5, np.arange(ny) + 0.5, water.astype(float), levels=[0.5], colors=[(1, 1, 1, 0.55)], linewidths=0.7)
+    if stream:
+        X, Y = np.meshgrid(np.arange(nx) + 0.5, np.arange(ny) + 0.5)
+        U, V = np.nan_to_num(ue), -np.nan_to_num(vn)                 # image rows run south
+        mag = np.nan_to_num(kn)
+        U[mag < 1.5] = 0; V[mag < 1.5] = 0
+        ax.streamplot(X, Y, U, V, density=(2.6, 2.6 * ny / nx), color=(1, 1, 1, 0.55), linewidth=0.55, arrowsize=0.55,
+                      broken_streamlines=True, maxlength=1.2, integration_direction="forward")
+    ax.set_xlim(0, nx); ax.set_ylim(ny, 0)
+    fig.savefig(out, dpi=100, pil_kwargs=dict(quality=84, optimize=True, progressive=True))
+    plt.close(fig)
+    print(f"{out}: {os.path.getsize(out) / 1e3:.0f} kB")
+
+
+def compare(P, case, ref_kn, crop, out, w_px=1400, block_km=9.0):
+    """Left: a 9 km global forecast grid (one speed per square). Right: the LES model."""
+    j0, j1, i0, i1 = crop
+    dem, water = P["dem"][j0:j1, i0:i1], P["water"][j0:j1, i0:i1]
+    kn = fields(P, case, ref_kn)[0][j0:j1, i0:i1]
+    base, hs = relief(dem, water)
+    ny, nx = dem.shape
+    b = int(block_km * 1000 / 50)
+    coarse = np.full_like(kn, np.nan)
+    for j in range(0, ny, b):
+        for i in range(0, nx, b):
+            blk = kn[j:j + b, i:i + b]
+            if np.isfinite(blk).mean() > 0.3:
+                coarse[j:j + b, i:i + b] = np.nanmean(blk)
+    fig, axs = plt.subplots(1, 2, figsize=(w_px / 100, w_px / 100 / 2 * ny / nx), dpi=100)
+    fig.subplots_adjust(0, 0, 1, 1, 0.012, 0)
+    for ax, f in zip(axs, (coarse, kn)):
+        a = np.where(np.isfinite(f), np.where(water, 0.9, 0.42 if f is kn else 0.6), 0.0)[..., None]
+        img = base * (1 - a) + colours(np.nan_to_num(f)) * a
+        ax.imshow(img, interpolation="nearest" if f is coarse else "bilinear"); ax.axis("off")
+        ax.contour(water.astype(float), levels=[0.5], colors=[(1, 1, 1, 0.5)], linewidths=0.6)
+        if f is coarse:
+            for k in range(0, max(nx, ny), b):
+                ax.axvline(k - 0.5, color=(1, 1, 1, 0.35), lw=0.8); ax.axhline(k - 0.5, color=(1, 1, 1, 0.35), lw=0.8)
+            ax.set_xlim(-0.5, nx - 0.5); ax.set_ylim(ny - 0.5, -0.5)
+    fig.savefig(out, dpi=100, pil_kwargs=dict(quality=84, optimize=True, progressive=True))
+    plt.close(fig)
+    print(f"{out}: {os.path.getsize(out) / 1e3:.0f} kB")
+
+
+def hero(P, case, crop, out_dir, step=2):
+    j0, j1, i0, i1 = crop
+    dem, water = P["dem"][j0:j1, i0:i1], P["water"][j0:j1, i0:i1]
+    sp, dr = (a[j0:j1, i0:i1] for a in P[case])
+    base, hs = relief(dem, water)
+    ok = sp < 255
+    kn = np.where(ok, sp / 100.0 * 16, 0)
+    a = np.where(ok, np.where(water, 0.55, 0.30), 0)[..., None]
+    img = base * (1 - a) + colours(kn) * a * (0.6 + 0.4 * hs[..., None])
+    ny, nx = dem.shape
+    fig = plt.figure(figsize=(nx * 3 / 100, ny * 3 / 100), dpi=100)
+    ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off"); ax.imshow(img, interpolation="bilinear")
+    ax.contour(water.astype(float), levels=[0.5], colors=[(1, 1, 1, 0.35)], linewidths=0.8)
+    fig.savefig(os.path.join(out_dir, "hero.jpg"), dpi=100, pil_kwargs=dict(quality=80, optimize=True, progressive=True))
+    plt.close(fig)
+    s2, d2 = sp[::step, ::step], dr[::step, ::step]
+    doc = dict(nx=int(s2.shape[1]), ny=int(s2.shape[0]), ref_kn=16, case=case,
+               sp=base64.b64encode(np.ascontiguousarray(s2).tobytes()).decode(),
+               dr=base64.b64encode(np.ascontiguousarray(d2).tobytes()).decode())
+    json.dump(doc, open(os.path.join(out_dir, "hero.json"), "w"), separators=(",", ":"))
+    for f in ("hero.jpg", "hero.json"):
+        print(f"{f}: {os.path.getsize(os.path.join(out_dir, f)) / 1e3:.0f} kB")
+
+
+def stats(P, case, ref_kn, crop):
+    j0, j1, i0, i1 = crop
+    kn = fields(P, case, ref_kn)[0][j0:j1, i0:i1]
+    w = P["water"][j0:j1, i0:i1] & np.isfinite(kn)
+    lo, hi = np.percentile(kn[w], [5, 95])
+    return dict(lo=round(float(lo)), hi=round(float(hi)))
+
+
+def shrink(ok, box, need=0.995):
+    j0, j1, i0, i1 = box
+    while ok[j0:j1, i0:i1].mean() < need and j1 - j0 > 40 and i1 - i0 > 40:
+        sides = {"t": ok[j0, i0:i1].mean(), "b": ok[j1 - 1, i0:i1].mean(), "l": ok[j0:j1, i0].mean(), "r": ok[j0:j1, i1 - 1].mean()}
+        w = min(sides, key=sides.get)
+        j0, j1, i0, i1 = j0 + (w == "t"), j1 - (w == "b"), i0 + (w == "l"), i1 - (w == "r")
+    return (j0, j1, i0, i1)
+
+
+def main():
+    P = load(sys.argv[1]); out = sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    # largest box (by trimming edges) where every case shown has the wind field: no rotated model edges in the pictures
+    ok = np.ones_like(P["water"])
+    ok &= P["WNW"][0] < 255
+    jj, ii = np.where(ok)
+    j0, j1, i0, i1 = int(jj.min()), int(jj.max()) + 1, int(ii.min()), int(ii.max()) + 1
+    while ok[j0:j1, i0:i1].mean() < 0.995:
+        sides = {"t": ok[j0, i0:i1].mean(), "b": ok[j1 - 1, i0:i1].mean(), "l": ok[j0:j1, i0].mean(), "r": ok[j0:j1, i1 - 1].mean()}
+        w = min(sides, key=sides.get)
+        j0, j1, i0, i1 = j0 + (w == "t"), j1 - (w == "b"), i0 + (w == "l"), i1 - (w == "r")
+    crop = (j0, j1, i0, i1)
+    print("hero crop", crop, f"{(i1 - i0) * 0.05:.1f} x {(j1 - j0) * 0.05:.1f} km")
+    hero(P, "WNW", crop, out)
+    crop = (j0, j1, i0 + int(0.4 * (i1 - i0)), i1)          # gallery: the river and its hills, about 13 x 9 km
+    print("gallery crop", crop)
+    ex = {}
+    boxes = {"WNW": crop, "N_S": (150, 400, 186, 490), "NW_S": (193, 415, 279, 499), "SE_SEABREEZE": (277, 506, 337, 567), "S": (150, 400, 186, 490)}
+    for case, kn in (("WNW", 15), ("N_S", 15), ("NW_S", 15), ("SE_SEABREEZE", 12), ("S", 15)):
+        c = shrink(P[case][0] < 255, boxes[case])              # each picture keeps inside its own model's area
+        picture(P, case, kn, c, os.path.join(out, f"ex_{case.lower()}.jpg"))
+        ex[case] = dict(stats(P, case, kn, c), ref=kn, km=[round((c[3] - c[2]) * 0.05, 1), round((c[1] - c[0]) * 0.05, 1)])
+    compare(P, "WNW", 15, crop, os.path.join(out, "compare.jpg"))
+    json.dump(ex, open(os.path.join(out, "examples.json"), "w"), indent=1)
+    print(json.dumps(ex))
+
+
+if __name__ == "__main__":
+    main()

@@ -214,7 +214,7 @@ jobs:
           N="${{ steps.save.outputs.n }}"
           TOTAL=$(python3 -c "import json; print(len(json.load(open('order.json'))['directions']))")
           if [ "${N:-0}" -gt 0 ]; then
-            printf 'Finished: %s of %s directions. The model will show under **My models** on the [Studio page](https://nornirsea.github.io/nornir-les/studio/) in a few minutes, once the site has republished.\n' "$N" "$TOTAL" > done.md
+            printf 'Finished: %s of %s directions. The model will show under **My models** on the [Studio page](https://nornirsea.github.io/nornir-les/studio/app/) in a few minutes, once the site has republished.\n' "$N" "$TOTAL" > done.md
             gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body-file done.md
             gh issue close "$NUM" --repo "$GITHUB_REPOSITORY" --reason completed
           else

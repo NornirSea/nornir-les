@@ -5,727 +5,341 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f13">
 <meta name="robots" content="noindex,nofollow">
-<title>Nornir Windfield Studio</title>
+<title>Nornir Windfield Studio · see the wind your forecast can't</title>
+<meta name="description" content="Turbulence-resolving wind models (LES) for any area on Earth, over the real hills, trees and buildings. Draw an area, pick the wind directions, see where the wind funnels, drops and swings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-/* Same look as the Windfield app: carbon panels, condensed numerals, signal orange for "act on this".
-   LAYOUT: all controls in one column on the left, map fills the rest; on a phone the map sits on top. */
+/* Same look as Windfield and the Studio app: carbon, condensed numerals, signal orange for "act on this". */
 :root{color-scheme:dark;--bg:#0b0f13;--panel:#131a21;--panel2:#18212a;--line:#24303b;--ink:#eef3f6;--mute:#8b9aa7;
-  --sig:#ff6a1a;--cur:#46d3f5;--good:#9be36d;--warn:#ffc46b;--bad:#ff7a66;--r:14px;
-  --num:"Barlow Condensed","Arial Narrow",sans-serif;--txt:"Barlow",system-ui,sans-serif}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--txt);overflow:hidden;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-button,input,select{font:inherit;color:inherit}
-button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  --sig:#ff6a1a;--cur:#46d3f5;--good:#9be36d;--warn:#ffc46b;--r:16px;
+  --num:"Barlow Condensed","Arial Narrow",sans-serif;--txt:"Barlow",system-ui,sans-serif;--max:1180px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--txt);-webkit-font-smoothing:antialiased}
 a{color:var(--cur)}
-.app{display:grid;grid-template-columns:330px minmax(0,1fr);gap:10px;height:100%;padding:10px}
-.col{display:flex;flex-direction:column;gap:10px;min-height:0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
-.brand{padding:14px 16px}
-.brand .mark{font:600 13px var(--num);letter-spacing:.06em;color:var(--mute)}
-.brand h1{margin:2px 0 0;font:700 34px/1 var(--num);letter-spacing:.01em}
-.brand h1 span{color:var(--sig)}.brand h1 em{font-style:normal;color:var(--mute);font-weight:600}
-.brand .sub{color:var(--mute);font-size:13px;margin-top:6px}
-.proto{display:inline-block;font:600 12px var(--num);letter-spacing:.05em;color:var(--bg);background:var(--warn);border-radius:5px;padding:1px 6px;margin-top:8px}
-.lbl{font:600 13px var(--num);letter-spacing:.04em;color:var(--mute);margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.big{font:700 44px/1 var(--num);font-variant-numeric:tabular-nums}
-.big small{font-size:18px;color:var(--mute);margin-left:3px}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--bg);border-radius:10px;padding:4px}
-.seg button{border:0;background:none;border-radius:7px;min-height:40px;font:600 16px var(--num);letter-spacing:.03em;cursor:pointer;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--sig)}
-.seg button small{display:block;font:500 11px var(--num);color:var(--mute);margin-top:-2px}
-input[type=range]{width:100%;accent-color:var(--sig);height:32px}
-.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;cursor:pointer;font-size:14px}
-.tog input{appearance:none;width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;cursor:pointer;flex:none;margin:0}
-.tog input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--mute);transition:transform .15s}
-.tog input:checked{background:#5a2d12}.tog input:checked::after{transform:translateX(18px);background:var(--sig)}
-.ramp{height:8px;border-radius:4px;margin-top:6px}
-.ticks{display:flex;justify-content:space-between;font:500 12px var(--num);color:var(--mute);margin-top:2px}
-.panels{overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
-.row{display:flex;gap:10px;align-items:center}
-.note{color:var(--mute);font-size:12.5px;margin:8px 0 0}
-.field{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:42px}
-.field input{flex:1;max-width:190px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:15px}
-.btn{border:1px solid var(--line);background:var(--panel2);border-radius:9px;min-height:40px;padding:0 14px;font:600 16px var(--num);letter-spacing:.03em;cursor:pointer}
-.btn.on{border-color:var(--sig);color:var(--sig)}
-.btn.go{background:var(--sig);border-color:var(--sig);color:#140800;width:100%;min-height:48px;font-size:19px}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.bad{color:var(--bad);font-size:13px;margin-top:6px}
-.warnlist{margin:0;padding-left:18px;color:var(--ink);font-size:13px}.warnlist li{margin:4px 0}.warnlist b{color:var(--warn)}
-#compass{position:relative;width:236px;height:236px;margin:6px auto 2px;border-radius:50%;background:radial-gradient(circle,var(--panel) 50%,var(--bg) 51%)}
-#compass button{position:absolute;width:42px;height:28px;margin:-14px 0 0 -21px;border:1px solid var(--line);background:var(--panel2);border-radius:8px;font:600 14px var(--num);color:var(--mute);cursor:pointer}
-#compass button.on{border-color:var(--sig);color:var(--ink);box-shadow:inset 0 -2px 0 var(--sig)}
-#compass .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font:600 14px var(--num);color:var(--mute);width:112px}
-#compass .mid b{display:block;font:700 30px/1 var(--num);color:var(--ink)}
-table.est{color:var(--ink);width:100%;border-collapse:collapse;font:500 15px var(--num);font-variant-numeric:tabular-nums}
-table.est td,table.est th{padding:4px 3px;border-top:1px solid var(--line);text-align:right}
-table.est th{font-weight:600;font-size:12.5px;color:var(--mute);border-top:0;letter-spacing:.04em}
-table.est td:first-child,table.est th:first-child{text-align:left}
-.price{color:var(--ink);display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}
-.price s{font-size:22px;color:var(--mute)}
-.item{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:6px;cursor:pointer;background:var(--panel2)}
-.item.on{border-color:var(--sig)}
-.item b{font:600 17px var(--num)}.item small{display:block;color:var(--mute);font-size:12px}
-.dchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.dchips span{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font:600 14px var(--num);color:var(--mute);background:var(--bg)}
-.dchips span.ok{color:var(--ink);cursor:pointer}.dchips span.on{border-color:var(--sig);color:var(--sig)}
-.dchips span.no{border-style:dashed;opacity:.6}
-details{font-size:13px;color:var(--mute);margin-top:8px}details summary{cursor:pointer}
-pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;border-radius:8px;font-size:11.5px}
-/* map */
-.mapwrap{position:relative;border-radius:var(--r);overflow:hidden;background:#1d252c;border:1px solid var(--line);min-height:0}
-.mapwrap canvas.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#map{position:absolute;inset:0}
-.maplibregl-ctrl-attrib{font:11px var(--txt)}
-.maplibregl-ctrl-bottom-right{bottom:62px}
-.inst{position:absolute;left:10px;right:64px;top:10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;pointer-events:none}
-.tile{background:rgba(11,15,19,.86);border:1px solid var(--line);border-radius:10px;padding:5px 9px 6px;backdrop-filter:blur(4px)}
-.tile b{display:block;font:600 12px var(--num);letter-spacing:.05em;color:var(--mute)}
-.tile span{font:700 30px/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tile span small{font-size:14px;color:var(--mute);margin-left:2px}
-.tile.sig span{color:var(--sig)}
-.rail{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-.rail button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.86);cursor:pointer;display:grid;place-items:center}
-.rail button svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
-.rail button[aria-pressed=true],.rail button[aria-expanded=true]{border-color:var(--sig)}
-.rail button[aria-pressed=true] svg,.rail button[aria-expanded=true] svg{stroke:var(--sig)}
-.probe{position:absolute;left:10px;bottom:10px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;max-width:min(380px,60%)}
-.probe b{font:700 20px var(--num)}
-.lpop{position:absolute;right:62px;top:10px;width:250px;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
-.lpop .seg{grid-auto-flow:row;grid-template-columns:1fr 1fr}
-.legs{position:absolute;right:10px;bottom:10px}
-.leg{width:200px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:600 12px var(--num);color:var(--mute)}
-[hidden]{display:none!important}
-.hint{position:absolute;left:50%;top:74px;transform:translateX(-50%);background:var(--sig);color:#140800;border-radius:9px;padding:7px 14px;font:600 16px var(--num);letter-spacing:.03em;z-index:4;white-space:nowrap}
-@media (max-width:900px){
-  body{overflow:auto}
-  .app{display:flex;flex-direction:column;height:auto;min-height:100%;padding:8px;gap:8px}
-  #colL{display:contents}
-  .brand{order:1;padding:10px 12px}.brand h1{font-size:26px}
-  .mapwrap{order:2;height:60dvh;min-height:380px}
-  #tabs{order:3}.panels{order:4;overflow:visible}
-  .inst{grid-template-columns:repeat(3,minmax(0,1fr));right:62px}
-  .tile span{font-size:21px}.tile span small{font-size:12px}
-  .probe{max-width:calc(100% - 20px);bottom:58px}
-  .leg{width:160px}
-  .hint{font-size:13px;top:120px}
+img{max-width:100%;display:block}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;white-space:nowrap;gap:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:11px;min-height:48px;padding:0 20px;
+  font:600 19px var(--num);letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:transform .15s,border-color .15s}
+.btn:hover{border-color:var(--sig);transform:translateY(-1px)}
+.btn.go{background:var(--sig);border-color:var(--sig);color:#140800}
+.eyebrow{font:600 14px var(--num);letter-spacing:.12em;color:var(--sig);text-transform:uppercase;margin:0 0 10px}
+h1,h2,h3{font-family:var(--num);font-weight:700;letter-spacing:.005em;line-height:1.02;margin:0}
+h2{font-size:clamp(34px,4.4vw,54px);margin-bottom:16px}
+h3{font-size:24px;margin-bottom:6px}
+.lead{font-size:clamp(17px,1.6vw,20px);color:#c9d3da;max-width:720px}
+.mute{color:var(--mute)}
+section{padding:96px 0}
+section.alt{background:linear-gradient(180deg,#0e141a,#0b0f13)}
+/* nav */
+nav{position:fixed;inset:0 0 auto 0;z-index:20;transition:background .25s,border-color .25s;border-bottom:1px solid transparent}
+nav.solid{background:rgba(11,15,19,.9);backdrop-filter:blur(10px);border-color:var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:66px}
+.logo{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);line-height:1}
+.logo small{font:600 11px var(--num);letter-spacing:.14em;color:var(--mute)}
+.logo b{font:700 24px var(--num);white-space:nowrap}.logo b span{color:var(--sig)}.logo b em{font-style:normal;color:var(--mute);font-weight:600}
+nav .links{display:flex;gap:22px;margin-left:auto}
+nav .links a{color:#c9d3da;text-decoration:none;font:600 16px var(--num);letter-spacing:.05em}
+nav .links a:hover{color:var(--ink)}
+nav .btn{min-height:40px;font-size:17px;padding:0 16px}
+/* hero */
+.hero{position:relative;min-height:min(100svh,920px);display:flex;align-items:flex-end;overflow:hidden;padding:0}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,15,19,.92) 0%,rgba(11,15,19,.7) 38%,rgba(11,15,19,.15) 70%),linear-gradient(0deg,rgba(11,15,19,1) 0%,rgba(11,15,19,0) 28%)}
+.hero .wrap{position:relative;padding-bottom:84px;padding-top:140px;width:100%}
+.hero h1{font-size:clamp(52px,7.4vw,104px);max-width:820px}
+.hero h1 span{color:var(--sig)}
+.hero .lead{margin:22px 0 30px;max-width:600px}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.cap{position:absolute;right:24px;bottom:22px;font-size:12.5px;color:var(--mute);text-align:right;max-width:340px;z-index:2}
+.cap .key{display:flex;align-items:center;gap:8px;justify-content:flex-end;font:600 12px var(--num);margin-top:4px}
+.cap .key i{display:block;width:150px;height:6px;border-radius:3px}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:-1px}
+.stat{background:var(--panel);padding:22px 22px 20px}
+.stat b{display:block;font:700 40px/1 var(--num)}.stat b small{font-size:20px;color:var(--mute);margin-left:2px}
+.stat span{color:var(--mute);font-size:14px}
+/* compare */
+.cmp{margin-top:40px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);position:relative}
+.cmp .lab{position:absolute;top:14px;font:600 15px var(--num);letter-spacing:.06em;background:rgba(11,15,19,.85);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.cmp .lab.l{left:14px}.cmp .lab.r{left:calc(50% + 14px)}.cmp .lab.r{color:var(--sig)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.card .ico{width:44px;height:44px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;margin-bottom:14px}
+.card .ico svg{width:22px;height:22px;stroke:var(--sig);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card p{margin:6px 0 0;color:#c9d3da;font-size:15.5px}
+/* steps */
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+.step{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px;overflow:hidden}
+.step::before{counter-increment:s;content:counter(s);position:absolute;right:16px;top:4px;font:700 92px/1 var(--num);color:#1b252f}
+.step .ill{height:150px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin-bottom:18px;position:relative;overflow:hidden}
+.step p{margin:6px 0 0;color:#c9d3da;font-size:15.5px;position:relative}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:40px}
+.shot{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.shot .img{aspect-ratio:4/3;overflow:hidden;position:relative;background:#111}
+.shot .img img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.shot:hover .img img{transform:scale(1.04)}
+.shot .range{position:absolute;left:12px;bottom:12px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:6px 11px}
+.shot .range b{font:700 28px/1 var(--num)}.shot .range small{font:600 12px var(--num);color:var(--mute);display:block;letter-spacing:.05em}
+.shot .txt{padding:18px 20px 20px}
+.shot .txt p{margin:6px 0 0;color:#c9d3da;font-size:15.5px}
+.note{font-size:13.5px;color:var(--mute);margin-top:16px}
+/* who */
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+/* honest */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:40px}
+.split .card h3 span{font:600 13px var(--num);letter-spacing:.08em;border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:4px}
+.tag-u{background:#2a2112;color:var(--warn)}.tag-t{background:#18301a;color:var(--good)}
+.card ul{margin:10px 0 0;padding-left:18px;color:#c9d3da;font-size:15.5px}.card li{margin:5px 0}
+/* pricing */
+.price{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+.tier{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:26px;display:flex;flex-direction:column}
+.tier.mid{border-color:var(--sig);box-shadow:0 0 0 1px var(--sig) inset}
+.tier .g{font:700 56px/1 var(--num)}.tier .g small{font-size:24px;color:var(--mute)}
+.tier .nm{font:600 15px var(--num);letter-spacing:.08em;color:var(--sig);margin-top:4px}
+.tier ul{list-style:none;padding:0;margin:18px 0 22px;color:#c9d3da;font-size:15.5px;flex:1}
+.tier li{padding:7px 0;border-top:1px solid var(--line)}
+.tier .amt{font:700 30px var(--num)}.tier .amt small{font-size:15px;color:var(--mute);font-weight:600}
+/* faq */
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-top:10px}
+details summary{cursor:pointer;font:600 20px var(--num);letter-spacing:.02em;list-style:none;display:flex;justify-content:space-between;gap:12px}
+details summary::after{content:"+";color:var(--sig);font-size:26px;line-height:.8}
+details[open] summary::after{content:"–"}
+details p{color:#c9d3da;margin:10px 0 0;font-size:15.5px}
+/* final cta */
+.final{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);padding:70px 44px;background:url(assets/ex_wnw.jpg) center/cover}
+.final::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,15,19,.95),rgba(11,15,19,.55))}
+.final>*{position:relative}
+footer{border-top:1px solid var(--line);padding:36px 0 48px;color:var(--mute);font-size:13.5px}
+footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
+.proto{display:inline-block;font:600 12px var(--num);letter-spacing:.06em;color:var(--bg);background:var(--warn);border-radius:5px;padding:1px 7px;vertical-align:3px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+.reveal.in{opacity:1;transform:none}
+@media (max-width:960px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .grid3,.steps,.who,.price{grid-template-columns:1fr}
+  .gal,.split{grid-template-columns:1fr}
+  nav .links{display:none}
+  nav .btn{margin-left:auto}
+  .hero .veil{background:linear-gradient(180deg,rgba(11,15,19,.55) 0%,rgba(11,15,19,.78) 45%,rgba(11,15,19,.95) 100%)}
+  section{padding:70px 0}
+  .cap{display:none}
+  footer .wrap{grid-template-columns:1fr}
+  .cmp .lab{font-size:12px;top:8px}
+  .final{padding:44px 24px}
 }
-@media (prefers-reduced-motion:reduce){.tog input::after{transition:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.btn,.shot .img img{transition:none}}
 </style>
 </head>
 <body>
-<div class="app">
-  <div class="col" id="colL">
-    <div class="card brand"><div class="mark">NORNIR</div><h1>Wind<span>field</span> <em>Studio</em></h1>
-      <div class="sub">Turbulence-resolving wind models (LES) for any area, over real terrain, ready in a few hours.</div>
-      <div class="proto">PROTOTYPE · TESTING ONLY</div></div>
-    <div class="seg" id="tabs"><button data-t="new" aria-pressed="true">New model</button><button data-t="mine" aria-pressed="false">My models</button></div>
+<nav id="nav"><div class="wrap">
+  <a class="logo" href="#top"><small>NORNIR</small><b>Wind<span>field</span> <em>Studio</em></b></a>
+  <div class="links"><a href="#why">Why</a><a href="#how">How it works</a><a href="#examples">Examples</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+  <a class="btn go" href="app/">Open Studio</a>
+</div></nav>
 
-    <div class="panels" id="pNew">
-      <section class="card">
-        <div class="lbl">AREA <span id="areaKm"></span></div>
-        <button class="btn" id="draw" style="width:100%">Draw area on the map</button>
-        <p class="note">Draw generously. Hills and valleys <b>outside</b> the area shape the wind inside it, and the model only includes real terrain a short way beyond your box. Upwind matters most.</p>
-      </section>
-      <section class="card">
-        <div class="lbl">WIND FROM <span>up to 8</span></div>
-        <div id="compass"><div class="mid" id="dirTxt"><b>0</b>directions</div></div>
-      </section>
-      <section class="card">
-        <div class="lbl">GRID <span>model cell size</span></div>
-        <div class="seg" id="grid"><button data-g="200" aria-pressed="false">200 m<small>regional</small></button><button data-g="100" aria-pressed="true">100 m<small>standard</small></button><button data-g="50" aria-pressed="false">50 m<small>fine</small></button></div>
-        <p class="note" id="gridNote"></p>
-      </section>
-      <section class="card">
-        <div class="lbl">ESTIMATE</div>
-        <div id="estBox" class="note" style="margin:0">Draw an area and pick at least one direction.</div>
-      </section>
-      <section class="card">
-        <div class="lbl">BEFORE YOU RUN IT</div>
-        <ul class="warnlist">
-          <li><b>Untuned model.</b> Free world-wide data (Copernicus 30 m terrain, ESA WorldCover, Meta / WRI tree heights), not checked against local wind measurements.</li>
-          <li><b>Neutral air.</b> No sea breeze, cold-air drainage or stable layers, which turn and change real winds. Tuned venue models allow for these.</li>
-          <li><b>Surrounding topography matters.</b> Terrain outside the dashed outline is not in the model, and near the outline it is smoothed to sea level. If high ground sits upwind or beside your area, make the area bigger.</li>
-          <li>The terrain is a surface model, so some buildings and trees count as ground.</li>
-          <li>Not for safety-critical decisions or navigation.</li>
-        </ul>
-        <label class="tog" style="margin-top:8px">I understand<input type="checkbox" id="ack"></label>
-        <div class="field"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Pittwater"></div>
-        <button class="btn go" id="run" disabled>RUN MODEL</button>
-        <p class="note" id="runNote"></p>
-        <details><summary>What happens when I press Run (prototype)</summary>
-          <p>No checkout in this test version. With GitHub connected (below), Run starts the model straight away on GitHub's computers: one job per direction, side by side, each kept under about 3 hours. Follow it under <b>My models</b>; the result appears there a few minutes after it finishes.</p>
-          <pre id="orderJson"></pre>
-        </details>
-      </section>
-      <section class="card">
-        <div class="lbl">GITHUB <span id="ghState">not connected</span></div>
-        <div id="ghOff">
-          <p class="note" style="margin-top:0">For testing, runs use the Nornir GitHub account. Connect it once on this device with an access token that can only start Nornir LES runs:</p>
-          <ol class="note" style="padding-left:18px">
-            <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub › new fine-grained token</a> (signed in as the Nornir account).</li>
-            <li>Resource owner <b>NornirSea</b>; Repository access: <b>Only select repositories › nornir-les</b>.</li>
-            <li>Permissions › Repository › <b>Actions: Read and write</b>. Nothing else. Expiry 30 to 90 days.</li>
-            <li>Generate, copy and paste it here.</li>
-            <li>NornirSea is an organisation, so GitHub holds the token until an owner approves it: <a href="https://github.com/organizations/NornirSea/settings/personal-access-token-requests" target="_blank" rel="noopener">NornirSea › Pending token requests</a> › approve. (If tokens are turned off there: Settings › Personal access tokens › allow fine-grained tokens.)</li>
-          </ol>
-          <div class="field"><input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…" style="max-width:none"><button class="btn" id="ghSave">Connect</button></div>
-          <p class="note">The token stays in this browser only; it is never sent anywhere but GitHub.</p>
-        </div>
-        <div id="ghOn" hidden><div class="row" style="justify-content:space-between"><span class="note" style="margin:0" id="ghWho"></span><button class="btn" id="ghForget">Forget token</button></div></div>
-        <p class="bad" id="ghErr" hidden></p>
-      </section>
-    </div>
-
-    <div class="panels" id="pMine" hidden>
-      <section class="card" id="queueCard" hidden><div class="lbl">RUNNING</div><div id="queue"></div></section>
-      <section class="card"><div class="lbl">MODELS</div><div id="list"><p class="note">Loading…</p></div></section>
-      <section class="card" id="viewCard" hidden>
-        <div class="lbl">FORECAST WIND <span>10 m, open conditions</span></div>
-        <div class="row"><div class="big" id="wknv">15<small>kn</small></div><input type="range" id="wkn" min="2" max="45" step="1" value="15" aria-label="Forecast wind in knots"></div>
-        <div class="lbl" style="margin-top:12px">HEIGHT <span>above the ground or water</span></div>
-        <div class="seg" id="lvl"></div>
-        <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
-        <div class="seg" id="show"><button data-k="flow" aria-pressed="true">Flow</button><button data-k="arrows" aria-pressed="false">Arrows</button><button data-k="shade" aria-pressed="true">Shade</button></div>
-        <label class="tog" style="margin-top:6px">Over water only<input type="checkbox" id="onlyWater"></label>
-        <div class="lbl" style="margin-top:8px">OPACITY</div>
-        <input type="range" id="op" min="0.2" max="1" step="0.05" value="0.8" aria-label="Shading opacity">
-      </section>
-      <section class="card" id="notesCard" hidden><div class="lbl">ABOUT THIS RUN</div><div id="runWarn"></div><div id="about" class="note"></div></section>
-    </div>
+<header class="hero" id="top">
+  <canvas id="hero" aria-hidden="true"></canvas>
+  <div class="veil"></div>
+  <div class="wrap">
+    <p class="eyebrow">Wind models for any place on Earth</p>
+    <h1>See the wind your forecast <span>can't.</span></h1>
+    <p class="lead">A forecast gives you one wind speed for a 9 km square. Windfield Studio models the wind across your patch, over the real hills, valleys, trees and buildings, and shows where it funnels, where it dies and which way it swings.</p>
+    <div class="ctas"><a class="btn go" href="app/">Start a model</a><a class="btn" href="#examples">See examples</a></div>
   </div>
+  <div class="cap">Live: the Derwent at Hobart in a 16 kn west-north-westerly, from Nornir's LES model.<div class="key">0 <i id="capkey"></i> 30 kn</div></div>
+</header>
 
-  <div class="mapwrap" id="fig">
-    <div id="map"></div><canvas class="ov" id="fl"></canvas><canvas class="ov" id="ov"></canvas>
-    <div class="inst" id="inst"></div>
-    <div class="rail">
-      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-      <button id="fitBtn" aria-label="Show the whole area"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-      <button id="layersBtn" aria-label="Map style and layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg></button>
-    </div>
-    <div class="lpop" id="lpop" hidden>
-      <div class="lbl">MAP</div>
-      <div class="seg" id="styles"><button data-s="positron">Light</button><button data-s="liberty">Streets</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
-      <label class="tog" style="margin-top:10px">Terrain shading<input type="checkbox" id="lShade" checked></label>
-    </div>
-    <div class="hint" id="hint" hidden>DRAG A BOX OVER THE AREA · ESC TO CANCEL</div>
-    <div class="probe" id="probe">Draw an area, then pick wind directions</div>
-    <div class="legs"><div class="leg" id="legWind" hidden><div>Wind, knots</div><div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div></div></div>
+<div class="wrap"><div class="stats reveal">
+  <div class="stat"><b>50<small>m</small></b><span>detail, down to single headlands and gullies</span></div>
+  <div class="stat"><b>1.5–60<small>km</small></b><span>a side: a bay, a farm, a valley or a whole coast</span></div>
+  <div class="stat"><b>Minutes<small>–3 h</small></b><span>from order to map, all directions side by side</span></div>
+  <div class="stat"><b>Anywhere</b><span>world-wide terrain and land-cover data built in</span></div>
+</div></div>
+
+<section id="why"><div class="wrap">
+  <p class="eyebrow reveal">The forecast's blind spot</p>
+  <h2 class="reveal">Same wind. Very different picture.</h2>
+  <p class="lead reveal">Global forecasts work in squares about 9 km across. Everything inside a square gets one number. In the same 15 kn west-north-westerly, the water of the Hobart reach actually runs from about <b>5 kn to 20 kn</b>: calm under the western hills, funnelling hard down the middle.</p>
+  <div class="cmp reveal"><img src="assets/compare.jpg" alt="Left: the reach split into 9 km forecast squares, each one colour. Right: the LES model, showing fast and slow lanes across the water and over the hills." loading="lazy" width="1400" height="564"><span class="lab l">9 KM FORECAST GRID</span><span class="lab r">WINDFIELD STUDIO</span></div>
+  <div class="grid3">
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 20l6-10 4 6 3-4 5 8z"/></svg></div><h3>Real terrain</h3><p>Every ridge, gully and headland from 30 m world-wide elevation data. Hills bend the wind, speed it over crests and leave calm patches behind.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5M5 14c2-2 4-2 7 0s5 2 7 0"/></svg></div><h3>Real surfaces</h3><p>Water, forest and built-up areas from satellite land cover, plus tree heights. Wind races over open water and drags through trees and towns.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg></div><h3>Real turbulence</h3><p>A large-eddy simulation computes the swirls and wakes themselves instead of averaging them away, with PALM, the LES model used in research.</p></div>
   </div>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+</div></section>
+
+<section class="alt" id="les"><div class="wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center" id="lesgrid">
+  <div class="reveal">
+    <p class="eyebrow">LES in plain English</p>
+    <h2>The model scientists use, made easy.</h2>
+    <p class="lead">Most weather models average the wind over big squares and long stretches of time, then estimate the gusts. A <b>large-eddy simulation (LES)</b> fills a box of air over the real ground with millions of cells and works out, second by second, how the air moves through every one of them. The big eddies, wakes and funnels come out of the physics instead of being guessed.</p>
+    <p class="lead">LES is how researchers study wind over cities and mountains, and how wind-energy teams check a site. Until now it took a computing budget and a specialist. Studio sets it up for you: draw a box, pick the wind directions, and a few hours later the result is on a map.</p>
+  </div>
+  <div class="reveal"><img src="assets/ex_s.jpg" alt="Southerly wind over the Derwent: streamlines bend around the hills, with faster lanes over the water." loading="lazy" style="border-radius:var(--r);border:1px solid var(--line)"></div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <p class="eyebrow reveal">How it works</p>
+  <h2 class="reveal">Three steps. No meteorology degree.</h2>
+  <div class="steps">
+    <div class="step reveal"><div class="ill"><svg viewBox="0 0 300 150" width="100%" height="100%"><defs><pattern id="hp" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0" stroke="#1d2833" stroke-width="2"/></pattern></defs><rect width="300" height="150" fill="url(#hp)"/><path d="M0 110 C60 80 90 120 140 95 S230 60 300 80 L300 150 L0 150Z" fill="#0f2233"/><rect x="70" y="30" width="150" height="90" fill="rgba(255,106,26,.1)" stroke="#ff6a1a" stroke-width="2.5" rx="2"/><circle cx="220" cy="120" r="5" fill="#ff6a1a"/></svg></div><h3>Draw your area</h3><p>Drag a box over the bay, farm, valley or site you care about. Draw it generously: the hills upwind shape the wind inside.</p></div>
+    <div class="step reveal"><div class="ill"><svg viewBox="0 0 300 150" width="100%" height="100%"><circle cx="90" cy="75" r="58" fill="none" stroke="#24303b" stroke-width="2"/><g font-family="Barlow Condensed" font-weight="600" font-size="13" text-anchor="middle"><g fill="#8b9aa7"><text x="90" y="25">N</text><text x="145" y="80">E</text><text x="90" y="133">S</text></g><text x="35" y="80" fill="#ff6a1a">W</text><text x="51" y="42" fill="#ff6a1a">NW</text></g><path d="M40 75h26M62 70l6 5-6 5" stroke="#ff6a1a" stroke-width="2.5" fill="none"/><g font-family="Barlow Condensed" font-weight="700"><rect x="180" y="34" width="34" height="26" rx="5" fill="#18212a" stroke="#24303b"/><rect x="218" y="34" width="34" height="26" rx="5" fill="#18212a" stroke="#ff6a1a"/><rect x="256" y="34" width="34" height="26" rx="5" fill="#18212a" stroke="#24303b"/><text x="197" y="52" fill="#8b9aa7" font-size="13" text-anchor="middle">200</text><text x="235" y="52" fill="#eef3f6" font-size="13" text-anchor="middle">100</text><text x="273" y="52" fill="#8b9aa7" font-size="13" text-anchor="middle">50</text><text x="180" y="100" fill="#eef3f6" font-size="30">A$14</text><text x="180" y="118" fill="#8b9aa7" font-size="12">PER DIRECTION</text></g></svg></div><h3>Pick wind and detail</h3><p>Choose the directions you care about and a grid: 200 m for whole regions, 50 m for a race course or a site. You see the price before you run it.</p></div>
+    <div class="step reveal"><div class="ill" style="background:url(assets/ex_wnw.jpg) center/cover"></div><h3>Get your windfield</h3><p>Usually ready in minutes to a few hours. Explore it on a map with speed colours, flow lines and arrows at three heights, scaled to any forecast wind.</p></div>
+  </div>
+</div></section>
+
+<section class="alt" id="examples"><div class="wrap">
+  <p class="eyebrow reveal">Examples</p>
+  <h2 class="reveal">One river, four winds.</h2>
+  <p class="lead reveal">The Derwent at Hobart, as Windfield models it. The numbers are the spread of wind across the water (the middle 90%) for the forecast speed shown.</p>
+  <div class="gal" id="gal"></div>
+  <p class="note reveal">These come from Nornir's tuned Hobart venue model, checked against local wind stations. Models made in Studio are untuned; see what that means below.</p>
+</div></section>
+
+<section id="who"><div class="wrap">
+  <p class="eyebrow reveal">Who it's for</p>
+  <h2 class="reveal">Anyone whose plans depend on the local wind.</h2>
+  <div class="who">
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v15M12 4l7 12H12M5 20h14M8 18l-2 2"/></svg></div><h3>Sailing &amp; racing</h3><p>Know where the pressure is before the start: the lanes, the holes and the shifts off each headland, for every wind direction you sail in.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M5 9h4M15 9h4M7 9v3h10V9M12 12v4M9 20h6M12 16l-3 4M12 16l3 4"/></svg></div><h3>Drones &amp; light aviation</h3><p>Plan flights, launch sites and helipads around the turbulent lee of hills and buildings, not just the forecast number.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 21V9l8-6 8 6v12M9 21v-6h6v6"/></svg></div><h3>Events &amp; construction</h3><p>Site marquees, stages and crane lifts in the sheltered spots, and know which wind direction turns a calm corner into a wind tunnel.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 21V11M8 21c0-5 1-8 4-10 3 2 4 5 4 10M5 21h14"/></svg></div><h3>Farms &amp; vineyards</h3><p>See which paddocks are exposed and which are sheltered, where to plant windbreaks, and which wind directions carry spray across a boundary.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 12v9M12 12l1-8M12 12l7 3M12 12l-7 4"/></svg></div><h3>Small wind &amp; site scouting</h3><p>A first look at where wind is strongest on a property before paying for measurements. A guide for where to measure, not a bankable assessment.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><h3>Outdoor sport &amp; venues</h3><p>Kite and windsurf spots, golf courses, rowing lanes, ski slopes and paragliding takeoffs: anywhere the wind shapes the day.</p></div>
+  </div>
+</div></section>
+
+<section class="alt" id="tuned"><div class="wrap">
+  <p class="eyebrow reveal">Honest about accuracy</p>
+  <h2 class="reveal">Untuned anywhere. Tuned where it matters most.</h2>
+  <div class="split">
+    <div class="card reveal"><h3>Studio models <span class="tag-u">UNTUNED</span></h3><p>Built automatically from free world-wide data for any place you draw.</p>
+      <ul><li>Shows the pattern well: where wind speeds up, slows down and turns because of the land.</li><li>Neutral air: no sea breezes, cold-air drainage or stable layers, which can turn and change real winds.</li><li>Terrain just outside your box is smoothed away at the model edge, so draw generously.</li><li>For planning, not for safety-critical decisions or navigation.</li></ul></div>
+    <div class="card reveal"><h3>Venue models <span class="tag-t">TUNED</span></h3><p>Nornir's hand-built models for busy venues, checked against local wind stations, in the Windfield app.</p>
+      <ul><li>Air layering measured for each wind direction, not assumed.</li><li>Finer detail where it counts, with bigger outer models for the hills upwind.</li><li>Hobart's west-north-westerly model sits within about 10% of measured speeds at the stations around the reach.</li><li>Want your venue tuned? That is the next step after Studio.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <p class="eyebrow reveal">Pricing</p>
+  <h2 class="reveal">Pay per model. No subscription.</h2>
+  <p class="lead reveal">You pay for the computing time your area and grid need, per wind direction, and you see the exact price before you run it. <span class="proto">PROTOTYPE</span> Indicative prices; free while we test.</p>
+  <div class="price">
+    <div class="tier reveal"><div class="g">200<small> m</small></div><div class="nm">REGIONAL</div><ul><li>Areas up to 60 km a side</li><li>Valleys, ranges, coastlines</li><li>Ready in minutes</li></ul><div class="amt">about A$11 <small>per direction</small></div></div>
+    <div class="tier mid reveal"><div class="g">100<small> m</small></div><div class="nm">STANDARD</div><ul><li>Bays, harbours, farms</li><li>The main bends and wind shadows</li><li>Usually under an hour</li></ul><div class="amt">A$11–20 <small>per direction</small></div></div>
+    <div class="tier reveal"><div class="g">50<small> m</small></div><div class="nm">FINE</div><ul><li>Race courses, sites, venues</li><li>Gusty patches, shadows of headlands and trees</li><li>Up to about 3 hours</li></ul><div class="amt">A$15–30 <small>per direction</small></div></div>
+  </div>
+</div></section>
+
+<section class="alt" id="faq"><div class="wrap" style="max-width:860px">
+  <p class="eyebrow reveal">Questions</p>
+  <h2 class="reveal">Good to know</h2>
+  <details><summary>What do I actually get?</summary><p>A map of your area showing wind speed and direction for each wind direction you ordered, at three heights above the ground or water. Type in the forecast wind and every colour, arrow and flow line scales to it, so one model serves every forecast from that direction.</p></details>
+  <details><summary>How is this different from a forecast app?</summary><p>A forecast tells you how strong the wind will be over the region. Studio tells you how the land rearranges that wind across your patch: where the same forecast means 5 kn and where it means 20. Use them together: the forecast for the day, Studio for the where.</p></details>
+  <details><summary>How accurate is it?</summary><p>Studio models are untuned: they get the pattern from the terrain and surfaces right, but they assume neutral air, so sea breezes, night-time drainage and stable layers aren't in them. Nornir's tuned venue models add those and are checked against wind stations; Hobart's westerly model is within about 10% of measured speeds.</p></details>
+  <details><summary>How big an area should I draw?</summary><p>Bigger than you think. Hills a few kilometres upwind shape the wind over your site, and the model smooths the ground away near its edges. Studio shows the outline of the full model for each direction, so you can check the hills that matter are inside it.</p></details>
+  <details><summary>Where does the data come from?</summary><p>Terrain from Copernicus 30 m elevation, water and built-up areas from ESA WorldCover, tree heights from the Meta and World Resources Institute canopy map. The wind is computed with PALM, an open-source research LES model.</p></details>
+  <details><summary>Can I use it for safety decisions?</summary><p>No. It is a planning tool. Always use official forecasts and warnings, and your own judgement on the day.</p></details>
+</div></section>
+
+<section><div class="wrap">
+  <div class="final reveal">
+    <p class="eyebrow">Your place, your winds</p>
+    <h2>Find out what the wind really does there.</h2>
+    <p class="lead" style="margin:0 0 26px">Draw an area, pick a direction, and see your first windfield today.</p>
+    <a class="btn go" href="app/">Start a model</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div><div class="logo"><small>NORNIR</small><b>Wind<span>field</span> <em>Studio</em></b></div><p>Made in Tasmania. <span class="proto">PROTOTYPE</span> for testing; not for navigation or safety-critical use.</p></div>
+  <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Example pictures: Nornir's Hobart LES models. Maps in Studio: OpenFreeMap, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
+</div></footer>
+
 <script>
 'use strict';
-// ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
-const REPO = 'NornirSea/nornir-les';
-const S = {U10: 8, IN_FLAT: 1500, IN_RAMP: 2000, OUT_FLAT: 1500, OUT_RAMP: 1500, SIDE_RAMP: 1500, SIDE_GAP: 800, DOWN_GAP: 1000,
-           DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 3, MAX_CELLS: 400 * 320, K_TIME: 2.6e-9, MIN_SIDE: 1500, MAX_SIDE: 60000, MAX_DIRS: 8};
-const PRICE = {base: 9, perHour: 6};          // dummy prices (A$) shown in the prototype only
-const GRID_NOTE = {200: 'Big areas and the broad pattern: valleys, headlands, wind shadows of ranges. Fast and cheap.',
-                   100: 'Bays, harbours and farms: the main bends and wind shadows.',
-                   50: 'Racing areas and sites: gusty patches, shadows of headlands and trees. Smaller areas only.'};
-const R = 6371000, RAD = Math.PI / 180;
-const POINTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-const dirName = d => { const k = Math.round(d / 22.5); return Math.abs(d - k * 22.5) < 0.6 ? POINTS[k % 16] : d + '°'; };   // orders store whole degrees (22.5 -> 22)
-
-function kmBox(b) {
-  const lat0 = (b[1] + b[3]) / 2, lon0 = (b[0] + b[2]) / 2;
-  return [R * (b[2] - b[0]) * RAD * Math.cos(lat0 * RAD), R * (b[3] - b[1]) * RAD, lat0, lon0];
-}
-const dzFor = dx => Math.min(0.4 * dx, 40);
-function endTime(L) { const skip = Math.max(2400, Math.ceil(1.2 * L / 10 / 300) * 300); return [skip + 1800, skip]; }
-function hours(points, end, dx) { return S.K_TIME * points * end / dx * (S.U10 / 8) + 0.3; }
-function layout(b, d, dx) {
-  const [wx, hy, lat0, lon0] = kmBox(b);
-  const xh = [-Math.sin(d * RAD), -Math.cos(d * RAD)];
-  const along = Math.abs(wx * xh[0]) + Math.abs(hy * xh[1]), across = Math.abs(wx * xh[1]) + Math.abs(hy * xh[0]);
-  const fetch = Math.min(Math.max(2000, 0.25 * along), 5000), blk = 32 * dx;
-  const L = Math.ceil((S.IN_FLAT + S.IN_RAMP + fetch + along + S.DOWN_GAP + S.OUT_FLAT + S.OUT_RAMP) / blk) * blk;
-  const W = Math.ceil((2 * (S.SIDE_RAMP + S.SIDE_GAP) + across) / blk) * blk;
-  const [end, skip] = endTime(L), nx = L / dx, ny = W / dx;
-  return {direction: d, dx, dz: dzFor(dx), L, W, Xc: S.IN_FLAT + S.IN_RAMP + fetch + along / 2, nx, ny, fetch, along, across,
-          lat0, lon0, end_time: end, skip, hours: hours(nx * ny * S.NZ_GUESS, end, dx)};
-}
-const fits = l => l.nx * l.ny <= S.MAX_CELLS && l.hours <= S.MAX_HOURS;
-function planOne(b, d, dx) { const l = layout(b, d, dx); return fits(l) ? l : null; }
-// model (X along the wind from the inflow edge, Y across) <-> lon/lat, as in build_static.Frame
-function frameOf(l) {
-  const t = l.direction * RAD;
-  return {lat0: l.lat0, lon0: l.lon0, Xc: l.Xc, Yc: l.W / 2, xh: [-Math.sin(t), -Math.cos(t)], yh: [Math.cos(t), -Math.sin(t)]};
-}
-function toLL(f, X, Y) {
-  const dX = X - f.Xc, dY = Y - f.Yc, e = dX * f.xh[0] + dY * f.yh[0], n = dX * f.xh[1] + dY * f.yh[1];
-  return [f.lon0 + e / (R * Math.cos(f.lat0 * RAD)) / RAD, f.lat0 + n / R / RAD];
-}
-function toModel(f, lon, lat) {
-  const e = (lon - f.lon0) * RAD * R * Math.cos(f.lat0 * RAD), n = (lat - f.lat0) * RAD * R;
-  return [f.Xc + e * f.xh[0] + n * f.xh[1], f.Yc + e * f.yh[0] + n * f.yh[1]];
-}
-const rect = (f, X0, X1, Y0, Y1) => [toLL(f, X0, Y0), toLL(f, X1, Y0), toLL(f, X1, Y1), toLL(f, X0, Y1), toLL(f, X0, Y0)];
-const boxRing = b => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]];
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
-const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wfs_' + k)); localStorage.setItem('wfs_' + k, JSON.stringify(v)); } catch (e) { return null; } };
-
-// ------------------------------------------------------------ wind colours: the same knots scale as the Windfield app
 const STOPS = [[0,[143,39,194]],[5,[49,61,245]],[7.5,[70,123,143]],[10,[107,194,82]],[12.5,[151,205,67]],[15,[221,219,88]],[17.5,[228,175,60]],
   [20,[239,142,73]],[22.5,[236,80,40]],[25,[234,51,36]],[30,[184,38,25]],[35,[138,25,16]],[40,[92,13,7]],[45,[46,4,2]],[50,[100,100,100]]];
-const KMAX = 50;
-const col = kn => { kn = Math.max(0, Math.min(KMAX, kn)); for (let i = 1; i < STOPS.length; i++) if (kn <= STOPS[i][0]) { const [a, ca] = STOPS[i-1], [b, cb] = STOPS[i], t = (kn - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * t)); } return STOPS[STOPS.length-1][1]; };
-const css = c => `rgb(${c.join(',')})`;
-$('ramp').style.background = 'linear-gradient(90deg,' + STOPS.map(s => `${css(s[1])} ${s[0] / KMAX * 100}%`).join(',') + ')';
-$('ticks').innerHTML = [0, 10, 20, 30, 40, 50].map(v => `<span>${v}</span>`).join('');
+const col = kn => { kn = Math.max(0, Math.min(50, kn)); for (let i = 1; i < STOPS.length; i++) if (kn <= STOPS[i][0]) { const [a, ca] = STOPS[i-1], [b, cb] = STOPS[i], t = (kn - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * t)); } return STOPS[STOPS.length-1][1]; };
+$('capkey').style.background = 'linear-gradient(90deg,' + STOPS.filter(s => s[0] <= 30).map(s => `rgb(${s[1]}) ${s[0] / 30 * 100}%`).join(',') + ')';
 
-// ------------------------------------------------------------ map
-const STYLES = {liberty: 'https://tiles.openfreemap.org/styles/liberty', positron: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark',
-  satellite: {version: 8, sources: {sat: {type: 'raster', tileSize: 256, maxzoom: 19,
-    tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-    attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'}},
-    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', layers: [{id: 'sat', type: 'raster', source: 'sat'}]}};
-let styleName = STYLES[store('style')] ? store('style') : 'positron';
-const darkMap = () => styleName === 'dark' || styleName === 'satellite';
-const map = new maplibregl.Map({container: 'map', style: STYLES[styleName], center: [147.33, -42.9], zoom: 9,
-  maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: {compact: true}});
-map.touchZoomRotate.disableRotation();
-window.__m = () => map;
-const empty = {type: 'FeatureCollection', features: []};
-let ready = false, field = null;            // field = {url, coords} of the current wind shading image
-function addLayers() {
-  // layer order, bottom to top: base map fills (land, water, parks) > wind shading > terrain shadows > roads, buildings, labels
-  const L = map.getStyle().layers;
-  const above = (L.find(l => ['transportation', 'building', 'aeroway', 'transportation_name'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
-  if (!map.getSource('dem')) map.addSource('dem', {type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
-    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: 'Terrain: Mapzen, AWS'});
-  map.addSource('field', {type: 'image', url: field?.url || blankPng(), coordinates: field?.coords || [[0, 1], [1, 1], [1, 0], [0, 0]]});
-  map.addLayer({id: 'field', type: 'raster', source: 'field', layout: {visibility: 'none'},
-    paint: {'raster-opacity': +$('op').value, 'raster-fade-duration': 0, 'raster-resampling': 'linear'}}, above);
-  if (styleName !== 'satellite' && !map.getLayer('shade')) map.addLayer({id: 'shade', type: 'hillshade', source: 'dem',   // over the wind colours, so the hills show through
-    layout: {visibility: $('lShade').checked ? 'visible' : 'none'},
-    paint: {'hillshade-exaggeration': .55, 'hillshade-shadow-color': darkMap() ? '#000' : '#3d4650', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315}}, above);
-  const ink = darkMap() ? '#eef3f6' : '#0b0f13';
-  for (const id of ['domain', 'zone', 'box']) map.addSource(id, {type: 'geojson', data: empty});
-  map.addLayer({id: 'domain', type: 'line', source: 'domain', paint: {'line-color': ink, 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': .65}});
-  map.addLayer({id: 'zone', type: 'line', source: 'zone', paint: {'line-color': '#46d3f5', 'line-width': 1.6, 'line-opacity': .9}});
-  map.addLayer({id: 'boxf', type: 'fill', source: 'box', paint: {'fill-color': '#ff6a1a', 'fill-opacity': .07}});
-  map.addLayer({id: 'box', type: 'line', source: 'box', paint: {'line-color': '#ff6a1a', 'line-width': 2.4}});
-  ready = true; refresh();
-}
-map.on('style.load', addLayers);
-map.once('load', () => { loadMine(); if (innerWidth < 700) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });
-function blankPng() { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL(); }
-function setStyle(name) {
-  styleName = STYLES[name] ? name : 'positron'; store('style', styleName);
-  for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.s === styleName);
-  ready = false; map.setStyle(STYLES[styleName]);
-}
-for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
-$('lShade').onchange = () => map.getLayer('shade') && map.setLayoutProperty('shade', 'visibility', $('lShade').checked ? 'visible' : 'none');
-$('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut();
-$('layersBtn').onclick = () => { const o = $('lpop').hidden; $('lpop').hidden = !o; $('layersBtn').setAttribute('aria-expanded', o); };
-$('fitBtn').onclick = () => { const b = tab === 'mine' ? M.order?.bbox : N.bbox; if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding: 80, duration: 500}); };
+// nav turns solid once you scroll past the top of the hero
+const nav = $('nav'); const onScroll = () => nav.classList.toggle('solid', scrollY > 40); addEventListener('scroll', onScroll, {passive: true}); onScroll();
+// sections fade in as they arrive
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin: '0px 0px -8% 0px'}) : null;
+const watch = el => io ? io.observe(el) : el.classList.add('in');
+document.querySelectorAll('.reveal').forEach(watch);
+if (innerWidth < 960) $('lesgrid').style.gridTemplateColumns = '1fr';
 
-// ------------------------------------------------------------ tabs
-let tab = 'new';
-function setTab(t) {
-  tab = t; for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === t);
-  $('pNew').hidden = t !== 'new'; $('pMine').hidden = t !== 'mine';
-  if (t === 'mine') loadMine(); else if (drawing) endDraw();
-  refresh();
-}
-for (const b of $('tabs').children) b.onclick = () => setTab(b.dataset.t);
-const tiles = list => { $('inst').innerHTML = list.map(([k, v, cls]) => `<div class="tile ${cls || ''}"><b>${k}</b><span>${v}</span></div>`).join(''); };
+// gallery
+const EX = [
+  ['wnw', 'West-north-westerly', 15, 5, 20, 'The classic racing breeze. It pours down the middle of the river and fades to almost nothing under the western shore.'],
+  ['n_s', 'Northerly', 15, 3, 16, 'Funnelled down the Derwent valley: strong in the channel, with calm bays tucked in behind each point.'],
+  ['nw_s', 'North-westerly', 15, 5, 17, 'Off the high ground to the west: lanes of pressure stream out from the gullies, with holes in between.'],
+  ['se_seabreeze', 'South-east sea breeze', 12, 7, 13, 'A summer afternoon breeze from Storm Bay: more even, filling in from the south and bending around the headlands.']];
+$('gal').innerHTML = EX.map(([f, t, kn, lo, hi, d]) => `<article class="shot reveal"><div class="img"><img src="assets/ex_${f}.jpg" alt="${t} wind over the Derwent at Hobart, coloured by speed with streamlines" loading="lazy">` +
+  `<div class="range"><small>IN A ${kn} KN FORECAST</small><b>${lo}–${hi} kn</b></div></div><div class="txt"><h3>${t}</h3><p>${d}</p></div></article>`).join('');
+document.querySelectorAll('#gal .reveal').forEach(watch);
 
-// ------------------------------------------------------------ new order
-const N = {bbox: null, dirs: new Set(), dx: 100, ok: false};
-POINTS.forEach((p, i) => {
-  const b = document.createElement('button'), a = i * 22.5 * RAD;
-  b.textContent = p; b.dataset.d = i * 22.5;
-  b.style.left = (118 + 96 * Math.sin(a)) + 'px'; b.style.top = (118 - 96 * Math.cos(a)) + 'px';
-  b.onclick = () => {
-    const d = i * 22.5;
-    if (N.dirs.has(d)) N.dirs.delete(d); else if (N.dirs.size < S.MAX_DIRS) N.dirs.add(d);
-    b.classList.toggle('on', N.dirs.has(d)); refresh();
-  };
-  $('compass').appendChild(b);
-});
-for (const b of $('grid').children) b.onclick = () => { N.dx = +b.dataset.g; for (const x of $('grid').children) x.setAttribute('aria-pressed', x === b); refresh(); };
-let drawing = null;
-function startDraw() { drawing = {a: null}; $('hint').hidden = false; $('draw').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; map.dragPan.disable(); map.boxZoom.disable(); refresh(); }
-function endDraw() { drawing = null; $('hint').hidden = true; $('draw').classList.remove('on'); map.getCanvas().style.cursor = ''; map.dragPan.enable(); map.boxZoom.enable(); refresh(); }
-$('draw').onclick = () => drawing ? endDraw() : startDraw();
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawing) endDraw(); });
-function dragAt(ll, done) {
-  if (!drawing) return;
-  if (!drawing.a) { drawing.a = ll; return; }
-  const a = drawing.a, b = ll;
-  N.bbox = [Math.min(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)].map(v => +v.toFixed(5));
-  if (done) endDraw(); else refresh();
-}
-map.on('mousedown', e => { if (drawing) { e.preventDefault(); dragAt(e.lngLat); } });
-map.on('mousemove', e => { if (drawing && drawing.a) dragAt(e.lngLat); else if (matchMedia('(hover:hover)').matches) probe(e.lngLat); });
-map.on('mouseup', e => { if (drawing && drawing.a) dragAt(e.lngLat, true); });
-map.on('touchstart', e => { if (drawing && e.points.length === 1) { e.preventDefault(); dragAt(e.lngLat); } });
-map.on('touchmove', e => { if (drawing && drawing.a) { e.preventDefault(); dragAt(e.lngLat); } });
-map.on('touchend', e => { if (drawing && drawing.a) dragAt(e.lngLat, true); });
-map.on('click', e => { if (!drawing) probe(e.lngLat); });
-
-function orderErrors() {
-  const out = [];
-  if (!N.bbox) return out;
-  const [wx, hy] = kmBox(N.bbox);
-  if (Math.min(wx, hy) < S.MIN_SIDE) out.push(`The area is too small: each side needs at least ${S.MIN_SIDE / 1000} km.`);
-  if (Math.max(wx, hy) > S.MAX_SIDE) out.push(`The area is too big: each side can be at most ${S.MAX_SIDE / 1000} km.`);
-  if (N.bbox[1] < -60 || N.bbox[3] > 72) out.push('Terrain data covers 60° S to 72° N only.');
-  return out;
-}
-const currentOrder = () => ({v: 1, name: $('name').value.trim().replace(/[^\w .,'()&-]/g, '').slice(0, 60), bbox: N.bbox,
-                              directions: [...N.dirs].sort((a, b) => a - b), dx: N.dx});
-function refreshNew() {
-  const fc = rings => ({type: 'FeatureCollection', features: rings.map(r => ({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: r}}))});
-  map.getSource('box').setData(N.bbox ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [boxRing(N.bbox)]}} : empty);
-  const km = N.bbox ? kmBox(N.bbox) : null;
-  $('areaKm').textContent = km ? `${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km` : '';
-  $('draw').textContent = drawing ? 'Drawing… (tap again to cancel)' : N.bbox ? 'Redraw area' : 'Draw area on the map';
-  const dl = [...N.dirs].sort((a, b) => a - b);
-  $('dirTxt').innerHTML = `<b>${dl.length}</b>${dl.length === 1 ? 'direction' : 'directions'}`;
-  $('gridNote').textContent = GRID_NOTE[N.dx];
-  const errs = orderErrors(), doms = [], zones = [];
-  let html = '', tot = 0, hmax = 0;
-  N.ok = false;
-  if (errs.length) html = errs.map(e => `<div class="bad">${e}</div>`).join('');
-  else if (!N.bbox || !dl.length) html = !N.bbox ? 'Draw an area and pick at least one direction.' : 'Pick at least one wind direction.';
-  else {
-    let rows = '', ok = true;
-    for (const d of dl) {
-      const l = planOne(N.bbox, d, N.dx);
-      if (!l) {
-        ok = false;
-        const c = S.DXS.filter(x => x > N.dx && planOne(N.bbox, d, x));
-        rows += `<tr><td>${dirName(d)}</td><td colspan="3" style="color:var(--bad)">too big${c.length ? ` · try ${c[0]} m` : ''}</td></tr>`;
-        continue;
-      }
-      const f = frameOf(l);
-      doms.push(rect(f, 0, l.L, 0, l.W));
-      zones.push(rect(f, S.IN_FLAT + S.IN_RAMP, l.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, l.W - S.SIDE_RAMP));
-      const price = Math.round(PRICE.base + PRICE.perHour * l.hours);
-      tot += price; hmax = Math.max(hmax, l.hours);
-      rows += `<tr><td>${dirName(d)}</td><td>${l.nx}×${l.ny}</td><td>~${l.hours.toFixed(1)} h</td><td>A$${price}</td></tr>`;
+// hero: the real westerly windfield as moving, speed-coloured streaks over its relief picture
+(async () => {
+  const cv = $('hero'), ctx = cv.getContext('2d'), bg = new Image();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let H, img = null, W, Hh, map;
+  try { H = await (await fetch('assets/hero.json')).json(); } catch (e) { return; }
+  const sp = Uint8Array.from(atob(H.sp), c => c.charCodeAt(0)), dr = Uint8Array.from(atob(H.dr), c => c.charCodeAt(0));
+  bg.src = 'assets/hero.jpg'; await bg.decode().catch(() => {}); img = bg;
+  const off = document.createElement('canvas'), octx = off.getContext('2d');
+  function size() {
+    const dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; Hh = cv.clientHeight;
+    cv.width = off.width = Math.round(W * dpr); cv.height = off.height = Math.round(Hh * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // "cover": the picture fills the hero, centred on the river (right of centre on wide screens)
+    const s = Math.max(W / img.width, Hh / img.height), w = img.width * s, h = img.height * s;
+    const fx = W > 960 ? 0.62 : 0.6;
+    map = {s, ox: Math.min(0, Math.max(W - w, W * fx - w * 0.75)), oy: (Hh - h) / 2, w, h};
+    octx.clearRect(0, 0, W, Hh);
+  }
+  function cell(x, y) {
+    const i = Math.floor((x - map.ox) / map.w * H.nx), j = Math.floor((y - map.oy) / map.h * H.ny);
+    if (i < 0 || j < 0 || i >= H.nx || j >= H.ny) return -1;
+    const q = j * H.nx + i; return sp[q] === 255 ? -1 : q;
+  }
+  const P = [];
+  function spawn(p) { for (let k = 0; k < 8; k++) { p.x = Math.random() * W; p.y = Math.random() * Hh; if (cell(p.x, p.y) >= 0) break; } p.age = 0; p.life = 60 + Math.random() * 90; }
+  function reset() { size(); P.length = 0; const n = Math.min(2400, Math.round(W * Hh / 420)); for (let i = 0; i < n; i++) { const p = {}; spawn(p); p.age = Math.random() * p.life; P.push(p); } }
+  function frame() {
+    ctx.drawImage(img, map.ox, map.oy, map.w, map.h);
+    octx.globalCompositeOperation = 'destination-out'; octx.fillStyle = 'rgba(0,0,0,.06)'; octx.fillRect(0, 0, W, Hh);
+    octx.globalCompositeOperation = 'source-over'; octx.lineWidth = 1.5; octx.lineCap = 'round';
+    const buckets = new Map();
+    for (const p of P) {
+      const q = p.age++ > p.life ? -1 : cell(p.x, p.y);
+      if (q < 0) { spawn(p); continue; }
+      const kn = sp[q] / 100 * H.ref_kn, to = (dr[q] * 360 / 256 + 180) * Math.PI / 180, v = 0.25 + 0.075 * kn;
+      const nx = p.x + Math.sin(to) * v, ny = p.y - Math.cos(to) * v, b = Math.min(12, Math.floor(kn / 2.5));
+      (buckets.get(b) || buckets.set(b, []).get(b)).push(p.x, p.y, nx, ny); p.x = nx; p.y = ny;
     }
-    html = `<table class="est"><tr><th>FROM</th><th>CELLS</th><th>COMPUTE</th><th>PRICE</th></tr>${rows}</table>`;
-    if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">TOTAL</div><div class="big">A$${tot}</div></div>` +
-                    `<div style="text-align:right;font:600 16px var(--num);color:var(--good)">FREE IN THE<br>PROTOTYPE</div></div>` +
-                    `<p class="note">Dashed: the whole model for each direction. Blue: where it uses real terrain; outside it the ground is smoothed to sea level. High ground can add a lot of time: once the terrain is read, a run that would take too long on a 50 m or 100 m grid switches to the next coarser grid and says so.</p>`;
-    else html += `<p class="bad">Pick a coarser grid or draw a smaller area for the directions marked.</p>`;
-    N.ok = ok;
-  }
-  $('estBox').innerHTML = html;
-  map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
-  $('orderJson').textContent = JSON.stringify(currentOrder());
-  $('run').disabled = !(N.ok && $('ack').checked);
-  $('run').textContent = GH.ok ? 'RUN MODEL' : 'RUN MODEL (VIA GITHUB ISSUE)';
-  $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
-  tiles([['AREA', km ? `${(km[0] / 1000).toFixed(1)}<small>×</small>${(km[1] / 1000).toFixed(1)}<small>km</small>` : '–'],
-         ['GRID', `${N.dx}<small>m</small>`], ['DIRECTIONS', dl.length || '–'],
-         ['COMPUTE', N.ok ? `${hmax.toFixed(1)}<small>h</small>` : '–'], ['READY IN', N.ok ? `~${Math.ceil(hmax + 0.5)}<small>h</small>` : '–'],
-         ['PRICE', N.ok ? `A$${tot}` : '–', 'sig']]);
-  $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
-    : !dl.length ? 'Pick the wind directions to model' : N.ok ? 'Check the blue outlines take in the hills that matter, then run' : 'Too big for this grid';
-}
-$('ack').onchange = () => refresh(); $('name').oninput = () => refresh();
-// ------------------------------------------------------------ GitHub: start runs and follow them
-const GH = {token: store('ghtoken') || null, ok: false};
-async function gh(path, opt = {}) {
-  const headers = {Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
-  if (GH.token && !opt.anon) headers.Authorization = 'Bearer ' + GH.token;
-  if (opt.body) headers['Content-Type'] = 'application/json';
-  return fetch(path.startsWith('http') ? path : 'https://api.github.com' + path, {method: opt.method || 'GET', headers, body: opt.body, cache: 'no-store'});
-}
-function ghShow(err) {
-  $('ghOff').hidden = GH.ok; $('ghOn').hidden = !GH.ok;
-  $('ghState').textContent = GH.ok ? 'connected' : 'not connected';
-  $('ghErr').hidden = !err; $('ghErr').textContent = err || '';
-  refresh();
-}
-async function ghCheck() {
-  if (!GH.token) { GH.ok = false; return ghShow(); }
-  try {
-    // a test start on a branch that doesn't exist: 422 means the token may start runs (and nothing runs);
-    // 403/404 means it can only read (still pending the organisation's approval, or missing Actions: write)
-    const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
-      body: JSON.stringify({ref: 'no-such-branch-connection-test', inputs: {order: '{}'}})});
-    GH.ok = r.status === 422 || r.status === 204;
-    if (GH.ok) $('ghWho').textContent = 'Runs start straight from this page.';
-    ghShow(GH.ok ? '' : r.status === 401 ? 'GitHub did not accept that token (wrong or expired).'
-      : 'GitHub knows this token but it can\'t start runs yet. If it was just made, approve it: NornirSea organisation › Settings › Personal access tokens › Pending requests. Otherwise check it has Actions: Read and write on nornir-les.');
-  } catch (e) { GH.ok = false; ghShow('Could not reach GitHub.'); }
-}
-$('ghSave').onclick = () => { const t = $('ghTok').value.trim(); if (!t) return; GH.token = t; store('ghtoken', t); $('ghTok').value = ''; ghCheck(); };
-$('ghForget').onclick = () => { GH.token = null; GH.ok = false; try { localStorage.removeItem('wfs_ghtoken'); } catch (e) {} ghShow(); };
-ghCheck();
-
-$('run').onclick = async () => {
-  const o = currentOrder();
-  if (!o.name) o.name = 'Area ' + new Date().toISOString().slice(0, 10);
-  if (GH.ok) {
-    const tag = `${o.name} · ${Math.random().toString(36).slice(2, 6)}`;
-    $('run').disabled = true; $('runNote').textContent = 'Starting…';
-    try {
-      const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
-        body: JSON.stringify({ref: 'main', inputs: {order: JSON.stringify(o), tag, build_only: 'false'}})});
-      if (r.status !== 204) throw new Error(r.status === 403 || r.status === 404 ? 'the token can\'t start runs yet (approve it in the NornirSea organisation settings, or give it Actions: Read and write)' : 'GitHub said ' + r.status);
-      $('runNote').dataset.sent = `Started "${o.name}". Follow it under My models.`;
-      RUNS.watch = Date.now(); setTab('mine');
-      setTimeout(loadRuns, 4000);
-    } catch (e) { $('runNote').dataset.sent = 'Could not start the run: ' + e.message; }
-    refresh(); return;
-  }
-  const title = 'Studio order: ' + o.name;
-  const body = 'Nornir Windfield Studio order (prototype, no charge). Press **Submit new issue** to start the model run; progress is posted here.\n\n' +
-    '```json\n' + JSON.stringify(o) + '\n```\n';
-  const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
-  window.open(url, '_blank', 'noopener');
-  $('runNote').dataset.sent = 'GitHub opened in a new tab. Submit the issue there, then check My models.';
-  refresh();
-};
-
-// ------------------------------------------------------------ my models
-const M = {idx: null, order: null, run: null, data: null, lvl: 0, probe: null, show: {shade: true, arrows: false, flow: !matchMedia('(prefers-reduced-motion: reduce)').matches}};
-if (!M.show.flow) document.querySelector('#show [data-k=flow]').setAttribute('aria-pressed', 'false');
-async function loadMine() {
-  try { const r = await fetch('orders/index.json?t=' + Date.now(), {cache: 'no-store'}); M.idx = r.ok ? await r.json() : {orders: []}; }
-  catch (e) { M.idx = {orders: []}; }
-  renderList(); refresh();
-  loadRuns();
-}
-// runs in progress (and recent failures), from the GitHub Actions list; checked every 30 s with a token, every 2 min without
-const RUNS = {timer: null, watch: 0, active: 0};
-const STEP = {'Build model inputs from world-wide data': 'reading terrain', 'Run PALM': 'running the model', 'Build PALM (if not cached)': 'setting up',
-              'Results for the Studio page': 'making maps', 'System packages (PALM)': 'setting up'};
-async function loadRuns() {
-  clearTimeout(RUNS.timer);
-  try {
-    const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/runs?per_page=12`, {anon: !GH.ok});
-    const runs = r.ok ? (await r.json()).workflow_runs : [];
-    const now = Date.now();
-    const show = runs.filter(x => (x.event === 'workflow_dispatch' || x.event === 'issues') && /^Studio /.test(x.display_title)).filter(x => x.status !== 'completed' ||
-      (x.conclusion !== 'success' && x.conclusion !== 'skipped' && now - Date.parse(x.updated_at) < 6 * 36e5 &&
-       !runs.some(y => y.conclusion === 'success' && y.display_title.split(' · ')[0] === x.display_title.split(' · ')[0] && Date.parse(y.created_at) > Date.parse(x.created_at))));   // a failure is hidden once the same area has run again
-    const html = [];
-    for (const x of show) {
-      let line = 'queued';
-      if (x.status !== 'completed') {
-        try {
-          const j = (await (await gh(x.jobs_url, {anon: !GH.ok})).json()).jobs || [];
-          const dirs = j.filter(k => /^run \(/.test(k.name)), done = dirs.filter(k => k.status === 'completed').length;
-          const cur = dirs.find(k => k.status === 'in_progress')?.steps?.find(s => s.status === 'in_progress')?.name;
-          const pub = j.find(k => k.name === 'publish' && k.status === 'in_progress');
-          line = pub ? 'publishing' : dirs.length ? `${done} of ${dirs.length} directions done${cur && STEP[cur] ? ' · ' + STEP[cur] : ''}` : 'checking the order';
-        } catch (e) {}
-      } else line = x.conclusion === 'cancelled' ? 'cancelled' : 'failed';
-      const mins = Math.round((now - Date.parse(x.run_started_at || x.created_at)) / 60000);
-      html.push(`<div class="item" style="cursor:default"><b>${esc(x.display_title.replace(/^Studio (order: )?/, ''))}</b>` +
-        `<small${x.status === 'completed' ? ' style="color:var(--bad)"' : ''}>${esc(line)} · ${mins < 120 ? mins + ' min' : (mins / 60).toFixed(1) + ' h'} · ` +
-        `<a href="${esc(x.html_url)}" target="_blank" rel="noopener">details</a></small></div>`);
+    for (const [b, a] of buckets) {
+      const c = col(b * 2.5 + 1.25); octx.strokeStyle = `rgba(${Math.min(255, c[0] + 40)},${Math.min(255, c[1] + 40)},${Math.min(255, c[2] + 40)},.9)`;
+      octx.beginPath(); for (let i = 0; i < a.length; i += 4) { octx.moveTo(a[i], a[i + 1]); octx.lineTo(a[i + 2], a[i + 3]); } octx.stroke();
     }
-    const active = show.filter(x => x.status !== 'completed').length;
-    if (active < RUNS.active) setTimeout(loadMine, 6 * 60000);     // one finished: the site republishes a few minutes later
-    RUNS.active = active;
-    $('queueCard').hidden = !html.length; $('queue').innerHTML = html.join('');
-    if (active || now - RUNS.watch < 120000) RUNS.timer = setTimeout(loadRuns, GH.ok ? 30000 : 120000);
-  } catch (e) { $('queueCard').hidden = true; }
-}
-function renderList() {
-  const os = (M.idx?.orders || []).slice().reverse();
-  $('list').innerHTML = os.length ? os.map(o => {
-    const done = new Set(o.runs.map(r => r.direction)), dx = o.runs[0]?.dx;
-    return `<div class="item${M.order?.id === o.id ? ' on' : ''}" data-id="${esc(o.id)}"><b>${esc(o.name)}</b>` +
-      `<small>${esc(o.done)}${dx ? ` · ${dx} m grid` : ''} · ${o.runs.length} of ${o.directions.length} directions</small><div class="dchips">` +
-      o.directions.map(d => done.has(d) ? `<span class="ok${M.run?.direction === d && M.order?.id === o.id ? ' on' : ''}" data-d="${d}">${dirName(d)}</span>`
-                                        : `<span class="no" title="failed or not finished">${dirName(d)}</span>`).join('') + '</div></div>';
-  }).join('') : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>';
-  $('list').querySelectorAll('.item').forEach(c => c.onclick = ev => {
-    const o = M.idx.orders.find(x => x.id === c.dataset.id), chip = ev.target.closest('span.ok');
-    const d = chip ? +chip.dataset.d : (M.order?.id === o.id && M.run ? M.run.direction : o.runs[0]?.direction);
-    if (d === undefined) return;
-    openRun(o, o.runs.find(r => r.direction === d), M.order?.id !== o.id);
-  });
-}
-const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function openRun(o, run, fit) {
-  M.order = o; M.run = run; renderList(); M.probe = null;
-  const d = await (await fetch('orders/' + run.file)).json();
-  d.R = d.ratio.map(b64); d.D = d.dir.map(b64); d.Wt = b64(d.water);
-  d.E = d.R.map((Rk, k) => Float32Array.from(Rk, (q, i) => q === 255 ? NaN : q / 100 * Math.sin((d.D[k][i] * 360 / 256 + 180) * RAD)));   // toward east
-  d.N = d.R.map((Rk, k) => Float32Array.from(Rk, (q, i) => q === 255 ? NaN : q / 100 * Math.cos((d.D[k][i] * 360 / 256 + 180) * RAD)));   // toward north
-  if (M.lvl === 0 && d.dz >= 40 && d.heights.length > 1 && !M.lvlSet) M.lvl = 1;   // coarse grids: the first layer is inside the trees
-  M.data = d; M.lvl = Math.min(M.lvl, d.heights.length - 1);
-  $('lvl').innerHTML = d.heights.map((h, k) => `<button data-k="${k}" aria-pressed="${k === M.lvl}">${h} m</button>`).join('');
-  for (const b of $('lvl').children) b.onclick = () => { M.lvl = +b.dataset.k; M.lvlSet = true; for (const x of $('lvl').children) x.setAttribute('aria-pressed', x === b); paint(); };
-  $('viewCard').hidden = false; $('notesCard').hidden = false;
-  $('runWarn').innerHTML = d.warnings.length ? `<ul class="warnlist">${d.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
-  $('about').innerHTML = `Wind from ${dirName(d.direction)} (${d.direction}°). ${d.dx} m grid, ${d.dz} m layers; ${d.nx} × ${d.ny} cells shown. ` +
-    (d.dz >= 40 ? `The lowest height (${d.heights[0]} m) is the middle of the first ${d.dz} m layer, which holds the tree canopy, so it is slow over forest; ${d.heights[1]} m is better for open-air wind. ` : '') +
-    `Where the wind is under 15% of the forecast it is shown as nearly calm, without arrows or streaks. ` +
-    `Untuned: neutral air, inflow ${d.u10} m/s at 10 m; speeds are shares of that inflow wind, so they scale with the forecast. ` +
-    `Water ${(d.stats.water_share * 100).toFixed(0)}%, trees ${(d.stats.tree_share * 100).toFixed(0)}%, built-up ${(d.stats.urban_share * 100).toFixed(0)}%. ` +
-    `Data: Copernicus DEM GLO-30 (© DLR/Airbus, ESA), ESA WorldCover 2021 (CC BY 4.0), Meta/WRI canopy height (CC BY 4.0). Model: PALM. Made ${esc(d.made)}.`;
-  if (fit) map.fitBounds([[o.bbox[0], o.bbox[1]], [o.bbox[2], o.bbox[3]]], {padding: 80, duration: 600});
-  paint();
-}
-function paint() {
-  const d = M.data; if (!d || !ready) return;
-  const k = M.lvl, wkn = +$('wkn').value, only = $('onlyWater').checked;
-  $('wknv').innerHTML = `${wkn}<small>kn</small>`;
-  const c = document.createElement('canvas'); c.width = d.nx; c.height = d.ny;
-  const ctx = c.getContext('2d'), im = ctx.createImageData(d.nx, d.ny), Rk = d.R[k];
-  for (let i = 0; i < d.nx * d.ny; i++) {
-    const q = Rk[i];
-    if (q === 255 || (only && d.Wt[i] < 50)) continue;
-    const cl = col(q / 100 * wkn);
-    im.data[i * 4] = cl[0]; im.data[i * 4 + 1] = cl[1]; im.data[i * 4 + 2] = cl[2]; im.data[i * 4 + 3] = 255;
+    ctx.drawImage(off, 0, 0, W, Hh);
   }
-  ctx.putImageData(im, 0, 0);
-  field = {url: c.toDataURL(), coords: d.corners.slice(0, 4)};
-  map.getSource('field').updateImage({url: field.url, coordinates: field.coords});
-  map.setPaintProperty('field', 'raster-opacity', +$('op').value);
-  refresh();
-}
-['wkn', 'onlyWater', 'op'].forEach(id => $(id).addEventListener('input', paint));
-for (const b of $('show').children) b.onclick = () => { M.show[b.dataset.k] = !M.show[b.dataset.k]; b.setAttribute('aria-pressed', M.show[b.dataset.k]); refresh(); };
-
-function cellAt(lon, lat) {
-  const d = M.data; if (!d) return null;
-  const [X, Y] = toModel(d.frame, lon, lat);
-  const i = Math.floor((X - d.frame.X0) / d.dx), j = Math.floor((d.frame.Y1 - Y) / d.dx);
-  return (i < 0 || j < 0 || i >= d.nx || j >= d.ny) ? null : j * d.nx + i;
-}
-function probe(ll) { if (tab === 'mine' && M.data) { M.probe = ll; mineTiles(); } }
-function mineTiles() {
-  const d = M.data, k = M.lvl, wkn = +$('wkn').value;
-  const c = M.probe ? cellAt(M.probe.lng, M.probe.lat) : null, ok = c !== null && d.R[k][c] !== 255;
-  const r = ok ? d.R[k][c] / 100 : 0, dir = ok ? Math.round(d.D[k][c] * 360 / 256) % 360 : 0;
-  tiles([['WIND', ok ? `${(r * wkn).toFixed(1)}<small>kn</small>` : '–', 'sig'], ['FROM', ok && r * 100 >= CALM ? `${String(dir).padStart(3, '0')}<small>°</small>` : ok ? 'VAR' : '–'],
-         ['OF FORECAST', ok ? `${Math.round(r * 100)}<small>%</small>` : '–'], ['HEIGHT', `${d.heights[k]}<small>m</small>`],
-         ['MODEL', dirName(d.direction)], ['GRID', `${d.dx}<small>m</small>`]]);
-  $('probe').innerHTML = !M.probe ? 'Tap the map to read the wind there' : !ok ? 'Outside the model'
-    : r * 100 < CALM ? `<b>${(r * wkn).toFixed(1)} kn</b> · nearly calm here (sheltered), direction varies`
-    : `<b>${(r * wkn).toFixed(1)} kn</b> from ${dir}° · ${Math.round(r * 100)}% of the forecast${d.Wt[c] >= 50 ? ' · over water' : ''}`;
-}
-const ov = $('ov');
-const CALM = 15;      // below 15% of the open wind the model's direction means little (sheltered pockets, inside tree canopy): no arrows or streaks
-function drawArrows() {
-  const W = ov.clientWidth, H = ov.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
-  if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); }
-  const ctx = ov.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  const d = M.data;
-  if (!d || tab !== 'mine' || !M.show.arrows) return;
-  const k = M.lvl, only = $('onlyWater').checked, step = 40;
-  const [halo, ink] = darkMap() ? ['rgba(11,15,19,.7)', 'rgba(238,243,246,.95)'] : ['rgba(255,255,255,.75)', 'rgba(11,15,19,.9)'];
-  ctx.lineCap = 'round';
-  for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
-    const ll = map.unproject([x, y]), c = cellAt(ll.lng, ll.lat);
-    if (c === null || d.R[k][c] === 255 || d.R[k][c] < CALM || (only && d.Wt[c] < 50)) continue;
-    const r = d.R[k][c] / 100, to = (d.D[k][c] * 360 / 256 + 180) * RAD;
-    const len = 8 + 10 * Math.min(r, 1.6), dx = Math.sin(to), dy = -Math.cos(to);
-    const x0 = x - dx * len / 2, y0 = y - dy * len / 2, x1 = x + dx * len / 2, y1 = y + dy * len / 2;
-    for (const [w, cl] of [[3.4, halo], [1.5, ink]]) {
-      ctx.strokeStyle = cl; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-      ctx.moveTo(x1, y1); ctx.lineTo(x1 - 5 * dx + 3.3 * dy, y1 - 5 * dy - 3.3 * dx);
-      ctx.moveTo(x1, y1); ctx.lineTo(x1 - 5 * dx - 3.3 * dy, y1 - 5 * dy + 3.3 * dx); ctx.stroke();
-    }
-  }
-}
-map.on('move', drawArrows); map.on('resize', drawArrows);
-
-// flow lines: particles drift with the modelled wind and leave fading trails (like the Windfield app)
-const fl = $('fl'), FL = {P: [], raf: 0, W: 0, H: 0, moving: false};
-function flowSize() {
-  const W = fl.clientWidth, H = fl.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
-  if (fl.width !== Math.round(W * dpr) || fl.height !== Math.round(H * dpr)) { fl.width = Math.round(W * dpr); fl.height = Math.round(H * dpr); }
-  FL.W = W; FL.H = H; fl.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-// wind at a screen point, blended smoothly between the four nearest model cells (east and north parts, in shares of the
-// open wind), so streaks curve gently instead of turning at every cell edge; null outside the model
-function flowCell(x, y) {
-  const d = M.data, ll = map.unproject([x, y]);
-  const [X, Y] = toModel(d.frame, ll.lng, ll.lat);
-  const fi = (X - d.frame.X0) / d.dx - 0.5, fj = (d.frame.Y1 - Y) / d.dx - 0.5;
-  if (fi < -0.5 || fj < -0.5 || fi > d.nx - 0.5 || fj > d.ny - 0.5) return null;
-  if ($('onlyWater').checked) { const c = cellAt(ll.lng, ll.lat); if (c === null || d.Wt[c] < 50) return null; }
-  const i0 = Math.floor(fi), j0 = Math.floor(fj), ti = fi - i0, tj = fj - j0, E = d.E[M.lvl], Nn = d.N[M.lvl];
-  let e = 0, n = 0, w = 0;
-  for (const [i, j, wt] of [[i0, j0, (1 - ti) * (1 - tj)], [i0 + 1, j0, ti * (1 - tj)], [i0, j0 + 1, (1 - ti) * tj], [i0 + 1, j0 + 1, ti * tj]]) {
-    if (i < 0 || j < 0 || i >= d.nx || j >= d.ny || wt <= 0) continue;
-    const q = j * d.nx + i; if (Number.isNaN(E[q])) continue;
-    e += E[q] * wt; n += Nn[q] * wt; w += wt;
-  }
-  return w > 0.25 ? [e / w, n / w] : null;
-}
-function spawn(p) {
-  for (let k = 0; k < 12; k++) { p.x = Math.random() * FL.W; p.y = Math.random() * FL.H; if (flowCell(p.x, p.y) !== null) break; }
-  p.age = 0; p.life = 40 + Math.random() * 60;
-}
-function flowReset() {
-  const ctx = fl.getContext('2d'); flowSize(); ctx.clearRect(0, 0, FL.W, FL.H);
-  const n = Math.round(Math.min(2600, FL.W * FL.H / 340));
-  FL.P = Array.from({length: n}, () => { const p = {}; spawn(p); p.age = Math.random() * p.life; return p; });
-}
-function flowOn() { return !!(M.data && tab === 'mine' && M.show.flow && ready); }
-function flowStep() {
-  FL.raf = 0;
-  if (!flowOn()) { fl.getContext('2d').clearRect(0, 0, fl.width, fl.height); return; }
-  const ctx = fl.getContext('2d'), d = M.data, k = M.lvl, wkn = +$('wkn').value;
-  ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, FL.W, FL.H);
-  ctx.globalCompositeOperation = 'source-over';
-  if (!FL.moving) {
-    // with shading on the streaks are plain (dark on light maps, white on dark ones); with it off they carry the speed colours
-    const coloured = !M.show.shade, NB = 21, segs = coloured ? Array.from({length: NB}, () => []) : [[]];
-    for (const p of FL.P) {
-      const c = p.age++ > p.life ? null : flowCell(p.x, p.y);
-      if (c === null) { spawn(p); continue; }
-      const r = Math.hypot(c[0], c[1]), kn = r * wkn;
-      if (r < 0.02) { p.age = p.life + 1; continue; }                               // still air: let it fade, start again elsewhere
-      const sp = 0.08 * kn + 0.15;                                                   // pixels per frame
-      const nx = p.x + c[0] / r * sp, ny = p.y - c[1] / r * sp;
-      segs[coloured ? Math.min(NB - 1, Math.floor(kn / 2.5)) : 0].push(p.x, p.y, nx, ny); p.x = nx; p.y = ny;
-    }
-    ctx.lineCap = 'round';
-    segs.forEach((sg, b) => {
-      if (!sg.length) return;
-      ctx.lineWidth = coloured ? 1.8 : 1.2;
-      ctx.strokeStyle = coloured ? css(col(b * 2.5 + 1.25)) : darkMap() ? 'rgba(238,243,246,0.8)' : 'rgba(11,15,19,0.6)';
-      ctx.beginPath();
-      for (let i = 0; i < sg.length; i += 4) { ctx.moveTo(sg[i], sg[i + 1]); ctx.lineTo(sg[i + 2], sg[i + 3]); }
-      ctx.stroke();
-    });
-  }
-  FL.raf = requestAnimationFrame(flowStep);
-}
-function flowStart() { if (flowOn() && !FL.raf) { flowReset(); FL.raf = requestAnimationFrame(flowStep); } }
-map.on('movestart', () => { FL.moving = true; fl.getContext('2d').clearRect(0, 0, fl.width, fl.height); });
-map.on('moveend', () => { FL.moving = false; if (flowOn()) flowReset(); });
-map.on('resize', () => { if (flowOn()) flowReset(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(FL.raf); FL.raf = 0; } else flowStart(); });
-
-function refresh() {
-  if (!ready) return;
-  const mine = tab === 'mine';
-  if (mine) {
-    map.getSource('box').setData(M.order ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [boxRing(M.order.bbox)]}} : empty);
-    map.getSource('domain').setData(empty); map.getSource('zone').setData(empty);
-    if (M.data) mineTiles(); else { tiles([['MODELS', M.idx?.orders?.length ?? '–']]); $('probe').textContent = 'Pick a model to show it on the map'; }
-  } else refreshNew();
-  map.setLayoutProperty('field', 'visibility', mine && M.data && M.show.shade && field ? 'visible' : 'none');
-  $('legWind').hidden = !(mine && M.data && (M.show.shade || M.show.flow));
-  drawArrows();
-  if (flowOn()) { if (!FL.raf) flowStart(); else flowReset(); }
-}
-window.__studio = {N, M, layout, planOne, toLL, toModel, refresh, setTab, openRun, S, setStyle};
+  reset();
+  if (still) { for (let i = 0; i < 90; i++) frame(); return; }
+  let run = true, raf = 0;
+  const loop = () => { if (run) frame(); raf = requestAnimationFrame(loop); };
+  new IntersectionObserver(es => { run = es[0].isIntersecting && !document.hidden; }).observe(cv);
+  document.addEventListener('visibilitychange', () => { run = !document.hidden; });
+  addEventListener('resize', () => { clearTimeout(reset.t); reset.t = setTimeout(reset, 150); });
+  window.__hero = {P, map: () => map};
+  loop();
+})();
 </script>
 </body>
 </html>
