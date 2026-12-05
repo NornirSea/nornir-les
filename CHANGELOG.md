@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.6 (5 Dec 2026) · commit PENDING
+### 0.6 (5 Dec 2026) · commit 399ad61
 - **Landing page** at https://nornirsea.github.io/nornir-les/studio/ that sells Studio to someone who has never heard of LES: a moving hero of the real westerly windfield over the Derwent (speed-coloured streaks over the relief), a 9 km forecast grid next to the LES model, LES in plain English, three steps, four example winds with their speed spread across the water, who it's for, an honest untuned-versus-tuned section, indicative pricing per grid, questions, and data credits. Same look as Studio.
 - **The Studio app moved to /studio/app/.** "Open Studio" and "Start a model" lead there; the GitHub token saved on a device still works. Run messages now link to the new address.
 - Pictures are made by `scripts/studio_showcase.py` from the published Hobart reach LES pack.
