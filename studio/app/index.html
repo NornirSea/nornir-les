@@ -713,7 +713,7 @@ function flowCell(x, y) {
 }
 function spawn(p) {
   for (let k = 0; k < 12; k++) { p.x = Math.random() * FL.W; p.y = Math.random() * FL.H; if (flowCell(p.x, p.y) !== null) break; }
-  p.age = 0; p.life = 40 + Math.random() * 60;
+  p.age = 0; p.life = 90 + Math.random() * 110;              // longer-lived streaks drift further at the slower pace
 }
 function flowReset() {
   const ctx = fl.getContext('2d'); flowSize(); ctx.clearRect(0, 0, FL.W, FL.H);
@@ -725,25 +725,25 @@ function flowStep() {
   FL.raf = 0;
   if (!flowOn()) { fl.getContext('2d').clearRect(0, 0, fl.width, fl.height); return; }
   const ctx = fl.getContext('2d'), d = M.data, k = M.lvl, wkn = +$('wkn').value;
-  ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, FL.W, FL.H);
+  ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.045)'; ctx.fillRect(0, 0, FL.W, FL.H);
   ctx.globalCompositeOperation = 'source-over';
   if (!FL.moving) {
-    // with shading on the streaks are plain (dark on light maps, white on dark ones); with it off they carry the speed colours
+    // with shading on the streaks are plain white; with it off they carry the speed colours
     const coloured = !M.show.shade, NB = 21, segs = coloured ? Array.from({length: NB}, () => []) : [[]];
     for (const p of FL.P) {
       const c = p.age++ > p.life ? null : flowCell(p.x, p.y);
       if (c === null) { spawn(p); continue; }
       const r = Math.hypot(c[0], c[1]), kn = r * wkn;
       if (r < 0.02) { p.age = p.life + 1; continue; }                               // still air: let it fade, start again elsewhere
-      const sp = 0.08 * kn + 0.15;                                                   // pixels per frame
+      const sp = 0.035 * kn + 0.08;                                                  // pixels per frame: about 35 px a second in 15 kn
       const nx = p.x + c[0] / r * sp, ny = p.y - c[1] / r * sp;
       segs[coloured ? Math.min(NB - 1, Math.floor(kn / 2.5)) : 0].push(p.x, p.y, nx, ny); p.x = nx; p.y = ny;
     }
     ctx.lineCap = 'round';
     segs.forEach((sg, b) => {
       if (!sg.length) return;
-      ctx.lineWidth = coloured ? 1.8 : 1.2;
-      ctx.strokeStyle = coloured ? css(col(b * 2.5 + 1.25)) : darkMap() ? 'rgba(238,243,246,0.8)' : 'rgba(11,15,19,0.6)';
+      ctx.lineWidth = coloured ? 1.8 : 1.3;
+      ctx.strokeStyle = coloured ? css(col(b * 2.5 + 1.25)) : 'rgba(255,255,255,0.88)';   // white on every map
       ctx.beginPath();
       for (let i = 0; i < sg.length; i += 4) { ctx.moveTo(sg[i], sg[i + 1]); ctx.lineTo(sg[i + 2], sg[i + 3]); }
       ctx.stroke();
