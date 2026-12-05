@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.6.1 (5 Dec 2026) · commit PENDING
+### 0.6.1 (5 Dec 2026) · commit e187d7b
 - Landing page on phones: the dark fade over the moving wind picture is now light at the top and only darkens behind the text, so the wind shows clearly. The forecast-versus-Studio picture no longer stretches (pictures now keep their shape everywhere), and phones get a stacked version (forecast grid above, Studio below) so both halves are big enough to read. Adds 0.09 MB, loaded on phones only instead of the wide version.
 
 ### 0.6 (5 Dec 2026) · commit 399ad61
