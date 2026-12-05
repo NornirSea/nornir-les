@@ -94,36 +94,73 @@ def picture(P, case, ref_kn, crop, out, w_px=1200, stream=True, title=None):
     print(f"{out}: {os.path.getsize(out) / 1e3:.0f} kB")
 
 
+PLACES = [("Hobart", -42.8826, 147.3257), ("Sandy Bay", -42.8990, 147.3290), ("Bellerive", -42.8750, 147.3700),
+          ("Lindisfarne", -42.8490, 147.3600), ("Tasman Bridge", -42.8640, 147.3420),
+          ("Taroona", -42.9450, 147.3440), ("Howrah", -42.8860, 147.4040), ("New Town", -42.8570, 147.3090)]
+
+
+def place_xy(meta, crop, lat, lon):
+    k0 = math.cos(math.radians(meta["lat0"]))
+    e = math.radians(lon - meta["lon0"]) * 6371000 * k0
+    n = math.radians(lat - meta["lat0"]) * 6371000
+    return (e - meta["E0"]) / meta["res"] - crop[2], (meta["N1"] - n) / meta["res"] - crop[0]
+
+
 def compare(P, case, ref_kn, crop, out, w_px=1400, block_km=9.0, stacked=False):
-    """Left: a 9 km global forecast grid (one speed per square). Right: the LES model."""
+    """Forecast grid (one speed and direction per 9 km square) next to the 50 m LES model, both with streamlines,
+    light enough that the relief, shoreline and place names read through."""
+    import matplotlib.patheffects as pe
     j0, j1, i0, i1 = crop
     dem, water = P["dem"][j0:j1, i0:i1], P["water"][j0:j1, i0:i1]
-    kn = fields(P, case, ref_kn)[0][j0:j1, i0:i1]
-    base, hs = relief(dem, water)
+    kn, ue, vn = (a[j0:j1, i0:i1] for a in fields(P, case, ref_kn))
+    ls = LightSource(azdeg=315, altdeg=40)
+    hs = ls.hillshade(dem, vert_exag=2.5, dx=50, dy=50)
+    base = np.where(water[..., None], np.array([0.08, 0.17, 0.25]), np.stack([0.16 + 0.55 * hs] * 3, -1))
     ny, nx = dem.shape
     b = int(block_km * 1000 / 50)
-    coarse = np.full_like(kn, np.nan)
+    ck, cu, cv = (np.full_like(kn, np.nan) for _ in range(3))
     for j in range(0, ny, b):
         for i in range(0, nx, b):
-            blk = kn[j:j + b, i:i + b]
-            if np.isfinite(blk).mean() > 0.3:
-                coarse[j:j + b, i:i + b] = np.nanmean(blk)
+            sl = (slice(j, j + b), slice(i, i + b))
+            if np.isfinite(kn[sl]).mean() > 0.3:
+                ck[sl] = np.nanmean(kn[sl])
+                u, v = np.nanmean(kn[sl] * ue[sl]), np.nanmean(kn[sl] * vn[sl]); m = math.hypot(u, v) or 1
+                cu[sl], cv[sl] = u / m, v / m
     if stacked:                                                  # phones: forecast grid above, model below
         fig, axs = plt.subplots(2, 1, figsize=(w_px / 100, w_px / 100 * 2 * ny / nx * 1.012), dpi=100)
         fig.subplots_adjust(0, 0, 1, 1, 0, 0.012)
     else:
         fig, axs = plt.subplots(1, 2, figsize=(w_px / 100, w_px / 100 / 2 * ny / nx), dpi=100)
         fig.subplots_adjust(0, 0, 1, 1, 0.012, 0)
-    for ax, f in zip(axs, (coarse, kn)):
-        a = np.where(np.isfinite(f), np.where(water, 0.9, 0.42 if f is kn else 0.6), 0.0)[..., None]
-        img = base * (1 - a) + colours(np.nan_to_num(f)) * a
-        ax.imshow(img, interpolation="nearest" if f is coarse else "bilinear"); ax.axis("off")
-        ax.contour(water.astype(float), levels=[0.5], colors=[(1, 1, 1, 0.5)], linewidths=0.6)
-        if f is coarse:
+    X, Y = np.meshgrid(np.arange(nx), np.arange(ny))
+    halo = [pe.withStroke(linewidth=2.6, foreground=(0.04, 0.06, 0.08, 0.85))]
+    fs = 9.5 if not stacked else 10.5
+    for ax, (f, u, v) in zip(axs, ((ck, cu, cv), (kn, ue, vn))):
+        coarse = f is ck
+        a = np.where(np.isfinite(f), np.where(water, 0.72, 0.30), 0.0)[..., None]
+        shade = np.where(water[..., None], 1.0, (0.55 + 0.6 * hs)[..., None])
+        img = np.clip(base * (1 - a) + colours(np.nan_to_num(f)) * shade * a, 0, 1)
+        ax.imshow(img, interpolation="nearest" if coarse else "bilinear"); ax.axis("off")
+        ax.contour(water.astype(float), levels=[0.5], colors=[(1, 1, 1, 0.8)], linewidths=0.8)
+        U, V = np.nan_to_num(u), -np.nan_to_num(v)
+        if not coarse:
+            U[np.nan_to_num(kn) < 1.5] = 0; V[np.nan_to_num(kn) < 1.5] = 0
+        ax.streamplot(X, Y, U, V, density=(2.2, 2.2 * ny / nx), color=(1, 1, 1, 0.75), linewidth=0.7, arrowsize=0.7,
+                      broken_streamlines=True, maxlength=1.0)
+        if coarse:
             for k in range(0, max(nx, ny), b):
-                ax.axvline(k - 0.5, color=(1, 1, 1, 0.35), lw=0.8); ax.axhline(k - 0.5, color=(1, 1, 1, 0.35), lw=0.8)
-            ax.set_xlim(-0.5, nx - 0.5); ax.set_ylim(ny - 0.5, -0.5)
-    fig.savefig(out, dpi=100, pil_kwargs=dict(quality=84, optimize=True, progressive=True))
+                ax.axvline(k - 0.5, color=(1, 1, 1, 0.5), lw=1.0); ax.axhline(k - 0.5, color=(1, 1, 1, 0.5), lw=1.0)
+            for j in range(0, ny, b):
+                for i in range(0, nx, b):
+                    if np.isfinite(ck[min(j + 1, ny - 1), min(i + 1, nx - 1)]) and i + b * 0.5 < nx and j + b * 0.5 < ny:
+                        ax.text(i + 10, j + 22, f"{ck[j + 1, i + 1]:.0f} kn", color="white", fontsize=fs + 3, fontweight="bold", path_effects=halo)
+        for name, la, lo in PLACES:
+            x, y = place_xy(P["meta"], crop, la, lo)
+            if 8 < x < nx - 40 and 8 < y < ny - 8:
+                ax.plot(x, y, "o", ms=2.6, color="white", mec=(0, 0, 0, 0.7), mew=0.6)
+                ax.text(x + 4, y - 3, name, color="white", fontsize=fs, path_effects=halo)
+        ax.set_xlim(-0.5, nx - 0.5); ax.set_ylim(ny - 0.5, -0.5)
+    fig.savefig(out, dpi=100, pil_kwargs=dict(quality=86, optimize=True, progressive=True))
     plt.close(fig)
     print(f"{out}: {os.path.getsize(out) / 1e3:.0f} kB")
 
