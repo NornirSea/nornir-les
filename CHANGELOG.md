@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.7 (5 Dec 2026) · commit PENDING
+### 0.7 (5 Dec 2026) · commit d0e2017
 - **Rename your models.** Each model under My models has a Rename button: type the new name and press Save (or Enter). It changes straight away on that device; with GitHub connected a small job (`studio_rename.yml`) also saves it to the model list and republishes, so every device shows it within a few minutes. Without GitHub it stays a name on that device only.
 - No change to speed or download size.
 
