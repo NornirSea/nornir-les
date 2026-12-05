@@ -171,6 +171,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
             <li>Resource owner <b>NornirSea</b>; Repository access: <b>Only select repositories › nornir-les</b>.</li>
             <li>Permissions › Repository › <b>Actions: Read and write</b>. Nothing else. Expiry 30 to 90 days.</li>
             <li>Generate, copy and paste it here.</li>
+            <li>NornirSea is an organisation, so GitHub holds the token until an owner approves it: <a href="https://github.com/organizations/NornirSea/settings/personal-access-token-requests" target="_blank" rel="noopener">NornirSea › Pending token requests</a> › approve. (If tokens are turned off there: Settings › Personal access tokens › allow fine-grained tokens.)</li>
           </ol>
           <div class="field"><input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…" style="max-width:none"><button class="btn" id="ghSave">Connect</button></div>
           <p class="note">The token stays in this browser only; it is never sent anywhere but GitHub.</p>
@@ -451,10 +452,14 @@ function ghShow(err) {
 async function ghCheck() {
   if (!GH.token) { GH.ok = false; return ghShow(); }
   try {
-    const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml`);
-    GH.ok = r.ok;
-    if (r.ok) $('ghWho').textContent = 'Runs start straight from this page.';
-    ghShow(r.ok ? '' : r.status === 401 ? 'GitHub did not accept that token (wrong or expired).' : `GitHub said ${r.status}: check the token is for NornirSea / nornir-les.`);
+    // a test start on a branch that doesn't exist: 422 means the token may start runs (and nothing runs);
+    // 403/404 means it can only read (still pending the organisation's approval, or missing Actions: write)
+    const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
+      body: JSON.stringify({ref: 'no-such-branch-connection-test', inputs: {order: '{}'}})});
+    GH.ok = r.status === 422 || r.status === 204;
+    if (GH.ok) $('ghWho').textContent = 'Runs start straight from this page.';
+    ghShow(GH.ok ? '' : r.status === 401 ? 'GitHub did not accept that token (wrong or expired).'
+      : 'GitHub knows this token but it can\'t start runs yet. If it was just made, approve it: NornirSea organisation › Settings › Personal access tokens › Pending requests. Otherwise check it has Actions: Read and write on nornir-les.');
   } catch (e) { GH.ok = false; ghShow('Could not reach GitHub.'); }
 }
 $('ghSave').onclick = () => { const t = $('ghTok').value.trim(); if (!t) return; GH.token = t; store('ghtoken', t); $('ghTok').value = ''; ghCheck(); };
@@ -470,7 +475,7 @@ $('run').onclick = async () => {
     try {
       const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
         body: JSON.stringify({ref: 'main', inputs: {order: JSON.stringify(o), tag, build_only: 'false'}})});
-      if (r.status !== 204) throw new Error(r.status === 403 || r.status === 404 ? 'the token needs Actions: Read and write on nornir-les' : 'GitHub said ' + r.status);
+      if (r.status !== 204) throw new Error(r.status === 403 || r.status === 404 ? 'the token can\'t start runs yet (approve it in the NornirSea organisation settings, or give it Actions: Read and write)' : 'GitHub said ' + r.status);
       $('runNote').dataset.sent = `Started "${o.name}". Follow it under My models.`;
       RUNS.watch = Date.now(); setTab('mine');
       setTimeout(loadRuns, 4000);

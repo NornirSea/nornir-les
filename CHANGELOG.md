@@ -9,6 +9,9 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.3.1 fix
+- The GitHub connection check now tests that the token can start runs (a test start on a branch that doesn't exist, so nothing runs). Before, any valid token showed "connected" because the repository is public. The page now explains that NornirSea is an organisation, so a new token must be approved under the organisation's pending token requests.
+
 ## Studio prototype 0.2 (5 Dec 2026) · commit 5d508ae
 - Renamed **Nornir Windfield Studio** and restyled to match the Windfield app: dark panels, condensed numerals, orange for actions, the same wind colours in knots, the same map styles (Light, Streets, Dark, Satellite) and terrain shading. All controls are in one column on the left; the readout tiles across the top of the map show area, grid, compute time and price while ordering, and wind, direction and share of the forecast while viewing.
 - **Grid choice: 200 m, 100 m or 50 m.** The price follows the compute time, so a finer grid costs more and only fits smaller areas (the page says which grid to try when an area is too big). Areas can now be up to 60 km a side at 200 m. If the terrain turns out too high for the chosen grid to finish in time, the run drops to the next coarser grid and says so.
