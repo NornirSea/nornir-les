@@ -119,10 +119,47 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   .leg{width:160px}
   .hint{font-size:13px;top:120px}
 }
+
+/* slide-out menu (phones and iPad portrait): the name, credits and shortcuts live here so the map gets the room */
+.menuBtn{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.86);cursor:pointer;display:none;place-items:center;z-index:3}
+.menuBtn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(68vw,330px);background:var(--panel);border-right:1px solid var(--line);z-index:60;transform:translateX(-102%);transition:transform .26s ease;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);box-shadow:8px 0 30px rgba(0,0,0,.45)}
+.drawer.open{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:59;opacity:0;pointer-events:none;transition:opacity .26s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer .brand{border:0;border-radius:0;background:var(--panel2);padding:18px 16px 16px;margin:0}
+.drawer .brand h1{font-size:30px}
+.dmenu{display:flex;flex-direction:column;padding:6px 0}
+.dmenu .ditem{display:flex;align-items:center;gap:14px;min-height:54px;padding:0 18px;border:0;background:none;color:var(--ink);font:500 17px var(--txt,inherit);text-align:left;text-decoration:none;cursor:pointer;width:100%}
+.dmenu .ditem:active,.dmenu .ditem:hover{background:var(--panel2)}
+.dmenu .ditem svg{width:22px;height:22px;stroke:var(--sig);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dmenu .ditem small{margin-left:auto;color:var(--mute);font-size:12.5px}
+.dmenu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.dfoot{margin-top:auto;padding:14px 18px;color:var(--mute);font-size:12px}
+@media (max-width:900px){
+  .menuBtn{display:grid}
+  .inst{left:62px}
+  #colL>.brand{display:none}
+  .mapwrap{height:68dvh}
+}
+@media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
 @media (prefers-reduced-motion:reduce){.tog input::after{transition:none}}
 </style>
 </head>
 <body>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <div id="dBrand"></div>
+  <nav class="dmenu">
+    <button class="ditem" data-go id="dNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New model</button>
+    <button class="ditem" data-go id="dMine"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>My models</button>
+    <button class="ditem" data-go id="dLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg>Map style &amp; layers</button>
+    <hr>
+    <a class="ditem" href="../"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Windfield Studio home</a>
+  </nav>
+  <div class="dfoot">Prototype for testing. Not for navigation or safety-critical use.</div>
+</aside>
 <div class="app">
   <div class="col" id="colL">
     <div class="card brand"><a href="../" style="color:inherit;text-decoration:none"><div class="mark">NORNIR</div><h1>Wind<span>field</span> <em>Studio</em></h1></a>
@@ -207,6 +244,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   <div class="mapwrap" id="fig">
     <div id="map"></div><canvas class="ov" id="fl"></canvas><canvas class="ov" id="ov"></canvas>
     <div class="inst" id="inst"></div>
+    <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div class="rail">
       <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -441,7 +479,7 @@ function refreshNew() {
   $('run').textContent = GH.ok ? 'RUN MODEL' : 'RUN MODEL (VIA GITHUB ISSUE)';
   $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
   tiles([['AREA', km ? `${(km[0] / 1000).toFixed(1)}<small>×</small>${(km[1] / 1000).toFixed(1)}<small>km</small>` : '–'],
-         ['GRID', `${N.dx}<small>m</small>`], ['DIRECTIONS', dl.length || '–'],
+         ['GRID', `${N.dx}<small>m</small>`], ['WINDS', dl.length || '–'],
          ['COMPUTE', N.ok ? `${hmax.toFixed(1)}<small>h</small>` : '–'], ['READY IN', N.ok ? `~${Math.ceil(hmax + 0.5)}<small>h</small>` : '–'],
          ['PRICE', N.ok ? `A$${tot}` : '–', 'sig']]);
   $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
@@ -770,6 +808,27 @@ function refresh() {
   drawArrows();
   if (flowOn()) { if (!FL.raf) flowStart(); else flowReset(); }
 }
+
+// slide-out menu: on phones and iPad portrait the name card moves in here, out of the map's way
+(() => {
+  const dr = $('drawer'), sc = $('scrim'), btn = $('menuBtn'), slot = $('dBrand'), brand = document.querySelector('#colL .brand, #dBrand .brand');
+  const mq = matchMedia('(max-width:900px)');
+  const place = () => { if (mq.matches) slot.appendChild(brand); else if (brand.parentElement !== $('colL')) $('colL').prepend(brand); };
+  mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place); place();
+  const set = open => { dr.classList.toggle('open', open); sc.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); dr.inert = !open; if (open) dr.querySelector('.ditem')?.focus({preventScroll: true}); };
+  set(false);
+  btn.onclick = () => set(!dr.classList.contains('open'));
+  sc.onclick = () => set(false);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && dr.classList.contains('open')) set(false); });
+  let x0 = null;                                          // swipe left to close
+  dr.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  dr.addEventListener('touchend', e => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -50) set(false); x0 = null; }, {passive: true});
+  dr.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => set(false)));
+  window.__menu = set;
+})();
+$('dNew').onclick = () => { setTab('new'); $('pNew').scrollIntoView({behavior: 'smooth'}); };
+$('dMine').onclick = () => { setTab('mine'); $('pMine').scrollIntoView({behavior: 'smooth'}); };
+$('dLayers').onclick = () => { if ($('lpop').hidden) $('layersBtn').click(); };
 window.__studio = {N, M, layout, planOne, toLL, toModel, refresh, setTab, openRun, S, setStyle};
 </script>
 </body>

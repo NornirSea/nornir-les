@@ -9,6 +9,9 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.8 (6 Dec 2026) · commit PENDING
+- **Slide-out menu on iPhone and iPad portrait**, the same as in Windfield: a ☰ button at the top left of the map opens a menu from the left with the Studio name and notes, New model, My models, Map style & layers and a link to the Studio home page. The map starts at the top of the screen and is taller (about 68% of the screen height, up from 60%). The "Directions" readout is now called "Winds" so it fits beside the menu button. Desktop is unchanged; no change to speed or download size.
+
 ### 0.7.3 (6 Dec 2026) · commit 8840568
 - Flow lines are white on every map (with Shade on; with Shade off they still take the speed colours). They now drift at about 40% of their old pace (about 35 pixels a second in a 15 kn wind), live about twice as long and fade more gently, so the streaks are longer, calmer and read more like real airflow. No change to download size; still 60 frames a second in testing.
 
