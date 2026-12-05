@@ -2,7 +2,8 @@
 """Windfield Studio: turn finished runs into files for the Studio web page.
 
 usage:
-  studio_publish.py export BUILD_DIR RESULT_DIR OUT.json     one direction -> compact JSON for the viewer
+  studio_publish.py export BUILD_DIR RESULT_DIR OUT.json [PALM_JOB_DIR]   one direction -> compact JSON for the viewer
+                                                             (with the job dir, read PALM's output directly and repair wall faces)
   studio_publish.py index ORDER.json ORDER_DIR INDEX.json    add / update the order in the list of models
   studio_publish.py fake BUILD_DIR RESULT_DIR                made-up maps.npz for testing (no PALM)
 
@@ -31,10 +32,51 @@ def model_ll(info, X, Y):
     return lon, lat
 
 
-def export(build, result, out):
+def from_job(job, info):
+    """Speed ratio and direction straight from PALM's mask-1 output, with wall faces repaired.
+
+    PALM stores u and v on staggered grids. Next to a step in the terrain the u (or v) point at the first
+    levels above the ground sits against the step's wall and reads exactly 0, so the cell would show only
+    the other component: a weak wind running sideways. A wall value is replaced by the mean of its non-wall
+    neighbours along the same axis (u along x, v along y)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import post_case as pc
+    pc.NEST = ""
+    av = [f for f in pc.mask_files(job, av=True) if pc.mask_number(f) == 1]
+    snap = [f for f in pc.mask_files(job, av=False) if pc.mask_number(f) == 1]
+    nc = pc.open_nc((av or snap)[0])
+    un, vn = ("u_av", "v_av") if av else ("u", "v")
+    U, V = pc.arr(nc.variables[un]), pc.arr(nc.variables[vn])
+    nc.close()
+    while U.ndim < 4:
+        U, V = U[None], V[None]
+    for A in (U, V):
+        A[np.abs(A) >= 9000] = np.nan                         # PALM fill values
+    wallU, wallV = np.all(U == 0, axis=0), np.all(V == 0, axis=0)
+    U, V = np.nanmean(U, axis=0), np.nanmean(V, axis=0)
+    print(f"  wall faces at the first level: u {wallU[0].mean() * 100:.1f}%, v {wallV[0].mean() * 100:.1f}% of cells")
+
+    def fill(A, wall, axis):
+        A = np.where(wall, np.nan, A)
+        lo, hi = np.roll(A, 1, axis=axis), np.roll(A, -1, axis=axis)
+        with np.errstate(invalid="ignore"):
+            nb = np.nanmean(np.stack([lo, hi]), axis=0)
+        return np.where(wall, nb, A)
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        U, V = fill(U, wallU, 2), fill(V, wallV, 1)
+    spd, dirn, _, _ = pc.geo(U, V, info["frame"])
+    return spd / info["inflow_profile"]["u10"], dirn
+
+
+def export(build, result, out, job=None):
     info = json.load(open(os.path.join(build, "case.json")))
-    m = np.load(os.path.join(result, "maps.npz"))
-    ratio, dirn = m["speed_ratio"], m["direction"]               # (k, ny, nx), row 0 = Y small (right of the wind)
+    if job:
+        ratio, dirn = from_job(job, info)
+    else:
+        m = np.load(os.path.join(result, "maps.npz"))
+        ratio, dirn = m["speed_ratio"], m["direction"]           # (k, ny, nx), row 0 = Y small (right of the wind)
     water = np.load(os.path.join(build, "water.npy"))
     dx, z = info["dx"], info["zone"]
     nyf, nxf = ratio.shape[1:]
@@ -66,8 +108,9 @@ def export(build, result, out):
                made=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     json.dump(doc, open(out, "w"), separators=(",", ":"))
+    dev = np.abs((d[0] - info["direction"] + 180) % 360 - 180)
     print(f"{out}: {doc['nx']} x {doc['ny']} cells at {dx:g} m, {os.path.getsize(out) / 1e6:.2f} MB; "
-          f"10 m speed {doc['summary']}")
+          f"lowest level: speed {doc['summary']}, {np.nanmean(dev > 60) * 100:.0f}% of cells turned more than 60 deg")
 
 
 def index(order_file, order_dir, index_file):
@@ -114,7 +157,7 @@ def fake(build, result):
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "export":
-        export(*sys.argv[2:5])
+        export(*sys.argv[2:6])
     elif cmd == "index":
         index(*sys.argv[2:5])
     elif cmd == "fake":

@@ -136,7 +136,7 @@ jobs:
           RUN=$(python -c "import json; print(json.load(open('build/case.json'))['run'])")
           python scripts/post_case.py build "$HOME/palm/JOBS/$RUN" res
           mkdir -p out
-          python scripts/studio_publish.py export build res "out/$(printf %03d "$DIR").json"
+          python scripts/studio_publish.py export build res "out/$(printf %03d "$DIR").json" "$HOME/palm/JOBS/$RUN"
       - name: Collect logs
         if: always()
         run: |
