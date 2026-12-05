@@ -15,3 +15,19 @@ Things deliberately left out of the GitHub prototype, to do when Studio moves to
 ## Hosting
 - Compute off GitHub Actions (6-hour job cap, 4 cores, public repo).
 - Results private to each customer (prototype results are public in this repo).
+
+## Before launch: decisions and tests
+- **Test FastEddy (NCAR, Apache 2.0) against PALM.** GPU-only model, so it needs a rented NVIDIA GPU machine (L4 / A10 /
+  A100 class, a few hours, well under US$20) connected to GitHub as a self-hosted runner. Run the Hobart westerly at the
+  same size and detail and score it against John Garrow, Newtown, Port Tower and the Bridge (PALM WNW scores about 10%).
+  If it is as accurate and much faster, Studio could promise results in minutes and compute costs fall. Its smooth
+  terrain may also fix PALM's slow, blocky steep slopes. Optional: WindNinja (US Forest Service) as a free instant preview.
+- **Map provider:** Mapbox (best designer and imagery, per-load pricing, no spending cap, check offline tile storage) or
+  MapTiler (works with our MapLibre code, flat monthly plans). Either replaces the Esri imagery licence.
+- **Accounts and payments:** Supabase (logins plus the database of who has which areas, levels and end dates; Pro plan
+  covers 100,000 people signing in each month) with Stripe (Checkout, subscriptions, customer portal, tax). Venue packs
+  and results move to private storage handed out to signed-in customers.
+- **Compute:** AWS Batch on spot machines to start (no cost when idle), a dedicated server (for example Hetzner) once
+  orders are steady. First measure PALM on 48-64 cores with the Hobart, Sheffield and Patagonia cases.
+- Replace the wind colour scale (PredictWind-derived) before going commercial.
+
