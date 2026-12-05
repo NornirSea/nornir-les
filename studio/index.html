@@ -564,6 +564,8 @@ async function openRun(o, run, fit) {
   $('viewCard').hidden = false; $('notesCard').hidden = false;
   $('runWarn').innerHTML = d.warnings.length ? `<ul class="warnlist">${d.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
   $('about').innerHTML = `Wind from ${dirName(d.direction)} (${d.direction}°). ${d.dx} m grid, ${d.dz} m layers; ${d.nx} × ${d.ny} cells shown. ` +
+    (d.dz >= 40 ? `The lowest height (${d.heights[0]} m) is the middle of the first ${d.dz} m layer, which holds the tree canopy, so it is slow over forest; ${d.heights[1]} m is better for open-air wind. ` : '') +
+    `Where the wind is under 15% of the forecast it is shown as nearly calm, without arrows or streaks. ` +
     `Untuned: neutral air, inflow ${d.u10} m/s at 10 m; speeds are shares of that inflow wind, so they scale with the forecast. ` +
     `Water ${(d.stats.water_share * 100).toFixed(0)}%, trees ${(d.stats.tree_share * 100).toFixed(0)}%, built-up ${(d.stats.urban_share * 100).toFixed(0)}%. ` +
     `Data: Copernicus DEM GLO-30 (© DLR/Airbus, ESA), ESA WorldCover 2021 (CC BY 4.0), Meta/WRI canopy height (CC BY 4.0). Model: PALM. Made ${esc(d.made)}.`;
@@ -602,13 +604,15 @@ function mineTiles() {
   const d = M.data, k = M.lvl, wkn = +$('wkn').value;
   const c = M.probe ? cellAt(M.probe.lng, M.probe.lat) : null, ok = c !== null && d.R[k][c] !== 255;
   const r = ok ? d.R[k][c] / 100 : 0, dir = ok ? Math.round(d.D[k][c] * 360 / 256) % 360 : 0;
-  tiles([['WIND', ok ? `${(r * wkn).toFixed(1)}<small>kn</small>` : '–', 'sig'], ['FROM', ok ? `${String(dir).padStart(3, '0')}<small>°</small>` : '–'],
+  tiles([['WIND', ok ? `${(r * wkn).toFixed(1)}<small>kn</small>` : '–', 'sig'], ['FROM', ok && r * 100 >= CALM ? `${String(dir).padStart(3, '0')}<small>°</small>` : ok ? 'VAR' : '–'],
          ['OF FORECAST', ok ? `${Math.round(r * 100)}<small>%</small>` : '–'], ['HEIGHT', `${d.heights[k]}<small>m</small>`],
          ['MODEL', dirName(d.direction)], ['GRID', `${d.dx}<small>m</small>`]]);
   $('probe').innerHTML = !M.probe ? 'Tap the map to read the wind there' : !ok ? 'Outside the model'
+    : r * 100 < CALM ? `<b>${(r * wkn).toFixed(1)} kn</b> · nearly calm here (sheltered), direction varies`
     : `<b>${(r * wkn).toFixed(1)} kn</b> from ${dir}° · ${Math.round(r * 100)}% of the forecast${d.Wt[c] >= 50 ? ' · over water' : ''}`;
 }
 const ov = $('ov');
+const CALM = 15;      // below 15% of the open wind the model's direction means little (sheltered pockets, inside tree canopy): no arrows or streaks
 function drawArrows() {
   const W = ov.clientWidth, H = ov.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
   if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); }
@@ -620,7 +624,7 @@ function drawArrows() {
   ctx.lineCap = 'round';
   for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
     const ll = map.unproject([x, y]), c = cellAt(ll.lng, ll.lat);
-    if (c === null || d.R[k][c] === 255 || (only && d.Wt[c] < 50)) continue;
+    if (c === null || d.R[k][c] === 255 || d.R[k][c] < CALM || (only && d.Wt[c] < 50)) continue;
     const r = d.R[k][c] / 100, to = (d.D[k][c] * 360 / 256 + 180) * RAD;
     const len = 8 + 10 * Math.min(r, 1.6), dx = Math.sin(to), dy = -Math.cos(to);
     const x0 = x - dx * len / 2, y0 = y - dy * len / 2, x1 = x + dx * len / 2, y1 = y + dy * len / 2;
@@ -642,7 +646,7 @@ function flowSize() {
 }
 function flowCell(x, y) {
   const ll = map.unproject([x, y]), c = cellAt(ll.lng, ll.lat), d = M.data;
-  return c === null || d.R[M.lvl][c] === 255 || ($('onlyWater').checked && d.Wt[c] < 50) ? null : c;
+  return c === null || d.R[M.lvl][c] === 255 || d.R[M.lvl][c] < CALM || ($('onlyWater').checked && d.Wt[c] < 50) ? null : c;
 }
 function spawn(p) {
   for (let k = 0; k < 12; k++) { p.x = Math.random() * FL.W; p.y = Math.random() * FL.H; if (flowCell(p.x, p.y) !== null) break; }
