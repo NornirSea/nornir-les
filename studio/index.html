@@ -504,7 +504,7 @@ async function loadRuns() {
     const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/runs?per_page=12`, {anon: !GH.ok});
     const runs = r.ok ? (await r.json()).workflow_runs : [];
     const now = Date.now();
-    const show = runs.filter(x => x.status !== 'completed' ||
+    const show = runs.filter(x => (x.event === 'workflow_dispatch' || x.event === 'issues') && /^Studio /.test(x.display_title)).filter(x => x.status !== 'completed' ||
       (x.conclusion !== 'success' && x.conclusion !== 'skipped' && now - Date.parse(x.updated_at) < 864e5));
     const html = [];
     for (const x of show) {
