@@ -419,7 +419,7 @@ function refreshNew() {
     html = `<table class="est"><tr><th>FROM</th><th>CELLS</th><th>COMPUTE</th><th>PRICE</th></tr>${rows}</table>`;
     if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">TOTAL</div><div class="big">A$${tot}</div></div>` +
                     `<div style="text-align:right;font:600 16px var(--num);color:var(--good)">FREE IN THE<br>PROTOTYPE</div></div>` +
-                    `<p class="note">Dashed: the whole model for each direction. Blue: where it uses real terrain; outside it the ground is smoothed to sea level. Mountains add time.</p>`;
+                    `<p class="note">Dashed: the whole model for each direction. Blue: where it uses real terrain; outside it the ground is smoothed to sea level. High ground can add a lot of time: once the terrain is read, a run that would take too long on a 50 m or 100 m grid switches to the next coarser grid and says so.</p>`;
     else html += `<p class="bad">Pick a coarser grid or draw a smaller area for the directions marked.</p>`;
     N.ok = ok;
   }

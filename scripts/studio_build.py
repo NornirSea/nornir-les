@@ -104,6 +104,11 @@ def end_time(L):
     return skip + 1800.0, skip
 
 
+def mountain_factor(zt_max, dx):
+    """Extra time for high ground (shorter time steps over steep slopes), worst on fine grids."""
+    return 1.0 + zt_max / 600.0 * (50.0 / dx)
+
+
 def hours(points, end, dx):
     return K_TIME * points * end / dx * (U10 / 8.0) + 0.3          # + building PALM inputs and output
 
@@ -383,7 +388,9 @@ def build(order, direction, outdir, synthetic=False):
             layers = synthetic_world(base, frame) if synthetic else world_layers(base, frame)
         fields, stats = build_fields(frame, base, layers, dx, lay["dz"])
         start, nz, _ = vertical(stats["zt_max"], lay["dz"])
-        h = hours(stats["nx"] * stats["ny"] * nz, lay["end_time"], dx)
+        # steep high ground forces short time steps: the Hobart reach (kunanyi, 1133 m) at 50 m was estimated
+        # at 3.0 h on points alone and was still running after 4.75 h, so mountains multiply the estimate
+        h = hours(stats["nx"] * stats["ny"] * nz, lay["end_time"], dx) * mountain_factor(stats["zt_max"], dx)
         print(f"  dx {dx:g} m: grid {stats['nx']} x {stats['ny']} x {nz}, highest ground {stats['zt_max']:.0f} m, "
               f"about {h:.1f} h")
         if h <= MAX_HOURS + 0.5:

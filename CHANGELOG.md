@@ -9,6 +9,9 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.5.2 (5 Dec 2026) · commit PENDING
+- **Mountains no longer run into GitHub's time limit.** The Hobart reach test at 50 m (kunanyi upwind, 1133 m) was estimated at 3 hours and was stopped unfinished after 4.75 hours. High ground forces much shorter model time steps, so the time check after the terrain is read now multiplies by a mountain allowance (about 2.9 times for kunanyi at 50 m, 1.5 times for Sheffield's hills at 100 m). A run that would be too long switches to the next coarser grid, or stops before using any model time. The Hobart reach would now run at 100 m.
+
 ### 0.5.1 (5 Dec 2026) · commit 12f8d45
 - **Smoother flow lines.** Each streak now follows the wind blended between the four nearest model cells, so it curves gently instead of snapping to a new direction at every cell edge (100 m or 200 m squares). Streaks no longer all end along a straight cell edge where a calm pocket starts: they slow down and fade out in still air and start again elsewhere.
 - On the 100 m and 200 m grids the viewer opens at the middle height, because the lowest layer sits inside the tree canopy, where the model's wind is slow and swirls about. The lowest height is still one tap away.
