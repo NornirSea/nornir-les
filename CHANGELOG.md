@@ -9,6 +9,12 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.10 (6 Dec 2026) · commit PENDING
+- **Progress bars for running models.** Each run under My models › Running now has a bar that fills as it goes, the percentage done, roughly how long is left and the time it should be ready (for example "about 1 h 6 min left · ready around 10:30 AM"). With several wind directions, each one gets a small chip that fills on its own and turns green when done (red if it failed). The time left is the slowest direction plus about 6 minutes to publish the maps. The bar starts from the estimate made when you order, then corrects itself once the real terrain has been read (hilly areas take longer). Estimates are on the cautious side, so runs often finish early; if one runs past its estimate it says "taking longer than estimated · should finish soon". The bars creep forward every 10 seconds between checks with GitHub.
+- Runs started before this version have no recorded estimate, so they show moving stripes and how long they have been running instead.
+- Behind the scenes the order step now puts each direction's estimate in its job name, and each job leaves a note with the corrected estimate after reading the terrain.
+- No change to page speed or download size (about 0.005 MB added).
+
 ### 0.9 (6 Dec 2026) · commit 756214d
 - The six boxes across the top of the map (area, grid, winds, compute, ready in, price / wind, from, % of forecast…) are gone, so the map is clear. The area, grid, compute time and price are all still in the Estimate card under New model.
 - In My models, tap anywhere on the wind map and a popup opens at that spot: wind speed, direction it comes from (degrees and compass point), % of the forecast wind, height, water or land, and which model it is. It updates as you move the forecast-wind slider or change height; tap the × to close it. With a mouse, the strip at the bottom still reads the wind as you hover.

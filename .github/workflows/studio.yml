@@ -39,6 +39,7 @@ jobs:
     outputs:
       id: ${{ steps.o.outputs.id }}
       dirs: ${{ steps.o.outputs.dirs }}
+      est: ${{ steps.o.outputs.est }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -70,6 +71,8 @@ jobs:
 
   run:
     needs: plan
+    # the estimate in the name lets the Studio page draw a progress bar (it reads "run (<direction> · <hours> h)")
+    name: "run (${{ matrix.direction }} · ${{ fromJSON(needs.plan.outputs.est)[format('{0}', matrix.direction)] }} h)"
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
@@ -98,6 +101,9 @@ jobs:
       - run: pip install --quiet numpy scipy rasterio netCDF4 matplotlib requests affine
       - name: Build model inputs from world-wide data
         run: python scripts/studio_build.py build order.json "$DIR" build
+      - name: Time estimate
+        # once the real terrain is read the estimate is redone; the page picks this note up and corrects its bar
+        run: python -c "import json; h = json.load(open('build/case.json'))['hours_estimate']; print(f'::notice title=Studio estimate::{h:.2f} h')"
       - name: Picture of the inputs
         if: always()
         run: |

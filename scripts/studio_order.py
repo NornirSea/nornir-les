@@ -3,7 +3,8 @@
 
 Reads environment variables BODY (issue text with a ```json block), INPUT (order JSON from a manual run),
 NUM (issue number) and RUNID. Writes order.json and summary.md, and sets the step outputs
-id, dirs (JSON list) and hours. Exits 1 with the reason in summary.md if the order can't run.
+id, dirs (JSON list), hours and est (JSON map: direction -> estimated hours,
+put in each run job's name so the Studio page can show progress). Exits 1 with the reason in summary.md if the order can't run.
 """
 import json, os, re, sys
 
@@ -52,7 +53,8 @@ def main():
         f"(longer if the area is mountainous). It will appear under **My models** on the [Studio page]({PAGE}).\n\n"
         "_Untuned model: neutral air, free world-wide terrain and land-cover data. "
         "Terrain beyond the model edges is left out._\n")
-    out(id=oid, dirs=json.dumps(order["directions"]), hours=f"{hmax:.1f}")
+    est = {str(p["direction"]): round(p["hours"], 1) for p in plan}
+    out(id=oid, dirs=json.dumps(order["directions"]), hours=f"{hmax:.1f}", est=json.dumps(est, separators=(",", ":")))
     print(open("summary.md").read())
 
 

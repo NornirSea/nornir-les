@@ -75,6 +75,18 @@ table.est td:first-child,table.est th:first-child{text-align:left}
 .item .ren:hover{color:var(--ink);border-color:var(--sig)}
 .item .edit{display:flex;gap:6px;align-items:center}.item .edit input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--sig);border-radius:7px;padding:5px 8px;font:600 16px var(--num)}
 .item .pend{color:var(--warn)}
+.item.run{cursor:default}.item.run .ren{text-decoration:none}
+.pbar{height:10px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:8px 0 5px}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,#c2560f,var(--sig));border-radius:6px;transition:width .8s ease}
+.pbar.pfail i{background:var(--bad)}
+.pbar.busy i{background:repeating-linear-gradient(115deg,var(--sig) 0 10px,#c2560f 10px 20px);background-size:200% 100%;animation:pbusy 1.6s linear infinite}
+@keyframes pbusy{to{background-position:-46px 0}}
+.pnum{display:flex;align-items:baseline;gap:8px;font:600 13px var(--num);color:var(--mute)}.pnum b{font:700 20px var(--num);color:var(--ink)}
+.pchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.pchips span{font:600 12px var(--num);padding:2px 8px;border-radius:6px;border:1px solid var(--line);color:var(--ink);
+  background:linear-gradient(90deg,rgba(255,122,26,.45) var(--p),transparent var(--p))}
+.pchips span.pok{background:rgba(70,190,120,.35)}.pchips span.pbad{background:rgba(230,70,70,.4)}
+@media (prefers-reduced-motion:reduce){.pbar.busy i{animation:none}.pbar i{transition:none}}
 .dchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .dchips span{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font:600 14px var(--num);color:var(--mute);background:var(--bg)}
 .dchips span.ok{color:var(--ink);cursor:pointer}.dchips span.on{border-color:var(--sig);color:var(--sig)}
@@ -552,7 +564,7 @@ async function loadMine() {
   loadRuns();
 }
 // runs in progress (and recent failures), from the GitHub Actions list; checked every 30 s with a token, every 2 min without
-const RUNS = {timer: null, watch: 0, active: 0};
+const RUNS = {timer: null, watch: 0, active: 0, data: [], est: {}, tick: 0};
 const STEP = {'Build model inputs from world-wide data': 'reading terrain', 'Run PALM': 'running the model', 'Build PALM (if not cached)': 'setting up',
               'Results for the Studio page': 'making maps', 'System packages (PALM)': 'setting up'};
 async function loadRuns() {
@@ -564,29 +576,74 @@ async function loadRuns() {
     const show = runs.filter(x => (x.event === 'workflow_dispatch' || x.event === 'issues') && /^Studio /.test(x.display_title)).filter(x => x.status !== 'completed' ||
       (x.conclusion !== 'success' && x.conclusion !== 'skipped' && now - Date.parse(x.updated_at) < 6 * 36e5 &&
        !runs.some(y => y.conclusion === 'success' && y.display_title.split(' · ')[0] === x.display_title.split(' · ')[0] && Date.parse(y.created_at) > Date.parse(x.created_at))));   // a failure is hidden once the same area has run again
-    const html = [];
+    const data = [];
     for (const x of show) {
-      let line = 'queued';
-      if (x.status !== 'completed') {
+      const r = {title: x.display_title.replace(/^Studio (order: )?/, '').replace(/ · [a-z0-9]{4}$/, ''), url: x.html_url, done: x.status === 'completed', conclusion: x.conclusion,
+                 start: Date.parse(x.run_started_at || x.created_at), dirs: [], pub: false, step: ''};
+      if (!r.done) {
         try {
           const j = (await (await gh(x.jobs_url, {anon: !GH.ok})).json()).jobs || [];
-          const dirs = j.filter(k => /^run \(/.test(k.name)), done = dirs.filter(k => k.status === 'completed').length;
-          const cur = dirs.find(k => k.status === 'in_progress')?.steps?.find(s => s.status === 'in_progress')?.name;
-          const pub = j.find(k => k.name === 'publish' && k.status === 'in_progress');
-          line = pub ? 'publishing' : dirs.length ? `${done} of ${dirs.length} directions done${cur && STEP[cur] ? ' · ' + STEP[cur] : ''}` : 'checking the order';
-        } catch (e) {}
-      } else line = x.conclusion === 'cancelled' ? 'cancelled' : 'failed';
-      const mins = Math.round((now - Date.parse(x.run_started_at || x.created_at)) / 60000);
-      html.push(`<div class="item" style="cursor:default"><b>${esc(x.display_title.replace(/^Studio (order: )?/, ''))}</b>` +
-        `<small${x.status === 'completed' ? ' style="color:var(--bad)"' : ''}>${esc(line)} · ${mins < 120 ? mins + ' min' : (mins / 60).toFixed(1) + ' h'} · ` +
-        `<a href="${esc(x.html_url)}" target="_blank" rel="noopener">details</a></small></div>`);
+          for (const k of j.filter(k => /^run \(/.test(k.name))) {
+            const m = k.name.match(/^run \(([\d.]+)(?: · ([\d.]+) h)?\)/) || [];
+            const running = k.status === 'in_progress', fin = k.status === 'completed';
+            // after the terrain is read the job leaves a note with the corrected estimate; fetch it once per job
+            if (running && RUNS.est[k.id] === undefined && k.steps?.some(s => s.name === 'Time estimate' && s.status === 'completed')) {
+              try { const a = await (await gh(k.check_run_url + '/annotations', {anon: !GH.ok})).json();
+                const n = (Array.isArray(a) ? a : []).find(z => z.title === 'Studio estimate'); RUNS.est[k.id] = n ? parseFloat(n.message) : null; }
+              catch (e) { RUNS.est[k.id] = null; }
+            }
+            r.dirs.push({dir: m[1] ? +m[1] : null, est: RUNS.est[k.id] || (m[2] ? +m[2] : null), fin, ok: !fin || k.conclusion === 'success',
+                         start: running || fin ? Date.parse(k.started_at) : null, step: running ? k.steps?.find(s => s.status === 'in_progress')?.name : ''});
+          }
+          r.pub = j.some(k => k.name === 'publish' && k.status === 'in_progress');
+          r.planning = !r.dirs.length;
+        } catch (e) { r.planning = true; }
+      }
+      data.push(r);
     }
+    RUNS.data = data; renderRuns();
     const active = show.filter(x => x.status !== 'completed').length;
     if (active < RUNS.active) setTimeout(loadMine, 6 * 60000);     // one finished: the site republishes a few minutes later
     RUNS.active = active;
-    $('queueCard').hidden = !html.length; $('queue').innerHTML = html.join('');
     if (active || now - RUNS.watch < 120000) RUNS.timer = setTimeout(loadRuns, GH.ok ? 30000 : 120000);
   } catch (e) { $('queueCard').hidden = true; }
+}
+// progress: each direction's bar fills over its estimated time (the estimate is on the cautious side, so runs often
+// finish early); the overall bar is their average, and the time left is the slowest direction plus ~6 min to publish
+const hm = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + ' min' : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`; };
+const PUBLISH_MS = 6 * 60000;
+function renderRuns() {
+  const now = Date.now(), html = [];
+  for (const r of RUNS.data) {
+    const head = `<div class="top"><b>${esc(r.title)}</b><a class="ren" href="${esc(r.url)}" target="_blank" rel="noopener">Details</a></div>`;
+    if (r.done) { html.push(`<div class="item run">${head}<div class="pbar pfail"><i style="width:100%"></i></div><small style="color:var(--bad)">${r.conclusion === 'cancelled' ? 'Cancelled' : 'Failed'} · started ${hm(now - r.start)} ago</small></div>`); continue; }
+    let frac = 0, left = null, line, late = false;
+    if (r.planning) { frac = .02; line = 'Checking the order'; }
+    else {
+      const rem = r.dirs.map(d => {
+        if (d.fin) return 0;
+        if (!d.est) return null;
+        const el = d.start ? now - d.start : 0, tot = d.est * 36e5;
+        if (el > tot) late = true;
+        return Math.max(0, tot - el);
+      });
+      const fr = r.dirs.map(d => d.fin ? 1 : d.est && d.start ? Math.min(.97, (now - d.start) / (d.est * 36e5)) : 0);
+      frac = r.pub ? .97 : .94 * fr.reduce((a, b) => a + b, 0) / Math.max(1, fr.length) + .02;
+      left = r.pub ? 4 * 60000 : rem.includes(null) ? null : Math.max(...rem, 0) + PUBLISH_MS;
+      const n = r.dirs.filter(d => d.fin).length, cur = r.dirs.find(d => d.step && STEP[d.step]);
+      line = r.pub ? 'Publishing the maps' : `${n} of ${r.dirs.length} wind directions done${cur ? ' · ' + STEP[cur.step] : r.dirs.some(d => !d.start) ? ' · waiting for a computer' : ''}`;
+    }
+    const eta = left !== null ? new Date(now + left).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : '';
+    const when = left === null ? `running ${hm(now - r.start)}` : late && !r.pub ? 'taking longer than estimated · should finish soon'
+      : `about ${hm(left)} left · ready around ${eta}`;
+    const chips = r.dirs.length > 1 ? `<div class="pchips">${r.dirs.map(d => { const p = d.fin ? 100 : d.est && d.start ? Math.min(97, (now - d.start) / (d.est * 36e5) * 100) : 0;
+      return `<span class="${d.fin && !d.ok ? 'pbad' : d.fin ? 'pok' : ''}" style="--p:${p.toFixed(0)}%">${d.dir !== null ? dirName(d.dir) : '?'}</span>`; }).join('')}</div>` : '';
+    const unknown = left === null && !r.planning;     // runs started before estimates were recorded: moving stripes, no %
+    html.push(`<div class="item run">${head}<div class="pbar${unknown ? ' busy' : ''}"><i style="width:${unknown ? 100 : (frac * 100).toFixed(1)}%"></i></div>` +
+      `<div class="pnum">${unknown ? '' : `<b>${Math.round(frac * 100)}%</b>`}<span>${esc(when)}</span></div><small>${esc(line)}</small>${chips}</div>`);
+  }
+  $('queueCard').hidden = !html.length; $('queue').innerHTML = html.join('');
+  clearInterval(RUNS.tick); RUNS.tick = html.length && RUNS.data.some(r => !r.done) ? setInterval(renderRuns, 10000) : 0;   // the bars creep forward between checks
 }
 // renaming: shown at once on this device; with GitHub connected it is also saved for everyone (a small job updates the list)
 const cleanName = t => t.trim().replace(/[^\w .,'()&-]/g, '').slice(0, 60).trim();
