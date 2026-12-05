@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.3.2 fix
+- Two models finishing close together could lose the second one's result (it was saved from an out-of-date copy of the model list). Each result is now saved onto the newest list, retrying if another lands first, and the run shows as failed if it truly can't save. The 100 m grid test was lost this way.
+- Failed runs drop out of the Running list once the same area has run again, and after 6 hours at most.
+- The 100 m and 200 m grids now run: a 200 m test took 6 minutes, a 100 m test 13 minutes and Sheffield West 10 minutes in all.
+
 ### 0.3.1 fix
 - The GitHub connection check now tests that the token can start runs (a test start on a branch that doesn't exist, so nothing runs). Before, any valid token showed "connected" because the repository is public. The page now explains that NornirSea is an organisation, so a new token must be approved under the organisation's pending token requests.
 

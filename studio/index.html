@@ -510,7 +510,8 @@ async function loadRuns() {
     const runs = r.ok ? (await r.json()).workflow_runs : [];
     const now = Date.now();
     const show = runs.filter(x => (x.event === 'workflow_dispatch' || x.event === 'issues') && /^Studio /.test(x.display_title)).filter(x => x.status !== 'completed' ||
-      (x.conclusion !== 'success' && x.conclusion !== 'skipped' && now - Date.parse(x.updated_at) < 864e5));
+      (x.conclusion !== 'success' && x.conclusion !== 'skipped' && now - Date.parse(x.updated_at) < 6 * 36e5 &&
+       !runs.some(y => y.conclusion === 'success' && y.display_title.split(' · ')[0] === x.display_title.split(' · ')[0] && Date.parse(y.created_at) > Date.parse(x.created_at))));   // a failure is hidden once the same area has run again
     const html = [];
     for (const x of show) {
       let line = 'queued';

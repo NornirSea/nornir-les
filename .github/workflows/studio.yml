@@ -189,14 +189,20 @@ jobs:
           N=$(ls dl/*.json 2>/dev/null | wc -l)
           echo "n=$N" >> "$GITHUB_OUTPUT"
           [ "$N" -gt 0 ] || { echo "no direction finished"; exit 0; }
-          mkdir -p "studio/orders/$ID"
-          cp dl/*.json "studio/orders/$ID/"
-          python scripts/studio_publish.py index order.json "studio/orders/$ID" studio/orders/index.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add studio/orders
-          git commit -m "Studio results: $ID"
-          for i in 1 2 3 4; do git pull --rebase --quiet && git push && break; sleep 10; done
+          # start from the newest main each try (other orders may have published meanwhile) and rebuild the list there
+          for i in 1 2 3 4 5; do
+            git fetch --quiet origin main && git reset --quiet --hard origin/main
+            mkdir -p "studio/orders/$ID"
+            cp dl/*.json "studio/orders/$ID/"
+            python scripts/studio_publish.py index order.json "studio/orders/$ID" studio/orders/index.json
+            git add studio/orders
+            git commit --quiet -m "Studio results: $ID"
+            if git push --quiet origin HEAD:main; then echo "published"; exit 0; fi
+            sleep $((5 * i))
+          done
+          echo "could not save the result to the repository"; exit 1
       - name: Republish the site
         if: steps.save.outputs.n != '0'
         run: |
