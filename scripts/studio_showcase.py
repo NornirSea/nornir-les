@@ -94,7 +94,7 @@ def picture(P, case, ref_kn, crop, out, w_px=1200, stream=True, title=None):
     print(f"{out}: {os.path.getsize(out) / 1e3:.0f} kB")
 
 
-def compare(P, case, ref_kn, crop, out, w_px=1400, block_km=9.0):
+def compare(P, case, ref_kn, crop, out, w_px=1400, block_km=9.0, stacked=False):
     """Left: a 9 km global forecast grid (one speed per square). Right: the LES model."""
     j0, j1, i0, i1 = crop
     dem, water = P["dem"][j0:j1, i0:i1], P["water"][j0:j1, i0:i1]
@@ -108,8 +108,12 @@ def compare(P, case, ref_kn, crop, out, w_px=1400, block_km=9.0):
             blk = kn[j:j + b, i:i + b]
             if np.isfinite(blk).mean() > 0.3:
                 coarse[j:j + b, i:i + b] = np.nanmean(blk)
-    fig, axs = plt.subplots(1, 2, figsize=(w_px / 100, w_px / 100 / 2 * ny / nx), dpi=100)
-    fig.subplots_adjust(0, 0, 1, 1, 0.012, 0)
+    if stacked:                                                  # phones: forecast grid above, model below
+        fig, axs = plt.subplots(2, 1, figsize=(w_px / 100, w_px / 100 * 2 * ny / nx * 1.012), dpi=100)
+        fig.subplots_adjust(0, 0, 1, 1, 0, 0.012)
+    else:
+        fig, axs = plt.subplots(1, 2, figsize=(w_px / 100, w_px / 100 / 2 * ny / nx), dpi=100)
+        fig.subplots_adjust(0, 0, 1, 1, 0.012, 0)
     for ax, f in zip(axs, (coarse, kn)):
         a = np.where(np.isfinite(f), np.where(water, 0.9, 0.42 if f is kn else 0.6), 0.0)[..., None]
         img = base * (1 - a) + colours(np.nan_to_num(f)) * a
@@ -189,6 +193,7 @@ def main():
         picture(P, case, kn, c, os.path.join(out, f"ex_{case.lower()}.jpg"))
         ex[case] = dict(stats(P, case, kn, c), ref=kn, km=[round((c[3] - c[2]) * 0.05, 1), round((c[1] - c[0]) * 0.05, 1)])
     compare(P, "WNW", 15, crop, os.path.join(out, "compare.jpg"))
+    compare(P, "WNW", 15, crop, os.path.join(out, "compare_tall.jpg"), w_px=800, stacked=True)
     json.dump(ex, open(os.path.join(out, "examples.json"), "w"), indent=1)
     print(json.dumps(ex))
 

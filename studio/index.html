@@ -18,7 +18,7 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--txt);-webkit-font-smoothing:antialiased}
 a{color:var(--cur)}
-img{max-width:100%;display:block}
+img{max-width:100%;height:auto;display:block}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
 .btn{display:inline-flex;align-items:center;white-space:nowrap;gap:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:11px;min-height:48px;padding:0 20px;
   font:600 19px var(--num);letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:transform .15s,border-color .15s}
@@ -123,11 +123,13 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   .gal,.split{grid-template-columns:1fr}
   nav .links{display:none}
   nav .btn{margin-left:auto}
-  .hero .veil{background:linear-gradient(180deg,rgba(11,15,19,.55) 0%,rgba(11,15,19,.78) 45%,rgba(11,15,19,.95) 100%)}
+  .hero .veil{background:linear-gradient(180deg,rgba(11,15,19,.35) 0%,rgba(11,15,19,.08) 14%,rgba(11,15,19,.12) 32%,rgba(11,15,19,.72) 52%,rgba(11,15,19,.95) 100%)}
   section{padding:70px 0}
   .cap{display:none}
   footer .wrap{grid-template-columns:1fr}
   .cmp .lab{font-size:12px;top:8px}
+}
+@media (max-width:700px){.cmp .lab.l{left:10px;top:10px}.cmp .lab.r{left:10px;top:calc(50% + 10px)}
   .final{padding:44px 24px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.btn,.shot .img img{transition:none}}
@@ -163,7 +165,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   <p class="eyebrow reveal">The forecast's blind spot</p>
   <h2 class="reveal">Same wind. Very different picture.</h2>
   <p class="lead reveal">Global forecasts work in squares about 9 km across. Everything inside a square gets one number. In the same 15 kn west-north-westerly, the water of the Hobart reach actually runs from about <b>5 kn to 20 kn</b>: calm under the western hills, funnelling hard down the middle.</p>
-  <div class="cmp reveal"><img src="assets/compare.jpg" alt="Left: the reach split into 9 km forecast squares, each one colour. Right: the LES model, showing fast and slow lanes across the water and over the hills." loading="lazy" width="1400" height="564"><span class="lab l">9 KM FORECAST GRID</span><span class="lab r">WINDFIELD STUDIO</span></div>
+  <div class="cmp reveal"><picture><source media="(max-width:700px)" srcset="assets/compare_tall.jpg" width="800" height="1115"><img src="assets/compare.jpg" alt="The reach split into 9 km forecast squares, each one colour, next to the LES model, which shows fast and slow lanes across the water and over the hills." loading="lazy" width="1400" height="482"></picture><span class="lab l">9 KM FORECAST GRID</span><span class="lab r">WINDFIELD STUDIO</span></div>
   <div class="grid3">
     <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 20l6-10 4 6 3-4 5 8z"/></svg></div><h3>Real terrain</h3><p>Every ridge, gully and headland from 30 m world-wide elevation data. Hills bend the wind, speed it over crests and leave calm patches behind.</p></div>
     <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5M5 14c2-2 4-2 7 0s5 2 7 0"/></svg></div><h3>Real surfaces</h3><p>Water, forest and built-up areas from satellite land cover, plus tree heights. Wind races over open water and drags through trees and towns.</p></div>
