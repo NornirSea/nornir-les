@@ -33,9 +33,10 @@ SIDE_RAMP = 1500.0                         # cyclic side edges
 SIDE_GAP, DOWN_GAP = 800.0, 1000.0         # full-terrain margin beside / downwind of the area
 DXS = (50.0, 100.0, 200.0)                 # grid spacings people can pick; dz = 0.4 dx, at most 40 m
 NZ_GUESS = 64                              # levels assumed before the terrain is known
-MAX_HOURS = 3.0                            # per direction, estimated; GitHub stops a job at 6 h, so this leaves room for a 2x miss
+MAX_HOURS = 4.5                            # per direction, estimated; runs so far took at most 87% of the estimate, PALM stops at 4.6 h
 MAX_CELLS = 400 * 320                      # horizontal grid cells
-K_TIME = 2.6e-9                            # hours per (grid point x simulated second / dx), from the Hobart runs at 8-10 m/s
+K_TIME = 1.8e-9                            # hours per (grid point x simulated second / dz) on flat ground, from the Studio runs
+ZT_GUESS = 300.0                           # highest ground assumed before the terrain is known (the run re-checks)
 LAI_TREE, CROWN_BASE, URBAN_H, URBAN_LAD, LAD_MAX = 2.5, 0.3, 10.0, 0.2, 1.0
 DSM_TREE_SHARE = 0.6                       # share of mean canopy height taken off the surface model (radar sees into crowns)
 MIN_SIDE, MAX_SIDE = 1500.0, 60000.0       # ordered area, m
@@ -95,7 +96,7 @@ def layout(order, direction, dx):
     nx, ny = int(L / dx), int(W / dx)
     return dict(direction=direction, dx=dx, dz=dz_for(dx), L=L, W=W, Xc=Xc, nx=nx, ny=ny, fetch=fetch,
                 along=along, across=across, lat0=lat0, lon0=lon0, end_time=end, skip=skip,
-                hours=hours(nx * ny * NZ_GUESS, end, dx))
+                hours=hours(nx * ny * NZ_GUESS, end, dz_for(dx), ZT_GUESS))
 
 
 def end_time(L):
@@ -104,13 +105,12 @@ def end_time(L):
     return skip + 1800.0, skip
 
 
-def mountain_factor(zt_max, dx):
-    """Extra time for high ground (shorter time steps over steep slopes), worst on fine grids."""
-    return 1.0 + zt_max / 600.0 * (50.0 / dx)
-
-
-def hours(points, end, dx):
-    return K_TIME * points * end / dx * (U10 / 8.0) + 0.3          # + building PALM inputs and output
+def hours(points, end, dz, zt_max):
+    """Run time. Over hills the time step is set by the rising and sinking air in the thin vertical layers (dz), not by
+    the cell width, and high ground makes it shorter still. Fitted to the Studio runs of 5 Dec 2026 (Sheffield, Hobart,
+    Patagonia, 0.1 to 4.8 h); errs on the long side (the Hobart 100 m run took a third of its estimate), so a run kept
+    under MAX_HOURS stays well inside GitHub's 6-hour cap."""
+    return K_TIME * points * end / dz * (1.0 + zt_max / 500.0) * (U10 / 8.0) + 0.3    # + building inputs and output
 
 
 def dz_for(dx):
@@ -390,10 +390,10 @@ def build(order, direction, outdir, synthetic=False):
         start, nz, _ = vertical(stats["zt_max"], lay["dz"])
         # steep high ground forces short time steps: the Hobart reach (kunanyi, 1133 m) at 50 m was estimated
         # at 3.0 h on points alone and was still running after 4.75 h, so mountains multiply the estimate
-        h = hours(stats["nx"] * stats["ny"] * nz, lay["end_time"], dx) * mountain_factor(stats["zt_max"], dx)
+        h = hours(stats["nx"] * stats["ny"] * nz, lay["end_time"], lay["dz"], stats["zt_max"])
         print(f"  dx {dx:g} m: grid {stats['nx']} x {stats['ny']} x {nz}, highest ground {stats['zt_max']:.0f} m, "
               f"about {h:.1f} h")
-        if h <= MAX_HOURS + 0.5:
+        if h <= MAX_HOURS:
             break
     else:
         sys.exit("This area is too big or too mountainous for one run - draw a smaller area.")

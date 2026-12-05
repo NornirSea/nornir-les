@@ -163,7 +163,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <button class="btn go" id="run" disabled>RUN MODEL</button>
         <p class="note" id="runNote"></p>
         <details><summary>What happens when I press Run (prototype)</summary>
-          <p>No checkout in this test version. With GitHub connected (below), Run starts the model straight away on GitHub's computers: one job per direction, side by side, each kept under about 3 hours. Follow it under <b>My models</b>; the result appears there a few minutes after it finishes.</p>
+          <p>No checkout in this test version. With GitHub connected (below), Run starts the model straight away on GitHub's computers: one job per direction, side by side, each kept under about 4 hours (high mountains take longest). Follow it under <b>My models</b>; the result appears there a few minutes after it finishes.</p>
           <pre id="orderJson"></pre>
         </details>
       </section>
@@ -229,7 +229,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 // ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
 const REPO = 'NornirSea/nornir-les';
 const S = {U10: 8, IN_FLAT: 1500, IN_RAMP: 2000, OUT_FLAT: 1500, OUT_RAMP: 1500, SIDE_RAMP: 1500, SIDE_GAP: 800, DOWN_GAP: 1000,
-           DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 3, MAX_CELLS: 400 * 320, K_TIME: 2.6e-9, MIN_SIDE: 1500, MAX_SIDE: 60000, MAX_DIRS: 8};
+           DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 4.5, MAX_CELLS: 400 * 320, K_TIME: 1.8e-9, ZT_GUESS: 300, MIN_SIDE: 1500, MAX_SIDE: 60000, MAX_DIRS: 8};
 const PRICE = {base: 9, perHour: 6};          // dummy prices (A$) shown in the prototype only
 const GRID_NOTE = {200: 'Big areas and the broad pattern: valleys, headlands, wind shadows of ranges. Fast and cheap.',
                    100: 'Bays, harbours and farms: the main bends and wind shadows.',
@@ -244,7 +244,7 @@ function kmBox(b) {
 }
 const dzFor = dx => Math.min(0.4 * dx, 40);
 function endTime(L) { const skip = Math.max(2400, Math.ceil(1.2 * L / 10 / 300) * 300); return [skip + 1800, skip]; }
-function hours(points, end, dx) { return S.K_TIME * points * end / dx * (S.U10 / 8) + 0.3; }
+function hours(points, end, dz, zt) { return S.K_TIME * points * end / dz * (1 + zt / 500) * (S.U10 / 8) + 0.3; }   // as in studio_build.py
 function layout(b, d, dx) {
   const [wx, hy, lat0, lon0] = kmBox(b);
   const xh = [-Math.sin(d * RAD), -Math.cos(d * RAD)];
@@ -254,7 +254,7 @@ function layout(b, d, dx) {
   const W = Math.ceil((2 * (S.SIDE_RAMP + S.SIDE_GAP) + across) / blk) * blk;
   const [end, skip] = endTime(L), nx = L / dx, ny = W / dx;
   return {direction: d, dx, dz: dzFor(dx), L, W, Xc: S.IN_FLAT + S.IN_RAMP + fetch + along / 2, nx, ny, fetch, along, across,
-          lat0, lon0, end_time: end, skip, hours: hours(nx * ny * S.NZ_GUESS, end, dx)};
+          lat0, lon0, end_time: end, skip, hours: hours(nx * ny * S.NZ_GUESS, end, dzFor(dx), S.ZT_GUESS)};
 }
 const fits = l => l.nx * l.ny <= S.MAX_CELLS && l.hours <= S.MAX_HOURS;
 function planOne(b, d, dx) { const l = layout(b, d, dx); return fits(l) ? l : null; }
