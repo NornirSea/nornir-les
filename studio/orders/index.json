@@ -112,6 +112,34 @@
    ],
    "issue": null,
    "done": "2026-12-05 01:41 UTC"
+  },
+  {
+   "id": "d47474188245",
+   "name": "Hobart reach (untuned check)",
+   "bbox": [
+    147.3,
+    -42.91,
+    147.39,
+    -42.85
+   ],
+   "directions": [
+    292
+   ],
+   "runs": [
+    {
+     "direction": 292,
+     "file": "d47474188245/292.json",
+     "dx": 100.0,
+     "heights": [
+      20.0,
+      60.0,
+      100.0
+     ],
+     "warnings": 3
+    }
+   ],
+   "issue": null,
+   "done": "2026-12-05 04:02 UTC"
   }
  ]
 }
