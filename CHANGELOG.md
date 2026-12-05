@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.4.1 (5 Dec 2026) · commit PENDING
+### 0.4.1 (5 Dec 2026) · commit 1cb12c5
 - **Fix: sideways flow lines.** Next to steps in the terrain, PALM's stored east-west (or north-south) wind sits against the step and reads zero, which left a weak wind pointing sideways. Results are now read straight from PALM's output and those wall values are filled from the neighbouring cells. Wrong-way cells at the lowest height fell from 22% to 15% in the Sheffield test; the rest are nearly calm pockets (under 15% of the forecast, mostly inside forest canopy), which now show as calm with no arrows or streaks, and the readout says "nearly calm, direction varies".
 - The model notes explain that on the 100 m and 200 m grids the lowest height sits inside the tree canopy, and that the middle height is better for open-air wind.
 - Models made before this fix still have the old values; run them again to get the repaired version.
