@@ -1,0 +1,461 @@
+{
+ "about": "Free sample wind maps, one page per spot. scripts/spot_pages.py writes studio/spots/<slug>/index.html from this file. A spot's models are the Studio orders listed under 'models' plus any order named exactly 'Sample spot (<slug>)'; the page finds them in studio/orders/index.json when it loads, so a finished run shows up without rebuilding the pages. 'featured' is the direction the page opens on (once it is modelled; until then the first modelled one). 'run' is the order to start for the spot (scripts/spot_pages.py --orders prints them).",
+ "spots": [
+  {
+   "slug": "wellington-harbour",
+   "name": "Wellington Harbour",
+   "place": "Wellington Harbour and the south coast",
+   "region": "Wellington",
+   "country": "New Zealand",
+   "uses": [
+    "Kitesurfing",
+    "Windsurfing",
+    "Sailing"
+   ],
+   "evidence": {
+    "text": "Gusts over 60 km/h on about 173 days a year",
+    "label": "Te Ara",
+    "url": "https://www.teara.govt.nz/en/node/17049"
+   },
+   "terrain": "Cook Strait squeezes the wind between the North and South Islands, and the harbour is ringed by hills of 300 to 500 m. Northerlies are channelled down the Hutt Valley and across the harbour; southerlies come straight in through the narrow entrance.",
+   "featured": 338,
+   "winds": [
+    {
+     "dir": 338,
+     "name": "Northerly (NNW)",
+     "note": "Wellington's most frequent strong wind. Look for the jet down the Hutt Valley and across Petone, and the calmer pockets under the western hills."
+    },
+    {
+     "dir": 180,
+     "name": "Southerly",
+     "note": "Cold and gusty, straight off Cook Strait. It funnels through the harbour entrance; the south coast bays (Lyall Bay, Island Bay) take it head on."
+    }
+   ],
+   "run": {
+    "bbox": [
+     174.7,
+     -41.37,
+     174.92,
+     -41.2
+    ],
+    "directions": [
+     338,
+     180
+    ],
+    "dx": 200
+   },
+   "models": []
+  },
+  {
+   "slug": "queenstown",
+   "name": "Queenstown",
+   "place": "Queenstown, Lake Wakatipu, Coronet Peak and Bob's Peak",
+   "region": "Otago",
+   "country": "New Zealand",
+   "uses": [
+    "Paragliding",
+    "Hang gliding",
+    "Lake sailing"
+   ],
+   "evidence": {
+    "text": "Several commercial tandem operators fly Coronet Peak year round",
+    "label": "Queenstown NZ",
+    "url": "https://www.queenstownnz.co.nz/listing/skytrek-tandem-hang-gliding-%26-paragliding/1569/"
+   },
+   "terrain": "A glacial lake under ranges of 1,600 to 2,300 m. Whatever the wind does above the ranges, down at lake level it is bent to follow the arms of the lake and the side valleys, with strong lee effects behind the peaks.",
+   "featured": 315,
+   "winds": [
+    {
+     "dir": 315,
+     "name": "North-westerly",
+     "note": "The wind ahead of fronts, often dry and gusty after crossing the Alps. Look for the lee of Ben Lomond and Bob's Peak and how the flow turns along Frankton Arm."
+    },
+    {
+     "dir": 225,
+     "name": "South-westerly",
+     "note": "The cold change behind a front. It comes up the lake from Kingston way; look for where the lake squeezes it and where Queenstown Hill shelters the bay."
+    }
+   ],
+   "run": {
+    "bbox": [
+     168.58,
+     -45.08,
+     168.78,
+     -44.94
+    ],
+    "directions": [
+     225,
+     315
+    ],
+    "dx": 200
+   },
+   "models": []
+  },
+  {
+   "slug": "hobart-derwent",
+   "name": "Hobart and the Derwent",
+   "place": "Hobart, the River Derwent and kunanyi/Mt Wellington",
+   "region": "Tasmania",
+   "country": "Australia",
+   "uses": [
+    "Sailing",
+    "Yacht racing"
+   ],
+   "evidence": {
+    "text": "Finish of the Sydney Hobart, 142 starters in 2025",
+    "label": "Pulse Tasmania",
+    "url": "https://pulsetasmania.com.au/news/142-boats-to-take-part-in-2025-sydney-to-hobart-yacht-race"
+   },
+   "terrain": "kunanyi/Mt Wellington rises to 1,271 m right behind the city. Westerlies pour down its slopes in gusts and leave calm holes on the river, while the summer sea breeze runs up the Derwent from Storm Bay.",
+   "featured": 315,
+   "winds": [
+    {
+     "dir": 315,
+     "name": "North-westerly",
+     "note": "Gusty and shifty off kunanyi and the hills behind the city. Look for the stronger lanes down the valleys and the soft patches close under the western shore."
+    },
+    {
+     "dir": 135,
+     "name": "South-easterly sea breeze",
+     "note": "The summer afternoon breeze up the Derwent from Storm Bay. Look for how the river's bends and the Eastern Shore hills steer it past Sandy Bay and Bellerive."
+    }
+   ],
+   "run": {
+    "add_to": "d47639467176",
+    "directions": [
+     315
+    ],
+    "dx": 200
+   },
+   "models": [
+    "d47639467176"
+   ]
+  },
+  {
+   "slug": "bright-ovens-valley",
+   "name": "Bright and the Ovens Valley",
+   "place": "Bright, Mystic and the Ovens Valley",
+   "region": "Victoria",
+   "country": "Australia",
+   "uses": [
+    "Paragliding",
+    "Hang gliding",
+    "Cross-country flying"
+   ],
+   "evidence": {
+    "text": "Bright Open each January, about 100 pilots",
+    "label": "Visit Bright",
+    "url": "https://www.visitbright.com.au/spectacular-paragliding-in-the-skies-of-bright/"
+   },
+   "terrain": "Steep valleys under the 1,700 m Mt Buffalo plateau. The Ovens Valley runs north-west to south-east, so winds near the ground tend to line up with it whatever the wind above the ridges is doing.",
+   "featured": 315,
+   "winds": [
+    {
+     "dir": 315,
+     "name": "North-westerly",
+     "note": "Blowing along the valley from Porepunkah. Look for where the valley narrows near Bright and speeds it up, and for the lee rotors behind the spurs off Mt Buffalo."
+    },
+    {
+     "dir": 135,
+     "name": "South-easterly",
+     "note": "Blowing down the valley from Harrietville. Look for how Mystic's slopes and the side valleys split and shelter the flow."
+    }
+   ],
+   "run": {
+    "bbox": [
+     146.86,
+     -36.84,
+     147.08,
+     -36.66
+    ],
+    "directions": [
+     135,
+     315
+    ],
+    "dx": 200
+   },
+   "models": []
+  },
+  {
+   "slug": "stanwell-park",
+   "name": "Stanwell Park",
+   "place": "Stanwell Park and Bald Hill",
+   "region": "Illawarra, New South Wales",
+   "country": "Australia",
+   "uses": [
+    "Hang gliding",
+    "Paragliding",
+    "Tandem flights"
+   ],
+   "evidence": {
+    "text": "Internationally known flying site with an annual Festival of Flight",
+    "label": "Wikipedia",
+    "url": "https://en.wikipedia.org/wiki/Bald_Hill_(Australia)"
+   },
+   "terrain": "A 180 m headland at the north end of the Illawarra escarpment. Onshore winds are pushed up the cliff line, giving ridge lift along the face, with rough air behind the edge and in the gullies.",
+   "featured": 67,
+   "winds": [
+    {
+     "dir": 67,
+     "name": "East-north-easterly",
+     "note": "Close to the common summer sea breeze. Look for the band of rising air along the escarpment and where the bay at Stanwell Park bends it."
+    },
+    {
+     "dir": 135,
+     "name": "South-easterly",
+     "note": "Onshore from the other side. Look for how the headlands to the south shelter parts of the beach and how the lift band shifts along the cliffs."
+    }
+   ],
+   "run": {
+    "bbox": [
+     150.92,
+     -34.3,
+     151.05,
+     -34.18
+    ],
+    "directions": [
+     67,
+     135
+    ],
+    "dx": 200
+   },
+   "models": []
+  },
+  {
+   "slug": "lyttelton-port-hills",
+   "name": "Lyttelton and the Port Hills",
+   "place": "Lyttelton Harbour, the Port Hills and Sumner",
+   "region": "Canterbury",
+   "country": "New Zealand",
+   "uses": [
+    "Paragliding",
+    "Harbour sailing",
+    "Kitesurfing"
+   ],
+   "evidence": {
+    "text": "Commercial tandem flights off the Port Hills",
+    "label": "ChristchurchNZ",
+    "url": "https://christchurchnz.com/see-do/activity/christchurch-paragliding"
+   },
+   "terrain": "A drowned volcanic crater with a rim of 400 to 500 m. The harbour is almost closed in by the crater walls, so winds inside it are bent, sheltered or squeezed depending on where they cross the rim.",
+   "featured": 315,
+   "winds": [
+    {
+     "dir": 315,
+     "name": "North-westerly (nor'wester)",
+     "note": "Hot, dry and gusty off the Alps. Look for the gusts dropping off the rim into the harbour."
+    },
+    {
+     "dir": 67,
+     "name": "North-easterly sea breeze",
+     "note": "Canterbury's common summer breeze. Look for how it wraps around Banks Peninsula and how little of it gets over the rim into the harbour."
+    },
+    {
+     "dir": 225,
+     "name": "South-westerly",
+     "note": "The southerly change. Look for the flow along the Port Hills and the shelter it leaves on their north side."
+    }
+   ],
+   "run": {
+    "bbox": [
+     172.6,
+     -43.66,
+     172.85,
+     -43.52
+    ],
+    "directions": [
+     67,
+     225,
+     315
+    ],
+    "dx": 200
+   },
+   "models": []
+  },
+  {
+   "slug": "whitsundays",
+   "name": "The Whitsundays",
+   "place": "Hamilton Island, Whitsunday Passage and Airlie Beach",
+   "region": "Queensland",
+   "country": "Australia",
+   "uses": [
+    "Sailing",
+    "Regattas"
+   ],
+   "evidence": {
+    "text": "Hamilton Island Race Week 2026 drew 194 boats",
+    "label": "eGlobal Travel Media",
+    "url": "https://eglobaltravelmedia.com.au/2026/08/15/200-boats-set-sail-for-hamilton-island-race-week/"
+   },
+   "terrain": "High islands up to about 430 m set in narrow channels. The trade wind speeds up through the passages between islands and leaves long wind shadows behind them.",
+   "featured": 135,
+   "winds": [
+    {
+     "dir": 135,
+     "name": "South-easterly trade",
+     "note": "The prevailing wind for much of the year. Look for the faster lanes through the passages and the shadows in the lee of Whitsunday and Hamilton Islands."
+    },
+    {
+     "dir": 45,
+     "name": "North-easterly",
+     "note": "Common on summer afternoons. Look for how the islands shelter the western anchorages and bend the breeze along the channels."
+    }
+   ],
+   "run": {
+    "bbox": [
+     148.78,
+     -20.4,
+     149.0,
+     -20.2
+    ],
+    "directions": [
+     45,
+     135
+    ],
+    "dx": 200
+   },
+   "models": []
+  },
+  {
+   "slug": "sydney-harbour",
+   "name": "Sydney Harbour",
+   "place": "Sydney Harbour, from the Heads to the Bridge",
+   "region": "New South Wales",
+   "country": "Australia",
+   "uses": [
+    "Sailing",
+    "18-foot skiffs",
+    "Ocean racing"
+   ],
+   "evidence": {
+    "text": "Start of the Sydney Hobart, 142 boats in 2025",
+    "label": "Pulse Tasmania",
+    "url": "https://pulsetasmania.com.au/news/142-boats-to-take-part-in-2025-sydney-to-hobart-yacht-race"
+   },
+   "terrain": "Sandstone headlands and 80 m cliffs at the Heads, and a twisting shoreline of points and bays. Each point bends the wind and each bay holds its own patch of light air.",
+   "featured": 45,
+   "winds": [
+    {
+     "dir": 45,
+     "name": "North-easterly sea breeze",
+     "note": "The classic summer afternoon breeze. Look for how it comes in through the Heads and bends around Bradleys Head and the points of the Eastern Suburbs."
+    },
+    {
+     "dir": 180,
+     "name": "Southerly (buster)",
+     "note": "The sharp cool change. Look for the shadows under the southern shore and the gusts down the bays."
+    },
+    {
+     "dir": 270,
+     "name": "Westerly",
+     "note": "The winter wind, off the land. Look for the gusty lanes down the harbour and the holes behind the city and the headlands."
+    }
+   ],
+   "run": {
+    "bbox": [
+     151.18,
+     -33.88,
+     151.32,
+     -33.79
+    ],
+    "directions": [
+     45,
+     180,
+     270
+    ],
+    "dx": 200
+   },
+   "models": []
+  },
+  {
+   "slug": "auckland-waitemata",
+   "name": "Auckland Waitematā Harbour",
+   "place": "Auckland's Waitematā Harbour and the inner Hauraki Gulf",
+   "region": "Auckland",
+   "country": "New Zealand",
+   "uses": [
+    "Sailing",
+    "Kitesurfing",
+    "Windsurfing"
+   ],
+   "evidence": {
+    "text": "Hosted the 36th America's Cup in 2021",
+    "label": "NZ Major Events",
+    "url": "https://majorevents.govt.nz/dmsdocument/15671-auckland-new-zealands-hosting-of-the-36th-americas-cup"
+   },
+   "terrain": "Volcanic cones (Rangitoto is 260 m), islands and harbour narrows. The hills are low, so the pattern is subtler than at a mountain spot, but the cones and the city still shape the breeze on the racecourses.",
+   "featured": 225,
+   "winds": [
+    {
+     "dir": 225,
+     "name": "South-westerly",
+     "note": "Auckland's prevailing wind, off the land. Look for the gusty lanes off the North Shore and the shadow behind the city."
+    },
+    {
+     "dir": 45,
+     "name": "North-easterly",
+     "note": "Common in summer, off the Gulf. Look for how Rangitoto and the North Head point split it at the harbour entrance."
+    }
+   ],
+   "run": {
+    "bbox": [
+     174.7,
+     -36.88,
+     174.9,
+     -36.78
+    ],
+    "directions": [
+     45,
+     225
+    ],
+    "dx": 200
+   },
+   "models": []
+  },
+  {
+   "slug": "oakura-taranaki",
+   "name": "Oakura and Mt Taranaki",
+   "place": "Oakura, Ahu Ahu Road and Mt Taranaki",
+   "region": "Taranaki",
+   "country": "New Zealand",
+   "uses": [
+    "Wave windsurfing",
+    "Kitesurfing",
+    "Surfing"
+   ],
+   "evidence": {
+    "text": "Hosts the Taranaki Wave Classic",
+    "label": "Windsurfing NZ",
+    "url": "https://windsurfingnz.org/events/2023-10-20/"
+   },
+   "terrain": "A lone 2,518 m volcanic cone about 20 km inland. Wind is pushed around the cone rather than over it, so it speeds up around the sides and leaves a long wake downwind.",
+   "featured": 202,
+   "winds": [
+    {
+     "dir": 202,
+     "name": "South-south-westerly",
+     "note": "Blowing past the mountain towards the coast. Look for the faster corner flow off the cone's western flank and the slower wake behind it."
+    },
+    {
+     "dir": 270,
+     "name": "Westerly",
+     "note": "Onshore at Oakura. Look for the flow splitting around the mountain and what reaches the coast."
+    }
+   ],
+   "run": {
+    "bbox": [
+     173.93,
+     -39.3,
+     174.09,
+     -39.12
+    ],
+    "directions": [
+     202,
+     270
+    ],
+    "dx": 200
+   },
+   "models": []
+  }
+ ]
+}

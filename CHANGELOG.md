@@ -9,6 +9,12 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.23 (7 Dec 2026) · sample spot pages
+- **Free sample wind maps, one page per spot** at studio/spots/: Wellington Harbour, Queenstown, Hobart and the Derwent, Bright, Stanwell Park, Lyttelton and the Port Hills, the Whitsundays, Sydney Harbour, Auckland's Waitematā and Oakura/Taranaki, plus an index page. Each page has the spot's terrain story, what to look for in each main wind direction, and a live map of the spot's model (direction, forecast wind and height, tap to read the wind). It opens on a featured direction picked to show the terrain at work.
+- The pages find their models in the Studio results by themselves (an order named "Sample spot (<slug>)", or listed in studio/spots/spots.json), so a finished run appears without rebuilding. Until then a page says the model is coming. `python scripts/spot_pages.py` rebuilds the pages from spots.json; `--orders` prints the Studio order for each spot.
+- The landing page's menu links to the spots. The pages are noindex like the landing page for now (one switch in the script).
+- No change to the app. Download size: about 0.03 MB per spot page plus the map library the app already uses.
+
 ### 0.22 (7 Dec 2026) · commit 2bdbe10
 Landing page, from the outside review (bugs, wording and small upgrades):
 - **Bugs:** the "plain English" section now switches between one and two columns on its own when a tablet is rotated or a window resized; the step numbers 1–4 show as orange circles on each picture (they were hidden behind it); the stats strip fits small phones; no double arrow in the FAQ on older iPhones; the hero and the next section both use 15 kn, and the hero caption says "Model" instead of "Live"; the page and the example gallery show even if the page script fails (the gallery is now plain HTML); phones get a ☰ menu to jump to Why, How it works, Examples, Pricing or FAQ.
