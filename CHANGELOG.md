@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.17.1 (6 Dec 2026) · commit PENDING
+### 0.17.1 (6 Dec 2026) · commit 9114dff
 - **Typing on a phone keeps the box in view.** When the keyboard opens, the settings panel now sits just above it, shrinks to the space left and scrolls the box you're typing in to the middle; the New model / My models buttons hide until the keyboard closes. Applies to the exact-bearing boxes and any other text box in the panel.
 - The exact-bearing boxes now show "0.00" as the example and accept decimals; bearings are rounded to the nearest whole degree (231.6 becomes 232).
 - No change to speed or download size.
