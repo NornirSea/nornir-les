@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.10.1 (6 Dec 2026) · commit PENDING
+### 0.10.1 (6 Dec 2026) · commit c026c80
 - **Drawing the area on a phone no longer scrolls the page.** Switching off map dragging for drawing had let the browser treat a one-finger drag over the map as a page scroll, so the box stopped part-way. While drawing, the map now keeps every touch, so the box follows your finger to the corner you lift on.
 - A quick tap while drawing no longer makes a tiny box and ends drawing; it waits for a proper drag. Putting a second finger down cancels the half-drawn box so you can pinch to zoom, then drag again.
 - No change to speed or download size.
