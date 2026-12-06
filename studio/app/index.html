@@ -1278,14 +1278,36 @@ function drawArrows() {
   const ctx = ov.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   const d = M.data;
   if (!d || tab !== 'mine' || !M.show.arrows) return;
-  const k = M.lvl, only = $('onlyWater').checked, step = 40;
+  // Arrows are fixed to the model's own grid, not to the screen, so they stay put as you pan and zoom. An arrow sits on
+  // every 1st, 2nd, 4th, 8th... cell, picked so arrows are about 40 px apart; those sets nest, so zooming in only adds
+  // arrows between the old ones and never moves them. Each shows the average of its cell and the 8 around it.
+  const k = M.lvl, only = $('onlyWater').checked, E = d.E[k], Nn = d.N[k], f = d.frame;
+  const lat = map.getCenter().lat, mpp = 40075016.686 * Math.cos(lat * RAD) / (512 * 2 ** map.getZoom());
+  const cellPx = d.dx / mpp, st = 2 ** Math.max(0, Math.ceil(Math.log2(40 / cellPx)));
+  // the part of the model on screen (model cell numbers), so only those blocks are worked out
+  let i0 = Infinity, i1 = -Infinity, j0 = Infinity, j1 = -Infinity;
+  for (const [x, y] of [[0, 0], [W, 0], [W, H], [0, H]]) {
+    const ll = map.unproject([x, y]), [X, Y] = toModel(f, ll.lng, ll.lat);
+    const ci = (X - f.X0) / d.dx, cj = (f.Y1 - Y) / d.dx;
+    i0 = Math.min(i0, ci); i1 = Math.max(i1, ci); j0 = Math.min(j0, cj); j1 = Math.max(j1, cj);
+  }
+  i0 = Math.max(0, Math.floor(i0 / st) * st); j0 = Math.max(0, Math.floor(j0 / st) * st);
+  i1 = Math.min(d.nx - 1, Math.ceil(i1)); j1 = Math.min(d.ny - 1, Math.ceil(j1));
   const [halo, ink] = darkMap() ? ['rgba(11,15,19,.7)', 'rgba(238,243,246,.95)'] : ['rgba(255,255,255,.75)', 'rgba(11,15,19,.9)'];
   ctx.lineCap = 'round';
-  for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
-    const ll = map.unproject([x, y]), c = cellAt(ll.lng, ll.lat);
-    if (c === null || d.R[k][c] === 255 || d.R[k][c] < CALM || (only && d.Wt[c] < 50)) continue;
-    const r = d.R[k][c] / 100, to = (d.D[k][c] * 360 / 256 + 180) * RAD;
-    const len = 8 + 10 * Math.min(r, 1.6), dx = Math.sin(to), dy = -Math.cos(to);
+  const calm = CALM / 100;
+  for (let bj = j0; bj <= j1; bj += st) for (let bi = i0; bi <= i1; bi += st) {
+    let e = 0, n = 0, m = 0, wet = 0;
+    for (let j = Math.max(0, bj - 1); j <= Math.min(bj + 1, d.ny - 1); j++) for (let i = Math.max(0, bi - 1); i <= Math.min(bi + 1, d.nx - 1); i++) {
+      const q = j * d.nx + i; if (Number.isNaN(E[q])) continue;
+      e += E[q]; n += Nn[q]; m++; if (d.Wt[q] >= 50) wet++;
+    }
+    if (!m || (only && wet * 2 < m)) continue;
+    e /= m; n /= m;
+    const r = Math.hypot(e, n); if (r < calm) continue;
+    const [lon, la] = toLL(f, f.X0 + (bi + .5) * d.dx, f.Y1 - (bj + .5) * d.dx), p = map.project([lon, la]);
+    if (p.x < -20 || p.y < -20 || p.x > W + 20 || p.y > H + 20) continue;
+    const len = 8 + 10 * Math.min(r, 1.6), dx = e / r, dy = -n / r, x = p.x, y = p.y;
     const x0 = x - dx * len / 2, y0 = y - dy * len / 2, x1 = x + dx * len / 2, y1 = y + dy * len / 2;
     for (const [w, cl] of [[3.4, halo], [1.5, ink]]) {
       ctx.strokeStyle = cl; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
