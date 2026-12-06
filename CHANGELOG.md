@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.16 (6 Dec 2026) · commit PENDING
+### 0.16 (6 Dec 2026) · commit 5d12b72
 - **No name box before paying.** Review and pay no longer asks for a name; new models are called "Area <date>" and can be renamed under My models.
 - **Delete a model.** Each model in My models has a Delete button. It asks first, in red, that this removes the model and all its maps on every device and can't be undone; "Delete forever" then removes it (with GitHub connected a small job deletes it for good in a few minutes).
 - **Order your models.** ▲ and ▼ move a model up or down the list, so favourites can sit at the top. The order is kept on this device; new models appear at the top.
