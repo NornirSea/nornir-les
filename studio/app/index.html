@@ -100,6 +100,10 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 .maplibregl-ctrl-attrib{font:11px var(--txt)}
 .maplibregl-ctrl-bottom-right{bottom:62px}
 .wpop{z-index:4}
+.bh{z-index:4;width:44px;height:44px;display:grid;place-items:center;cursor:nwse-resize;touch-action:none}
+.bh.ne,.bh.sw{cursor:nesw-resize}
+.bh i{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #1a6fd6;box-shadow:0 1px 6px rgba(0,0,0,.5);transition:transform .12s}
+.bh.drag i{transform:scale(1.35)}
 .wpop .maplibregl-popup-content{background:rgba(11,15,19,.94);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;backdrop-filter:blur(6px)}
 .wpop .maplibregl-popup-tip{border-top-color:rgba(11,15,19,.94)!important;border-bottom-color:rgba(11,15,19,.94)!important;border-left-color:transparent;border-right-color:transparent}
 .wpop.maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:rgba(11,15,19,.94)!important;border-top-color:transparent!important;border-bottom-color:transparent!important}
@@ -185,7 +189,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <section class="card">
         <div class="lbl">AREA <span id="areaKm"></span></div>
         <button class="btn" id="draw" style="width:100%">Draw area on the map</button>
-        <p class="note">Draw generously. Hills and valleys <b>outside</b> the area shape the wind inside it, and the model only includes real terrain a short way beyond your box. Upwind matters most.</p>
+        <p class="note">Draw generously. Hills and valleys <b>outside</b> the area shape the wind inside it, and the model only includes real terrain a short way beyond your box. Upwind matters most. Drag a corner dot to adjust the box.</p>
       </section>
       <section class="card">
         <div class="lbl">WIND FROM <span>up to 8</span></div>
@@ -501,8 +505,27 @@ function refreshNew() {
   $('run').disabled = !(N.ok && $('ack').checked);
   $('run').textContent = GH.ok ? 'RUN MODEL' : 'RUN MODEL (VIA GITHUB ISSUE)';
   $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
-  $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
+  if (HD.drag !== null && km) $('probe').innerHTML = `<b>${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km</b>`;
+  else $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
     : !dl.length ? 'Pick the wind directions to model' : N.ok ? 'Check the blue outlines take in the hills that matter, then run' : 'Too big for this grid';
+  handles();
+}
+// corner handles: drag any corner to resize the area; the opposite corner stays put (works with a finger or a mouse)
+const HD = {m: [], drag: null, opp: null};
+const CORNERS = ['sw', 'se', 'ne', 'nw'], cornerLL = (b, i) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]][i];
+function handles() {
+  if (!(tab === 'new' && N.bbox && !drawing)) { HD.m.forEach(m => m.remove()); HD.m = []; HD.drag = null; return; }
+  if (!HD.m.length) HD.m = CORNERS.map((c, i) => {
+    const el = document.createElement('div'); el.className = 'bh ' + c; el.innerHTML = '<i></i>'; el.title = 'Drag to resize the area';
+    const m = new maplibregl.Marker({element: el, draggable: true}).setLngLat(cornerLL(N.bbox, i)).addTo(map);
+    m.on('dragstart', () => { HD.drag = i; HD.opp = cornerLL(N.bbox, (i + 2) % 4); el.classList.add('drag'); });
+    m.on('drag', () => { const p = m.getLngLat(), o = HD.opp;
+      N.bbox = [Math.min(p.lng, o[0]), Math.min(p.lat, o[1]), Math.max(p.lng, o[0]), Math.max(p.lat, o[1])].map(v => +v.toFixed(5)); refresh(); });
+    m.on('dragend', () => { el.classList.remove('drag'); HD.drag = null; HD.opp = null; refresh(); });
+    return m;
+  });
+  // put every handle back on its corner (not the one under the finger mid-drag; if the box flips, they re-sort on release)
+  HD.m.forEach((m, i) => { if (i !== HD.drag) m.setLngLat(cornerLL(N.bbox, i)); });
 }
 $('ack').onchange = () => refresh(); $('name').oninput = () => refresh();
 // ------------------------------------------------------------ GitHub: start runs and follow them
@@ -893,6 +916,7 @@ function refresh() {
     $('probe').hidden = false;
     if (M.data) mineTiles(); else { windPopClose(); $('probe').textContent = 'Pick a model to show it on the map'; }
   } else { windPopClose(); refreshNew(); }
+  if (mine) handles();
   map.setLayoutProperty('field', 'visibility', mine && M.data && M.show.shade && field ? 'visible' : 'none');
   $('legWind').hidden = !(mine && M.data && (M.show.shade || M.show.flow));
   drawArrows();
