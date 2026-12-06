@@ -59,7 +59,7 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .sh{display:flex;align-items:center;gap:9px;color:var(--ink);font-size:14.5px}
 .sn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--sig);color:#140800;font:700 15px var(--num);flex:none}
 .step.done .sn{background:var(--good);color:#04140a;font-size:0}
-.step.done .sn::after{content:'✓';font-size:15px}
+.step.done .sn::after{content:'';width:11px;height:6px;border-left:2.6px solid #04140a;border-bottom:2.6px solid #04140a;transform:translate(0,-1.5px) rotate(-45deg);box-sizing:border-box}
 .step.pay{border-color:rgba(255,106,26,.55)}
 .step .lbl{align-items:center;margin-bottom:10px}
 details.before{margin-top:10px}details.before summary{font:600 13px var(--num);letter-spacing:.04em;color:var(--mute)}
@@ -671,7 +671,11 @@ function dragAt(ll, done, pt) {
   if (done && pt && drawing.p && Math.hypot(pt.x - drawing.p.x, pt.y - drawing.p.y) < 12) { drawing.a = null; return; }
   const a = drawing.a, b = ll;
   N.bbox = [Math.min(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)].map(v => +v.toFixed(5));
-  if (done) endDraw(); else refresh();
+  if (done) {
+    endDraw();
+    // phones: the panel slid away for drawing; bring it back at the next step (wind directions)
+    if (PHONE.matches) { sheet(true); setTimeout(() => $('st2').scrollIntoView({block: 'start', behavior: 'smooth'}), 320); }
+  } else refresh();
 }
 map.on('mousedown', e => { if (drawing) { e.preventDefault(); dragAt(e.lngLat, false, e.point); } });
 map.on('mousemove', e => { if (drawing && drawing.a) dragAt(e.lngLat); else if (matchMedia('(hover:hover)').matches) probe(e.lngLat); });
