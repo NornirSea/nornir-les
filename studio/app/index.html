@@ -347,7 +347,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <div class="lbl" style="margin-top:12px">HEIGHT <span>above the ground or water</span></div>
         <div class="seg" id="lvl"></div>
         <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
-        <div class="seg" id="show"><button data-k="flow" aria-pressed="true">Flow</button><button data-k="arrows" aria-pressed="false">Arrows</button><button data-k="shade" aria-pressed="true">Shade</button></div>
+        <div class="seg" id="show"><button data-k="flow" aria-pressed="true">Flow</button><button data-k="arrows" aria-pressed="false">Arrows</button><button data-k="shade" aria-pressed="true">Shade</button><button data-k="cont" aria-pressed="false">Contours</button></div>
         <label class="tog" style="margin-top:6px">Over water only<input type="checkbox" id="onlyWater"></label>
         <div class="lbl" style="margin-top:8px">OPACITY</div>
         <input type="range" id="op" min="0.2" max="1" step="0.05" value="0.8" aria-label="Shading opacity">
@@ -373,6 +373,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <div class="lbl" style="margin-top:10px">MAPBOX (TRIAL)</div>
       <div class="seg" id="styles2"><button data-s="mblight">Light</button><button data-s="mbdark">Dark</button><button data-s="mbsat">Satellite</button></div>
       <label class="tog" style="margin-top:10px">Terrain shading<input type="checkbox" id="lShade" checked></label>
+      <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
     </div>
     <div class="hint" id="hint" hidden role="button" title="Cancel drawing">DRAG A BOX OVER THE AREA · <span class="kb">ESC</span><span class="tp">TAP HERE</span> TO CANCEL</div>
     <div class="probe" id="probe">Draw an area, then pick wind directions</div>
@@ -472,6 +473,39 @@ const MB_DROP = ['created', 'modified', 'owner', 'id', 'visibility', 'protected'
 const cleanStyle = (prev, st) => { if (!st?.owner && !String(st?.sprite || '').startsWith('mapbox://')) return st;
   st = {...st}; for (const k of MB_DROP) delete st[k];
   st.layers = st.layers.map(l => { const {slot, ...rest} = l; return rest; }); return st; };
+// Contour lines: each terrain tile (heights coded in the pixel colours) is traced into lines at a spacing that suits
+// the zoom (finer as you zoom in), every fifth line heavier. Land only: the sea has the coastline instead.
+const CSTEP = z => z <= 9 ? [200, 1000] : z <= 10 ? [100, 500] : z <= 11 ? [50, 250] : z <= 13 ? [20, 100] : [10, 50];
+maplibregl.addProtocol('contour', async (params, abort) => {
+  const m = params.url.match(/^contour:\/\/(\d+)\/(\d+)\/(\d+)\?c=(\w)/), z = +m[1], dark = m[4] === 'd';
+  const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 1; return new Promise(r => c.toBlob(b => b.arrayBuffer().then(a => r({data: a})))); };
+  const r = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${m[2]}/${m[3]}.png`, {signal: abort.signal}).catch(() => null);
+  if (!r || !r.ok) return blank();
+  const img = await createImageBitmap(await r.blob()), n = 256, c0 = document.createElement('canvas');
+  c0.width = c0.height = n; const g0 = c0.getContext('2d', {willReadFrequently: true}); g0.drawImage(img, 0, 0);
+  const px = g0.getImageData(0, 0, n, n).data, e = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) e[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
+  const [step, major] = CSTEP(z), out = document.createElement('canvas'), S2 = 2; out.width = out.height = n * S2;
+  const g = out.getContext('2d'), minor = new Path2D(), heavy = new Path2D();
+  const cross = (a, b) => a === b ? .5 : (0 - a) / (b - a);
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+    const A = e[j * n + i], B = e[j * n + i + 1], C = e[(j + 1) * n + i + 1], D = e[(j + 1) * n + i];
+    const lo = Math.min(A, B, C, D), hi = Math.max(A, B, C, D);
+    for (let L = Math.max(step, Math.ceil(lo / step) * step); L < hi; L += step) {
+      const a = A - L, b = B - L, cc = C - L, d = D - L, pts = [];
+      if ((a < 0) !== (b < 0)) pts.push([i + cross(a, b), j]);
+      if ((b < 0) !== (cc < 0)) pts.push([i + 1, j + cross(b, cc)]);
+      if ((d < 0) !== (cc < 0)) pts.push([i + cross(d, cc), j + 1]);
+      if ((a < 0) !== (d < 0)) pts.push([i, j + cross(a, d)]);
+      const pth = L % major === 0 ? heavy : minor;
+      for (let k = 0; k + 1 < pts.length; k += 2) { pth.moveTo((pts[k][0] + .5) * S2, (pts[k][1] + .5) * S2); pth.lineTo((pts[k + 1][0] + .5) * S2, (pts[k + 1][1] + .5) * S2); }
+    }
+  }
+  g.lineCap = 'round';
+  g.strokeStyle = dark ? 'rgba(235,225,200,.42)' : 'rgba(92,58,24,.5)'; g.lineWidth = 1.2; g.stroke(minor);
+  g.strokeStyle = dark ? 'rgba(245,235,210,.75)' : 'rgba(92,58,24,.85)'; g.lineWidth = 2.2; g.stroke(heavy);
+  return new Promise(res => out.toBlob(bl => bl.arrayBuffer().then(a => res({data: a})), 'image/png'));
+});
 let styleName = STYLES[store('style')] ? store('style') : 'positron';
 const darkMap = () => ['dark', 'satellite', 'mbdark', 'mbsat'].includes(styleName);
 const satMap = () => styleName === 'satellite' || styleName === 'mbsat';
@@ -497,6 +531,9 @@ function addLayers() {
   if (!satMap() && !map.getLayer('shade')) map.addLayer({id: 'shade', type: 'hillshade', source: 'dem',   // over the wind colours, so the hills show through
     layout: {visibility: $('lShade').checked ? 'visible' : 'none'},
     paint: {'hillshade-exaggeration': .55, 'hillshade-shadow-color': darkMap() ? '#000' : '#3d4650', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315}}, above);
+  // contour lines, drawn in the browser from the same terrain tiles (see the contour protocol below)
+  if (!map.getSource('cont')) map.addSource('cont', {type: 'raster', tiles: [`contour://{z}/{x}/{y}?c=${darkMap() ? 'd' : 'l'}`], tileSize: 256, minzoom: 7, maxzoom: 14});
+  map.addLayer({id: 'cont', type: 'raster', source: 'cont', layout: {visibility: M.show.cont ? 'visible' : 'none'}, paint: {'raster-fade-duration': 0}}, above);
   // thin black line along every shore, over the wind shading so the water's edge stays clear
   let wsrc = L.find(l => l['source-layer'] === 'water')?.source;
   if (!wsrc) { if (!map.getSource('omt')) map.addSource('omt', {type: 'vector', url: 'https://tiles.openfreemap.org/planet'}); wsrc = 'omt'; }
@@ -790,6 +827,15 @@ $('run').onclick = async () => {
 // ------------------------------------------------------------ my models
 const M = {idx: null, order: null, run: null, data: null, lvl: 0, probe: null, show: {shade: true, arrows: false, flow: !matchMedia('(prefers-reduced-motion: reduce)').matches}};
 if (!M.show.flow) document.querySelector('#show [data-k=flow]').setAttribute('aria-pressed', 'false');
+// contour lines: one setting, shown both in the map style box and under the wind controls
+M.show.cont = !!store('contours');
+function setCont(on) {
+  M.show.cont = on; store('contours', on); $('lCont').checked = on;
+  document.querySelector('#show [data-k=cont]').setAttribute('aria-pressed', on);
+  if (map.getLayer('cont')) map.setLayoutProperty('cont', 'visibility', on ? 'visible' : 'none');
+}
+setCont(M.show.cont);
+$('lCont').onchange = () => setCont($('lCont').checked);
 async function loadMine() {
   try { const r = await fetch('../orders/index.json?t=' + Date.now(), {cache: 'no-store'}); M.idx = r.ok ? await r.json() : {orders: []}; }
   catch (e) { M.idx = {orders: []}; }
@@ -959,9 +1005,12 @@ function renderList() {
       .map(x => `<span class="ok cu${M.run?.direction === x && M.order?.id === o.id ? ' on' : ''}" data-d="${x}">${x}°</span>`).join('') +
       `<span class="buy add${BOX.buy?.id === o.id && BOX.buy.custom ? ' sel' : ''}" data-cbuy title="Add a wind direction by its exact bearing">Add direction</span>`;
     let box = '';
-    if (BOX.buy?.id === o.id && BOX.buy.custom && BOX.buy.d === null) {
-      box = `<div class="ibox"><b class="t">Add an exact bearing</b>Type the direction the wind blows from, in degrees.` +
-        `<div class="cusrow"><input id="cbIn" type="number" min="0" max="359.99" step="any" inputmode="decimal" placeholder="0.00" aria-label="Bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" data-cbok>See price</button><button class="btn" data-x>Cancel</button></div></div>`;
+    if (BOX.buy?.id === o.id && BOX.buy.custom) {
+      box = `<div class="ibox"><b class="t">Add a wind direction</b>Type the bearing the wind blows from, in degrees; the price shows as you type.` +
+        `<div class="cusrow"><input id="cbIn" type="number" min="0" max="359.99" step="any" inputmode="decimal" placeholder="0.00" aria-label="Bearing in degrees" value="${BOX.buy.d ?? ''}"><span class="note" style="margin:0">°</span></div>` +
+        `<div id="cbQuote" class="note" style="margin-top:6px"></div>` +
+        `<div class="row2"><button class="btn go" data-pay disabled>Pay and add</button><button class="btn" data-x>Cancel</button></div>` +
+        (GH.ok ? '' : `<p class="note">Connect GitHub (New model tab) to add directions.</p>`) + `</div>`;
     } else if (BOX.buy?.id === o.id) {
       const q = buyQuote(o, BOX.buy.d), nm = dirName(BOX.buy.d);
       box = !q ? `<div class="ibox"><b class="t">Add ${nm} wind</b>This area is too big for a ${nm} model at any resolution.<div class="row2"><button class="btn" data-x>Close</button></div></div>`
@@ -983,13 +1032,23 @@ function renderList() {
   L.querySelectorAll('[data-mv]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); moveOrder(orderOf(bt).id, +bt.dataset.mv); });
   L.querySelectorAll('[data-del]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); BOX.del = orderOf(bt).id; BOX.buy = null; renderList(); });
   L.querySelectorAll('[data-buy]').forEach(sp => sp.onclick = ev => { ev.stopPropagation(); BOX.buy = {id: orderOf(sp).id, d: +sp.dataset.buy}; BOX.del = null; renderList(); });
-  L.querySelectorAll('[data-cbuy]').forEach(sp => sp.onclick = ev => { ev.stopPropagation(); BOX.buy = {id: orderOf(sp).id, d: null, custom: true}; BOX.del = null; renderList(); setTimeout(() => $('cbIn')?.focus(), 0); });
-  const cbGo = () => { const v = Math.round(+$('cbIn').value); if (!$('cbIn').value.trim() || !(v >= 0 && v <= 360)) return;
-    const o = M.idx.orders.find(x => x.id === BOX.buy.id), d = v % 360;
-    if (o.runs.some(r => sameDir(r.direction, d))) { $('renNote').textContent = `This model already has ${dirName(d)}.`; return; }
-    BOX.buy = {id: o.id, d, custom: true}; renderList(); };
-  L.querySelectorAll('[data-cbok]').forEach(bt => bt.onclick = cbGo);
-  if ($('cbIn')) $('cbIn').onkeydown = e => { if (e.key === 'Enter') cbGo(); };
+  // "Add direction" opens the bearing box, and pressing it again folds it away
+  L.querySelectorAll('[data-cbuy]').forEach(sp => sp.onclick = ev => { ev.stopPropagation(); const id = orderOf(sp).id;
+    BOX.buy = BOX.buy?.id === id && BOX.buy.custom ? null : {id, d: null, custom: true}; BOX.del = null; renderList(); if (BOX.buy) setTimeout(() => $('cbIn')?.focus(), 0); });
+  const cbLive = () => {                 // price as you type, without redrawing the list (so the keyboard stays up)
+    const inp = $('cbIn'), out = $('cbQuote'), pay = inp.closest('.ibox').querySelector('[data-pay]');
+    const o = M.idx.orders.find(x => x.id === BOX.buy.id), v = Math.round(+inp.value), ok = inp.value.trim() !== '' && v >= 0 && v <= 360;
+    BOX.buy.d = null; pay.disabled = true; pay.textContent = 'Pay and add';
+    if (!ok) { out.textContent = 'Type a bearing from 0 to 359.'; return; }
+    const d = v % 360;
+    if (o.runs.some(r => sameDir(r.direction, d))) { out.textContent = `This model already has ${dirName(d)}.`; return; }
+    const q = buyQuote(o, d);
+    if (!q) { out.textContent = `This area is too big for a ${dirName(d)} model at any resolution.`; return; }
+    BOX.buy.d = d;
+    out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · about ${q.l.hours.toFixed(1)} h · <span style="color:var(--good)">no charge in the prototype</span>`;
+    pay.textContent = `Pay A$${q.price} and add`; pay.disabled = !GH.ok;
+  };
+  if ($('cbIn')) { $('cbIn').oninput = cbLive; cbLive(); }
   L.querySelectorAll('.ibox').forEach(b => b.onclick = ev => ev.stopPropagation());
   L.querySelectorAll('[data-x]').forEach(bt => bt.onclick = () => { BOX.buy = BOX.del = null; renderList(); });
   L.querySelectorAll('[data-pay]').forEach(bt => bt.onclick = () => { bt.disabled = true; bt.textContent = 'Starting…'; buyDirection(orderOf(bt), BOX.buy.d); });
@@ -1129,7 +1188,7 @@ function paint() {
   refresh();
 }
 ['wkn', 'onlyWater', 'op'].forEach(id => $(id).addEventListener('input', paint));
-for (const b of $('show').children) b.onclick = () => { M.show[b.dataset.k] = !M.show[b.dataset.k]; b.setAttribute('aria-pressed', M.show[b.dataset.k]); refresh(); };
+for (const b of $('show').children) b.onclick = () => { if (b.dataset.k === 'cont') return setCont(!M.show.cont); M.show[b.dataset.k] = !M.show[b.dataset.k]; b.setAttribute('aria-pressed', M.show[b.dataset.k]); refresh(); };
 
 function cellAt(lon, lat) {
   const d = M.data; if (!d) return null;

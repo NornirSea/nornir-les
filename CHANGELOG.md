@@ -9,6 +9,12 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.19 (6 Dec 2026) · commit PENDING
+- **Contour lines.** A new "Contour lines" switch in the map style box, and a matching **Contours** button under the wind controls (they stay in step; the choice is remembered on this device). Lines are traced in the browser from the same terrain data as the shading: every 200 m when zoomed out, closing in to every 10 m when zoomed right in, with every fifth line heavier. Brown on light maps, pale on dark and satellite maps; land only (the sea keeps its black coastline). They sit under roads and labels and over the wind colours.
+- **Add direction shows the price as you type.** The bearing box under a model now updates the price, resolution and run time with each keystroke, and the button reads "Pay A$… and add" once the bearing is valid (it says if the model already has it or the area is too big).
+- **Add direction folds away.** Pressing "Add direction" again (as well as Cancel) closes the bearing box.
+- Speed: contour lines take a moment to draw for each new map tile while switched on; nothing changes while they're off. Download size unchanged (about 0.004 MB added); with contours on, no extra map data is downloaded (they reuse the terrain tiles).
+
 ### 0.18 (6 Dec 2026) · commit eb1f68a
 - **Fold away the wind controls.** The controls under a model now have a "Wind controls" header; tap it to fold them down to one line (the arrow turns) and again to open them. Folded, the line still shows what's on the map, eg "338° · 15 kn · 60 m" (with "est." for an in-between wind). Folded or open is remembered on this device.
 - No change to speed or download size.
