@@ -100,6 +100,13 @@ table.est td:first-child,table.est th:first-child{text-align:left}
 .dchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .dchips span{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font:600 14px var(--num);color:var(--mute);background:var(--bg)}
 .dchips span.ok{color:var(--ink);cursor:pointer}.dchips span.on{border-color:var(--sig);color:var(--sig)}
+.dchips span.buy{opacity:.42;border-style:dashed;cursor:pointer}.dchips span.buy:hover,.dchips span.buy.sel{opacity:1;border-color:var(--sig);color:var(--sig)}
+.item .acts{display:flex;gap:4px;flex:none}.item .acts .ren{padding:2px 7px}.item .ren.del{color:var(--bad)}
+.item .ren:disabled{opacity:.3;cursor:default}
+.ibox{margin-top:8px;padding:10px;border-radius:9px;background:rgba(0,0,0,.28);border:1px solid var(--line);font-size:13.5px;cursor:default}
+.ibox.warn{border-color:var(--bad)}.ibox b.t{display:block;font:600 16px var(--num);margin-bottom:4px}
+.ibox .row2{display:flex;gap:6px;margin-top:8px}.ibox .row2 .btn{flex:1;min-height:40px;font-size:15px}
+.btn.red{background:var(--bad);border-color:var(--bad);color:#1a0400}
 .dchips span.no{border-style:dashed;opacity:.6}
 details{font-size:13px;color:var(--mute);margin-top:8px}details summary{cursor:pointer}
 pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;border-radius:8px;font-size:11.5px}
@@ -252,7 +259,6 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <section class="card step pay" id="st4">
         <div class="lbl"><span class="sh"><b class="sn">4</b>REVIEW AND PAY</span></div>
         <div id="estBox" class="note" style="margin:0">Draw an area and pick at least one direction.</div>
-        <div class="field"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Pittwater"></div>
         <details class="before" open><summary>Before you run it</summary>
         <ul class="warnlist">
           <li><b>Untuned model.</b> Free world-wide data (Copernicus 30 m terrain, ESA WorldCover, Meta / WRI tree heights), not checked against local wind measurements.</li>
@@ -565,7 +571,7 @@ function orderErrors() {
   if (N.bbox[1] < -60 || N.bbox[3] > 72) out.push('Terrain data covers 60° S to 72° N only.');
   return out;
 }
-const currentOrder = () => ({v: 1, name: $('name').value.trim().replace(/[^\w .,'()&-]/g, '').slice(0, 60), bbox: N.bbox,
+const currentOrder = () => ({v: 1, name: '', bbox: N.bbox,          // named "Area <date>" when run; rename it under My models
                               directions: [...N.dirs].sort((a, b) => a - b), dx: N.dx});
 function refreshNew() {
   const fc = rings => ({type: 'FeatureCollection', features: rings.map(r => ({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: r}}))});
@@ -634,7 +640,7 @@ function handles() {
   // put every handle back on its corner (not the one under the finger mid-drag; if the box flips, they re-sort on release)
   HD.m.forEach((m, i) => { if (i !== HD.drag) m.setLngLat(cornerLL(N.bbox, i)); });
 }
-$('ack').onchange = () => refresh(); $('name').oninput = () => refresh();
+$('ack').onchange = () => refresh();
 // ------------------------------------------------------------ GitHub: start runs and follow them
 const GH = {token: store('ghtoken') || null, ok: false};
 async function gh(path, opt = {}) {
@@ -802,30 +808,100 @@ async function rename(o, name) {
     $('renNote').textContent = r.status === 204 ? `Saving "${name}" for every device; it takes a few minutes.` : `Renamed on this device only (GitHub said ${r.status}).`;
   } catch (e) { $('renNote').textContent = 'Renamed on this device only (could not reach GitHub).'; }
 }
+// your own order of the list (this device): models you move stay put; new ones appear at the top
+let ORDER = store('order') || [], DELETED = store('deleted') || [];
+const BOX = {buy: null, del: null};           // the open "add a direction" or "delete" box: {id, d} / id
+function listOrders() {
+  const all = (M.idx?.orders || []).slice().reverse().filter(o => !DELETED.includes(o.id));
+  const rank = id => ORDER.indexOf(id);
+  return [...all.filter(o => rank(o.id) < 0), ...all.filter(o => rank(o.id) >= 0).sort((a, b) => rank(a.id) - rank(b.id))];
+}
+function moveOrder(id, step) {
+  const ids = listOrders().map(o => o.id), i = ids.indexOf(id), j = i + step;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]]; ORDER = ids; store('order', ORDER); renderList();
+}
+const sameDir = (a, b) => Math.abs(((a - b + 540) % 360) - 180) < 1;
+const runDx = o => { const xs = o.runs.map(r => r.dx).filter(Boolean); return xs.length ? Math.min(...xs) : 100; };
+function buyQuote(o, d) {            // price for one more direction at the model's resolution (or the next coarser one that fits)
+  for (const dx of S.DXS.filter(x => x >= runDx(o))) { const l = planOne(o.bbox, d, dx); if (l) return {dx, l, price: Math.round(PRICE.base + PRICE.perHour * l.hours)}; }
+  return null;
+}
+async function buyDirection(o, d) {
+  const q = buyQuote(o, d); if (!q) return;
+  const name = nameOf(o), tag = `${name} +${dirName(d)} · ${Math.random().toString(36).slice(2, 6)}`;
+  const order = {v: 1, name, bbox: o.bbox, directions: [d], dx: q.dx, add_to: o.id};
+  try {
+    const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
+      body: JSON.stringify({ref: 'main', inputs: {order: JSON.stringify(order), tag, build_only: 'false'}})});
+    if (r.status !== 204) throw new Error('GitHub said ' + r.status);
+    BOX.buy = null; renderList();
+    $('renNote').textContent = `Started ${dirName(d)} for "${name}". It joins this model when it finishes; follow it under Running.`;
+    RUNS.watch = Date.now(); setTimeout(loadRuns, 4000);
+  } catch (e) { $('renNote').textContent = 'Could not start it: ' + e.message; }
+}
+async function deleteModel(o) {
+  DELETED.push(o.id); store('deleted', DELETED); BOX.del = null;
+  ORDER = ORDER.filter(x => x !== o.id); store('order', ORDER);
+  if (M.order?.id === o.id) { M.order = M.run = M.data = null; $('viewCard').hidden = $('notesCard').hidden = true; windPopClose(); refresh(); }
+  renderList();
+  if (!GH.ok) { $('renNote').textContent = 'Hidden on this device only. Connect GitHub (New model tab) to delete it for good.'; return; }
+  try {
+    const r = await gh(`/repos/${REPO}/actions/workflows/studio_delete.yml/dispatches`, {method: 'POST', body: JSON.stringify({ref: 'main', inputs: {id: o.id}})});
+    $('renNote').textContent = r.status === 204 ? `Deleting "${nameOf(o)}" for good; it takes a few minutes.` : `Hidden on this device only (GitHub said ${r.status}).`;
+  } catch (e) { $('renNote').textContent = 'Hidden on this device only (could not reach GitHub).'; }
+}
 function renderList() {
   tidyNames();
-  const os = (M.idx?.orders || []).slice().reverse();
-  $('list').innerHTML = (os.length ? os.map(o => {
-    const done = new Set(o.runs.map(r => r.direction)), dx = o.runs[0]?.dx, pend = NAMES[o.id] && NAMES[o.id] !== o.name;
-    return `<div class="item${M.order?.id === o.id ? ' on' : ''}" data-id="${esc(o.id)}"><div class="top"><b>${esc(nameOf(o))}</b>` +
-      `<button class="ren" data-ren="${esc(o.id)}" aria-label="Rename ${esc(nameOf(o))}">Rename</button></div>` +
+  const ids = new Set((M.idx?.orders || []).map(o => o.id)), keep = DELETED.filter(x => ids.has(x));
+  if (keep.length !== DELETED.length) { DELETED = keep; store('deleted', DELETED); }    // the published list has caught up
+  const os = listOrders(), note = $('renNote')?.textContent || '';
+  $('list').innerHTML = (os.length ? os.map((o, n) => {
+    const done = o.runs.map(r => r.direction), dx = runDx(o), pend = NAMES[o.id] && NAMES[o.id] !== o.name;
+    const chips = POINTS.map((p, i) => {
+      const d = i * 22.5, own = done.find(x => sameDir(x, d)), asked = o.directions.some(x => sameDir(x, d));
+      if (own !== undefined) return `<span class="ok${M.run?.direction === own && M.order?.id === o.id ? ' on' : ''}" data-d="${own}">${p}</span>`;
+      if (asked) return `<span class="no" title="failed or still running">${p}</span>`;
+      return `<span class="buy${BOX.buy?.id === o.id && BOX.buy.d === d ? ' sel' : ''}" data-buy="${d}" title="Add the ${p} wind to this model">${p}</span>`;
+    }).join('');
+    let box = '';
+    if (BOX.buy?.id === o.id) {
+      const q = buyQuote(o, BOX.buy.d), nm = dirName(BOX.buy.d);
+      box = !q ? `<div class="ibox"><b class="t">Add ${nm} wind</b>This area is too big for a ${nm} model at any resolution.<div class="row2"><button class="btn" data-x>Close</button></div></div>`
+        : `<div class="ibox"><b class="t">Add ${nm} wind to this model</b>Same area, ${q.dx} m resolution${q.dx !== dx ? ` (${dx} m is too big for this direction)` : ''}. About ${q.l.hours.toFixed(1)} h to run.` +
+          `<div class="price" style="margin-top:6px"><div class="big">A$${q.price}</div><div style="text-align:right;font:600 13px var(--num);color:var(--good)">NO CHARGE IN<br>THE PROTOTYPE</div></div>` +
+          `<div class="row2"><button class="btn go" data-pay ${GH.ok ? '' : 'disabled'}>Pay A$${q.price} and add</button><button class="btn" data-x>Cancel</button></div>` +
+          (GH.ok ? '' : `<p class="note">Connect GitHub (New model tab) to add directions.</p>`) + `</div>`;
+    }
+    if (BOX.del === o.id) box = `<div class="ibox warn"><b class="t">Delete "${esc(nameOf(o))}" for good?</b>This removes the model and all its wind maps, on every device. ` +
+      `<b style="color:var(--bad)">It can't be undone</b>: to get it back you would have to buy and run it again.` +
+      `<div class="row2"><button class="btn red" data-delok>Delete forever</button><button class="btn" data-x>Keep it</button></div></div>`;
+    return `<div class="item${M.order?.id === o.id ? ' on' : ''}" data-id="${esc(o.id)}"><div class="top"><b>${esc(nameOf(o))}</b><span class="acts">` +
+      `<button class="ren" data-mv="-1" aria-label="Move up" ${n ? '' : 'disabled'}>▲</button><button class="ren" data-mv="1" aria-label="Move down" ${n < os.length - 1 ? '' : 'disabled'}>▼</button>` +
+      `<button class="ren" data-ren="${esc(o.id)}" aria-label="Rename ${esc(nameOf(o))}">Rename</button><button class="ren del" data-del aria-label="Delete ${esc(nameOf(o))}">Delete</button></span></div>` +
       (pend ? `<small class="pend">${GH.ok ? 'new name saving… (a few minutes)' : 'renamed on this device only'}</small>` : '') +
-      `<small>${esc(o.done)}${dx ? ` · ${dx} m grid` : ''} · ${o.runs.length} of ${o.directions.length} directions</small><div class="dchips">` +
-      o.directions.map(d => done.has(d) ? `<span class="ok${M.run?.direction === d && M.order?.id === o.id ? ' on' : ''}" data-d="${d}">${dirName(d)}</span>`
-                                        : `<span class="no" title="failed or not finished">${dirName(d)}</span>`).join('') + '</div></div>';
-  }).join('') : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>') + '<p class="note" id="renNote"></p>';
-  $('list').querySelectorAll('.ren').forEach(bt => bt.onclick = ev => {
+      `<small>${esc(o.done)} · ${dx} m resolution · ${o.runs.length} of 16 wind directions · faded ones can be added</small><div class="dchips">${chips}</div>${box}</div>`;
+  }).join('') : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>') + `<p class="note" id="renNote">${esc(note)}</p>`;
+  const L = $('list'), orderOf = el => M.idx.orders.find(x => x.id === el.closest('.item').dataset.id);
+  L.querySelectorAll('[data-mv]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); moveOrder(orderOf(bt).id, +bt.dataset.mv); });
+  L.querySelectorAll('[data-del]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); BOX.del = orderOf(bt).id; BOX.buy = null; renderList(); });
+  L.querySelectorAll('[data-buy]').forEach(sp => sp.onclick = ev => { ev.stopPropagation(); BOX.buy = {id: orderOf(sp).id, d: +sp.dataset.buy}; BOX.del = null; renderList(); });
+  L.querySelectorAll('.ibox').forEach(b => b.onclick = ev => ev.stopPropagation());
+  L.querySelectorAll('[data-x]').forEach(bt => bt.onclick = () => { BOX.buy = BOX.del = null; renderList(); });
+  L.querySelectorAll('[data-pay]').forEach(bt => bt.onclick = () => { bt.disabled = true; bt.textContent = 'Starting…'; buyDirection(orderOf(bt), BOX.buy.d); });
+  L.querySelectorAll('[data-delok]').forEach(bt => bt.onclick = () => deleteModel(orderOf(bt)));
+  L.querySelectorAll('[data-ren]').forEach(bt => bt.onclick = ev => {
     ev.stopPropagation();
-    const o = M.idx.orders.find(x => x.id === bt.dataset.ren), top = bt.parentElement;
+    const o = M.idx.orders.find(x => x.id === bt.dataset.ren), top = bt.closest('.top');
     top.outerHTML = `<div class="edit"><input maxlength="60" value="${esc(nameOf(o))}" aria-label="New name"><button class="ren" data-ok>Save</button><button class="ren" data-no>Cancel</button></div>`;
-    const ed = $('list').querySelector(`.item[data-id="${CSS.escape(o.id)}"] .edit`), inp = ed.querySelector('input');
+    const ed = L.querySelector(`.item[data-id="${CSS.escape(o.id)}"] .edit`), inp = ed.querySelector('input');
     ed.onclick = e => e.stopPropagation();
     inp.focus(); inp.select();
     inp.onkeydown = e => { if (e.key === 'Enter') rename(o, inp.value); if (e.key === 'Escape') renderList(); };
     ed.querySelector('[data-ok]').onclick = () => rename(o, inp.value);
     ed.querySelector('[data-no]').onclick = () => renderList();
   });
-  $('list').querySelectorAll('.item').forEach(c => c.onclick = ev => {
+  L.querySelectorAll('.item').forEach(c => c.onclick = ev => {
     const o = M.idx.orders.find(x => x.id === c.dataset.id), chip = ev.target.closest('span.ok');
     const d = chip ? +chip.dataset.d : (M.order?.id === o.id && M.run ? M.run.direction : o.runs[0]?.direction);
     if (d === undefined) return;

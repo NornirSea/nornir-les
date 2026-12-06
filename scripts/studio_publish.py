@@ -125,12 +125,17 @@ def index(order_file, order_dir, index_file):
             d = json.load(open(os.path.join(order_dir, f)))
             runs.append(dict(direction=d["direction"], file=f"{order['id']}/{f}", dx=d["dx"],
                              heights=d["heights"], warnings=len(d["warnings"])))
+    old = next((o for o in idx["orders"] if o["id"] == order["id"]), None)
     entry = dict(id=order["id"], name=order["name"], bbox=order["bbox"], directions=order["directions"],
                  runs=runs, issue=order.get("issue"),
                  done=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
-    idx["orders"] = [o for o in idx["orders"] if o["id"] != order["id"]] + [entry]
+    if old:      # directions added to a model already made: keep its name, place in the list and the others
+        entry.update(name=old["name"], issue=old.get("issue"), directions=sorted(set(old["directions"]) | set(order["directions"])))
+        idx["orders"] = [entry if o["id"] == order["id"] else o for o in idx["orders"]]
+    else:
+        idx["orders"] = idx["orders"] + [entry]
     json.dump(idx, open(index_file, "w"), indent=1)
-    print(f"{index_file}: {len(idx['orders'])} orders; {order['id']} has {len(runs)} of {len(order['directions'])} directions")
+    print(f"{index_file}: {len(idx['orders'])} orders; {order['id']} has {len(runs)} of {len(entry['directions'])} directions")
     return entry
 
 

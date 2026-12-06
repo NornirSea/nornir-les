@@ -9,6 +9,13 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.16 (6 Dec 2026) · commit PENDING
+- **No name box before paying.** Review and pay no longer asks for a name; new models are called "Area <date>" and can be renamed under My models.
+- **Delete a model.** Each model in My models has a Delete button. It asks first, in red, that this removes the model and all its maps on every device and can't be undone; "Delete forever" then removes it (with GitHub connected a small job deletes it for good in a few minutes).
+- **Order your models.** ▲ and ▼ move a model up or down the list, so favourites can sit at the top. The order is kept on this device; new models appear at the top.
+- **Add wind directions to a model you already have.** All 16 directions now show under each model: the ones you have are bright, the others are faded. Tap a faded one to see what adding it would cost (same area and resolution, run time and price) and "Pay … and add". The new direction runs on its own and joins the same model when it finishes, with no need to redraw the area. If the area is too big for that direction at the model's resolution, it offers the next coarser one.
+- Behind the scenes: an order can now name a model to add to (the area is taken from that model), publishing merges the new direction into it and keeps its name and place, and a new "Studio delete" workflow removes a model. No change to speed or download size (about 0.006 MB added).
+
 ### 0.15 (6 Dec 2026) · commit 269c69b
 - **Computer view: full-window map.** On computers and iPad landscape the map now fills the whole window and runs under the control panel on the left. The panel's cards and the New model / My models tabs are see-through with a soft blur, so the map shows behind them. The map centres areas and models in the visible part to the right of the panel, and the hint strip and drawing banner move clear of it.
 - **Landing page matches the app:** "How it works" is now the same four steps (Select your area, Select wind directions, Choose model resolution, Review, pay and get your windfield), and the remaining "Studio" mentions now say Windfield.

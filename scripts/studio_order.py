@@ -23,6 +23,9 @@ def out(**kv):
         print(lines, end="")
 
 
+INDEX = "studio/orders/index.json"
+
+
 def main():
     num, body, inp = os.environ.get("NUM", ""), os.environ.get("BODY", ""), os.environ.get("INPUT", "")
     try:
@@ -35,6 +38,19 @@ def main():
                 raise ValueError("no ```json block with the order in the issue text")
             raw = json.loads(m.group(1))
             oid = f"o{int(num)}"
+        # "add_to": extra wind directions for a model already made; the results go into that model
+        add = raw.get("add_to")
+        if add is not None:
+            add = str(add)
+            if not re.fullmatch(r"[od][0-9]{1,20}", add):
+                raise ValueError("bad model id to add to")
+            try:
+                known = {o["id"]: o for o in json.load(open(INDEX))["orders"]}
+            except (OSError, ValueError):
+                known = {}
+            if add not in known:
+                raise ValueError(f"no model {add} to add directions to")
+            raw["bbox"], oid = known[add]["bbox"], add       # same area as the model, whatever the page sent
         raw["id"] = oid
         order = sb.check_order(raw)
         order["issue"] = int(num) if num.strip() else None

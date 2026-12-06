@@ -1,0 +1,59 @@
+name: Studio delete
+
+# Deletes a finished model for good: its maps under studio/orders/<id>/ and its line in index.json, then republishes.
+# Started from the Studio page (needs a token that can start workflows, i.e. write access to this repository).
+run-name: "Studio delete ${{ inputs.id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Model id, e.g. d47474188245"
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: studio-publish
+  cancel-in-progress: false
+
+jobs:
+  delete:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      ID: ${{ inputs.id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [[ "$ID" =~ ^[od][0-9]{1,20}$ ]] || { echo "bad id"; exit 1; }
+          saved=0
+          for i in 1 2 3 4 5; do
+            git fetch --quiet origin main && git reset --quiet --hard origin/main
+            python3 - <<'EOF'
+          import json, os
+          oid, p = os.environ["ID"], "studio/orders/index.json"
+          idx = json.load(open(p))
+          n = len(idx["orders"])
+          idx["orders"] = [o for o in idx["orders"] if o["id"] != oid]
+          print(f"{oid}: {'removed from the list' if len(idx['orders']) < n else 'not in the list'}")
+          json.dump(idx, open(p, "w"), indent=1)
+          EOF
+            git rm -r --quiet --ignore-unmatch "studio/orders/$ID"
+            git add studio/orders/index.json
+            git diff --cached --quiet && { echo "nothing to delete"; exit 0; }
+            git commit --quiet -m "Studio: delete $ID"
+            if git push --quiet origin HEAD:main; then echo "deleted"; saved=1; break; fi
+            sleep $((5 * i))
+          done
+          [ "$saved" = 1 ] || { echo "could not save the deletion"; exit 1; }
+      - name: Republish the site
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/world_wind.yml/dispatches" \
+            -f ref=main -f "inputs[last_step]=144" -f "inputs[deploy]=true"
