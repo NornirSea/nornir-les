@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.20.1 (6 Dec 2026) · commit PENDING
+### 0.20.1 (6 Dec 2026) · commit 39fc194
 - The "Wind from" slider is gone from the wind controls; pick a direction with its chip on the model, just above. (The in-between estimate it offered is kept in the code for later.)
 - "Forecast wind · at 10 m, open" now just says **Wind speed**.
 - No change to speed or download size.
