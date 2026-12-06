@@ -376,12 +376,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <button id="fitBtn" aria-label="Show the whole area"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button id="layersBtn" aria-label="Map style and layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg></button>
     </div>
-    <a class="mblogo" id="mbLogo" href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener" hidden>mapbox</a>
     <div class="lpop" id="lpop" hidden>
       <div class="lbl">MAP</div>
-      <div class="seg" id="styles"><button data-s="positron">Light</button><button data-s="liberty">Streets</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
-      <div class="lbl" style="margin-top:10px">MAPBOX (TRIAL)</div>
-      <div class="seg" id="styles2"><button data-s="mblight">Light</button><button data-s="mbdark">Dark</button><button data-s="mbsat">Satellite</button></div>
+      <div class="seg" id="styles"><button data-s="light">Light</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
       <label class="tog" style="margin-top:10px">Terrain shading<input type="checkbox" id="lShade" checked></label>
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
     </div>
@@ -391,6 +388,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
+<script src="../mapbox.js"></script>
 <script>
 'use strict';
 // ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
@@ -454,35 +452,8 @@ $('ramp').style.background = 'linear-gradient(90deg,' + STOPS.map(s => `${css(s[
 $('ticks').innerHTML = [0, 10, 20, 30, 40, 50].map(v => `<span>${v}</span>`).join('');
 
 // ------------------------------------------------------------ map
-const STYLES = {liberty: 'https://tiles.openfreemap.org/styles/liberty', positron: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark',
-  satellite: {version: 8, sources: {sat: {type: 'raster', tileSize: 256, maxzoom: 19,
-    tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-    attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'}},
-    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', layers: [{id: 'sat', type: 'raster', source: 'sat'}]}};
-// Mapbox styles made in Mapbox Studio (account "nornir"). Edits published there show up here on the next load.
-// The token is a public one that only works on nornirsea.github.io; it is kept out of the repository and put in
-// by the publish workflow (repository variable MAPBOX_TOKEN). Without it the Mapbox row is hidden. MapLibre can't read mapbox:// addresses,
-// so mbUrl() turns them into the web addresses Mapbox's own map library would use.
-const MB = {token: '__MAPBOX_TOKEN__',
-  styles: {mblight: 'cmxbj2xl100og01sv3v9g1vue', mbdark: 'cmxbj4em400ag01r6hcr72qt3', mbsat: 'cmxbj5atq00am01sq7xzo3dyi'}};
-MB.on = MB.token.startsWith('pk.');
-if (MB.on) for (const [k, id] of Object.entries(MB.styles)) STYLES[k] = `mapbox://styles/nornir/${id}`;
-function mbUrl(url) {
-  if (!url.startsWith('mapbox://') && !url.startsWith('https://api.mapbox.com/')) return url;
-  let u = url, m;
-  if ((m = u.match(/^mapbox:\/\/styles\/([^/]+)\/([^/?]+)/))) u = `https://api.mapbox.com/styles/v1/${m[1]}/${m[2]}`;
-  else if ((m = u.match(/^mapbox:\/\/sprites\/([^/]+)\/([^/]+)(?:\/([^/@.]+))?(@2x)?\.(json|png)/)))
-    u = `https://api.mapbox.com/styles/v1/${m[1]}/${m[2]}${m[3] ? '/' + m[3] : ''}/sprite${m[4] || ''}.${m[5]}`;
-  else if ((m = u.match(/^mapbox:\/\/fonts\/(.+)/))) u = `https://api.mapbox.com/fonts/v1/${m[1]}`;
-  else if ((m = u.match(/^mapbox:\/\/([^?]+)/))) u = `https://api.mapbox.com/v4/${m[1]}.json?secure`;
-  return u.includes('access_token=') ? u : u + (u.includes('?') ? '&' : '?') + 'access_token=' + MB.token;
-}
-// Mapbox styles carry fields MapLibre doesn't know (owner, created, draft, terrain, fog, projection, layer slots);
-// its style checker then refuses the whole style, so those are removed before it is used
-const MB_DROP = ['created', 'modified', 'owner', 'id', 'visibility', 'protected', 'draft', 'terrain', 'fog', 'projection', 'imports', 'camera', 'lights', 'color-theme'];
-const cleanStyle = (prev, st) => { if (!st?.owner && !String(st?.sprite || '').startsWith('mapbox://')) return st;
-  st = {...st}; for (const k of MB_DROP) delete st[k];
-  st.layers = st.layers.map(l => { const {slot, ...rest} = l; return rest; }); return st; };
+// base maps: the three Mapbox styles (see ../mapbox.js)
+const STYLES = ['light', 'dark', 'satellite'];
 // Contour lines: each terrain tile (heights coded in the pixel colours) is traced into lines every 50 m,
 // every fifth line heavier. Land only: the sea has the coastline instead.
 const CSTEP = () => [50, 250];          // every 50 m, every fifth (250 m) heavier; shown from zoom 10 in
@@ -517,12 +488,15 @@ maplibregl.addProtocol('contour', async (params, abort) => {
   g.strokeStyle = dark ? 'rgba(245,235,210,.75)' : 'rgba(92,58,24,.85)'; g.lineWidth = 2.2; g.stroke(heavy);
   return new Promise(res => out.toBlob(bl => bl.arrayBuffer().then(a => res({data: a})), 'image/png'));
 });
-let styleName = STYLES[store('style')] ? store('style') : 'positron';
-const darkMap = () => ['dark', 'satellite', 'mbdark', 'mbsat'].includes(styleName);
-const satMap = () => styleName === 'satellite' || styleName === 'mbsat';
-const map = new maplibregl.Map({container: 'map', style: styleName.startsWith('mb') ? STYLES.positron : STYLES[styleName], center: [147.33, -42.9], zoom: 9,
+// a choice saved by an older version (its own map names) carries over to the nearest Mapbox style
+const OLD_STYLE = {positron: 'light', liberty: 'light', mblight: 'light', mbdark: 'dark', mbsat: 'satellite'};
+let styleName = OLD_STYLE[store('style')] || store('style');
+if (!STYLES.includes(styleName)) styleName = 'light';
+const darkMap = () => styleName !== 'light';
+const satMap = () => styleName === 'satellite';
+const map = new maplibregl.Map({container: 'map', style: MB.blank(styleName), center: [147.33, -42.9], zoom: 9,
   validateStyle: false,
-  transformRequest: url => ({url: mbUrl(url)}),
+  transformRequest: MB.transformRequest,
   maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: {compact: true}});
 map.touchZoomRotate.disableRotation();
 window.__m = () => map;
@@ -531,9 +505,8 @@ let ready = false, field = null;            // field = {url, coords} of the curr
 function addLayers() {
   // layer order, bottom to top: base map fills (land, water, parks) > wind shading > terrain shadows > roads, buildings, labels
   const L = map.getStyle().layers;
-  // (OpenMapTiles names first, then Mapbox Streets names: structure, aeroway, building, road)
-  const above = (L.find(l => ['transportation', 'building', 'aeroway', 'transportation_name', 'structure', 'road'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
-  $('mbLogo').hidden = !styleName.startsWith('mb');
+  // (Mapbox Streets layer names: structure, aeroway, building, road)
+  const above = (L.find(l => ['structure', 'road', 'building', 'aeroway'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
   if (!map.getSource('dem')) map.addSource('dem', {type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
     tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: 'Terrain: Mapzen, AWS'});
   map.addSource('field', {type: 'image', url: field?.url || blankPng(), coordinates: field?.coords || [[0, 1], [1, 1], [1, 0], [0, 0]]});
@@ -546,9 +519,8 @@ function addLayers() {
   if (!map.getSource('cont')) map.addSource('cont', {type: 'raster', tiles: [`contour://{z}/{x}/{y}?c=${darkMap() ? 'd' : 'l'}`], tileSize: 256, minzoom: 10, maxzoom: 14});
   map.addLayer({id: 'cont', type: 'raster', source: 'cont', layout: {visibility: M.show.cont ? 'visible' : 'none'}, paint: {'raster-fade-duration': 0}}, above);
   // thin black line along every shore, over the wind shading so the water's edge stays clear
-  let wsrc = L.find(l => l['source-layer'] === 'water')?.source;
-  if (!wsrc) { if (!map.getSource('omt')) map.addSource('omt', {type: 'vector', url: 'https://tiles.openfreemap.org/planet'}); wsrc = 'omt'; }
-  map.addLayer({id: 'coast', type: 'line', source: wsrc, 'source-layer': 'water',
+  const wsrc = L.find(l => l['source-layer'] === 'water')?.source;
+  if (wsrc) map.addLayer({id: 'coast', type: 'line', source: wsrc, 'source-layer': 'water',
     paint: {'line-color': '#000', 'line-opacity': satMap() ? .9 : .8,
             'line-width': ['interpolate', ['linear'], ['zoom'], 8, .6, 12, 1, 15, 1.6]}}, above);
   const ink = darkMap() ? '#eef3f6' : '#0b0f13';
@@ -563,12 +535,12 @@ map.on('style.load', addLayers);
 map.once('load', () => { loadMine(); if (innerWidth < 700) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });
 function blankPng() { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL(); }
 function setStyle(name) {
-  styleName = STYLES[name] ? name : 'positron'; store('style', styleName);
+  styleName = STYLES.includes(name) ? name : 'light'; store('style', styleName);
   for (const b of $('lpop').querySelectorAll('.seg button[data-s]')) b.setAttribute('aria-pressed', b.dataset.s === styleName);
-  ready = false; map.setStyle(STYLES[styleName], {transformStyle: cleanStyle, validate: false});
+  ready = false; MB.set(map, styleName);
 }
-if (styleName.startsWith('mb')) map.once('style.load', () => setStyle(styleName));   // a saved Mapbox choice loads after the first map
-if (!MB.on) { $('styles2').hidden = true; $('styles2').previousElementSibling.hidden = true; }
+if (MB.on) map.once('style.load', () => setStyle(styleName));   // the map starts blank; the saved style loads straight after
+MB.logo($('fig'));
 for (const b of $('lpop').querySelectorAll('.seg button[data-s]')) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
 $('lShade').onchange = () => map.getLayer('shade') && map.setLayoutProperty('shade', 'visibility', $('lShade').checked ? 'visible' : 'none');
 $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut();

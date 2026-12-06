@@ -15,6 +15,15 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - The landing page's menu links to the spots. The pages are noindex like the landing page for now (one switch in the script).
 - No change to the app. Download size: about 0.03 MB per spot page plus the map library the app already uses.
 
+### 0.23 (7 Dec 2026) · commit PENDING
+Mapbox maps locked in:
+- The map menu now has three maps, all Mapbox: **Light, Dark and Satellite**. The old OpenFreeMap maps (Light, Streets, Dark) and the Esri satellite picture are gone, along with the "Mapbox (trial)" row.
+- A map picked in an earlier version carries over to the nearest one (old Light or Streets → Light, Mapbox Dark → Dark, Mapbox Satellite → Satellite).
+- The spot pages (Hobart, Sydney, Wellington and the rest) now use the Mapbox Dark map too, with the Mapbox logo, and nothing loads from OpenFreeMap any more.
+- Map credits on the landing page and spot pages now read "© Mapbox, © OpenStreetMap contributors".
+- The Mapbox settings live in one small shared file (mapbox.js) that the app and the spot pages both use; the publish workflow puts the token into that file.
+- Speed: a little quicker to open with a saved Mapbox choice (no old map is loaded first and then swapped out). Download size: about 0.005 MB less in the app page, plus a 0.003 MB shared file; map tiles now all come from Mapbox (counted against the Mapbox free allowance).
+
 ### 0.22 (7 Dec 2026) · commit 2bdbe10
 Landing page, from the outside review (bugs, wording and small upgrades):
 - **Bugs:** the "plain English" section now switches between one and two columns on its own when a tablet is rotated or a window resized; the step numbers 1–4 show as orange circles on each picture (they were hidden behind it); the stats strip fits small phones; no double arrow in the FAQ on older iPhones; the hero and the next section both use 15 kn, and the hero caption says "Model" instead of "Live"; the page and the example gallery show even if the page script fails (the gallery is now plain HTML); phones get a ☰ menu to jump to Why, How it works, Examples, Pricing or FAQ.
