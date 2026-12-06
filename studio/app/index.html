@@ -525,7 +525,13 @@ map.on('mouseup', e => { if (drawing && drawing.a) dragAt(e.lngLat, true, e.poin
 map.on('touchstart', e => { if (!drawing) return; if (e.points.length === 1) { e.preventDefault(); dragAt(e.lngLat, false, e.point); } else drawing.a = null; });
 map.on('touchmove', e => { if (drawing && drawing.a && e.points.length === 1) { e.preventDefault(); dragAt(e.lngLat); } });
 map.on('touchend', e => { if (drawing && drawing.a && !e.originalEvent.touches.length) dragAt(e.lngLat, true, e.point); });
-map.on('click', e => { if (!drawing) probe(e.lngLat, true); });
+// tapping or dragging the map closes any open menu: the map style box and, on phones, the settings panel
+function closeMenus() {
+  if (!$('lpop').hidden) { $('lpop').hidden = true; $('layersBtn').setAttribute('aria-expanded', false); }
+  sheet(false);
+}
+map.on('click', e => { closeMenus(); if (!drawing) probe(e.lngLat, true); });
+map.on('dragstart', closeMenus);
 map.getContainer().addEventListener('mouseleave', () => { if (M.hover) { M.hover = null; if (tab === 'mine' && M.data) mineTiles(); } });
 
 function orderErrors() {

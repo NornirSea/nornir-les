@@ -9,6 +9,10 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.13.1 (6 Dec 2026) · commit PENDING
+- **Tapping the map closes open menus.** A tap or drag anywhere on the map now closes the map style box and, on phones, the slide-up settings panel. Taps inside a menu still work as normal; the ☰ menu already closed when you tap beside it.
+- No change to speed or download size.
+
 ### 0.13 (6 Dec 2026) · commit 8cb09d8
 - **Name shortened to Windfield** (page title, heading, menu, landing page and its "Open Windfield" button). The web address stays …/studio/.
 - **See-through map buttons.** The zoom, fit, layers and ☰ buttons and the map style box are now partly transparent with a soft blur, so the map shows through behind them.
