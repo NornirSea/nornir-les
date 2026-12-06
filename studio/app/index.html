@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Nornir Windfield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 /* Same look as the Windfield app: carbon panels, condensed numerals, signal orange for "act on this".
@@ -71,7 +71,7 @@ details.before{margin-top:10px}details.before summary{font:600 13px var(--num);l
 #compass{position:relative;width:256px;height:256px;margin:4px auto 0}
 #compass svg{width:100%;height:100%;display:block;overflow:visible}
 #compass .sec{fill:rgba(255,255,255,.035);stroke:rgba(255,255,255,.09);stroke-width:1;cursor:pointer;transition:fill .15s}
-#compass .sec:hover{fill:rgba(255,106,26,.18)}
+#compass .sec:hover{fill:rgba(255,106,26,.18)}#compass .sec:focus-visible{outline:none;stroke:var(--cur);stroke-width:2.5}
 #compass .sec.on{fill:url(#secOn);stroke:var(--sig)}
 #compass .lab{font:600 11.5px var(--num);fill:var(--mute);text-anchor:middle;dominant-baseline:central;pointer-events:none}
 #compass .lab.card{font-size:16px;fill:var(--ink)}
@@ -205,7 +205,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 .menuBtn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
 .drawer{position:fixed;top:0;bottom:0;left:0;width:min(68vw,330px);background:var(--panel);border-right:1px solid var(--line);z-index:60;transform:translateX(-102%);transition:transform .26s ease;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);box-shadow:8px 0 30px rgba(0,0,0,.45)}
-.drawer.open{transform:none}
+.drawer:not(.open){box-shadow:none;visibility:hidden}.drawer.open{transform:none}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:59;opacity:0;pointer-events:none;transition:opacity .26s}
 .scrim.open{opacity:1;pointer-events:auto}
 .drawer .brand{border:0;border-radius:0;background:var(--panel2);padding:18px 16px 16px;margin:0}
@@ -227,12 +227,12 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   #tabs{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;
     background:rgba(11,15,19,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
   #tabs button{min-height:48px;font-size:17px}
-  .panels{position:fixed;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));max-height:min(72dvh, calc(100dvh - 140px));z-index:25;
+  .panels{position:fixed;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));max-height:calc(100dvh - 290px - env(safe-area-inset-bottom) - env(safe-area-inset-top));z-index:25;
     overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 8px 8px;gap:8px;border-radius:16px;
     background:rgba(11,15,19,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     transform:translateY(calc(100% + 90px));transition:transform .28s ease;visibility:hidden}
   body.sheet .panels{transform:none;visibility:visible}
-  .panels .card{background:rgba(19,26,33,.6);border-color:rgba(255,255,255,.1)}
+  .panels .card{background:rgba(19,26,33,.78);border-color:rgba(255,255,255,.1)}
   .panels .grab{display:flex}
   .probe{bottom:calc(76px + env(safe-area-inset-bottom));max-width:calc(100% - 20px)}
   body:has(#legWind:not([hidden])) .probe{bottom:calc(142px + env(safe-area-inset-bottom))}
@@ -252,7 +252,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   .app{display:block;height:100dvh;padding:0}
   .mapwrap{position:fixed;inset:0;border:0;border-radius:0}
   #colL{position:fixed;left:10px;top:10px;bottom:10px;width:330px;z-index:20}
-  #colL .card{background:rgba(19,26,33,.68);border-color:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #colL .card{background:rgba(19,26,33,.82);border-color:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
   #colL .card.pay{border-color:rgba(255,106,26,.6)}
   #tabs{background:rgba(11,15,19,.6);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
   .probe{left:350px;background:rgba(11,15,19,.7);backdrop-filter:blur(6px)}
@@ -275,8 +275,8 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   </nav>
   <div class="dfoot">Prototype for testing. Not for navigation or safety-critical use.</div>
 </aside>
-<div class="app">
-  <div class="col" id="colL">
+<main class="app">
+  <div class="col" id="colL" role="region" aria-label="Wind model controls">
     <div class="card brand"><a href="../" style="color:inherit;text-decoration:none"><div class="mark">NORNIR</div><h1>Wind<span>field</span></h1></a>
       <div class="sub">Turbulence-resolving wind models (LES) for any area, over real terrain, ready in a few hours.</div>
       <div class="proto">PROTOTYPE · TESTING ONLY</div></div>
@@ -291,7 +291,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       </section>
       <section class="card step" id="st2">
         <div class="lbl"><span class="sh"><b class="sn">2</b>SELECT WIND DIRECTIONS</span><span>up to 8</span></div>
-        <div id="compass"><svg id="rose" viewBox="-128 -128 256 256" aria-label="Wind directions"></svg><div class="mid" id="dirTxt"><b>0</b>directions</div></div>
+        <div id="compass"><svg id="rose" viewBox="-128 -128 256 256" role="group" aria-label="Wind directions: pick up to 8"></svg><div class="mid" id="dirTxt"><b>0</b>directions</div></div>
         <p class="note" style="text-align:center;margin:2px 0 0">Tap where the wind blows <b>from</b>.</p>
         <div class="cusrow"><span class="note" style="margin:0">Exact bearing</span><input id="cusIn" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-label="Exact wind bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" id="cusAdd">Add</button><div class="cchips" id="cusList"></div></div>
         <p class="note" id="cusMsg" style="margin:6px 0 0"></p>
@@ -304,7 +304,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <section class="card step pay" id="st4">
         <div class="lbl"><span class="sh"><b class="sn">4</b>REVIEW AND PAY</span></div>
         <div id="estBox" class="note" style="margin:0">Draw an area and pick at least one direction.</div>
-        <details class="before" open><summary>Before you run it</summary>
+        <details class="before"><summary>Before you run it (please read)</summary>
         <ul class="warnlist">
           <li><b>Untuned model.</b> Free world-wide data (Copernicus 30 m terrain, ESA WorldCover, Meta / WRI tree heights), not checked against local wind measurements.</li>
           <li><b>Neutral air.</b> No sea breeze, cold-air drainage or stable layers, which turn and change real winds. Tuned venue models allow for these.</li>
@@ -366,7 +366,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
     </div>
   </div>
 
-  <div class="mapwrap" id="fig">
+  <div class="mapwrap" id="fig" role="region" aria-label="Map">
     <div id="map"></div><canvas class="ov" id="fl"></canvas><canvas class="ov" id="ov"></canvas>
     <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div class="rail">
@@ -388,8 +388,8 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
     <div class="probe" id="probe">Draw an area, then pick wind directions</div>
     <div class="legs"><div class="leg" id="legWind" hidden><div>Wind, knots</div><div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div></div></div>
   </div>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
 <script>
 'use strict';
 // ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
@@ -490,7 +490,8 @@ maplibregl.addProtocol('contour', async (params, abort) => {
   const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 1; return new Promise(r => c.toBlob(b => b.arrayBuffer().then(a => r({data: a})))); };
   const r = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${m[2]}/${m[3]}.png`, {signal: abort.signal}).catch(() => null);
   if (!r || !r.ok) return blank();
-  const img = await createImageBitmap(await r.blob()), n = 256, c0 = document.createElement('canvas');
+  let img; try { img = await createImageBitmap(await r.blob()); } catch (e) { return blank(); }
+  const n = 256, c0 = document.createElement('canvas');
   c0.width = c0.height = n; const g0 = c0.getContext('2d', {willReadFrequently: true}); g0.drawImage(img, 0, 0);
   const px = g0.getImageData(0, 0, n, n).data, e = new Float32Array(n * n);
   for (let i = 0; i < n * n; i++) e[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
@@ -634,7 +635,7 @@ function drawRose() {
     `<circle r="${ROSE.r0 - 3}" fill="rgba(0,0,0,.32)"/><circle class="ring" r="${ROSE.r0 - 4}"/><circle class="ring" r="${ROSE.r1}"/>`;
   POINTS.forEach((p, i) => {
     const d = i * 22.5, sel = on(d), card = i % 4 === 0, r = card ? 96 : i % 2 ? 103 : 99;
-    h += `<path class="sec${sel ? ' on' : ''}" data-d="${d}" d="${sectorPath(d, 11.25)}"><title>${p} (${d}°)</title></path>` +
+    h += `<path class="sec${sel ? ' on' : ''}" data-d="${d}" d="${sectorPath(d, 11.25)}" tabindex="0" role="checkbox" aria-checked="${sel}" aria-label="Wind from ${p}, ${d} degrees"><title>${p} (${d}°)</title></path>` +
       `<text class="lab${card ? ' card' : ''}${sel ? ' on' : ''}" x="${(r * Math.sin(d * RAD)).toFixed(1)}" y="${(-r * Math.cos(d * RAD)).toFixed(1)}">${p}</text>`;
     if (sel) { const a = d * RAD, s1 = 70, s2 = 52, w = 6 * RAD;
       h += `<path class="arw" d="M${s1 * Math.sin(a)} ${-s1 * Math.cos(a)} L${s2 * Math.sin(a)} ${-s2 * Math.cos(a)} M${(s2 + 7) * Math.sin(a - w)} ${-(s2 + 7) * Math.cos(a - w)} L${s2 * Math.sin(a)} ${-s2 * Math.cos(a)} L${(s2 + 7) * Math.sin(a + w)} ${-(s2 + 7) * Math.cos(a + w)}"/>`; }
@@ -645,7 +646,14 @@ function drawRose() {
       `<text class="cusl" x="${(ROSE.r1 + 13) * Math.sin(a)}" y="${-(ROSE.r1 + 13) * Math.cos(a)}">${d}°</text>`;
   }
   $('rose').innerHTML = h;
-  $('rose').querySelectorAll('.sec').forEach(el => el.onclick = () => toggleDir(+el.dataset.d));
+  $('rose').querySelectorAll('.sec').forEach(el => {
+    el.onclick = () => toggleDir(+el.dataset.d);
+    el.onkeydown = e => {                                   // Space / Enter ticks; arrow keys move round the rose
+      const i = Math.round(+el.dataset.d / 22.5);
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleDir(+el.dataset.d); $('rose').querySelector(`.sec[data-d="${i * 22.5}"]`)?.focus(); }
+      else if (/^Arrow(Right|Down|Left|Up)$/.test(e.key)) { e.preventDefault(); const j = (i + (/Right|Down/.test(e.key) ? 1 : 15)) % 16; $('rose').querySelector(`.sec[data-d="${j * 22.5}"]`)?.focus(); }
+    };
+  });
   $('cusList').innerHTML = [...N.dirs].filter(x => x % 22.5).sort((a, b) => a - b).map(d => `<span>${d}°<button data-x="${d}" aria-label="Remove ${d}°">×</button></span>`).join('');
   $('cusList').querySelectorAll('[data-x]').forEach(b => b.onclick = () => toggleDir(+b.dataset.x));
 }
@@ -654,13 +662,15 @@ function toggleDir(d) {
   drawRose(); refresh();
 }
 // a typed bearing: accepts "231", "231.5" or "231,5" (phones set to a comma decimal); null if it isn't 0-360
-const parseBearing = t => { t = String(t).trim().replace(',', '.').replace(/°$/, ''); const v = +t; return t !== '' && Number.isFinite(v) && v >= 0 && v <= 360 ? Math.round(v) % 360 : null; };
+const parseBearing = t => { t = String(t).trim().replace(/°$/, '').trim(); if (!/^\d{1,3}([.,]\d+)?$/.test(t)) return null;   // plain numbers only (no 0x10, 1e2)
+  const v = +t.replace(',', '.'); return v <= 360 ? Math.round(v) % 360 : null; };
 function addCustom() {
   const d = parseBearing($('cusIn').value), msg = t => { $('cusMsg').textContent = t; };
   if (d === null) return msg('Type a bearing from 0 to 359.');
   const k = Math.round(d / 22.5) * 22.5 % 360;
   const pt = Math.abs(((d - k + 540) % 360) - 180) < 0.6 ? k : d;     // a bearing on a compass point (eg 225) just ticks that point
-  if (N.dirs.has(pt)) { $('cusIn').value = ''; return msg(`${dirName(pt)} is already picked.`); }
+  const same = [...N.dirs].find(x => Math.abs(((x - pt + 540) % 360) - 180) < 1);    // eg 22 and NNE (22.5) are one run
+  if (same !== undefined) { $('cusIn').value = ''; return msg(`${dirName(same)} is already picked (bearings are whole degrees).`); }
   if (N.dirs.size >= S.MAX_DIRS) return msg(`Up to ${S.MAX_DIRS} directions; remove one first.`);
   toggleDir(pt); $('cusIn').value = '';
   msg(`Added ${dirName(pt)}; it's in the price under step 4.`);
@@ -677,7 +687,7 @@ let drawing = null;
 // finger drawing the box also scrolled the page. While drawing, the map takes every touch itself.
 const noScroll = on => { for (const el of [map.getCanvasContainer(), map.getCanvas()]) el.style.touchAction = on ? 'none' : ''; };
 map.getCanvasContainer().addEventListener('touchmove', e => { if (drawing) e.preventDefault(); }, {passive: false});
-function startDraw() { sheet(false); drawing = {a: null, prev: N.bbox}; N.bbox = null;   // the old box goes; it comes back if you cancel
+function startDraw() { sheet(false); drawing = {a: null, prev: N.bbox}; N.bbox = null; $('runNote').dataset.sent = '';   // the old box goes; it comes back if you cancel
   $('hint').hidden = false; $('draw').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; map.dragPan.disable(); map.boxZoom.disable(); noScroll(true); refresh(); }
 function endDraw(finished) { if (drawing && !finished) N.bbox = drawing.prev; drawing = null; $('hint').hidden = true; $('draw').classList.remove('on'); map.getCanvas().style.cursor = ''; map.dragPan.enable(); map.boxZoom.enable(); noScroll(false); refresh(); }
 $('draw').onclick = () => drawing ? endDraw() : startDraw();
@@ -838,7 +848,9 @@ ghCheck();
 
 $('run').onclick = async () => {
   const o = currentOrder();
-  if (!o.name) o.name = 'Area ' + new Date().toISOString().slice(0, 10);
+  // a default name that is unique (date, time and the area's centre), so two unnamed orders never share a name
+  if (!o.name) { const t = new Date(), c = [(o.bbox[1] + o.bbox[3]) / 2, (o.bbox[0] + o.bbox[2]) / 2];
+    o.name = `Area ${t.toLocaleDateString('en-AU', {day: 'numeric', month: 'short'})} ${t.toTimeString().slice(0, 5)} · ${Math.abs(c[0]).toFixed(2)}°${c[0] < 0 ? 'S' : 'N'} ${Math.abs(c[1]).toFixed(2)}°${c[1] < 0 ? 'W' : 'E'}`; }
   if (GH.ok) {
     const tag = `${o.name} · ${Math.random().toString(36).slice(2, 6)}`;
     $('run').disabled = true; $('runNote').textContent = 'Starting…';
@@ -847,6 +859,7 @@ $('run').onclick = async () => {
         body: JSON.stringify({ref: 'main', inputs: {order: JSON.stringify(o), tag, build_only: 'false'}})});
       if (r.status !== 204) throw new Error(r.status === 403 || r.status === 404 ? 'the token can\'t start runs yet (approve it in the NornirSea organisation settings, or give it Actions: Read and write)' : 'GitHub said ' + r.status);
       $('runNote').dataset.sent = `Started "${o.name}". Follow it under My models.`;
+      N.bbox = null; N.dirs.clear(); N.confirm = false; $('ack').checked = false; drawRose();   // fresh form, so the same order isn't sent twice by mistake
       RUNS.watch = Date.now(); setTab('mine');
       setTimeout(loadRuns, 4000);
     } catch (e) { $('runNote').dataset.sent = 'Could not start the run: ' + e.message; }
@@ -891,7 +904,7 @@ async function loadRuns() {
     const now = Date.now();
     const show = runs.filter(x => (x.event === 'workflow_dispatch' || x.event === 'issues') && /^Studio /.test(x.display_title)).filter(x => x.status !== 'completed' ||
       (x.conclusion !== 'success' && x.conclusion !== 'skipped' && now - Date.parse(x.updated_at) < 6 * 36e5 &&
-       !runs.some(y => y.conclusion === 'success' && y.display_title.split(' · ')[0] === x.display_title.split(' · ')[0] && Date.parse(y.created_at) > Date.parse(x.created_at))));   // a failure is hidden once the same area has run again
+       !runs.some(y => y.conclusion === 'success' && y.display_title === x.display_title && Date.parse(y.created_at) > Date.parse(x.created_at))));   // a failure is hidden once the very same order (same name and tag) has run again
     const data = [];
     for (const x of show) {
       const r = {title: x.display_title.replace(/^Studio (order: )?/, '').replace(/ · [a-z0-9]{4}$/, ''), url: x.html_url, done: x.status === 'completed', conclusion: x.conclusion,
@@ -1352,8 +1365,10 @@ function flowReset() {
   FL.P = Array.from({length: n}, () => { const p = {}; spawn(p); p.age = Math.random() * p.life; return p; });
 }
 function flowOn() { return !!(M.data && tab === 'mine' && M.show.flow && ready); }
-function flowStep() {
+function flowStep(ts) {
   FL.raf = 0;
+  if (PHONE.matches && ts && ts - (FL.last || 0) < 30) { FL.raf = requestAnimationFrame(flowStep); return; }   // phones: 30 fps saves battery
+  FL.last = ts;
   if (!flowOn()) { fl.getContext('2d').clearRect(0, 0, fl.width, fl.height); return; }
   const ctx = fl.getContext('2d'), d = M.data, k = M.lvl, wkn = +$('wkn').value;
   ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.045)'; ctx.fillRect(0, 0, FL.W, FL.H);
@@ -1366,7 +1381,7 @@ function flowStep() {
       if (c === null) { spawn(p); continue; }
       const r = Math.hypot(c[0], c[1]), kn = r * wkn;
       if (r < 0.02) { p.age = p.life + 1; continue; }                               // still air: let it fade, start again elsewhere
-      const sp = 0.035 * kn + 0.08;                                                  // pixels per frame: about 35 px a second in 15 kn
+      const sp = (0.035 * kn + 0.08) * (PHONE.matches ? 2 : 1);                    // pixels per frame (half the frames on phones): about 35 px a second in 15 kn
       const nx = p.x + c[0] / r * sp, ny = p.y - c[1] / r * sp;
       segs[coloured ? Math.min(NB - 1, Math.floor(kn / 2.5)) : 0].push(p.x, p.y, nx, ny); p.x = nx; p.y = ny;
     }

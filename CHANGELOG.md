@@ -9,6 +9,21 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.21 (6 Dec 2026) · commit PENDING
+Fixes from an outside review of 0.20.3 (the GitHub-issue ordering point is left for the commercial checkout):
+- **Unique names for unnamed orders**, eg "Area 6 Dec 23:03 · 42.89°S 147.34°E", and a failed run is only hidden by a later success of the very same order, so a failure can't vanish behind another area with the same name.
+- **Map library integrity check:** the MapLibre script and styles from the CDN now carry integrity hashes, so the browser refuses them if they were ever tampered with.
+- **Wind rose works by keyboard and screen reader:** each wedge is a labelled tick box ("Wind from NNE, 22.5 degrees"); Tab to the rose, arrow keys move round it, Space or Enter ticks.
+- **Easier reading:** the see-through panels are a little less see-through, so grey text stays readable over light maps.
+- **Phones:** the closed ☰ menu no longer leaves a grey shadow down the left edge; the open settings panel stops below the map buttons so the layers button stays usable.
+- **Bearings:** only plain numbers are accepted (no "0x10" or "1e2"), and a typed bearing within a degree of one already picked (eg 22 with NNE) counts as the same, so it isn't charged twice for one run.
+- **Pay button closer:** "Before you run it" notes start folded (tap to read), so Pay sits much higher.
+- **After you run an order** the New model form clears, so the same order can't be sent twice by mistake, and starting a new drawing clears old messages.
+- **Accessibility:** the page has main / region landmarks.
+- **Contours:** a broken terrain tile now just leaves that tile without lines instead of causing an error.
+- **Battery:** flow lines run at 30 frames a second on phones (same speed on screen); they already stopped when the page is hidden.
+- Speed: slightly lighter on phones. Download size unchanged (about 0.003 MB added).
+
 ### 0.20.3 (6 Dec 2026) · commit 9e81630
 - **Fix: wind arrows jumped about and vanished while panning and zooming.** They were placed on a fixed screen grid, so each arrow read a different patch of model as the map moved, and dropped out over calm patches. Arrows are now pinned to the model's own grid: they stay exactly in place as you pan, and zooming in only adds arrows between the existing ones (checked: every arrow kept its spot and direction after a pan and after zooming in). Each arrow shows the average of its cell and the eight around it, so they're steadier; "over water only" now uses the arrow's surroundings.
 - Speed: about the same (only the part of the model on screen is worked out). No change to download size.
