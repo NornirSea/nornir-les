@@ -9,6 +9,12 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.17.3 (6 Dec 2026) · commit PENDING
+- The wind controls' orange outline now lines up with the selected model's outline (same width and corners).
+- The "+ °" chip under a model now reads **Add direction** (in orange) and opens the exact-bearing box.
+- Wind controls are more compact: smaller numbers, tighter spacing and slimmer buttons, so more of the list fits on screen.
+- No change to speed or download size.
+
 ### 0.17.2 (6 Dec 2026) · commit 588f7ea
 - **Wind controls open under the model you pick.** In My models the controls (wind from, forecast wind, height, flow/arrows/shade, opacity) now appear right below the selected model, joined to it with an orange edge, instead of at the bottom of the list. They follow the model when you reorder the list. Same on phones and computers.
 - No change to speed or download size.

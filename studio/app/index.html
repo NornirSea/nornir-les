@@ -118,11 +118,19 @@ table.est td:first-child,table.est th:first-child{text-align:left}
 .dchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .dchips span{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font:600 14px var(--num);color:var(--mute);background:var(--bg)}
 .dchips span.ok{color:var(--ink);cursor:pointer}.dchips span.on{border-color:var(--sig);color:var(--sig)}
-.dchips span.buy{opacity:.42;border-style:dashed;cursor:pointer}.dchips span.buy:hover,.dchips span.buy.sel{opacity:1;border-color:var(--sig);color:var(--sig)}
+.dchips span.buy{opacity:.42;border-style:dashed;cursor:pointer}.dchips span.add{opacity:1;color:var(--sig);border-color:var(--sig)}.dchips span.buy:hover,.dchips span.buy.sel{opacity:1;border-color:var(--sig);color:var(--sig)}
 .item .top:has(.acts){flex-wrap:wrap}.item .top:has(.acts) b{flex-basis:100%}
 .item .acts{display:flex;gap:4px;flex:none;margin:4px 0 2px}.item .acts .ren{padding:2px 7px}.item .ren.del{color:var(--bad)}
 .item .ren:disabled{opacity:.3;cursor:default}
-#colL .card.under,.card.under{margin:6px 0 0 10px;padding:12px;border-color:var(--sig);border-top-left-radius:4px;background:var(--panel2)}
+#colL .card.under,.card.under{margin:6px 0 0;padding:10px 12px;border-color:var(--sig);border-radius:10px;background:var(--panel2)}
+/* tighter wind controls under a model */
+.card.under .lbl{margin:9px 0 4px!important;font-size:12px}.card.under .lbl:first-child{margin-top:0!important}
+.card.under .big{font-size:30px;min-width:64px}.card.under .big small{font-size:14px}
+.card.under .row,.card.under #wdirRow{gap:8px}
+.card.under .seg{padding:3px}.card.under .seg button{min-height:32px;font-size:15px}
+.card.under .tog{min-height:28px;margin-top:4px!important;font-size:13.5px}
+.card.under #wdirNote{margin:2px 0 0;font-size:12px;line-height:1.35}
+.card.under input[type=range]{margin:0}
 .ibox{margin-top:8px;padding:10px;border-radius:9px;background:rgba(0,0,0,.28);border:1px solid var(--line);font-size:13.5px;cursor:default}
 .ibox.warn{border-color:var(--bad)}.ibox b.t{display:block;font:600 16px var(--num);margin-bottom:4px}
 .ibox .row2{display:flex;gap:6px;margin-top:8px}.ibox .row2 .btn{flex:1;min-height:40px;font-size:15px}
@@ -327,7 +335,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <div class="lbl">WIND FROM <span>any bearing</span></div>
         <div id="wdirRow"><div class="big" id="wdirv">–</div><input type="range" id="wdir" min="0" max="359" step="1" value="0" aria-label="Wind direction in degrees"></div>
         <p class="note" id="wdirNote"></p>
-        <div class="lbl" style="margin-top:12px">FORECAST WIND <span>10 m, open conditions</span></div>
+        <div class="lbl" style="margin-top:12px">FORECAST WIND <span>at 10 m, open</span></div>
         <div class="row"><div class="big" id="wknv">15<small>kn</small></div><input type="range" id="wkn" min="2" max="45" step="1" value="15" aria-label="Forecast wind in knots"></div>
         <div class="lbl" style="margin-top:12px">HEIGHT <span>above the ground or water</span></div>
         <div class="seg" id="lvl"></div>
@@ -941,7 +949,7 @@ function renderList() {
       return `<span class="buy${BOX.buy?.id === o.id && BOX.buy.d === d ? ' sel' : ''}" data-buy="${d}" title="Add the ${p} wind to this model">${p}</span>`;
     }).join('') + done.filter(x => !POINTS.some((p, i) => sameDir(x, i * 22.5))).sort((a, b) => a - b)     // exact bearings you have
       .map(x => `<span class="ok cu${M.run?.direction === x && M.order?.id === o.id ? ' on' : ''}" data-d="${x}">${x}°</span>`).join('') +
-      `<span class="buy${BOX.buy?.id === o.id && BOX.buy.custom ? ' sel' : ''}" data-cbuy title="Add an exact bearing">+ °</span>`;
+      `<span class="buy add${BOX.buy?.id === o.id && BOX.buy.custom ? ' sel' : ''}" data-cbuy title="Add a wind direction by its exact bearing">Add direction</span>`;
     let box = '';
     if (BOX.buy?.id === o.id && BOX.buy.custom && BOX.buy.d === null) {
       box = `<div class="ibox"><b class="t">Add an exact bearing</b>Type the direction the wind blows from, in degrees.` +
