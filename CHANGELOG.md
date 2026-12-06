@@ -11,6 +11,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 
 ### 0.20 (6 Dec 2026) · commit PENDING
 - **Six wind heights instead of three.** New models save the first six layers of air above the ground or water: 20, 60, 100, 140, 180 and 220 m on 100 m and 200 m models, and 10, 30, 50, 70, 90 and 110 m on 50 m models. Under the wind controls the heights now sit in two rows of three. Models made before this keep their three heights.
+- **Fix: finished models could lose their results** if a rename or delete was started while the model was being saved: GitHub keeps only one waiting job in a queue and cancelled the older one. The save, rename and delete jobs no longer share a queue; they already retry if two save at once.
 - Run time is essentially unchanged (the model already works out every layer; only more are saved). Each new model file is about twice the size (roughly 0.15 MB more per height per direction for a typical area), so a new model takes a little longer to open. Page download unchanged.
 
 ### 0.19.3 (6 Dec 2026) · commit c1f4088

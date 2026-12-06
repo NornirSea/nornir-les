@@ -18,9 +18,7 @@ permissions:
   contents: write
   actions: write
 
-concurrency:
-  group: studio-publish
-  cancel-in-progress: false
+# no concurrency group (see studio.yml publish): the retry loop handles saves that overlap
 
 jobs:
   rename:
