@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.19.1 (6 Dec 2026) · commit PENDING
+### 0.19.1 (6 Dec 2026) · commit cf1200c
 - **Phones: the New model panel comes back after drawing.** Finishing the box now slides the panel back up, scrolled to step 2 (wind directions), so there's no need to tap New model again. Cancelling a drawing still leaves the map clear.
 - The tick in the green step circles is now drawn as a shape rather than a text character, so it sits dead centre on every phone and computer.
 - No change to speed or download size.
