@@ -9,6 +9,14 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.22 (7 Dec 2026) · commit PENDING
+Landing page, from the outside review (bugs, wording and small upgrades):
+- **Bugs:** the "plain English" section now switches between one and two columns on its own when a tablet is rotated or a window resized; the step numbers 1–4 show as orange circles on each picture (they were hidden behind it); the stats strip fits small phones; no double arrow in the FAQ on older iPhones; the hero and the next section both use 15 kn, and the hero caption says "Model" instead of "Live"; the page and the example gallery show even if the page script fails (the gallery is now plain HTML); phones get a ☰ menu to jump to Why, How it works, Examples, Pricing or FAQ.
+- **Wording:** the PROTOTYPE badges and "free while we test" are gone; the last "Studio" mentions now say Windfield; times read the same everywhere (minutes to about 4 hours, depending on size and detail); six heights instead of three.
+- **Pricing:** each tier now says how big an area it takes, "from" a starting price and a like-for-like example (a 15 km area: about A$14 at 200 m, A$24 at 100 m; a 5 km area: about A$32 at 50 m), with a worked example (Hobart reach, four directions at 100 m: about A$96). Prices come from the app's own price formula. Each tier has a "Start a … m model" button that opens the app with that resolution already picked.
+- **Small upgrades:** a Windfield icon in the browser tab (page and app); share previews, so a link pasted into WhatsApp, Facebook or a newsletter shows a picture and headline; the hero picture shows at once instead of a dark box; fonts start loading sooner; half as many moving streaks on phones (hero and comparison) to save battery; a clearer coastline on the hero map, with place names where they don't clash with the text; a colour key (wind, knots) above the gallery.
+- Speed: the first screen appears sooner; lighter animation on phones. Download size: about +0.15 MB (share picture; only fetched by link previews, not by visitors) and +0.003 MB of page.
+
 ### 0.21 (6 Dec 2026) · commit 05f9ab8
 Fixes from an outside review of 0.20.3 (the GitHub-issue ordering point is left for the commercial checkout):
 - **Unique names for unnamed orders**, eg "Area 6 Dec 23:03 · 42.89°S 147.34°E", and a failed run is only hidden by a later success of the very same order, so a failure can't vanish behind another area with the same name.

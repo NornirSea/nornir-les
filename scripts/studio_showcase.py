@@ -177,17 +177,23 @@ def hero(P, case, crop, out_dir, step=2):
     sp, dr = (a[j0:j1, i0:i1] for a in P[case])
     base, hs = relief(dem, water)
     ok = sp < 255
-    kn = np.where(ok, sp / 100.0 * 16, 0)
+    kn = np.where(ok, sp / 100.0 * 15, 0)            # 15 kn, the same forecast speed as the rest of the page
     a = np.where(ok, np.where(water, 0.55, 0.30), 0)[..., None]
     img = base * (1 - a) + colours(kn) * a * (0.6 + 0.4 * hs[..., None])
     ny, nx = dem.shape
     fig = plt.figure(figsize=(nx * 3 / 100, ny * 3 / 100), dpi=100)
     ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off"); ax.imshow(img, interpolation="bilinear")
-    ax.contour(water.astype(float), levels=[0.5], colors=[(1, 1, 1, 0.35)], linewidths=0.8)
+    ax.contour(water.astype(float), levels=[0.5], colors=[(1, 1, 1, 0.7)], linewidths=1.3)     # a clear coastline
     fig.savefig(os.path.join(out_dir, "hero.jpg"), dpi=100, pil_kwargs=dict(quality=80, optimize=True, progressive=True))
     plt.close(fig)
     s2, d2 = sp[::step, ::step], dr[::step, ::step]
-    doc = dict(nx=int(s2.shape[1]), ny=int(s2.shape[0]), ref_kn=16, case=case,
+    # place names for the page to draw (as fractions of the picture), so they stay sharp at any size
+    places = []
+    for name, la, lo in [("Hobart", -42.8826, 147.3257), ("Derwent", -42.905, 147.355), ("Bellerive", -42.8750, 147.3700),
+                         ("Sandy Bay", -42.8990, 147.3290), ("Lindisfarne", -42.8490, 147.3600), ("Taroona", -42.9450, 147.3440)]:
+        x, y = place_xy(P["meta"], crop, la, lo)
+        if 0 < x < nx and 0 < y < ny: places.append([name, round(x / nx, 4), round(y / ny, 4), name == "Derwent"])
+    doc = dict(nx=int(s2.shape[1]), ny=int(s2.shape[0]), ref_kn=15, case=case, places=places,
                sp=base64.b64encode(np.ascontiguousarray(s2).tobytes()).decode(),
                dr=base64.b64encode(np.ascontiguousarray(d2).tobytes()).decode())
     json.dump(doc, open(os.path.join(out_dir, "hero.json"), "w"), separators=(",", ":"))

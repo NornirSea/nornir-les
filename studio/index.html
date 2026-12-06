@@ -7,7 +7,20 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Nornir Windfield · see the wind your forecast can't</title>
 <meta name="description" content="Large Eddy Simulator wind models for any area on Earth, over the real hills, trees and buildings. Draw an area, pick the wind directions, see where the wind funnels, drops and swings.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nornir Windfield">
+<meta property="og:title" content="Nornir Windfield · see the wind your forecast can't">
+<meta property="og:description" content="Wind models over the real hills, trees and buildings, for any area you draw. See where the wind funnels, drops and swings.">
+<meta property="og:url" content="https://nornirsea.github.io/nornir-les/studio/">
+<meta property="og:image" content="https://nornirsea.github.io/nornir-les/studio/assets/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A wind map of the Derwent at Hobart with the words: See the wind your forecast can't.">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="assets/hero.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 /* Same look as Windfield and the Studio app: carbon, condensed numerals, signal orange for "act on this". */
@@ -30,7 +43,7 @@ h2{font-size:clamp(34px,4.4vw,54px);margin-bottom:16px}
 h3{font-size:24px;margin-bottom:6px}
 .lead{font-size:clamp(17px,1.6vw,20px);color:#c9d3da;max-width:720px}
 .mute{color:var(--mute)}
-section{padding:96px 0}
+section{padding:96px 0;scroll-margin-top:56px}
 section.alt{background:linear-gradient(180deg,#0e141a,#0b0f13)}
 /* nav */
 nav{position:fixed;inset:0 0 auto 0;z-index:20;transition:background .25s,border-color .25s;border-bottom:1px solid transparent}
@@ -44,10 +57,11 @@ nav .links a{color:#c9d3da;text-decoration:none;font:600 16px var(--num);letter-
 nav .links a:hover{color:var(--ink)}
 nav .btn{min-height:40px;font-size:17px;padding:0 16px}
 /* hero */
-.hero{position:relative;min-height:min(100svh,920px);display:flex;align-items:flex-end;overflow:hidden;padding:0}
+.hero{position:relative;min-height:min(100svh,920px);display:flex;align-items:flex-end;overflow:hidden;padding:0;background:#0b0f13 url(assets/hero.jpg) 62% 50%/cover no-repeat}   /* the picture shows at once; the moving streaks draw over it */
 .hero canvas{position:absolute;inset:0;width:100%;height:100%}
+#herolab{z-index:1}
 .hero .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,15,19,.92) 0%,rgba(11,15,19,.7) 38%,rgba(11,15,19,.15) 70%),linear-gradient(0deg,rgba(11,15,19,1) 0%,rgba(11,15,19,0) 28%)}
-.hero .wrap{position:relative;padding-bottom:84px;padding-top:140px;width:100%}
+.hero .wrap{position:relative;z-index:2;padding-bottom:84px;padding-top:140px;width:100%}
 .hero h1{font-size:clamp(52px,7.4vw,104px);max-width:820px}
 .hero h1 span{color:var(--sig)}
 .hero .lead{margin:22px 0 30px;max-width:600px}
@@ -73,7 +87,7 @@ nav .btn{min-height:40px;font-size:17px;padding:0 16px}
 /* steps */
 .steps{counter-reset:s;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:40px}
 .step{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px;overflow:hidden}
-.step::before{counter-increment:s;content:counter(s);position:absolute;right:16px;top:4px;font:700 92px/1 var(--num);color:#1b252f}
+.step::before{counter-increment:s;content:counter(s);position:absolute;left:34px;top:34px;z-index:2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--sig);color:#140800;font:700 19px/1 var(--num);box-shadow:0 2px 8px rgba(0,0,0,.5)}   /* step number on the corner of its picture */
 .step .ill{height:150px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin-bottom:18px;position:relative;overflow:hidden}
 .step p{margin:6px 0 0;color:#c9d3da;font-size:15.5px;position:relative}
 /* gallery */
@@ -106,6 +120,7 @@ nav .btn{min-height:40px;font-size:17px;padding:0 16px}
 /* faq */
 details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-top:10px}
 details summary{cursor:pointer;font:600 20px var(--num);letter-spacing:.02em;list-style:none;display:flex;justify-content:space-between;gap:12px}
+details summary::-webkit-details-marker{display:none}
 details summary::after{content:"+";color:var(--sig);font-size:26px;line-height:.8}
 details[open] summary::after{content:"–"}
 details p{color:#c9d3da;margin:10px 0 0;font-size:15.5px}
@@ -115,45 +130,64 @@ details p{color:#c9d3da;margin:10px 0 0;font-size:15.5px}
 .final>*{position:relative}
 footer{border-top:1px solid var(--line);padding:36px 0 48px;color:var(--mute);font-size:13.5px}
 footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
-.proto{display:inline-block;font:600 12px var(--num);letter-spacing:.06em;color:var(--bg);background:var(--warn);border-radius:5px;padding:1px 7px;vertical-align:3px}
-.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
-.reveal.in{opacity:1;transform:none}
+.lesgrid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+/* phone menu */
+.menu{display:none;width:42px;height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.6);color:var(--ink);cursor:pointer;place-items:center;padding:0}
+.menu svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none}
+/* price tiers */
+.tier .eg{font-size:13.5px;color:var(--mute);margin:4px 0 16px}
+.tier .btn{justify-content:center;width:100%}
+.worked{margin-top:22px;padding:14px 18px;border:1px dashed var(--line);border-radius:12px;color:#c9d3da;font-size:15.5px}
+.worked b{color:var(--ink)}
+/* shared colour key for the gallery */
+.gkey{display:flex;align-items:center;gap:10px;margin-top:26px;font:600 13px var(--num);letter-spacing:.05em;color:var(--mute)}
+.gkey i{display:block;flex:0 1 260px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgb(143,39,194) 0%,rgb(49,61,245) 16.7%,rgb(70,123,143) 25%,rgb(107,194,82) 33.3%,rgb(151,205,67) 41.7%,rgb(221,219,88) 50%,rgb(228,175,60) 58.3%,rgb(239,142,73) 66.7%,rgb(236,80,40) 75%,rgb(234,51,36) 83.3%,rgb(184,38,25) 100%)}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}   /* hidden only once the page script is running */
+.js .reveal.in{opacity:1;transform:none}
 @media (max-width:960px){
   .stats{grid-template-columns:repeat(2,1fr)}
   .grid3,.steps,.who,.price{grid-template-columns:1fr}
   @media (min-width:560px){.steps{grid-template-columns:1fr 1fr}}
-  .gal,.split{grid-template-columns:1fr}
+  .gal,.split,.lesgrid{grid-template-columns:1fr}
   nav .links{display:none}
   nav .btn{margin-left:auto}
+  .menu{display:grid}
+  nav.open{background:rgba(11,15,19,.96);border-color:var(--line)}
+  nav.open .links{display:flex;flex-direction:column;gap:0;position:absolute;top:66px;left:0;right:0;background:rgba(11,15,19,.97);border-bottom:1px solid var(--line);padding:6px 24px 14px}
+  nav.open .links a{padding:12px 0;font-size:19px;border-top:1px solid var(--line)}
   .hero .veil{background:linear-gradient(180deg,rgba(11,15,19,.35) 0%,rgba(11,15,19,.08) 14%,rgba(11,15,19,.12) 32%,rgba(11,15,19,.72) 52%,rgba(11,15,19,.95) 100%)}
   section{padding:70px 0}
   .cap{display:none}
   footer .wrap{grid-template-columns:1fr}
   .cmp .lab{font-size:12px;top:8px}
 }
+@media (max-width:480px){nav .wrap{gap:10px;padding:0 16px}nav .btn{font-size:15px;padding:0 12px;min-height:38px}.menu{width:40px;height:38px;flex:none}.logo b{font-size:21px}
+  .stat{padding:16px 14px}.stat b{font-size:30px}.stat b small{font-size:16px}.stat span{font-size:13px}}
 @media (max-width:700px){.cmp .lab.l{left:10px;top:10px}.cmp .lab.r{left:10px;top:calc(50% + 10px)}
   .final{padding:44px 24px}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.btn,.shot .img img{transition:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.btn,.shot .img img{transition:none}}
 </style>
 </head>
 <body>
 <nav id="nav"><div class="wrap">
   <a class="logo" href="#top"><small>NORNIR</small><b>Wind<span>field</span></b></a>
-  <div class="links"><a href="#why">Why</a><a href="#how">How it works</a><a href="#examples">Examples</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+  <div class="links" id="navlinks"><a href="#why">Why</a><a href="#how">How it works</a><a href="#examples">Examples</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
   <a class="btn go" href="app/">Open Windfield</a>
+  <button class="menu" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="navlinks"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></nav>
 
 <header class="hero" id="top">
   <canvas id="hero" aria-hidden="true"></canvas>
   <div class="veil"></div>
+  <canvas id="herolab" aria-hidden="true" style="pointer-events:none"></canvas>
   <div class="wrap">
     <p class="eyebrow">Wind models for any place on Earth</p>
     <h1>See the wind your forecast <span>can't.</span></h1>
     <p class="lead">A forecast gives you one wind speed for a 9 km square. Windfield models the wind across your patch, over the real hills, valleys, trees and buildings, and shows where it funnels, where it dies and which way it swings.</p>
     <div class="ctas"><a class="btn go" href="app/">Start a model</a><a class="btn" href="#examples">See examples</a></div>
   </div>
-  <div class="cap">Live: the Derwent at Hobart in a 16 kn west-north-westerly, from Nornir's Large Eddy Simulator.<div class="key">0 <i id="capkey"></i> 30 kn</div></div>
+  <div class="cap">Model: the Derwent at Hobart in a 15 kn west-north-westerly, from Nornir's Large Eddy Simulator.<div class="key">0 <i id="capkey"></i> 30 kn</div></div>
 </header>
 
 <div class="wrap"><div class="stats reveal">
@@ -175,14 +209,14 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   </div>
 </div></section>
 
-<section class="alt" id="les"><div class="wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center" id="lesgrid">
+<section class="alt" id="les"><div class="wrap lesgrid" id="lesgrid">
   <div class="reveal">
     <p class="eyebrow">Large Eddy Simulation in plain English</p>
     <h2>The model scientists use, made easy.</h2>
     <p class="lead">Most weather models average the wind over big squares and long stretches of time, then estimate the gusts. A <b>Large Eddy Simulator</b> fills a box of air over the real ground with millions of cells and works out, second by second, how the air moves through every one of them. The big eddies, wakes and funnels come out of the physics instead of being guessed.</p>
-    <p class="lead">Large Eddy Simulators are how researchers study wind over cities and mountains, and how wind-energy teams check a site. Until now it took a computing budget and a specialist. Windfield sets it up for you: draw a box, pick the wind directions, and a few hours later the result is on a map.</p>
+    <p class="lead">Large Eddy Simulators are how researchers study wind over cities and mountains, and how wind-energy teams check a site. Until now it took a computing budget and a specialist. Windfield sets it up for you: draw a box, pick the wind directions, and minutes to a few hours later the result is on a map.</p>
   </div>
-  <div class="reveal"><img src="assets/ex_s.jpg" alt="Southerly wind over the Derwent: streamlines bend around the hills, with faster lanes over the water." loading="lazy" style="border-radius:var(--r);border:1px solid var(--line)"></div>
+  <div class="reveal"><img src="assets/ex_s.jpg" alt="Southerly wind over the Derwent: streamlines bend around the hills, with faster lanes over the water." loading="lazy" width="1000" height="822" style="border-radius:var(--r);border:1px solid var(--line)"></div>
 </div></section>
 
 <section id="how"><div class="wrap">
@@ -192,7 +226,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
     <div class="step reveal"><div class="ill"><svg viewBox="0 0 300 150" width="100%" height="100%"><defs><pattern id="hp" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0" stroke="#1d2833" stroke-width="2"/></pattern></defs><rect width="300" height="150" fill="url(#hp)"/><path d="M0 110 C60 80 90 120 140 95 S230 60 300 80 L300 150 L0 150Z" fill="#0f2233"/><rect x="70" y="30" width="150" height="90" fill="rgba(255,106,26,.1)" stroke="#ff6a1a" stroke-width="2.5" rx="2"/><circle cx="220" cy="120" r="5" fill="#ff6a1a"/></svg></div><h3>Select your area</h3><p>Drag a box over the bay, farm, valley or site you care about. Draw it generously: the hills upwind shape the wind inside.</p></div>
     <div class="step reveal"><div class="ill"><svg viewBox="0 0 300 150" width="100%" height="100%"><circle cx="150" cy="75" r="58" fill="none" stroke="#24303b" stroke-width="2"/><g font-family="Barlow Condensed" font-weight="600" font-size="13" text-anchor="middle"><g fill="#8b9aa7"><text x="150" y="25">N</text><text x="205" y="80">E</text><text x="150" y="133">S</text></g><text x="95" y="80" fill="#ff6a1a">W</text><text x="111" y="42" fill="#ff6a1a">NW</text></g><path d="M100 75h26M122 70l6 5-6 5" stroke="#ff6a1a" stroke-width="2.5" fill="none"/></svg></div><h3>Select wind directions</h3><p>Tick the directions you care about, up to eight. Each one is its own model, so you see how the same land handles a westerly and a southerly.</p></div>
     <div class="step reveal"><div class="ill"><svg viewBox="0 0 300 150" width="100%" height="100%"><g font-family="Barlow Condensed" font-weight="700"><rect x="40" y="48" width="66" height="48" rx="7" fill="#18212a" stroke="#24303b"/><rect x="117" y="48" width="66" height="48" rx="7" fill="#18212a" stroke="#ff6a1a" stroke-width="2"/><rect x="194" y="48" width="66" height="48" rx="7" fill="#18212a" stroke="#24303b"/><text x="73" y="78" fill="#8b9aa7" font-size="19" text-anchor="middle">200 m</text><text x="150" y="78" fill="#eef3f6" font-size="19" text-anchor="middle">100 m</text><text x="227" y="78" fill="#8b9aa7" font-size="19" text-anchor="middle">50 m</text></g></svg></div><h3>Choose model resolution</h3><p>200&nbsp;m for whole regions, 100&nbsp;m for bays and harbours, 50&nbsp;m for a race course or a site. Finer costs more and takes longer.</p></div>
-    <div class="step reveal"><div class="ill" style="background:url(assets/ex_wnw.jpg) center/cover"></div><h3>Review, pay and get your windfield</h3><p>You see the price before you pay. Usually ready in minutes to a few hours. Explore it on a map with speed colours, flow lines and arrows at three heights, scaled to any forecast wind.</p></div>
+    <div class="step reveal"><div class="ill" style="background:url(assets/ex_wnw.jpg) center/cover"></div><h3>Review, pay and get your windfield</h3><p>You see the price before you pay. Ready in minutes to about 4 hours, depending on size and detail. Explore it on a map with speed colours, flow lines and arrows at six heights, scaled to any forecast wind.</p></div>
   </div>
 </div></section>
 
@@ -200,7 +234,13 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   <p class="eyebrow reveal">Examples</p>
   <h2 class="reveal">One river, four winds.</h2>
   <p class="lead reveal">The Derwent at Hobart, as Windfield models it. The numbers are the spread of wind across the water (the middle 90%) for the forecast speed shown.</p>
-  <div class="gal" id="gal"></div>
+  <div class="gkey reveal"><span>WIND, KNOTS</span><span>0</span><i id="galkey"></i><span>30</span></div>
+  <div class="gal" id="gal">
+    <article class="shot reveal"><div class="img"><img src="assets/ex_wnw.jpg" alt="West-north-westerly wind over the Derwent at Hobart, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 15 KN FORECAST</small><b>5–20 kn</b></div></div><div class="txt"><h3>West-north-westerly</h3><p>The classic racing breeze. It pours down the middle of the river and fades to almost nothing under the western shore.</p></div></article>
+    <article class="shot reveal"><div class="img"><img src="assets/ex_n_s.jpg" alt="Northerly wind over the Derwent at Hobart, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 15 KN FORECAST</small><b>3–16 kn</b></div></div><div class="txt"><h3>Northerly</h3><p>Funnelled down the Derwent valley: strong in the channel, with calm bays tucked in behind each point.</p></div></article>
+    <article class="shot reveal"><div class="img"><img src="assets/ex_nw_s.jpg" alt="North-westerly wind over the Derwent at Hobart, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 15 KN FORECAST</small><b>5–17 kn</b></div></div><div class="txt"><h3>North-westerly</h3><p>Off the high ground to the west: lanes of pressure stream out from the gullies, with holes in between.</p></div></article>
+    <article class="shot reveal"><div class="img"><img src="assets/ex_se_seabreeze.jpg" alt="South-east sea breeze over the Derwent at Hobart, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 12 KN FORECAST</small><b>7–13 kn</b></div></div><div class="txt"><h3>South-east sea breeze</h3><p>A summer afternoon breeze from Storm Bay: more even, filling in from the south and bending around the headlands.</p></div></article>
+  </div>
   <p class="note reveal">These come from Nornir's tuned Hobart venue model, checked against local wind stations. Models made here are untuned; see what that means below.</p>
 </div></section>
 
@@ -224,26 +264,27 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
     <div class="card reveal"><h3>Windfield models <span class="tag-u">UNTUNED</span></h3><p>Built automatically from free world-wide data for any place you draw.</p>
       <ul><li>Shows the pattern well: where wind speeds up, slows down and turns because of the land.</li><li>Neutral air: no sea breezes, cold-air drainage or stable layers, which can turn and change real winds.</li><li>Terrain just outside your box is smoothed away at the model edge, so draw generously.</li><li>For planning, not for safety-critical decisions or navigation.</li></ul></div>
     <div class="card reveal"><h3>Venue models <span class="tag-t">TUNED</span></h3><p>Nornir's hand-built models for busy venues, checked against local wind stations, in the Windfield app.</p>
-      <ul><li>Air layering measured for each wind direction, not assumed.</li><li>Finer detail where it counts, with bigger outer models for the hills upwind.</li><li>Hobart's west-north-westerly model sits within about 10% of measured speeds at the stations around the reach.</li><li>Want your venue tuned? That is the next step after Studio.</li></ul></div>
+      <ul><li>Air layering measured for each wind direction, not assumed.</li><li>Finer detail where it counts, with bigger outer models for the hills upwind.</li><li>Hobart's west-north-westerly model sits within about 10% of measured speeds at the stations around the reach.</li><li>More venues will be tuned over time.</li></ul></div>
   </div>
 </div></section>
 
 <section id="pricing"><div class="wrap">
   <p class="eyebrow reveal">Pricing</p>
   <h2 class="reveal">Pay per model. No subscription.</h2>
-  <p class="lead reveal">You pay for the computing time your area and grid need, per wind direction, and you see the exact price before you run it. <span class="proto">PROTOTYPE</span> Indicative prices; free while we test.</p>
+  <p class="lead reveal">You pay for the computing time each wind direction needs. Bigger areas and finer resolution take longer, so they cost more; you see the exact price before you pay.</p>
   <div class="price">
-    <div class="tier reveal"><div class="g">200<small> m</small></div><div class="nm">REGIONAL</div><ul><li>Areas up to 60 km a side</li><li>Valleys, ranges, coastlines</li><li>Ready in minutes</li></ul><div class="amt">about A$11 <small>per direction</small></div></div>
-    <div class="tier mid reveal"><div class="g">100<small> m</small></div><div class="nm">STANDARD</div><ul><li>Bays, harbours, farms</li><li>The main bends and wind shadows</li><li>Usually under an hour</li></ul><div class="amt">A$11–20 <small>per direction</small></div></div>
-    <div class="tier reveal"><div class="g">50<small> m</small></div><div class="nm">FINE</div><ul><li>Race courses, sites, venues</li><li>Gusty patches, shadows of headlands and trees</li><li>Up to about 4 hours in hilly country</li></ul><div class="amt">A$15–30 <small>per direction</small></div></div>
+    <div class="tier reveal"><div class="g">200<small> m</small></div><div class="nm">REGIONAL</div><ul><li>Areas up to about 35 km a side</li><li>Valleys, ranges, coastlines</li><li>Small areas in minutes, the largest up to about 4 hours</li></ul><div class="amt">from A$12 <small>per direction</small></div><p class="eg">A 15 km area: about A$14</p><a class="btn" href="app/?dx=200">Start a 200 m model</a></div>
+    <div class="tier mid reveal"><div class="g">100<small> m</small></div><div class="nm">STANDARD</div><ul><li>Areas up to about 18 km a side</li><li>Bays, harbours, farms: the main bends and wind shadows</li><li>Under an hour for small areas, up to about 4 hours</li></ul><div class="amt">from A$13 <small>per direction</small></div><p class="eg">A 15 km area: about A$24</p><a class="btn go" href="app/?dx=100">Start a 100 m model</a></div>
+    <div class="tier reveal"><div class="g">50<small> m</small></div><div class="nm">FINE</div><ul><li>Areas up to about 5 km a side</li><li>Race courses, sites, venues: gusty patches, shadows of headlands and trees</li><li>Usually 2 to 4 hours</li></ul><div class="amt">from A$27 <small>per direction</small></div><p class="eg">A 5 km area: about A$32</p><a class="btn" href="app/?dx=50">Start a 50 m model</a></div>
   </div>
+  <p class="worked reveal"><b>Example:</b> the Hobart reach, an area about 15 × 12 km, with four wind directions at 100 m comes to about <b>A$96</b> (4 × A$24). Steep, high terrain takes longer, so the exact price is worked out for your area before you pay.</p>
 </div></section>
 
 <section class="alt" id="faq"><div class="wrap" style="max-width:860px">
   <p class="eyebrow reveal">Questions</p>
   <h2 class="reveal">Good to know</h2>
-  <details><summary>What do I actually get?</summary><p>A map of your area showing wind speed and direction for each wind direction you ordered, at three heights above the ground or water. Type in the forecast wind and every colour, arrow and flow line scales to it, so one model serves every forecast from that direction.</p></details>
-  <details><summary>How is this different from a forecast app?</summary><p>A forecast tells you how strong the wind will be over the region. Windfield tells you how the land rearranges that wind across your patch: where the same forecast means 5 kn and where it means 20. Use them together: the forecast for the day, Studio for the where.</p></details>
+  <details><summary>What do I actually get?</summary><p>A map of your area showing wind speed and direction for each wind direction you ordered, at six heights above the ground or water. Type in the forecast wind and every colour, arrow and flow line scales to it, so one model serves every forecast from that direction.</p></details>
+  <details><summary>How is this different from a forecast app?</summary><p>A forecast tells you how strong the wind will be over the region. Windfield tells you how the land rearranges that wind across your patch: where the same forecast means 5 kn and where it means 20. Use them together: the forecast for the day, Windfield for the where.</p></details>
   <details><summary>How accurate is it?</summary><p>Windfield models are untuned: they get the pattern from the terrain and surfaces right, but they assume neutral air, so sea breezes, night-time drainage and stable layers aren't in them. Nornir's tuned venue models add those and are checked against wind stations; Hobart's westerly model is within about 10% of measured speeds.</p></details>
   <details><summary>How big an area should I draw?</summary><p>Bigger than you think. Hills a few kilometres upwind shape the wind over your site, and the model smooths the ground away near its edges. Windfield shows the outline of the full model for each direction, so you can check the hills that matter are inside it.</p></details>
   <details><summary>Where does the data come from?</summary><p>Terrain from Copernicus 30 m elevation, water and built-up areas from ESA WorldCover, tree heights from the Meta and World Resources Institute canopy map. The wind is computed with PALM, an open-source research Large Eddy Simulator.</p></details>
@@ -254,13 +295,13 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   <div class="final reveal">
     <p class="eyebrow">Your place, your winds</p>
     <h2>Find out what the wind really does there.</h2>
-    <p class="lead" style="margin:0 0 26px">Draw an area, pick a direction, and see your first windfield today.</p>
+    <p class="lead" style="margin:0 0 26px">Draw an area, pick a direction, and see your first windfield in minutes to a few hours.</p>
     <a class="btn go" href="app/">Start a model</a>
   </div>
 </div></section>
 
 <footer><div class="wrap">
-  <div><div class="logo"><small>NORNIR</small><b>Wind<span>field</span></b></div><p>Made in Tasmania. <span class="proto">PROTOTYPE</span> for testing; not for navigation or safety-critical use.</p></div>
+  <div><div class="logo"><small>NORNIR</small><b>Wind<span>field</span></b></div><p>Made in Tasmania. Not for navigation or safety-critical use.</p></div>
   <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Example pictures: Nornir's Hobart Large Eddy Simulator models. Maps in Windfield: OpenFreeMap, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
 </div></footer>
 
@@ -278,17 +319,10 @@ const nav = $('nav'); const onScroll = () => nav.classList.toggle('solid', scrol
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin: '0px 0px -8% 0px'}) : null;
 const watch = el => io ? io.observe(el) : el.classList.add('in');
 document.querySelectorAll('.reveal').forEach(watch);
-if (innerWidth < 960) $('lesgrid').style.gridTemplateColumns = '1fr';
 
-// gallery
-const EX = [
-  ['wnw', 'West-north-westerly', 15, 5, 20, 'The classic racing breeze. It pours down the middle of the river and fades to almost nothing under the western shore.'],
-  ['n_s', 'Northerly', 15, 3, 16, 'Funnelled down the Derwent valley: strong in the channel, with calm bays tucked in behind each point.'],
-  ['nw_s', 'North-westerly', 15, 5, 17, 'Off the high ground to the west: lanes of pressure stream out from the gullies, with holes in between.'],
-  ['se_seabreeze', 'South-east sea breeze', 12, 7, 13, 'A summer afternoon breeze from Storm Bay: more even, filling in from the south and bending around the headlands.']];
-$('gal').innerHTML = EX.map(([f, t, kn, lo, hi, d]) => `<article class="shot reveal"><div class="img"><img src="assets/ex_${f}.jpg" alt="${t} wind over the Derwent at Hobart, coloured by speed with streamlines" loading="lazy">` +
-  `<div class="range"><small>IN A ${kn} KN FORECAST</small><b>${lo}–${hi} kn</b></div></div><div class="txt"><h3>${t}</h3><p>${d}</p></div></article>`).join('');
-document.querySelectorAll('#gal .reveal').forEach(watch);
+// phone menu: the section links drop down under the bar, and close when one is picked
+$('menu').onclick = () => { const o = !nav.classList.contains('open'); nav.classList.toggle('open', o); $('menu').setAttribute('aria-expanded', o); };
+document.querySelectorAll('#navlinks a').forEach(a => a.addEventListener('click', () => { nav.classList.remove('open'); $('menu').setAttribute('aria-expanded', false); }));
 
 // hero: the real westerly windfield as moving, speed-coloured streaks over its relief picture
 (async () => {
@@ -316,7 +350,8 @@ document.querySelectorAll('#gal .reveal').forEach(watch);
   }
   const P = [];
   function spawn(p) { for (let k = 0; k < 8; k++) { p.x = Math.random() * W; p.y = Math.random() * Hh; if (cell(p.x, p.y) >= 0) break; } p.age = 0; p.life = 60 + Math.random() * 90; }
-  function reset() { size(); P.length = 0; const n = Math.min(2400, Math.round(W * Hh / 420)); for (let i = 0; i < n; i++) { const p = {}; spawn(p); p.age = Math.random() * p.life; P.push(p); } }
+  const phone = matchMedia('(max-width:700px)').matches;          // phones: half the streaks, to save battery
+  function reset() { size(); labels(); P.length = 0; const n = Math.round(Math.min(2400, Math.round(W * Hh / 420)) / (phone ? 2 : 1)); for (let i = 0; i < n; i++) { const p = {}; spawn(p); p.age = Math.random() * p.life; P.push(p); } }
   function frame() {
     ctx.drawImage(img, map.ox, map.oy, map.w, map.h);
     octx.globalCompositeOperation = 'destination-out'; octx.fillStyle = 'rgba(0,0,0,.06)'; octx.fillRect(0, 0, W, Hh);
@@ -334,6 +369,27 @@ document.querySelectorAll('#gal .reveal').forEach(watch);
       octx.beginPath(); for (let i = 0; i < a.length; i += 4) { octx.moveTo(a[i], a[i + 1]); octx.lineTo(a[i + 2], a[i + 3]); } octx.stroke();
     }
     ctx.drawImage(off, 0, 0, W, Hh);
+  }
+  // a few place names, on their own layer above the dark veil, kept clear of the headline (right side on wide
+  // screens, top part on phones) so the map reads as somewhere real
+  function labels() {
+    const lc = $('herolab'), dpr = Math.min(2, devicePixelRatio || 1), g = lc.getContext('2d');
+    lc.width = Math.round(W * dpr); lc.height = Math.round(Hh * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, Hh); g.textBaseline = 'middle'; g.lineJoin = 'round';
+    // the box the headline, text and buttons take up (plus a margin): names stay outside it, and off the nav bar
+    const hb = cv.getBoundingClientRect(), R = [...document.querySelectorAll('.hero .wrap > *')].map(e => e.getBoundingClientRect());
+    const tx0 = Math.min(...R.map(r => r.left)) - hb.left - 30, tx1 = Math.max(...R.map(r => r.right)) - hb.left + 40;
+    const ty0 = Math.min(...R.map(r => r.top)) - hb.top - 26, ty1 = Math.max(...R.map(r => r.bottom)) - hb.top + 20;
+    for (const [name, fx, fy, water] of H.places || []) {
+      const x = map.ox + fx * map.w, y = map.oy + fy * map.h;
+      if (x > tx0 && x < tx1 + 90 && y > ty0 && y < ty1) continue;
+      if (y < 84 || y > Hh - 60 || x < 10 || x > W - 100) continue;
+      g.font = water ? 'italic 600 15px Barlow, system-ui, sans-serif' : '600 14px Barlow, system-ui, sans-serif';
+      if (!water) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 2.8, 0, 7); g.fill(); }
+      const tx = water ? x : x + 7;
+      g.lineWidth = 3.5; g.strokeStyle = 'rgba(11,15,19,.8)'; g.strokeText(name, tx, y);
+      g.fillStyle = water ? 'rgba(170,215,245,.95)' : 'rgba(255,255,255,.95)'; g.fillText(name, tx, y);
+    }
   }
   reset();
   if (still) { for (let i = 0; i < 90; i++) frame(); return; }
@@ -361,7 +417,7 @@ document.querySelectorAll('#gal .reveal').forEach(watch);
     const tall = (img.currentSrc || '').includes('tall');
     if (tall) { const a = H / (2 + C.gap); halves = [[0, 0, W, a], [0, a * (1 + C.gap), W, a]]; }
     else { const a = W / (2 + C.gap); halves = [[0, 0, a, H], [a * (1 + C.gap), 0, a, H]]; }
-    const n = Math.min(1800, Math.round(W * H / 380));
+    const n = Math.round(Math.min(1800, Math.round(W * H / 380)) / (matchMedia('(max-width:700px)').matches ? 2 : 1));   // half on phones
     P = Array.from({length: n}, (_, k) => { const p = {h: k % 2}; spawn(p); p.age = Math.random() * p.life; return p; });
     return true;
   }

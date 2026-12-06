@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f13">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex,nofollow">
 <title>Nornir Windfield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -682,6 +683,8 @@ $('cusAdd').onclick = addCustom; $('cusIn').onkeydown = e => { if (e.key === 'En
 $('cusIn').oninput = () => { $('cusMsg').textContent = ''; };
 drawRose();
 for (const b of $('grid').children) b.onclick = () => { N.dx = +b.dataset.g; for (const x of $('grid').children) x.setAttribute('aria-pressed', x === b); refresh(); };
+// the landing page's "Start a … model" buttons open the app with that resolution already picked (?dx=200|100|50)
+{ const q = +new URLSearchParams(location.search).get('dx'); if (S.DXS.includes(q)) { N.dx = q; for (const x of $('grid').children) x.setAttribute('aria-pressed', +x.dataset.g === q); } }
 let drawing = null;
 // With map dragging off, MapLibre's CSS lets one finger scroll the page over the map (touch-action: pan-x pan-y), so a
 // finger drawing the box also scrolled the page. While drawing, the map takes every touch itself.
