@@ -371,10 +371,17 @@ function mbUrl(url) {
   else if ((m = u.match(/^mapbox:\/\/([^?]+)/))) u = `https://api.mapbox.com/v4/${m[1]}.json?secure`;
   return u.includes('access_token=') ? u : u + (u.includes('?') ? '&' : '?') + 'access_token=' + MB.token;
 }
+// Mapbox styles carry fields MapLibre doesn't know (owner, created, draft, terrain, fog, projection, layer slots);
+// its style checker then refuses the whole style, so those are removed before it is used
+const MB_DROP = ['created', 'modified', 'owner', 'id', 'visibility', 'protected', 'draft', 'terrain', 'fog', 'projection', 'imports', 'camera', 'lights', 'color-theme'];
+const cleanStyle = (prev, st) => { if (!st?.owner && !String(st?.sprite || '').startsWith('mapbox://')) return st;
+  st = {...st}; for (const k of MB_DROP) delete st[k];
+  st.layers = st.layers.map(l => { const {slot, ...rest} = l; return rest; }); return st; };
 let styleName = STYLES[store('style')] ? store('style') : 'positron';
 const darkMap = () => ['dark', 'satellite', 'mbdark', 'mbsat'].includes(styleName);
 const satMap = () => styleName === 'satellite' || styleName === 'mbsat';
-const map = new maplibregl.Map({container: 'map', style: STYLES[styleName], center: [147.33, -42.9], zoom: 9,
+const map = new maplibregl.Map({container: 'map', style: styleName.startsWith('mb') ? STYLES.positron : STYLES[styleName], center: [147.33, -42.9], zoom: 9,
+  validateStyle: false,
   transformRequest: url => ({url: mbUrl(url)}),
   maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: {compact: true}});
 map.touchZoomRotate.disableRotation();
@@ -415,8 +422,9 @@ function blankPng() { const c = document.createElement('canvas'); c.width = c.he
 function setStyle(name) {
   styleName = STYLES[name] ? name : 'positron'; store('style', styleName);
   for (const b of $('lpop').querySelectorAll('.seg button[data-s]')) b.setAttribute('aria-pressed', b.dataset.s === styleName);
-  ready = false; map.setStyle(STYLES[styleName]);
+  ready = false; map.setStyle(STYLES[styleName], {transformStyle: cleanStyle, validate: false});
 }
+if (styleName.startsWith('mb')) map.once('style.load', () => setStyle(styleName));   // a saved Mapbox choice loads after the first map
 if (!MB.on) { $('styles2').hidden = true; $('styles2').previousElementSibling.hidden = true; }
 for (const b of $('lpop').querySelectorAll('.seg button[data-s]')) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
 $('lShade').onchange = () => map.getLayer('shade') && map.setLayoutProperty('shade', 'visibility', $('lShade').checked ? 'visible' : 'none');

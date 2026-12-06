@@ -9,6 +9,10 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.12.1 (6 Dec 2026) · commit PENDING
+- **Fix: the Mapbox maps didn't appear.** Mapbox style files carry extra fields (owner, dates, draft flags) that the map library's checker doesn't recognise, so it refused the whole map and kept the old one. Those fields are now removed before the map is drawn. A saved Mapbox choice also loads correctly when the page opens.
+- No change to speed or download size.
+
 ### 0.12 (6 Dec 2026) · commit 97d5420
 - **Mapbox maps on trial.** The map style menu has a new "Mapbox (trial)" row with Light, Dark and Satellite, made in Mapbox Studio on the Nornir account. Light is based on Mapbox Outdoors, so it has its own hill shading, contour lines and sea depths; Dark and Satellite use our terrain shading as before. Anything published in Mapbox Studio shows up here the next time the map loads. The Mapbox token is kept out of the code: the publish step puts it in from the repository variable MAPBOX_TOKEN (until that is set, the Mapbox row is hidden). The existing OpenFreeMap and Esri maps stay for comparison. A small "mapbox" credit shows while a Mapbox map is on.
 - Mapbox's free allowance covers testing (email alerts are set below it). No change to page speed; download size unchanged (about 0.003 MB added); Mapbox map tiles are about the same size as the current ones.
