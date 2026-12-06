@@ -122,6 +122,7 @@ function paint() {
   arrows(); readout();
 }
 const ov = $('ov');
+map.getCanvasContainer().appendChild(ov); ov.style.zIndex = 'auto';    // inside the map, so a tapped point's popup draws over the arrows
 function arrows() {
   const W = ov.clientWidth, H = ov.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
   if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); }
