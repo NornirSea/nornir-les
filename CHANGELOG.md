@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.22 (7 Dec 2026) · commit PENDING
+### 0.22 (7 Dec 2026) · commit 2bdbe10
 Landing page, from the outside review (bugs, wording and small upgrades):
 - **Bugs:** the "plain English" section now switches between one and two columns on its own when a tablet is rotated or a window resized; the step numbers 1–4 show as orange circles on each picture (they were hidden behind it); the stats strip fits small phones; no double arrow in the FAQ on older iPhones; the hero and the next section both use 15 kn, and the hero caption says "Model" instead of "Live"; the page and the example gallery show even if the page script fails (the gallery is now plain HTML); phones get a ☰ menu to jump to Why, How it works, Examples, Pricing or FAQ.
 - **Wording:** the PROTOTYPE badges and "free while we test" are gone; the last "Studio" mentions now say Windfield; times read the same everywhere (minutes to about 4 hours, depending on size and detail); six heights instead of three.
