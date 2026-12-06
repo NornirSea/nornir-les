@@ -66,11 +66,29 @@ details.before{margin-top:10px}details.before summary{font:600 13px var(--num);l
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .bad{color:var(--bad);font-size:13px;margin-top:6px}
 .warnlist{margin:0;padding-left:18px;color:var(--ink);font-size:13px}.warnlist li{margin:4px 0}.warnlist b{color:var(--warn)}
-#compass{position:relative;width:236px;height:236px;margin:6px auto 2px;border-radius:50%;background:radial-gradient(circle,var(--panel) 50%,var(--bg) 51%)}
-#compass button{position:absolute;width:42px;height:28px;margin:-14px 0 0 -21px;border:1px solid var(--line);background:var(--panel2);border-radius:8px;font:600 14px var(--num);color:var(--mute);cursor:pointer}
-#compass button.on{border-color:var(--sig);color:var(--ink);box-shadow:inset 0 -2px 0 var(--sig)}
-#compass .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font:600 14px var(--num);color:var(--mute);width:112px}
+#compass{position:relative;width:256px;height:256px;margin:4px auto 0}
+#compass svg{width:100%;height:100%;display:block;overflow:visible}
+#compass .sec{fill:rgba(255,255,255,.035);stroke:rgba(255,255,255,.09);stroke-width:1;cursor:pointer;transition:fill .15s}
+#compass .sec:hover{fill:rgba(255,106,26,.18)}
+#compass .sec.on{fill:url(#secOn);stroke:var(--sig)}
+#compass .lab{font:600 11.5px var(--num);fill:var(--mute);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#compass .lab.card{font-size:16px;fill:var(--ink)}
+#compass .lab.on{fill:#140800}
+#compass .arw{stroke:var(--sig);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#compass .cus{stroke:var(--cur);stroke-width:2.6;stroke-linecap:round;pointer-events:none}
+#compass .cusl{font:700 11px var(--num);fill:var(--cur);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#compass .ring{fill:none;stroke:rgba(255,255,255,.12)}
+#compass .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font:600 13px var(--num);color:var(--mute);width:90px;pointer-events:none}
 #compass .mid b{display:block;font:700 30px/1 var(--num);color:var(--ink)}
+.cusrow{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.cusrow input{width:76px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:600 16px var(--num);color:var(--ink)}
+.cusrow .btn{min-height:36px;font-size:14px}
+.cchips{display:flex;gap:5px;flex-wrap:wrap}
+.cchips span{border:1px solid var(--cur);color:var(--cur);border-radius:7px;padding:2px 4px 2px 8px;font:600 14px var(--num);display:inline-flex;align-items:center;gap:2px}
+.cchips span button{border:0;background:none;color:var(--cur);font-size:16px;line-height:1;cursor:pointer;padding:0 4px}
+.dchips span.cu{border-color:var(--cur)}
+#wdirRow{display:flex;align-items:center;gap:10px}#wdirRow .big{min-width:74px}
+#wdirNote{margin-top:4px}
 table.est{color:var(--ink);width:100%;border-collapse:collapse;font:500 15px var(--num);font-variant-numeric:tabular-nums}
 table.est td,table.est th{padding:4px 3px;border-top:1px solid var(--line);text-align:right}
 table.est th{font-weight:600;font-size:12.5px;color:var(--mute);border-top:0;letter-spacing:.04em}
@@ -101,7 +119,8 @@ table.est td:first-child,table.est th:first-child{text-align:left}
 .dchips span{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font:600 14px var(--num);color:var(--mute);background:var(--bg)}
 .dchips span.ok{color:var(--ink);cursor:pointer}.dchips span.on{border-color:var(--sig);color:var(--sig)}
 .dchips span.buy{opacity:.42;border-style:dashed;cursor:pointer}.dchips span.buy:hover,.dchips span.buy.sel{opacity:1;border-color:var(--sig);color:var(--sig)}
-.item .acts{display:flex;gap:4px;flex:none}.item .acts .ren{padding:2px 7px}.item .ren.del{color:var(--bad)}
+.item .top:has(.acts){flex-wrap:wrap}.item .top:has(.acts) b{flex-basis:100%}
+.item .acts{display:flex;gap:4px;flex:none;margin:4px 0 2px}.item .acts .ren{padding:2px 7px}.item .ren.del{color:var(--bad)}
 .item .ren:disabled{opacity:.3;cursor:default}
 .ibox{margin-top:8px;padding:10px;border-radius:9px;background:rgba(0,0,0,.28);border:1px solid var(--line);font-size:13.5px;cursor:default}
 .ibox.warn{border-color:var(--bad)}.ibox b.t{display:block;font:600 16px var(--num);margin-bottom:4px}
@@ -249,7 +268,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       </section>
       <section class="card step" id="st2">
         <div class="lbl"><span class="sh"><b class="sn">2</b>SELECT WIND DIRECTIONS</span><span>up to 8</span></div>
-        <div id="compass"><div class="mid" id="dirTxt"><b>0</b>directions</div></div>
+        <div id="compass"><svg id="rose" viewBox="-128 -128 256 256" aria-label="Wind directions"></svg><div class="mid" id="dirTxt"><b>0</b>directions</div></div>
+        <p class="note" style="text-align:center;margin:2px 0 0">Tap where the wind blows <b>from</b>.</p>
+        <div class="cusrow"><span class="note" style="margin:0">Exact bearing</span><input id="cusIn" type="number" min="0" max="359" step="1" inputmode="numeric" placeholder="231" aria-label="Exact wind bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" id="cusAdd">Add</button><div class="cchips" id="cusList"></div></div>
       </section>
       <section class="card step" id="st3">
         <div class="lbl"><span class="sh"><b class="sn">3</b>MODEL RESOLUTION</span><span>cell size</span></div>
@@ -299,7 +320,10 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <section class="card" id="queueCard" hidden><div class="lbl">RUNNING</div><div id="queue"></div></section>
       <section class="card"><div class="lbl">MODELS</div><div id="list"><p class="note">Loading…</p></div></section>
       <section class="card" id="viewCard" hidden>
-        <div class="lbl">FORECAST WIND <span>10 m, open conditions</span></div>
+        <div class="lbl">WIND FROM <span>any bearing</span></div>
+        <div id="wdirRow"><div class="big" id="wdirv">–</div><input type="range" id="wdir" min="0" max="359" step="1" value="0" aria-label="Wind direction in degrees"></div>
+        <p class="note" id="wdirNote"></p>
+        <div class="lbl" style="margin-top:12px">FORECAST WIND <span>10 m, open conditions</span></div>
         <div class="row"><div class="big" id="wknv">15<small>kn</small></div><input type="range" id="wkn" min="2" max="45" step="1" value="15" aria-label="Forecast wind in knots"></div>
         <div class="lbl" style="margin-top:12px">HEIGHT <span>above the ground or water</span></div>
         <div class="seg" id="lvl"></div>
@@ -515,17 +539,48 @@ function windPopClose() { if (WP.pop) { WP.quiet = true; WP.pop.remove(); WP.qui
 
 // ------------------------------------------------------------ new order
 const N = {bbox: null, dirs: new Set(), dx: 100, ok: false};
-POINTS.forEach((p, i) => {
-  const b = document.createElement('button'), a = i * 22.5 * RAD;
-  b.textContent = p; b.dataset.d = i * 22.5;
-  b.style.left = (118 + 96 * Math.sin(a)) + 'px'; b.style.top = (118 - 96 * Math.cos(a)) + 'px';
-  b.onclick = () => {
-    const d = i * 22.5;
-    if (N.dirs.has(d)) N.dirs.delete(d); else if (N.dirs.size < S.MAX_DIRS) N.dirs.add(d);
-    b.classList.toggle('on', N.dirs.has(d)); refresh();
-  };
-  $('compass').appendChild(b);
-});
+// wind-direction rose: 16 wedges to tap (the wind blows FROM the wedge, shown by an arrow into the middle),
+// plus exact bearings typed in, drawn as blue spokes
+const ROSE = {r0: 50, r1: 120};
+function sectorPath(c, half) {
+  const p = (r, a) => `${(r * Math.sin(a * RAD)).toFixed(2)} ${(-r * Math.cos(a * RAD)).toFixed(2)}`;
+  return `M${p(ROSE.r0, c - half)} L${p(ROSE.r1, c - half)} A${ROSE.r1} ${ROSE.r1} 0 0 1 ${p(ROSE.r1, c + half)} L${p(ROSE.r0, c + half)} A${ROSE.r0} ${ROSE.r0} 0 0 0 ${p(ROSE.r0, c - half)}Z`;
+}
+function drawRose() {
+  const on = d => [...N.dirs].some(x => Math.abs(x - d) < 0.01);
+  let h = `<defs><radialGradient id="secOn" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="120"><stop offset=".4" stop-color="#ff6a1a" stop-opacity=".35"/><stop offset="1" stop-color="#ff6a1a"/></radialGradient></defs>` +
+    `<circle r="${ROSE.r0 - 3}" fill="rgba(0,0,0,.32)"/><circle class="ring" r="${ROSE.r0 - 4}"/><circle class="ring" r="${ROSE.r1}"/>`;
+  POINTS.forEach((p, i) => {
+    const d = i * 22.5, sel = on(d), card = i % 4 === 0, r = card ? 96 : i % 2 ? 103 : 99;
+    h += `<path class="sec${sel ? ' on' : ''}" data-d="${d}" d="${sectorPath(d, 11.25)}"><title>${p} (${d}°)</title></path>` +
+      `<text class="lab${card ? ' card' : ''}${sel ? ' on' : ''}" x="${(r * Math.sin(d * RAD)).toFixed(1)}" y="${(-r * Math.cos(d * RAD)).toFixed(1)}">${p}</text>`;
+    if (sel) { const a = d * RAD, s1 = 70, s2 = 52, w = 6 * RAD;
+      h += `<path class="arw" d="M${s1 * Math.sin(a)} ${-s1 * Math.cos(a)} L${s2 * Math.sin(a)} ${-s2 * Math.cos(a)} M${(s2 + 7) * Math.sin(a - w)} ${-(s2 + 7) * Math.cos(a - w)} L${s2 * Math.sin(a)} ${-s2 * Math.cos(a)} L${(s2 + 7) * Math.sin(a + w)} ${-(s2 + 7) * Math.cos(a + w)}"/>`; }
+  });
+  for (const d of [...N.dirs].filter(x => x % 22.5)) {
+    const a = d * RAD;
+    h += `<line class="cus" x1="${ROSE.r0 * Math.sin(a)}" y1="${-ROSE.r0 * Math.cos(a)}" x2="${(ROSE.r1 + 4) * Math.sin(a)}" y2="${-(ROSE.r1 + 4) * Math.cos(a)}"/>` +
+      `<text class="cusl" x="${(ROSE.r1 + 13) * Math.sin(a)}" y="${-(ROSE.r1 + 13) * Math.cos(a)}">${d}°</text>`;
+  }
+  $('rose').innerHTML = h;
+  $('rose').querySelectorAll('.sec').forEach(el => el.onclick = () => toggleDir(+el.dataset.d));
+  $('cusList').innerHTML = [...N.dirs].filter(x => x % 22.5).sort((a, b) => a - b).map(d => `<span>${d}°<button data-x="${d}" aria-label="Remove ${d}°">×</button></span>`).join('');
+  $('cusList').querySelectorAll('[data-x]').forEach(b => b.onclick = () => toggleDir(+b.dataset.x));
+}
+function toggleDir(d) {
+  if (N.dirs.has(d)) N.dirs.delete(d); else if (N.dirs.size < S.MAX_DIRS) N.dirs.add(d);
+  drawRose(); refresh();
+}
+function addCustom() {
+  const v = Math.round(+$('cusIn').value);
+  if (!$('cusIn').value.trim() || !(v >= 0 && v <= 360)) return;
+  const d = v % 360, k = Math.round(d / 22.5) * 22.5 % 360;
+  const pt = Math.abs(((d - k + 540) % 360) - 180) < 0.6 ? k : d;     // a bearing on a compass point (eg 225) just ticks that point
+  if (!N.dirs.has(pt)) toggleDir(pt);
+  $('cusIn').value = '';
+}
+$('cusAdd').onclick = addCustom; $('cusIn').onkeydown = e => { if (e.key === 'Enter') addCustom(); };
+drawRose();
 for (const b of $('grid').children) b.onclick = () => { N.dx = +b.dataset.g; for (const x of $('grid').children) x.setAttribute('aria-pressed', x === b); refresh(); };
 let drawing = null;
 // With map dragging off, MapLibre's CSS lets one finger scroll the page over the map (touch-action: pan-x pan-y), so a
@@ -863,9 +918,14 @@ function renderList() {
       if (own !== undefined) return `<span class="ok${M.run?.direction === own && M.order?.id === o.id ? ' on' : ''}" data-d="${own}">${p}</span>`;
       if (asked) return `<span class="no" title="failed or still running">${p}</span>`;
       return `<span class="buy${BOX.buy?.id === o.id && BOX.buy.d === d ? ' sel' : ''}" data-buy="${d}" title="Add the ${p} wind to this model">${p}</span>`;
-    }).join('');
+    }).join('') + done.filter(x => !POINTS.some((p, i) => sameDir(x, i * 22.5))).sort((a, b) => a - b)     // exact bearings you have
+      .map(x => `<span class="ok cu${M.run?.direction === x && M.order?.id === o.id ? ' on' : ''}" data-d="${x}">${x}°</span>`).join('') +
+      `<span class="buy${BOX.buy?.id === o.id && BOX.buy.custom ? ' sel' : ''}" data-cbuy title="Add an exact bearing">+ °</span>`;
     let box = '';
-    if (BOX.buy?.id === o.id) {
+    if (BOX.buy?.id === o.id && BOX.buy.custom && BOX.buy.d === null) {
+      box = `<div class="ibox"><b class="t">Add an exact bearing</b>Type the direction the wind blows from, in degrees.` +
+        `<div class="cusrow"><input id="cbIn" type="number" min="0" max="359" inputmode="numeric" placeholder="231" aria-label="Bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" data-cbok>See price</button><button class="btn" data-x>Cancel</button></div></div>`;
+    } else if (BOX.buy?.id === o.id) {
       const q = buyQuote(o, BOX.buy.d), nm = dirName(BOX.buy.d);
       box = !q ? `<div class="ibox"><b class="t">Add ${nm} wind</b>This area is too big for a ${nm} model at any resolution.<div class="row2"><button class="btn" data-x>Close</button></div></div>`
         : `<div class="ibox"><b class="t">Add ${nm} wind to this model</b>Same area, ${q.dx} m resolution${q.dx !== dx ? ` (${dx} m is too big for this direction)` : ''}. About ${q.l.hours.toFixed(1)} h to run.` +
@@ -880,12 +940,19 @@ function renderList() {
       `<button class="ren" data-mv="-1" aria-label="Move up" ${n ? '' : 'disabled'}>▲</button><button class="ren" data-mv="1" aria-label="Move down" ${n < os.length - 1 ? '' : 'disabled'}>▼</button>` +
       `<button class="ren" data-ren="${esc(o.id)}" aria-label="Rename ${esc(nameOf(o))}">Rename</button><button class="ren del" data-del aria-label="Delete ${esc(nameOf(o))}">Delete</button></span></div>` +
       (pend ? `<small class="pend">${GH.ok ? 'new name saving… (a few minutes)' : 'renamed on this device only'}</small>` : '') +
-      `<small>${esc(o.done)} · ${dx} m resolution · ${o.runs.length} of 16 wind directions · faded ones can be added</small><div class="dchips">${chips}</div>${box}</div>`;
+      `<small>${esc(o.done)} · ${dx} m resolution · ${o.runs.length} wind direction${o.runs.length === 1 ? '' : 's'} · faded ones can be added</small><div class="dchips">${chips}</div>${box}</div>`;
   }).join('') : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>') + `<p class="note" id="renNote">${esc(note)}</p>`;
   const L = $('list'), orderOf = el => M.idx.orders.find(x => x.id === el.closest('.item').dataset.id);
   L.querySelectorAll('[data-mv]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); moveOrder(orderOf(bt).id, +bt.dataset.mv); });
   L.querySelectorAll('[data-del]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); BOX.del = orderOf(bt).id; BOX.buy = null; renderList(); });
   L.querySelectorAll('[data-buy]').forEach(sp => sp.onclick = ev => { ev.stopPropagation(); BOX.buy = {id: orderOf(sp).id, d: +sp.dataset.buy}; BOX.del = null; renderList(); });
+  L.querySelectorAll('[data-cbuy]').forEach(sp => sp.onclick = ev => { ev.stopPropagation(); BOX.buy = {id: orderOf(sp).id, d: null, custom: true}; BOX.del = null; renderList(); setTimeout(() => $('cbIn')?.focus(), 0); });
+  const cbGo = () => { const v = Math.round(+$('cbIn').value); if (!$('cbIn').value.trim() || !(v >= 0 && v <= 360)) return;
+    const o = M.idx.orders.find(x => x.id === BOX.buy.id), d = v % 360;
+    if (o.runs.some(r => sameDir(r.direction, d))) { $('renNote').textContent = `This model already has ${dirName(d)}.`; return; }
+    BOX.buy = {id: o.id, d, custom: true}; renderList(); };
+  L.querySelectorAll('[data-cbok]').forEach(bt => bt.onclick = cbGo);
+  if ($('cbIn')) $('cbIn').onkeydown = e => { if (e.key === 'Enter') cbGo(); };
   L.querySelectorAll('.ibox').forEach(b => b.onclick = ev => ev.stopPropagation());
   L.querySelectorAll('[data-x]').forEach(bt => bt.onclick = () => { BOX.buy = BOX.del = null; renderList(); });
   L.querySelectorAll('[data-pay]').forEach(bt => bt.onclick = () => { bt.disabled = true; bt.textContent = 'Starting…'; buyDirection(orderOf(bt), BOX.buy.d); });
@@ -910,12 +977,77 @@ function renderList() {
   });
 }
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const vecs = d => {          // wind as east and north parts, for arrows and flow lines
+  d.E = d.R.map((Rk, k) => Float32Array.from(Rk, (q, i) => q === 255 ? NaN : q / 100 * Math.sin((d.D[k][i] * 360 / 256 + 180) * RAD)));
+  d.N = d.R.map((Rk, k) => Float32Array.from(Rk, (q, i) => q === 255 ? NaN : q / 100 * Math.cos((d.D[k][i] * 360 / 256 + 180) * RAD)));
+  return d;
+};
+M.cache = {};
+async function getRun(run) {
+  if (!M.cache[run.file]) {
+    const d = await (await fetch('../orders/' + run.file)).json();
+    d.R = d.ratio.map(b64); d.D = d.dir.map(b64); d.Wt = b64(d.water);
+    M.cache[run.file] = vecs(d);
+  }
+  return M.cache[run.file];
+}
+// A wind between two modelled directions, estimated on the nearer model's grid: speeds are mixed by how close each
+// model is, and so is how much each one turns the wind away from its own direction. Not a model run, and labelled so.
+function blendRuns(A, B, wA, t) {
+  const wB = 1 - wA, levels = Math.min(A.R.length, B.R.length), n = A.nx * A.ny;
+  const turn = (q, base) => ((q * 360 / 256 - base + 540) % 360) - 180;
+  const R = [], D = [];
+  for (let k = 0; k < levels; k++) {
+    const r = new Uint8Array(n).fill(255), dd = new Uint8Array(n);
+    for (let j = 0, i = 0; j < A.ny; j++) for (let ii = 0; ii < A.nx; ii++, i++) {
+      const qa = A.R[k][i]; if (qa === 255) continue;
+      const [lon, lat] = toLL(A.frame, A.frame.X0 + (ii + .5) * A.dx, A.frame.Y1 - (j + .5) * A.dx);
+      const [X, Y] = toModel(B.frame, lon, lat), bi = Math.floor((X - B.frame.X0) / B.dx), bj = Math.floor((B.frame.Y1 - Y) / B.dx);
+      const ib = bi < 0 || bj < 0 || bi >= B.nx || bj >= B.ny ? -1 : bj * B.nx + bi, qb = ib < 0 ? 255 : B.R[k][ib];
+      const ta = turn(A.D[k][i], A.direction);
+      if (qb === 255) { r[i] = qa; dd[i] = Math.round(((t + ta) % 360 + 360) % 360 * 256 / 360) & 255; continue; }
+      r[i] = Math.min(254, Math.round(wA * qa + wB * qb));
+      dd[i] = Math.round(((t + wA * ta + wB * turn(B.D[k][ib], B.direction)) % 360 + 360) % 360 * 256 / 360) & 255;
+    }
+    R.push(r); D.push(dd);
+  }
+  return vecs({...A, R, D, direction: t, heights: A.heights.slice(0, levels), blend: {a: A.direction, b: B.direction, wA}});
+}
 async function openRun(o, run, fit) {
   M.order = o; M.run = run; renderList(); M.probe = null; M.hover = null; windPopClose();
-  const d = await (await fetch('../orders/' + run.file)).json();
-  d.R = d.ratio.map(b64); d.D = d.dir.map(b64); d.Wt = b64(d.water);
-  d.E = d.R.map((Rk, k) => Float32Array.from(Rk, (q, i) => q === 255 ? NaN : q / 100 * Math.sin((d.D[k][i] * 360 / 256 + 180) * RAD)));   // toward east
-  d.N = d.R.map((Rk, k) => Float32Array.from(Rk, (q, i) => q === 255 ? NaN : q / 100 * Math.cos((d.D[k][i] * 360 / 256 + 180) * RAD)));   // toward north
+  const d = await getRun(run);
+  $('wdir').value = Math.round(d.direction); M.dirWant = null;
+  showData(o, d, fit);
+}
+// any bearing: the modelled direction itself if you have it, otherwise an estimate between the two nearest you have
+async function setDir(t) {
+  const o = M.order; if (!o) return;
+  t = ((Math.round(t) % 360) + 360) % 360; M.dirWant = t;
+  const runs = o.runs, hit = runs.find(r => Math.abs(((r.direction - t + 540) % 360) - 180) <= 1.5);
+  if (hit) { if (hit !== M.run) await openRun(o, hit, false); return; }
+  if (runs.length < 2) { $('wdirNote').innerHTML = `Only ${dirName(runs[0].direction)} is modelled here. Add another direction to see the winds in between.`; $('wdirv').innerHTML = `${t}<small>°</small>`; return; }
+  const ccw = r => (t - r.direction + 360) % 360, cw = r => (r.direction - t + 360) % 360;
+  const a = runs.reduce((x, y) => ccw(y) < ccw(x) ? y : x), b = runs.reduce((x, y) => cw(y) < cw(x) ? y : x);
+  const ga = ccw(a), gb = cw(b), near = ga <= gb ? a : b;
+  if (ga + gb > 90) {
+    if (near !== M.run) await openRun(o, near, false);
+    $('wdir').value = t; $('wdirv').innerHTML = `${t}<small>°</small>`;
+    $('wdirNote').innerHTML = `<span style="color:var(--warn)">Too far between your models (${dirName(a.direction)} and ${dirName(b.direction)}) to estimate.</span> Showing the nearest, ${dirName(near.direction)}. Add a closer direction for this wind.`;
+    return;
+  }
+  const [A, B] = await Promise.all([getRun(near), getRun(near === a ? b : a)]);
+  if (M.dirWant !== t) return;                                    // the slider has moved on
+  const wA = 1 - (near === a ? ga : gb) / (ga + gb);
+  M.run = null; renderList();
+  showData(o, blendRuns(A, B, wA, t), false);
+}
+let wdirT = 0;
+$('wdir').addEventListener('input', () => { $('wdirv').innerHTML = `${$('wdir').value}<small>°</small>`; clearTimeout(wdirT); wdirT = setTimeout(() => setDir(+$('wdir').value), 120); });
+function showData(o, d, fit) {
+  M.probe = null; M.hover = null; windPopClose();
+  $('wdirv').innerHTML = `${Math.round(d.direction)}<small>°</small>`;
+  $('wdirNote').innerHTML = d.blend ? `<b style="color:var(--warn)">Estimated</b> between your ${dirName(d.blend.a)} and ${dirName(d.blend.b)} models (${Math.round(d.blend.wA * 100)}% ${dirName(d.blend.a)}). A run at this exact bearing would be more accurate.`
+    : `Modelled: ${dirName(d.direction)}. Slide to see winds between your directions.`;
   if (M.lvl === 0 && d.dz >= 40 && d.heights.length > 1 && !M.lvlSet) M.lvl = 1;   // coarse grids: the first layer is inside the trees
   M.data = d; M.lvl = Math.min(M.lvl, d.heights.length - 1);
   $('lvl').innerHTML = d.heights.map((h, k) => `<button data-k="${k}" aria-pressed="${k === M.lvl}">${h} m</button>`).join('');
@@ -928,6 +1060,7 @@ async function openRun(o, run, fit) {
     `Untuned: neutral air, inflow ${d.u10} m/s at 10 m; speeds are shares of that inflow wind, so they scale with the forecast. ` +
     `Water ${(d.stats.water_share * 100).toFixed(0)}%, trees ${(d.stats.tree_share * 100).toFixed(0)}%, built-up ${(d.stats.urban_share * 100).toFixed(0)}%. ` +
     `Data: Copernicus DEM GLO-30 (© DLR/Airbus, ESA), ESA WorldCover 2021 (CC BY 4.0), Meta/WRI canopy height (CC BY 4.0). Model: PALM. Made ${esc(d.made)}.`;
+  if (d.blend) $('about').innerHTML = `Estimated wind from ${Math.round(d.direction)}°, mixed from the ${dirName(d.blend.a)} and ${dirName(d.blend.b)} models. ` + $('about').innerHTML;
   if (fit) map.fitBounds([[o.bbox[0], o.bbox[1]], [o.bbox[2], o.bbox[3]]], {padding: 80, duration: 600});
   paint();
 }
@@ -987,7 +1120,7 @@ function windPop() {
       `<div class="wr">OF FORECAST<span>${Math.round(r * 100)}%</span></div>` +
       `<div class="wr">HEIGHT<span>${d.heights[k]} m</span></div>` +
       `<div class="wr">SURFACE<span>${d.Wt[c] >= 50 ? 'water' : 'land'}</span></div>` +
-      `<div class="wr">MODEL<span>${dirName(d.direction)} · ${d.dx} m</span></div>`;
+      `<div class="wr">MODEL<span>${d.blend ? Math.round(d.direction) + '° est.' : dirName(d.direction)} · ${d.dx} m</span></div>`;
   }
   if (!WP.pop) {
     WP.pop = new maplibregl.Popup({className: 'wpop', maxWidth: '240px', focusAfterOpen: false, offset: 8});

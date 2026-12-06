@@ -9,6 +9,13 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.17 (6 Dec 2026) · commit PENDING
+- **New wind-direction picker.** Step 2 is now a compass rose of 16 wedges: tap a wedge for the wind to blow from there; it fills orange with an arrow pointing into the middle. The middle counts the directions picked.
+- **Exact bearings.** Type any bearing (eg 231°) under the rose and press Add. It shows as a blue spoke on the rose and a chip you can remove, and runs and is priced like any other direction. A bearing that falls on a compass point (eg 225°) just picks that point.
+- **Add an exact bearing to a model you have:** the "+ °" chip under each model asks for a bearing, then shows the price and "Pay … and add". Exact bearings you own show as blue-edged chips (eg "231°").
+- **See any wind in between.** My models has a new "Wind from" slider. Slide to a direction you have and it shows that model; slide between two of your directions (up to 90° apart) and it shows an estimate mixed from the two nearest models, clearly marked "Estimated" with how much of each, also in the tap popup ("231° est."). Too far from any pair, it shows the nearest model and suggests adding a closer direction.
+- Model list: the buttons sit on their own line so long names aren't squeezed. No change to download size (about 0.01 MB added); working out an in-between wind takes a fraction of a second.
+
 ### 0.16 (6 Dec 2026) · commit 5d12b72
 - **No name box before paying.** Review and pay no longer asks for a name; new models are called "Area <date>" and can be renamed under My models.
 - **Delete a model.** Each model in My models has a Delete button. It asks first, in red, that this removes the model and all its maps on every device and can't be undone; "Delete forever" then removes it (with GitHub connected a small job deletes it for good in a few minutes).
