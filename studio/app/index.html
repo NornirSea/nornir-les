@@ -345,11 +345,13 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <section class="card" id="viewCard" hidden>
         <button class="vchead" id="vcToggle" aria-expanded="true" aria-controls="vcBody"><span>WIND CONTROLS</span><span class="vcsum" id="vcSum"></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
         <div id="vcBody">
+        <div id="wdirBlock" hidden>   <!-- in-between wind slider: switched off (pick directions with the chips above); the blending code stays for later -->
         <div class="lbl">WIND FROM <span>any bearing</span></div>
         <div id="wdirRow"><div class="big" id="wdirv">–</div><input type="range" id="wdir" min="0" max="359" step="1" value="0" aria-label="Wind direction in degrees"></div>
         <p class="note" id="wdirNote"></p>
-        <div class="lbl" style="margin-top:12px">FORECAST WIND <span>at 10 m, open</span></div>
-        <div class="row"><div class="big" id="wknv">15<small>kn</small></div><input type="range" id="wkn" min="2" max="45" step="1" value="15" aria-label="Forecast wind in knots"></div>
+        </div>
+        <div class="lbl">WIND SPEED</div>
+        <div class="row"><div class="big" id="wknv">15<small>kn</small></div><input type="range" id="wkn" min="2" max="45" step="1" value="15" aria-label="Wind speed in knots"></div>
         <div class="lbl" style="margin-top:12px">HEIGHT <span>above the ground or water</span></div>
         <div class="seg" id="lvl"></div>
         <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>

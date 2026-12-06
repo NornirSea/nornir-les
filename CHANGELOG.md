@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.20.1 (6 Dec 2026) · commit PENDING
+- The "Wind from" slider is gone from the wind controls; pick a direction with its chip on the model, just above. (The in-between estimate it offered is kept in the code for later.)
+- "Forecast wind · at 10 m, open" now just says **Wind speed**.
+- No change to speed or download size.
+
 ### 0.20 (6 Dec 2026) · commit 2b4cf44
 - **Six wind heights instead of three.** New models save the first six layers of air above the ground or water: 20, 60, 100, 140, 180 and 220 m on 100 m and 200 m models, and 10, 30, 50, 70, 90 and 110 m on 50 m models. Under the wind controls the heights now sit in two rows of three. Models made before this keep their three heights.
 - **Fix: finished models could lose their results** if a rename or delete was started while the model was being saved: GitHub keeps only one waiting job in a queue and cancelled the older one. The save, rename and delete jobs no longer share a queue; they already retry if two save at once.
