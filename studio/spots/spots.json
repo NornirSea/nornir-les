@@ -333,12 +333,17 @@
     "url": "https://pulsetasmania.com.au/news/142-boats-to-take-part-in-2025-sydney-to-hobart-yacht-race"
    },
    "terrain": "Sandstone headlands and 80 m cliffs at the Heads, and a twisting shoreline of points and bays. Each point bends the wind and each bay holds its own patch of light air.",
-   "featured": 45,
+   "featured": 90,
    "winds": [
     {
-     "dir": 45,
-     "name": "North-easterly sea breeze",
-     "note": "The classic summer afternoon breeze. Look for how it comes in through the Heads and bends around Bradleys Head and the points of the Eastern Suburbs."
+     "dir": 90,
+     "name": "Easterly",
+     "note": "Close to the summer sea breeze, and it comes straight in through the Heads, which face east. Look for how it fans out past the Heads and bends around Bradleys Head and the points of the Eastern Suburbs."
+    },
+    {
+     "dir": 0,
+     "name": "Northerly",
+     "note": "Often warm, ahead of a change, blowing off the North Shore across the harbour. Look for the lanes down the north-south bays and the shadows under the southern shore's cliffs."
     },
     {
      "dir": 180,
@@ -359,7 +364,8 @@
      -33.79
     ],
     "directions": [
-     45,
+     0,
+     90,
      180,
      270
     ],
