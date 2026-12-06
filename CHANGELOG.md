@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.21 (6 Dec 2026) · commit PENDING
+### 0.21 (6 Dec 2026) · commit 05f9ab8
 Fixes from an outside review of 0.20.3 (the GitHub-issue ordering point is left for the commercial checkout):
 - **Unique names for unnamed orders**, eg "Area 6 Dec 23:03 · 42.89°S 147.34°E", and a failed run is only hidden by a later success of the very same order, so a failure can't vanish behind another area with the same name.
 - **Map library integrity check:** the MapLibre script and styles from the CDN now carry integrity hashes, so the browser refuses them if they were ever tampered with.
