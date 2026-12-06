@@ -159,6 +159,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 .bh.ne,.bh.sw{cursor:nesw-resize}
 .bh i{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #1a6fd6;box-shadow:0 1px 6px rgba(0,0,0,.5);transition:transform .12s}
 .bh.drag i{transform:scale(1.35)}
+.confirm{z-index:4;display:flex;align-items:center;gap:7px;border:0;border-radius:22px;padding:10px 18px 10px 14px;background:var(--good);color:#04140a;
+  font:700 16px var(--num);letter-spacing:.02em;box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap}
+.confirm svg{width:18px;height:18px;fill:none;stroke:#04140a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .wpop .maplibregl-popup-content{background:rgba(11,15,19,.94);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;backdrop-filter:blur(6px)}
 .wpop .maplibregl-popup-tip{border-top-color:rgba(11,15,19,.94)!important;border-bottom-color:rgba(11,15,19,.94)!important;border-left-color:transparent;border-right-color:transparent}
 .wpop.maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:rgba(11,15,19,.94)!important;border-top-color:transparent!important;border-bottom-color:transparent!important}
@@ -573,6 +576,7 @@ function setTab(t) {
   $('pNew').hidden = t !== 'new'; $('pMine').hidden = t !== 'mine';
   if (t === 'mine') loadMine(); else if (drawing) endDraw();
   refresh();
+  confirmBtn();
 }
 // phones: when the on-screen keyboard opens, keep the settings panel above it and the box being typed in on screen
 window.__kbFit = (...a) => kbFit(...a);
@@ -591,7 +595,7 @@ document.addEventListener('focusin', e => {
 });
 // phones: the tab buttons sit at the bottom of the screen and slide that tab's settings up over the map
 const PHONE = matchMedia('(max-width:900px)');
-const sheet = open => document.body.classList.toggle('sheet', !!open && PHONE.matches);
+const sheet = open => { document.body.classList.toggle('sheet', !!open && PHONE.matches); if (open) N.confirm = false; if (typeof confirmBtn === 'function') confirmBtn(); };
 for (const b of $('tabs').children) b.onclick = () => {
   const same = tab === b.dataset.t, open = document.body.classList.contains('sheet');
   if (!same) setTab(b.dataset.t);
@@ -676,8 +680,8 @@ function dragAt(ll, done, pt) {
   N.bbox = [Math.min(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)].map(v => +v.toFixed(5));
   if (done) {
     endDraw(true);
-    // phones: the panel slid away for drawing; bring it back at the next step (wind directions)
-    if (PHONE.matches) { sheet(true); setTimeout(() => $('st2').scrollIntoView({block: 'start', behavior: 'smooth'}), 320); }
+    // phones: a button under the new box asks you to confirm it (corners can still be dragged) before the panel returns
+    if (PHONE.matches) { N.confirm = true; confirmBtn(); }
   } else refresh();
 }
 map.on('mousedown', e => { if (drawing) { e.preventDefault(); dragAt(e.lngLat, false, e.point); } });
@@ -753,9 +757,23 @@ function refreshNew() {
   $('st1').classList.toggle('done', !!N.bbox && !errs.length); $('st2').classList.toggle('done', dl.length > 0); $('st3').classList.toggle('done', N.ok);
   $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
   if (HD.drag !== null && km) $('probe').innerHTML = `<b>${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km</b>`;
+  else if (N.confirm && N.bbox && PHONE.matches) $('probe').innerHTML = 'Drag the corners to adjust, then tap <b style="font:inherit;color:var(--good)">Use this area</b>';
   else $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
     : !dl.length ? 'Pick the wind directions to model' : N.ok ? 'Check the blue outlines take in the hills that matter, then run' : 'Too big for this grid';
-  handles();
+  handles(); confirmBtn();
+}
+// phones: "Use this area" sits just under a newly drawn box until you confirm it, then step 2 opens
+let CONF = null;
+function confirmBtn() {
+  const show = N.confirm && N.bbox && !drawing && tab === 'new' && PHONE.matches && !document.body.classList.contains('sheet');
+  if (!show) { if (CONF) { CONF.remove(); CONF = null; } return; }
+  const at = [(N.bbox[0] + N.bbox[2]) / 2, N.bbox[1]];
+  if (!CONF) {
+    const el = document.createElement('button'); el.className = 'confirm';
+    el.innerHTML = '<svg viewBox="0 0 16 16"><path d="M3.2 8.4l3 3 6.6-6.6"/></svg>Use this area';
+    el.onclick = ev => { ev.stopPropagation(); N.confirm = false; sheet(true); setTimeout(() => $('st2').scrollIntoView({block: 'start', behavior: 'smooth'}), 320); };
+    CONF = new maplibregl.Marker({element: el, anchor: 'top', offset: [0, 22]}).setLngLat(at).addTo(map);
+  } else CONF.setLngLat(at);
 }
 // corner handles: drag any corner to resize the area; the opposite corner stays put (works with a finger or a mouse)
 const HD = {m: [], drag: null, opp: null};
