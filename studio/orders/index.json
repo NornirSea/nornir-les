@@ -58,34 +58,6 @@
    "done": "2026-12-05 01:16 UTC"
   },
   {
-   "id": "d47461847725",
-   "name": "Grid check 100 m",
-   "bbox": [
-    146.3,
-    -41.4,
-    146.36,
-    -41.35
-   ],
-   "directions": [
-    270
-   ],
-   "runs": [
-    {
-     "direction": 270,
-     "file": "d47461847725/270.json",
-     "dx": 100.0,
-     "heights": [
-      20.0,
-      60.0,
-      100.0
-     ],
-     "warnings": 2
-    }
-   ],
-   "issue": null,
-   "done": "2026-12-05 01:41 UTC"
-  },
-  {
    "id": "d47474188245",
    "name": "Hobart reach (untuned check)",
    "bbox": [
