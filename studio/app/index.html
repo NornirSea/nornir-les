@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f13">
 <meta name="robots" content="noindex,nofollow">
-<title>Nornir Windfield Studio</title>
+<title>Nornir Windfield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -118,18 +118,20 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 .wpop .wr{display:flex;justify-content:space-between;gap:14px;color:var(--mute);font:600 12.5px var(--num);letter-spacing:.03em}
 .wpop .wr span{color:var(--ink)}
 .rail{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-.rail button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.86);cursor:pointer;display:grid;place-items:center}
+.rail button{width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(11,15,19,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);cursor:pointer;display:grid;place-items:center}
 .rail button svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
 .rail button[aria-pressed=true],.rail button[aria-expanded=true]{border-color:var(--sig)}
 .rail button[aria-pressed=true] svg,.rail button[aria-expanded=true] svg{stroke:var(--sig)}
 .probe{position:absolute;left:10px;bottom:10px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;max-width:min(380px,60%)}
 .probe b{font:700 20px var(--num)}
-.lpop{position:absolute;right:62px;top:10px;width:250px;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
+.lpop{position:absolute;right:62px;top:10px;width:250px;background:rgba(11,15,19,.68);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.lpop .seg{background:rgba(11,15,19,.45)}
 .lpop .seg{grid-auto-flow:row;grid-template-columns:1fr 1fr}
 .legs{position:absolute;right:10px;bottom:10px}
 .leg{width:200px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:600 12px var(--num);color:var(--mute)}
 [hidden]{display:none!important}
-.hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--sig);color:#140800;border-radius:9px;padding:7px 14px;font:600 16px var(--num);letter-spacing:.03em;z-index:4;white-space:nowrap}
+.hint .tp{display:none}@media (max-width:900px){.hint .kb{display:none}.hint .tp{display:inline}}
+.hint{cursor:pointer;position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--sig);color:#140800;border-radius:9px;padding:7px 14px;font:600 16px var(--num);letter-spacing:.03em;z-index:4;white-space:nowrap}
 @media (max-width:900px){
   body{overflow:auto}
   .app{display:flex;flex-direction:column;height:auto;min-height:100%;padding:8px;gap:8px}
@@ -143,7 +145,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 }
 
 /* slide-out menu (phones and iPad portrait): the name, credits and shortcuts live here so the map gets the room */
-.menuBtn{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.86);cursor:pointer;display:none;place-items:center;z-index:3}
+.menuBtn{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(11,15,19,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);cursor:pointer;display:none;place-items:center;z-index:3}
 .menuBtn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
 .drawer{position:fixed;top:0;bottom:0;left:0;width:min(68vw,330px);background:var(--panel);border-right:1px solid var(--line);z-index:60;transform:translateX(-102%);transition:transform .26s ease;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);box-shadow:8px 0 30px rgba(0,0,0,.45)}
@@ -162,8 +164,30 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 @media (max-width:900px){
   .menuBtn{display:grid}
   #colL>.brand{display:none}
-  .mapwrap{height:68dvh}
+  /* the map fills the screen; New model / My models sit at the bottom and their settings slide up over the map */
+  body{overflow:hidden}
+  .app{display:block;height:100dvh;padding:0}
+  .mapwrap{position:fixed;inset:0;height:auto;min-height:0;border:0;border-radius:0}
+  #tabs{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;
+    background:rgba(11,15,19,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #tabs button{min-height:48px;font-size:17px}
+  .panels{position:fixed;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));max-height:min(72dvh, calc(100dvh - 140px));z-index:25;
+    overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 8px 8px;gap:8px;border-radius:16px;
+    background:rgba(11,15,19,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    transform:translateY(calc(100% + 90px));transition:transform .28s ease;visibility:hidden}
+  body.sheet .panels{transform:none;visibility:visible}
+  .panels .card{background:rgba(19,26,33,.6);border-color:rgba(255,255,255,.1)}
+  .panels .grab{display:flex}
+  .probe{bottom:calc(76px + env(safe-area-inset-bottom));max-width:calc(100% - 20px)}
+  body:has(#legWind:not([hidden])) .probe{bottom:calc(142px + env(safe-area-inset-bottom))}
+  .legs{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .maplibregl-ctrl-bottom-right{bottom:calc(142px + env(safe-area-inset-bottom))}
+  body.sheet .probe,body.sheet .legs{visibility:hidden}
 }
+.grab{display:none;position:sticky;top:0;z-index:2;justify-content:center;align-items:center;margin:0 -8px;padding:8px 0 6px;cursor:pointer;
+  background:linear-gradient(rgba(11,15,19,.7),rgba(11,15,19,0));border:0;color:var(--mute);width:calc(100% + 16px)}
+.grab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
+@media (prefers-reduced-motion:reduce){.panels{transition:none}}
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
 @media (prefers-reduced-motion:reduce){.tog input::after{transition:none}}
 </style>
@@ -177,18 +201,19 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
     <button class="ditem" data-go id="dMine"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>My models</button>
     <button class="ditem" data-go id="dLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg>Map style &amp; layers</button>
     <hr>
-    <a class="ditem" href="../"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Windfield Studio home</a>
+    <a class="ditem" href="../"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Windfield home</a>
   </nav>
   <div class="dfoot">Prototype for testing. Not for navigation or safety-critical use.</div>
 </aside>
 <div class="app">
   <div class="col" id="colL">
-    <div class="card brand"><a href="../" style="color:inherit;text-decoration:none"><div class="mark">NORNIR</div><h1>Wind<span>field</span> <em>Studio</em></h1></a>
+    <div class="card brand"><a href="../" style="color:inherit;text-decoration:none"><div class="mark">NORNIR</div><h1>Wind<span>field</span></h1></a>
       <div class="sub">Turbulence-resolving wind models (LES) for any area, over real terrain, ready in a few hours.</div>
       <div class="proto">PROTOTYPE · TESTING ONLY</div></div>
     <div class="seg" id="tabs"><button data-t="new" aria-pressed="true">New model</button><button data-t="mine" aria-pressed="false">My models</button></div>
 
     <div class="panels" id="pNew">
+      <button class="grab" aria-label="Close settings"><i></i></button>
       <section class="card">
         <div class="lbl">AREA <span id="areaKm"></span></div>
         <button class="btn" id="draw" style="width:100%">Draw area on the map</button>
@@ -245,6 +270,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
     </div>
 
     <div class="panels" id="pMine" hidden>
+      <button class="grab" aria-label="Close settings"><i></i></button>
       <section class="card" id="queueCard" hidden><div class="lbl">RUNNING</div><div id="queue"></div></section>
       <section class="card"><div class="lbl">MODELS</div><div id="list"><p class="note">Loading…</p></div></section>
       <section class="card" id="viewCard" hidden>
@@ -279,7 +305,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <div class="seg" id="styles2"><button data-s="mblight">Light</button><button data-s="mbdark">Dark</button><button data-s="mbsat">Satellite</button></div>
       <label class="tog" style="margin-top:10px">Terrain shading<input type="checkbox" id="lShade" checked></label>
     </div>
-    <div class="hint" id="hint" hidden>DRAG A BOX OVER THE AREA · ESC TO CANCEL</div>
+    <div class="hint" id="hint" hidden role="button" title="Cancel drawing">DRAG A BOX OVER THE AREA · <span class="kb">ESC</span><span class="tp">TAP HERE</span> TO CANCEL</div>
     <div class="probe" id="probe">Draw an area, then pick wind directions</div>
     <div class="legs"><div class="leg" id="legWind" hidden><div>Wind, knots</div><div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div></div></div>
   </div>
@@ -440,7 +466,21 @@ function setTab(t) {
   if (t === 'mine') loadMine(); else if (drawing) endDraw();
   refresh();
 }
-for (const b of $('tabs').children) b.onclick = () => setTab(b.dataset.t);
+// phones: the tab buttons sit at the bottom of the screen and slide that tab's settings up over the map
+const PHONE = matchMedia('(max-width:900px)');
+const sheet = open => document.body.classList.toggle('sheet', !!open && PHONE.matches);
+for (const b of $('tabs').children) b.onclick = () => {
+  const same = tab === b.dataset.t, open = document.body.classList.contains('sheet');
+  if (!same) setTab(b.dataset.t);
+  sheet(!(same && open));
+};
+document.querySelectorAll('.grab').forEach(g => {
+  g.onclick = () => sheet(false);
+  let y0 = null;                                          // or swipe the handle down
+  g.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, {passive: true});
+  g.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 40) sheet(false); y0 = null; }, {passive: true});
+});
+(PHONE.addEventListener ? PHONE.addEventListener('change', () => { sheet(false); map.resize(); }) : PHONE.addListener(() => { sheet(false); map.resize(); }));
 // wind details pop up where you tap the map (they used to sit in six boxes across the top of the map)
 const WP = {pop: null, quiet: false};
 function windPopClose() { if (WP.pop) { WP.quiet = true; WP.pop.remove(); WP.quiet = false; WP.pop = null; } }
@@ -464,9 +504,10 @@ let drawing = null;
 // finger drawing the box also scrolled the page. While drawing, the map takes every touch itself.
 const noScroll = on => { for (const el of [map.getCanvasContainer(), map.getCanvas()]) el.style.touchAction = on ? 'none' : ''; };
 map.getCanvasContainer().addEventListener('touchmove', e => { if (drawing) e.preventDefault(); }, {passive: false});
-function startDraw() { drawing = {a: null}; $('hint').hidden = false; $('draw').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; map.dragPan.disable(); map.boxZoom.disable(); noScroll(true); refresh(); }
+function startDraw() { sheet(false); drawing = {a: null}; $('hint').hidden = false; $('draw').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; map.dragPan.disable(); map.boxZoom.disable(); noScroll(true); refresh(); }
 function endDraw() { drawing = null; $('hint').hidden = true; $('draw').classList.remove('on'); map.getCanvas().style.cursor = ''; map.dragPan.enable(); map.boxZoom.enable(); noScroll(false); refresh(); }
 $('draw').onclick = () => drawing ? endDraw() : startDraw();
+$('hint').onclick = () => drawing && endDraw();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawing) endDraw(); });
 function dragAt(ll, done, pt) {
   if (!drawing) return;
@@ -613,7 +654,7 @@ $('run').onclick = async () => {
     refresh(); return;
   }
   const title = 'Studio order: ' + o.name;
-  const body = 'Nornir Windfield Studio order (prototype, no charge). Press **Submit new issue** to start the model run; progress is posted here.\n\n' +
+  const body = 'Nornir Windfield order (prototype, no charge). Press **Submit new issue** to start the model run; progress is posted here.\n\n' +
     '```json\n' + JSON.stringify(o) + '\n```\n';
   const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
   window.open(url, '_blank', 'noopener');
@@ -760,6 +801,7 @@ function renderList() {
     const d = chip ? +chip.dataset.d : (M.order?.id === o.id && M.run ? M.run.direction : o.runs[0]?.direction);
     if (d === undefined) return;
     openRun(o, o.runs.find(r => r.direction === d), M.order?.id !== o.id);
+    sheet(false);                                         // phones: show the model on the map
   });
 }
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -977,8 +1019,8 @@ function refresh() {
   dr.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => set(false)));
   window.__menu = set;
 })();
-$('dNew').onclick = () => { setTab('new'); $('pNew').scrollIntoView({behavior: 'smooth'}); };
-$('dMine').onclick = () => { setTab('mine'); $('pMine').scrollIntoView({behavior: 'smooth'}); };
+$('dNew').onclick = () => { setTab('new'); if (PHONE.matches) sheet(true); else $('pNew').scrollIntoView({behavior: 'smooth'}); };
+$('dMine').onclick = () => { setTab('mine'); if (PHONE.matches) sheet(true); else $('pMine').scrollIntoView({behavior: 'smooth'}); };
 $('dLayers').onclick = () => { if ($('lpop').hidden) $('layersBtn').click(); };
 window.__studio = {N, M, layout, planOne, toLL, toModel, refresh, setTab, openRun, S, setStyle};
 </script>

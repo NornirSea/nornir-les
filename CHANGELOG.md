@@ -9,6 +9,12 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.13 (6 Dec 2026) · commit PENDING
+- **Name shortened to Windfield** (page title, heading, menu, landing page and its "Open Windfield" button). The web address stays …/studio/.
+- **See-through map buttons.** The zoom, fit, layers and ☰ buttons and the map style box are now partly transparent with a soft blur, so the map shows through behind them.
+- **Phone layout: full-screen map.** On phones (and iPad portrait) the map now fills the whole screen. New model and My models sit as two buttons along the bottom; tap one and its settings slide up over the map in a see-through panel you can scroll. Tap the same button again, tap the handle at the top or swipe it down to close. Drawing an area closes the panel so the map is free (tap the orange hint at the top to cancel drawing), and picking a model closes it so you can see the result. The wind readout strip moves up above the colour key so they no longer overlap.
+- Desktop and iPad landscape keep the side panel. No change to speed or download size (about 0.003 MB added).
+
 ### 0.12.1 (6 Dec 2026) · commit cb9338f
 - **Fix: the Mapbox maps didn't appear.** Mapbox style files carry extra fields (owner, dates, draft flags) that the map library's checker doesn't recognise, so it refused the whole map and kept the old one. Those fields are now removed before the map is drawn. A saved Mapbox choice also loads correctly when the page opens.
 - The small "mapbox" credit now sits at the bottom right, above the map credits, instead of covering the hint strip.
