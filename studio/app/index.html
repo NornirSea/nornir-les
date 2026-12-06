@@ -124,7 +124,12 @@ table.est td:first-child,table.est th:first-child{text-align:left}
 .item .ren:disabled{opacity:.3;cursor:default}
 #colL .card.under,.card.under{margin:6px 0 0;padding:10px 12px;border-color:var(--sig);border-radius:10px;background:var(--panel2)}
 /* tighter wind controls under a model */
-.card.under .lbl{margin:9px 0 4px!important;font-size:12px}.card.under .lbl:first-child{margin-top:0!important}
+.card.under .lbl{margin:9px 0 4px!important;font-size:12px}.card.under #vcBody>.lbl:first-child{margin-top:4px!important}
+.vchead{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0 0 2px;cursor:pointer;color:var(--ink);font:600 12.5px var(--num);letter-spacing:.05em;text-align:left}
+.vchead .vcsum{margin-left:auto;color:var(--mute);letter-spacing:.02em;font-size:13px;white-space:nowrap}
+.vchead svg{width:18px;height:18px;stroke:var(--sig);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;flex:none}
+#viewCard.shut .vchead svg{transform:rotate(-90deg)}#viewCard.shut #vcBody{display:none}#viewCard.shut .vchead{padding:0}
+#viewCard:not(.shut) .vcsum{visibility:hidden}
 .card.under .big{font-size:30px;min-width:64px}.card.under .big small{font-size:14px}
 .card.under .row,.card.under #wdirRow{gap:8px}
 .card.under .seg{padding:3px}.card.under .seg button{min-height:32px;font-size:15px}
@@ -332,6 +337,8 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <section class="card" id="queueCard" hidden><div class="lbl">RUNNING</div><div id="queue"></div></section>
       <section class="card"><div class="lbl">MODELS</div><div id="list"><p class="note">Loading…</p></div></section>
       <section class="card" id="viewCard" hidden>
+        <button class="vchead" id="vcToggle" aria-expanded="true" aria-controls="vcBody"><span>WIND CONTROLS</span><span class="vcsum" id="vcSum"></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div id="vcBody">
         <div class="lbl">WIND FROM <span>any bearing</span></div>
         <div id="wdirRow"><div class="big" id="wdirv">–</div><input type="range" id="wdir" min="0" max="359" step="1" value="0" aria-label="Wind direction in degrees"></div>
         <p class="note" id="wdirNote"></p>
@@ -344,6 +351,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <label class="tog" style="margin-top:6px">Over water only<input type="checkbox" id="onlyWater"></label>
         <div class="lbl" style="margin-top:8px">OPACITY</div>
         <input type="range" id="op" min="0.2" max="1" step="0.05" value="0.8" aria-label="Shading opacity">
+        </div>
       </section>
       <section class="card" id="notesCard" hidden><div class="lbl">ABOUT THIS RUN</div><div id="runWarn"></div><div id="about" class="note"></div></section>
     </div>
@@ -1097,9 +1105,14 @@ function showData(o, d, fit) {
   if (fit) map.fitBounds([[o.bbox[0], o.bbox[1]], [o.bbox[2], o.bbox[3]]], {padding: 80, duration: 600});
   paint();
 }
+// the wind controls fold away to one line (remembered on this device); folded, the line still says what is shown
+const vcSet = shut => { $('viewCard').classList.toggle('shut', shut); $('vcToggle').setAttribute('aria-expanded', !shut); store('vcshut', shut); };
+vcSet(!!store('vcshut'));
+$('vcToggle').onclick = () => vcSet(!$('viewCard').classList.contains('shut'));
 function paint() {
   const d = M.data; if (!d || !ready) return;
   const k = M.lvl, wkn = +$('wkn').value, only = $('onlyWater').checked;
+  $('vcSum').textContent = `${Math.round(d.direction)}°${d.blend ? ' est.' : ''} · ${wkn} kn · ${d.heights[k]} m`;
   $('wknv').innerHTML = `${wkn}<small>kn</small>`;
   const c = document.createElement('canvas'); c.width = d.nx; c.height = d.ny;
   const ctx = c.getContext('2d'), im = ctx.createImageData(d.nx, d.ny), Rk = d.R[k];

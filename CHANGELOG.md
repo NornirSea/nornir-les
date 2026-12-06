@@ -9,6 +9,10 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.18 (6 Dec 2026) · commit PENDING
+- **Fold away the wind controls.** The controls under a model now have a "Wind controls" header; tap it to fold them down to one line (the arrow turns) and again to open them. Folded, the line still shows what's on the map, eg "338° · 15 kn · 60 m" (with "est." for an in-between wind). Folded or open is remembered on this device.
+- No change to speed or download size.
+
 ### 0.17.3 (6 Dec 2026) · commit 4acf831
 - The wind controls' orange outline now lines up with the selected model's outline (same width and corners).
 - The "+ °" chip under a model now reads **Add direction** (in orange) and opens the exact-bearing box.
