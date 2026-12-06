@@ -198,6 +198,17 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   background:linear-gradient(rgba(11,15,19,.7),rgba(11,15,19,0));border:0;color:var(--mute);width:calc(100% + 16px)}
 .grab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
 @media (prefers-reduced-motion:reduce){.panels{transition:none}}
+/* computers and iPad landscape: the map fills the window and the control panel floats over it, see-through */
+@media (min-width:901px){
+  .app{display:block;height:100dvh;padding:0}
+  .mapwrap{position:fixed;inset:0;border:0;border-radius:0}
+  #colL{position:fixed;left:10px;top:10px;bottom:10px;width:330px;z-index:20}
+  #colL .card{background:rgba(19,26,33,.68);border-color:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #colL .card.pay{border-color:rgba(255,106,26,.6)}
+  #tabs{background:rgba(11,15,19,.6);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .probe{left:350px;background:rgba(11,15,19,.7);backdrop-filter:blur(6px)}
+  .hint{left:calc(50% + 170px)}
+}
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
 @media (prefers-reduced-motion:reduce){.tog input::after{transition:none}}
 </style>
@@ -488,7 +499,10 @@ document.querySelectorAll('.grab').forEach(g => {
   g.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, {passive: true});
   g.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 40) sheet(false); y0 = null; }, {passive: true});
 });
-(PHONE.addEventListener ? PHONE.addEventListener('change', () => { sheet(false); map.resize(); }) : PHONE.addListener(() => { sheet(false); map.resize(); }));
+// on computers the panel covers the left of the map, so the map centres things in the part you can see
+const pad = () => map.setPadding({left: PHONE.matches ? 0 : 340, top: 0, right: 0, bottom: 0});
+pad();
+(PHONE.addEventListener ? PHONE.addEventListener('change', () => { sheet(false); map.resize(); pad(); }) : PHONE.addListener(() => { sheet(false); map.resize(); pad(); }));
 // wind details pop up where you tap the map (they used to sit in six boxes across the top of the map)
 const WP = {pop: null, quiet: false};
 function windPopClose() { if (WP.pop) { WP.quiet = true; WP.pop.remove(); WP.quiet = false; WP.pop = null; } }

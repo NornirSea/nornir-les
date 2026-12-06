@@ -71,7 +71,7 @@ nav .btn{min-height:40px;font-size:17px;padding:0 16px}
 .card .ico svg{width:22px;height:22px;stroke:var(--sig);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .card p{margin:6px 0 0;color:#c9d3da;font-size:15.5px}
 /* steps */
-.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:40px}
 .step{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px;overflow:hidden}
 .step::before{counter-increment:s;content:counter(s);position:absolute;right:16px;top:4px;font:700 92px/1 var(--num);color:#1b252f}
 .step .ill{height:150px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin-bottom:18px;position:relative;overflow:hidden}
@@ -121,6 +121,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
 @media (max-width:960px){
   .stats{grid-template-columns:repeat(2,1fr)}
   .grid3,.steps,.who,.price{grid-template-columns:1fr}
+  @media (min-width:560px){.steps{grid-template-columns:1fr 1fr}}
   .gal,.split{grid-template-columns:1fr}
   nav .links{display:none}
   nav .btn{margin-left:auto}
@@ -170,7 +171,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   <div class="grid3">
     <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 20l6-10 4 6 3-4 5 8z"/></svg></div><h3>Real terrain</h3><p>Every ridge, gully and headland from 30 m world-wide elevation data. Hills bend the wind, speed it over crests and leave calm patches behind.</p></div>
     <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5M5 14c2-2 4-2 7 0s5 2 7 0"/></svg></div><h3>Real surfaces</h3><p>Water, forest and built-up areas from satellite land cover, plus tree heights. Wind races over open water and drags through trees and towns.</p></div>
-    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg></div><h3>Real turbulence</h3><p>A Large Eddy Simulator computes the swirls and wakes themselves instead of averaging them away. Studio uses PALM, a research-grade Large Eddy Simulator.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg></div><h3>Real turbulence</h3><p>A Large Eddy Simulator computes the swirls and wakes themselves instead of averaging them away. Windfield uses PALM, a research-grade Large Eddy Simulator.</p></div>
   </div>
 </div></section>
 
@@ -179,18 +180,19 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
     <p class="eyebrow">Large Eddy Simulation in plain English</p>
     <h2>The model scientists use, made easy.</h2>
     <p class="lead">Most weather models average the wind over big squares and long stretches of time, then estimate the gusts. A <b>Large Eddy Simulator</b> fills a box of air over the real ground with millions of cells and works out, second by second, how the air moves through every one of them. The big eddies, wakes and funnels come out of the physics instead of being guessed.</p>
-    <p class="lead">Large Eddy Simulators are how researchers study wind over cities and mountains, and how wind-energy teams check a site. Until now it took a computing budget and a specialist. Studio sets it up for you: draw a box, pick the wind directions, and a few hours later the result is on a map.</p>
+    <p class="lead">Large Eddy Simulators are how researchers study wind over cities and mountains, and how wind-energy teams check a site. Until now it took a computing budget and a specialist. Windfield sets it up for you: draw a box, pick the wind directions, and a few hours later the result is on a map.</p>
   </div>
   <div class="reveal"><img src="assets/ex_s.jpg" alt="Southerly wind over the Derwent: streamlines bend around the hills, with faster lanes over the water." loading="lazy" style="border-radius:var(--r);border:1px solid var(--line)"></div>
 </div></section>
 
 <section id="how"><div class="wrap">
   <p class="eyebrow reveal">How it works</p>
-  <h2 class="reveal">Three steps. No meteorology degree.</h2>
+  <h2 class="reveal">Four steps. No meteorology degree.</h2>
   <div class="steps">
-    <div class="step reveal"><div class="ill"><svg viewBox="0 0 300 150" width="100%" height="100%"><defs><pattern id="hp" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0" stroke="#1d2833" stroke-width="2"/></pattern></defs><rect width="300" height="150" fill="url(#hp)"/><path d="M0 110 C60 80 90 120 140 95 S230 60 300 80 L300 150 L0 150Z" fill="#0f2233"/><rect x="70" y="30" width="150" height="90" fill="rgba(255,106,26,.1)" stroke="#ff6a1a" stroke-width="2.5" rx="2"/><circle cx="220" cy="120" r="5" fill="#ff6a1a"/></svg></div><h3>Draw your area</h3><p>Drag a box over the bay, farm, valley or site you care about. Draw it generously: the hills upwind shape the wind inside.</p></div>
-    <div class="step reveal"><div class="ill"><svg viewBox="0 0 300 150" width="100%" height="100%"><circle cx="90" cy="75" r="58" fill="none" stroke="#24303b" stroke-width="2"/><g font-family="Barlow Condensed" font-weight="600" font-size="13" text-anchor="middle"><g fill="#8b9aa7"><text x="90" y="25">N</text><text x="145" y="80">E</text><text x="90" y="133">S</text></g><text x="35" y="80" fill="#ff6a1a">W</text><text x="51" y="42" fill="#ff6a1a">NW</text></g><path d="M40 75h26M62 70l6 5-6 5" stroke="#ff6a1a" stroke-width="2.5" fill="none"/><g font-family="Barlow Condensed" font-weight="700"><rect x="180" y="34" width="34" height="26" rx="5" fill="#18212a" stroke="#24303b"/><rect x="218" y="34" width="34" height="26" rx="5" fill="#18212a" stroke="#ff6a1a"/><rect x="256" y="34" width="34" height="26" rx="5" fill="#18212a" stroke="#24303b"/><text x="197" y="52" fill="#8b9aa7" font-size="13" text-anchor="middle">200</text><text x="235" y="52" fill="#eef3f6" font-size="13" text-anchor="middle">100</text><text x="273" y="52" fill="#8b9aa7" font-size="13" text-anchor="middle">50</text><text x="180" y="100" fill="#eef3f6" font-size="30">A$14</text><text x="180" y="118" fill="#8b9aa7" font-size="12">PER DIRECTION</text></g></svg></div><h3>Pick wind and detail</h3><p>Choose the directions you care about and a grid: 200 m for whole regions, 50 m for a race course or a site. You see the price before you run it.</p></div>
-    <div class="step reveal"><div class="ill" style="background:url(assets/ex_wnw.jpg) center/cover"></div><h3>Get your windfield</h3><p>Usually ready in minutes to a few hours. Explore it on a map with speed colours, flow lines and arrows at three heights, scaled to any forecast wind.</p></div>
+    <div class="step reveal"><div class="ill"><svg viewBox="0 0 300 150" width="100%" height="100%"><defs><pattern id="hp" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0" stroke="#1d2833" stroke-width="2"/></pattern></defs><rect width="300" height="150" fill="url(#hp)"/><path d="M0 110 C60 80 90 120 140 95 S230 60 300 80 L300 150 L0 150Z" fill="#0f2233"/><rect x="70" y="30" width="150" height="90" fill="rgba(255,106,26,.1)" stroke="#ff6a1a" stroke-width="2.5" rx="2"/><circle cx="220" cy="120" r="5" fill="#ff6a1a"/></svg></div><h3>Select your area</h3><p>Drag a box over the bay, farm, valley or site you care about. Draw it generously: the hills upwind shape the wind inside.</p></div>
+    <div class="step reveal"><div class="ill"><svg viewBox="0 0 300 150" width="100%" height="100%"><circle cx="150" cy="75" r="58" fill="none" stroke="#24303b" stroke-width="2"/><g font-family="Barlow Condensed" font-weight="600" font-size="13" text-anchor="middle"><g fill="#8b9aa7"><text x="150" y="25">N</text><text x="205" y="80">E</text><text x="150" y="133">S</text></g><text x="95" y="80" fill="#ff6a1a">W</text><text x="111" y="42" fill="#ff6a1a">NW</text></g><path d="M100 75h26M122 70l6 5-6 5" stroke="#ff6a1a" stroke-width="2.5" fill="none"/></svg></div><h3>Select wind directions</h3><p>Tick the directions you care about, up to eight. Each one is its own model, so you see how the same land handles a westerly and a southerly.</p></div>
+    <div class="step reveal"><div class="ill"><svg viewBox="0 0 300 150" width="100%" height="100%"><g font-family="Barlow Condensed" font-weight="700"><rect x="40" y="48" width="66" height="48" rx="7" fill="#18212a" stroke="#24303b"/><rect x="117" y="48" width="66" height="48" rx="7" fill="#18212a" stroke="#ff6a1a" stroke-width="2"/><rect x="194" y="48" width="66" height="48" rx="7" fill="#18212a" stroke="#24303b"/><text x="73" y="78" fill="#8b9aa7" font-size="19" text-anchor="middle">200 m</text><text x="150" y="78" fill="#eef3f6" font-size="19" text-anchor="middle">100 m</text><text x="227" y="78" fill="#8b9aa7" font-size="19" text-anchor="middle">50 m</text></g></svg></div><h3>Choose model resolution</h3><p>200&nbsp;m for whole regions, 100&nbsp;m for bays and harbours, 50&nbsp;m for a race course or a site. Finer costs more and takes longer.</p></div>
+    <div class="step reveal"><div class="ill" style="background:url(assets/ex_wnw.jpg) center/cover"></div><h3>Review, pay and get your windfield</h3><p>You see the price before you pay. Usually ready in minutes to a few hours. Explore it on a map with speed colours, flow lines and arrows at three heights, scaled to any forecast wind.</p></div>
   </div>
 </div></section>
 
@@ -199,7 +201,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   <h2 class="reveal">One river, four winds.</h2>
   <p class="lead reveal">The Derwent at Hobart, as Windfield models it. The numbers are the spread of wind across the water (the middle 90%) for the forecast speed shown.</p>
   <div class="gal" id="gal"></div>
-  <p class="note reveal">These come from Nornir's tuned Hobart venue model, checked against local wind stations. Models made in Studio are untuned; see what that means below.</p>
+  <p class="note reveal">These come from Nornir's tuned Hobart venue model, checked against local wind stations. Models made here are untuned; see what that means below.</p>
 </div></section>
 
 <section id="who"><div class="wrap">
@@ -219,7 +221,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   <p class="eyebrow reveal">Honest about accuracy</p>
   <h2 class="reveal">Untuned anywhere. Tuned where it matters most.</h2>
   <div class="split">
-    <div class="card reveal"><h3>Studio models <span class="tag-u">UNTUNED</span></h3><p>Built automatically from free world-wide data for any place you draw.</p>
+    <div class="card reveal"><h3>Windfield models <span class="tag-u">UNTUNED</span></h3><p>Built automatically from free world-wide data for any place you draw.</p>
       <ul><li>Shows the pattern well: where wind speeds up, slows down and turns because of the land.</li><li>Neutral air: no sea breezes, cold-air drainage or stable layers, which can turn and change real winds.</li><li>Terrain just outside your box is smoothed away at the model edge, so draw generously.</li><li>For planning, not for safety-critical decisions or navigation.</li></ul></div>
     <div class="card reveal"><h3>Venue models <span class="tag-t">TUNED</span></h3><p>Nornir's hand-built models for busy venues, checked against local wind stations, in the Windfield app.</p>
       <ul><li>Air layering measured for each wind direction, not assumed.</li><li>Finer detail where it counts, with bigger outer models for the hills upwind.</li><li>Hobart's west-north-westerly model sits within about 10% of measured speeds at the stations around the reach.</li><li>Want your venue tuned? That is the next step after Studio.</li></ul></div>
@@ -241,9 +243,9 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   <p class="eyebrow reveal">Questions</p>
   <h2 class="reveal">Good to know</h2>
   <details><summary>What do I actually get?</summary><p>A map of your area showing wind speed and direction for each wind direction you ordered, at three heights above the ground or water. Type in the forecast wind and every colour, arrow and flow line scales to it, so one model serves every forecast from that direction.</p></details>
-  <details><summary>How is this different from a forecast app?</summary><p>A forecast tells you how strong the wind will be over the region. Studio tells you how the land rearranges that wind across your patch: where the same forecast means 5 kn and where it means 20. Use them together: the forecast for the day, Studio for the where.</p></details>
-  <details><summary>How accurate is it?</summary><p>Studio models are untuned: they get the pattern from the terrain and surfaces right, but they assume neutral air, so sea breezes, night-time drainage and stable layers aren't in them. Nornir's tuned venue models add those and are checked against wind stations; Hobart's westerly model is within about 10% of measured speeds.</p></details>
-  <details><summary>How big an area should I draw?</summary><p>Bigger than you think. Hills a few kilometres upwind shape the wind over your site, and the model smooths the ground away near its edges. Studio shows the outline of the full model for each direction, so you can check the hills that matter are inside it.</p></details>
+  <details><summary>How is this different from a forecast app?</summary><p>A forecast tells you how strong the wind will be over the region. Windfield tells you how the land rearranges that wind across your patch: where the same forecast means 5 kn and where it means 20. Use them together: the forecast for the day, Studio for the where.</p></details>
+  <details><summary>How accurate is it?</summary><p>Windfield models are untuned: they get the pattern from the terrain and surfaces right, but they assume neutral air, so sea breezes, night-time drainage and stable layers aren't in them. Nornir's tuned venue models add those and are checked against wind stations; Hobart's westerly model is within about 10% of measured speeds.</p></details>
+  <details><summary>How big an area should I draw?</summary><p>Bigger than you think. Hills a few kilometres upwind shape the wind over your site, and the model smooths the ground away near its edges. Windfield shows the outline of the full model for each direction, so you can check the hills that matter are inside it.</p></details>
   <details><summary>Where does the data come from?</summary><p>Terrain from Copernicus 30 m elevation, water and built-up areas from ESA WorldCover, tree heights from the Meta and World Resources Institute canopy map. The wind is computed with PALM, an open-source research Large Eddy Simulator.</p></details>
   <details><summary>Can I use it for safety decisions?</summary><p>No. It is a planning tool. Always use official forecasts and warnings, and your own judgement on the day.</p></details>
 </div></section>
@@ -259,7 +261,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
 
 <footer><div class="wrap">
   <div><div class="logo"><small>NORNIR</small><b>Wind<span>field</span></b></div><p>Made in Tasmania. <span class="proto">PROTOTYPE</span> for testing; not for navigation or safety-critical use.</p></div>
-  <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Example pictures: Nornir's Hobart Large Eddy Simulator models. Maps in Studio: OpenFreeMap, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
+  <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Example pictures: Nornir's Hobart Large Eddy Simulator models. Maps in Windfield: OpenFreeMap, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
 </div></footer>
 
 <script>

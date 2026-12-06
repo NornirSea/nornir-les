@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.15 (6 Dec 2026) · commit PENDING
+- **Computer view: full-window map.** On computers and iPad landscape the map now fills the whole window and runs under the control panel on the left. The panel's cards and the New model / My models tabs are see-through with a soft blur, so the map shows behind them. The map centres areas and models in the visible part to the right of the panel, and the hint strip and drawing banner move clear of it.
+- **Landing page matches the app:** "How it works" is now the same four steps (Select your area, Select wind directions, Choose model resolution, Review, pay and get your windfield), and the remaining "Studio" mentions now say Windfield.
+- No change to speed or download size.
+
 ### 0.14 (6 Dec 2026) · commit 707d060
 - **New model is now four numbered steps.** 1 Select area (the Draw area button is now orange so it stands out), 2 Select wind directions, 3 Model resolution (200 m regional, 100 m standard, 50 m fine; was "Grid"), 4 Review and pay. Each number turns into a green tick when that step is done.
 - **Step 4 is clearly the payment step:** the price table, "Total to pay", the model name, the "Before you run it" notes, the "I understand" switch and a "Pay A$… and run model" button, all in one card with an orange edge. The prototype still charges nothing and says so beside the total.
