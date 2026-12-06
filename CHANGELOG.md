@@ -9,6 +9,10 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.23.1 (7 Dec 2026) · spot pages: moving flow lines
+- The spot page maps now show moving white flow lines that follow the modelled wind, the same as in the app, in place of the static arrows. A "Show" switch brings the arrows back, and devices set to reduce motion start on arrows. The animation pauses while the map is dragged, scrolled off screen or the tab is hidden, and runs at 30 fps on phones to save battery.
+- The tap-to-read popup draws over the arrows and lines.
+
 ### 0.23 (7 Dec 2026) · sample spot pages
 - **Free sample wind maps, one page per spot** at studio/spots/: Wellington Harbour, Queenstown, Hobart and the Derwent, Bright, Stanwell Park, Lyttelton and the Port Hills, the Whitsundays, Sydney Harbour, Auckland's Waitematā and Oakura/Taranaki, plus an index page. Each page has the spot's terrain story, what to look for in each main wind direction, and a live map of the spot's model (direction, forecast wind and height, tap to read the wind). It opens on a featured direction picked to show the terrain at work.
 - The pages find their models in the Studio results by themselves (an order named "Sample spot (<slug>)", or listed in studio/spots/spots.json), so a finished run appears without rebuilding. Until then a page says the model is coming. `python scripts/spot_pages.py` rebuilds the pages from spots.json; `--orders` prints the Studio order for each spot.
