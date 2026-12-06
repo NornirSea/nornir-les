@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.14 (6 Dec 2026) · commit PENDING
+- **New model is now four numbered steps.** 1 Select area (the Draw area button is now orange so it stands out), 2 Select wind directions, 3 Model resolution (200 m regional, 100 m standard, 50 m fine; was "Grid"), 4 Review and pay. Each number turns into a green tick when that step is done.
+- **Step 4 is clearly the payment step:** the price table, "Total to pay", the model name, the "Before you run it" notes, the "I understand" switch and a "Pay A$… and run model" button, all in one card with an orange edge. The prototype still charges nothing and says so beside the total.
+- The GitHub card is now labelled "Prototype: GitHub". No change to speed or download size.
+
 ### 0.13.1 (6 Dec 2026) · commit c14ca7d
 - **Tapping the map closes open menus.** A tap or drag anywhere on the map now closes the map style box and, on phones, the slide-up settings panel. Taps inside a menu still work as normal; the ☰ menu already closed when you tap beside it.
 - No change to speed or download size.

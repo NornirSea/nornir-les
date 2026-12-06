@@ -53,6 +53,16 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .btn{border:1px solid var(--line);background:var(--panel2);border-radius:9px;min-height:40px;padding:0 14px;font:600 16px var(--num);letter-spacing:.03em;cursor:pointer}
 .btn.on{border-color:var(--sig);color:var(--sig)}
 .btn.go{background:var(--sig);border-color:var(--sig);color:#140800;width:100%;min-height:48px;font-size:19px}
+.btn.go.draw{min-height:46px;font-size:18px}
+.btn.go.draw.on{background:transparent;color:var(--sig)}
+.btn.go:disabled{opacity:.45;cursor:default}
+.sh{display:flex;align-items:center;gap:9px;color:var(--ink);font-size:14.5px}
+.sn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--sig);color:#140800;font:700 15px var(--num);flex:none}
+.step.done .sn{background:var(--good);color:#04140a;font-size:0}
+.step.done .sn::after{content:'✓';font-size:15px}
+.step.pay{border-color:rgba(255,106,26,.55)}
+.step .lbl{align-items:center;margin-bottom:10px}
+details.before{margin-top:10px}details.before summary{font:600 13px var(--num);letter-spacing:.04em;color:var(--mute)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .bad{color:var(--bad);font-size:13px;margin-top:6px}
 .warnlist{margin:0;padding-left:18px;color:var(--ink);font-size:13px}.warnlist li{margin:4px 0}.warnlist b{color:var(--warn)}
@@ -214,36 +224,34 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 
     <div class="panels" id="pNew">
       <button class="grab" aria-label="Close settings"><i></i></button>
-      <section class="card">
-        <div class="lbl">AREA <span id="areaKm"></span></div>
-        <button class="btn" id="draw" style="width:100%">Draw area on the map</button>
+      <section class="card step" id="st1">
+        <div class="lbl"><span class="sh"><b class="sn">1</b>SELECT AREA</span><span id="areaKm"></span></div>
+        <button class="btn go draw" id="draw">Draw area on the map</button>
         <p class="note">Draw generously. Hills and valleys <b>outside</b> the area shape the wind inside it, and the model only includes real terrain a short way beyond your box. Upwind matters most. Drag a corner dot to adjust the box.</p>
       </section>
-      <section class="card">
-        <div class="lbl">WIND FROM <span>up to 8</span></div>
+      <section class="card step" id="st2">
+        <div class="lbl"><span class="sh"><b class="sn">2</b>SELECT WIND DIRECTIONS</span><span>up to 8</span></div>
         <div id="compass"><div class="mid" id="dirTxt"><b>0</b>directions</div></div>
       </section>
-      <section class="card">
-        <div class="lbl">GRID <span>model cell size</span></div>
+      <section class="card step" id="st3">
+        <div class="lbl"><span class="sh"><b class="sn">3</b>MODEL RESOLUTION</span><span>cell size</span></div>
         <div class="seg" id="grid"><button data-g="200" aria-pressed="false">200 m<small>regional</small></button><button data-g="100" aria-pressed="true">100 m<small>standard</small></button><button data-g="50" aria-pressed="false">50 m<small>fine</small></button></div>
         <p class="note" id="gridNote"></p>
       </section>
-      <section class="card">
-        <div class="lbl">ESTIMATE</div>
+      <section class="card step pay" id="st4">
+        <div class="lbl"><span class="sh"><b class="sn">4</b>REVIEW AND PAY</span></div>
         <div id="estBox" class="note" style="margin:0">Draw an area and pick at least one direction.</div>
-      </section>
-      <section class="card">
-        <div class="lbl">BEFORE YOU RUN IT</div>
+        <div class="field"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Pittwater"></div>
+        <details class="before" open><summary>Before you run it</summary>
         <ul class="warnlist">
           <li><b>Untuned model.</b> Free world-wide data (Copernicus 30 m terrain, ESA WorldCover, Meta / WRI tree heights), not checked against local wind measurements.</li>
           <li><b>Neutral air.</b> No sea breeze, cold-air drainage or stable layers, which turn and change real winds. Tuned venue models allow for these.</li>
           <li><b>Surrounding topography matters.</b> Terrain outside the dashed outline is not in the model, and near the outline it is smoothed to sea level. If high ground sits upwind or beside your area, make the area bigger.</li>
           <li>The terrain is a surface model, so some buildings and trees count as ground.</li>
           <li>Not for safety-critical decisions or navigation.</li>
-        </ul>
+        </ul></details>
         <label class="tog" style="margin-top:8px">I understand<input type="checkbox" id="ack"></label>
-        <div class="field"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Pittwater"></div>
-        <button class="btn go" id="run" disabled>RUN MODEL</button>
+        <button class="btn go" id="run" disabled>PAY AND RUN MODEL</button>
         <p class="note" id="runNote"></p>
         <details><summary>What happens when I press Run (prototype)</summary>
           <p>No checkout in this test version. With GitHub connected (below), Run starts the model straight away on GitHub's computers: one job per direction, side by side, each kept under about 4 hours (high mountains take longest). Follow it under <b>My models</b>; the result appears there a few minutes after it finishes.</p>
@@ -251,7 +259,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         </details>
       </section>
       <section class="card">
-        <div class="lbl">GITHUB <span id="ghState">not connected</span></div>
+        <div class="lbl">PROTOTYPE: GITHUB <span id="ghState">not connected</span></div>
         <div id="ghOff">
           <p class="note" style="margin-top:0">For testing, runs use the Nornir GitHub account. Connect it once on this device with an access token that can only start Nornir LES runs:</p>
           <ol class="note" style="padding-left:18px">
@@ -577,8 +585,8 @@ function refreshNew() {
       rows += `<tr><td>${dirName(d)}</td><td>${l.nx}×${l.ny}</td><td>~${l.hours.toFixed(1)} h</td><td>A$${price}</td></tr>`;
     }
     html = `<table class="est"><tr><th>FROM</th><th>CELLS</th><th>COMPUTE</th><th>PRICE</th></tr>${rows}</table>`;
-    if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">TOTAL</div><div class="big">A$${tot}</div></div>` +
-                    `<div style="text-align:right;font:600 16px var(--num);color:var(--good)">FREE IN THE<br>PROTOTYPE</div></div>` +
+    if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">TOTAL TO PAY</div><div class="big">A$${tot}</div></div>` +
+                    `<div style="text-align:right;font:600 14px var(--num);color:var(--good)">NO CHARGE IN<br>THE PROTOTYPE</div></div>` +
                     `<p class="note">Dashed: the whole model for each direction. Blue: where it uses real terrain; outside it the ground is smoothed to sea level. High ground can add a lot of time: once the terrain is read, a run that would take too long on a 50 m or 100 m grid switches to the next coarser grid and says so.</p>`;
     else html += `<p class="bad">Pick a coarser grid or draw a smaller area for the directions marked.</p>`;
     N.ok = ok;
@@ -587,7 +595,8 @@ function refreshNew() {
   map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
   $('orderJson').textContent = JSON.stringify(currentOrder());
   $('run').disabled = !(N.ok && $('ack').checked);
-  $('run').textContent = GH.ok ? 'RUN MODEL' : 'RUN MODEL (VIA GITHUB ISSUE)';
+  $('run').textContent = (N.ok ? `PAY A$${tot} AND RUN MODEL` : 'PAY AND RUN MODEL') + (GH.ok ? '' : ' (VIA GITHUB ISSUE)');
+  $('st1').classList.toggle('done', !!N.bbox && !errs.length); $('st2').classList.toggle('done', dl.length > 0); $('st3').classList.toggle('done', N.ok);
   $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
   if (HD.drag !== null && km) $('probe').innerHTML = `<b>${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km</b>`;
   else $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
