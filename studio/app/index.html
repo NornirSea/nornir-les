@@ -293,7 +293,8 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <div class="lbl"><span class="sh"><b class="sn">2</b>SELECT WIND DIRECTIONS</span><span>up to 8</span></div>
         <div id="compass"><svg id="rose" viewBox="-128 -128 256 256" aria-label="Wind directions"></svg><div class="mid" id="dirTxt"><b>0</b>directions</div></div>
         <p class="note" style="text-align:center;margin:2px 0 0">Tap where the wind blows <b>from</b>.</p>
-        <div class="cusrow"><span class="note" style="margin:0">Exact bearing</span><input id="cusIn" type="number" min="0" max="359.99" step="any" inputmode="decimal" placeholder="0.00" aria-label="Exact wind bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" id="cusAdd">Add</button><div class="cchips" id="cusList"></div></div>
+        <div class="cusrow"><span class="note" style="margin:0">Exact bearing</span><input id="cusIn" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-label="Exact wind bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" id="cusAdd">Add</button><div class="cchips" id="cusList"></div></div>
+        <p class="note" id="cusMsg" style="margin:6px 0 0"></p>
       </section>
       <section class="card step" id="st3">
         <div class="lbl"><span class="sh"><b class="sn">3</b>MODEL RESOLUTION</span><span>cell size</span></div>
@@ -652,15 +653,23 @@ function toggleDir(d) {
   if (N.dirs.has(d)) N.dirs.delete(d); else if (N.dirs.size < S.MAX_DIRS) N.dirs.add(d);
   drawRose(); refresh();
 }
+// a typed bearing: accepts "231", "231.5" or "231,5" (phones set to a comma decimal); null if it isn't 0-360
+const parseBearing = t => { t = String(t).trim().replace(',', '.').replace(/°$/, ''); const v = +t; return t !== '' && Number.isFinite(v) && v >= 0 && v <= 360 ? Math.round(v) % 360 : null; };
 function addCustom() {
-  const v = Math.round(+$('cusIn').value);
-  if (!$('cusIn').value.trim() || !(v >= 0 && v <= 360)) return;
-  const d = v % 360, k = Math.round(d / 22.5) * 22.5 % 360;
+  const d = parseBearing($('cusIn').value), msg = t => { $('cusMsg').textContent = t; };
+  if (d === null) return msg('Type a bearing from 0 to 359.');
+  const k = Math.round(d / 22.5) * 22.5 % 360;
   const pt = Math.abs(((d - k + 540) % 360) - 180) < 0.6 ? k : d;     // a bearing on a compass point (eg 225) just ticks that point
-  if (!N.dirs.has(pt)) toggleDir(pt);
-  $('cusIn').value = '';
+  if (N.dirs.has(pt)) { $('cusIn').value = ''; return msg(`${dirName(pt)} is already picked.`); }
+  if (N.dirs.size >= S.MAX_DIRS) return msg(`Up to ${S.MAX_DIRS} directions; remove one first.`);
+  toggleDir(pt); $('cusIn').value = '';
+  msg(`Added ${dirName(pt)}; it's in the price under step 4.`);
 }
-$('cusAdd').onclick = addCustom; $('cusIn').onkeydown = e => { if (e.key === 'Enter') addCustom(); };
+// on phones, tapping Add used to close the keyboard first, which moved the panel so the tap missed the button;
+// keeping the keyboard up while the button is pressed stops the jump
+$('cusAdd').onpointerdown = e => e.preventDefault();
+$('cusAdd').onclick = addCustom; $('cusIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } };
+$('cusIn').oninput = () => { $('cusMsg').textContent = ''; };
 drawRose();
 for (const b of $('grid').children) b.onclick = () => { N.dx = +b.dataset.g; for (const x of $('grid').children) x.setAttribute('aria-pressed', x === b); refresh(); };
 let drawing = null;
@@ -1035,7 +1044,7 @@ function renderList() {
     let box = '';
     if (BOX.buy?.id === o.id && BOX.buy.custom) {
       box = `<div class="ibox"><b class="t">Add a wind direction</b>Type the bearing the wind blows from, in degrees; the price shows as you type.` +
-        `<div class="cusrow"><input id="cbIn" type="number" min="0" max="359.99" step="any" inputmode="decimal" placeholder="0.00" aria-label="Bearing in degrees" value="${BOX.buy.d ?? ''}"><span class="note" style="margin:0">°</span></div>` +
+        `<div class="cusrow"><input id="cbIn" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-label="Bearing in degrees" value="${BOX.buy.d ?? ''}"><span class="note" style="margin:0">°</span></div>` +
         `<div id="cbQuote" class="note" style="margin-top:6px"></div>` +
         `<div class="row2"><button class="btn go" data-pay disabled>Pay and add</button><button class="btn" data-x>Cancel</button></div>` +
         (GH.ok ? '' : `<p class="note">Connect GitHub (New model tab) to add directions.</p>`) + `</div>`;
@@ -1065,10 +1074,9 @@ function renderList() {
     BOX.buy = BOX.buy?.id === id && BOX.buy.custom ? null : {id, d: null, custom: true}; BOX.del = null; renderList(); if (BOX.buy) setTimeout(() => $('cbIn')?.focus(), 0); });
   const cbLive = () => {                 // price as you type, without redrawing the list (so the keyboard stays up)
     const inp = $('cbIn'), out = $('cbQuote'), pay = inp.closest('.ibox').querySelector('[data-pay]');
-    const o = M.idx.orders.find(x => x.id === BOX.buy.id), v = Math.round(+inp.value), ok = inp.value.trim() !== '' && v >= 0 && v <= 360;
+    const o = M.idx.orders.find(x => x.id === BOX.buy.id), d = parseBearing(inp.value);
     BOX.buy.d = null; pay.disabled = true; pay.textContent = 'Pay and add';
-    if (!ok) { out.textContent = 'Type a bearing from 0 to 359.'; return; }
-    const d = v % 360;
+    if (d === null) { out.textContent = 'Type a bearing from 0 to 359.'; return; }
     if (o.runs.some(r => sameDir(r.direction, d))) { out.textContent = `This model already has ${dirName(d)}.`; return; }
     const q = buyQuote(o, d);
     if (!q) { out.textContent = `This area is too big for a ${dirName(d)} model at any resolution.`; return; }
@@ -1076,7 +1084,7 @@ function renderList() {
     out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · about ${q.l.hours.toFixed(1)} h · <span style="color:var(--good)">no charge in the prototype</span>`;
     pay.textContent = `Pay A$${q.price} and add`; pay.disabled = !GH.ok;
   };
-  if ($('cbIn')) { $('cbIn').oninput = cbLive; cbLive(); }
+  if ($('cbIn')) { $('cbIn').oninput = cbLive; cbLive(); $('cbIn').closest('.ibox').querySelectorAll('button').forEach(b => b.onpointerdown = e => e.preventDefault()); }
   L.querySelectorAll('.ibox').forEach(b => b.onclick = ev => ev.stopPropagation());
   L.querySelectorAll('[data-x]').forEach(bt => bt.onclick = () => { BOX.buy = BOX.del = null; renderList(); });
   L.querySelectorAll('[data-pay]').forEach(bt => bt.onclick = () => { bt.disabled = true; bt.textContent = 'Starting…'; buyDirection(orderOf(bt), BOX.buy.d); });
