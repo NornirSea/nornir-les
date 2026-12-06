@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.20.2 (6 Dec 2026) · commit PENDING
+### 0.20.2 (6 Dec 2026) · commit aafc02a
 - **Fix: Add for an exact bearing could miss on phones.** Tapping Add closed the keyboard first, which moved the panel, so the tap could land beside the button and nothing was added. The keyboard now stays up while you press Add (and Pay … and add), so the button doesn't move.
 - The bearing boxes also accept a comma as the decimal point (phones set to European formats sent nothing before), and Add now always says what happened: "Added 231°; it's in the price under step 4", "already picked", "up to 8 directions" or "type a bearing from 0 to 359".
 - No change to speed or download size.
