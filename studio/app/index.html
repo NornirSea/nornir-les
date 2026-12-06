@@ -122,6 +122,7 @@ table.est td:first-child,table.est th:first-child{text-align:left}
 .item .top:has(.acts){flex-wrap:wrap}.item .top:has(.acts) b{flex-basis:100%}
 .item .acts{display:flex;gap:4px;flex:none;margin:4px 0 2px}.item .acts .ren{padding:2px 7px}.item .ren.del{color:var(--bad)}
 .item .ren:disabled{opacity:.3;cursor:default}
+#colL .card.under,.card.under{margin:6px 0 0 10px;padding:12px;border-color:var(--sig);border-top-left-radius:4px;background:var(--panel2)}
 .ibox{margin-top:8px;padding:10px;border-radius:9px;background:rgba(0,0,0,.28);border:1px solid var(--line);font-size:13.5px;cursor:default}
 .ibox.warn{border-color:var(--bad)}.ibox b.t{display:block;font:600 16px var(--num);margin-bottom:4px}
 .ibox .row2{display:flex;gap:6px;margin-top:8px}.ibox .row2 .btn{flex:1;min-height:40px;font-size:15px}
@@ -926,6 +927,8 @@ async function deleteModel(o) {
 }
 function renderList() {
   tidyNames();
+  const vc = $('viewCard');                                  // park the wind controls before the list is redrawn
+  if (vc.parentElement !== $('pMine')) $('notesCard').before(vc);
   const ids = new Set((M.idx?.orders || []).map(o => o.id)), keep = DELETED.filter(x => ids.has(x));
   if (keep.length !== DELETED.length) { DELETED = keep; store('deleted', DELETED); }    // the published list has caught up
   const os = listOrders(), note = $('renNote')?.textContent || '';
@@ -986,6 +989,10 @@ function renderList() {
     ed.querySelector('[data-ok]').onclick = () => rename(o, inp.value);
     ed.querySelector('[data-no]').onclick = () => renderList();
   });
+  // the wind controls sit right under the model you picked, not at the bottom of a long list
+  const sel = M.order && L.querySelector(`.item[data-id="${CSS.escape(M.order.id)}"]`);
+  if (sel) sel.after(vc);
+  vc.classList.toggle('under', !!sel);
   L.querySelectorAll('.item').forEach(c => c.onclick = ev => {
     const o = M.idx.orders.find(x => x.id === c.dataset.id), chip = ev.target.closest('span.ok');
     const d = chip ? +chip.dataset.d : (M.order?.id === o.id && M.run ? M.run.direction : o.runs[0]?.direction);
