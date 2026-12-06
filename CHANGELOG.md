@@ -15,7 +15,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - The landing page's menu links to the spots. The pages are noindex like the landing page for now (one switch in the script).
 - No change to the app. Download size: about 0.03 MB per spot page plus the map library the app already uses.
 
-### 0.23 (7 Dec 2026) · commit PENDING
+### 0.23 (7 Dec 2026) · commit 959ad41
 Mapbox maps locked in:
 - The map menu now has three maps, all Mapbox: **Light, Dark and Satellite**. The old OpenFreeMap maps (Light, Streets, Dark) and the Esri satellite picture are gone, along with the "Mapbox (trial)" row.
 - A map picked in an earlier version carries over to the nearest one (old Light or Streets → Light, Mapbox Dark → Dark, Mapbox Satellite → Satellite).
