@@ -35,10 +35,14 @@ jobs:
       - name: Tools
         run: pip install --quiet eccodes numpy scipy
       - name: Cut the newest run into tiles
+        env:
+          MAPBOX_TOKEN: ${{ vars.MAPBOX_TOKEN }}
         run: |
           python3 scripts/world_wind.py site/wind --last-step "${{ github.event.inputs.last_step || '144' }}"
           echo "<!doctype html><title>Nornir wind tiles</title><p>Wind forecast tiles for Windfield. Data: ECMWF IFS open data, CC BY 4.0. See <a href='wind/latest.json'>wind/latest.json</a>." > site/index.html
           cp -r studio site/studio          # Windfield Studio prototype page and finished models
+          # the public, site-locked Mapbox token lives in a repository variable, not in the code
+          if [ -n "$MAPBOX_TOKEN" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" site/studio/app/index.html; fi
           du -sh site; find site -name '*.bin' | wc -l
       - uses: actions/upload-pages-artifact@v3
         with:

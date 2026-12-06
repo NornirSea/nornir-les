@@ -9,6 +9,10 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.12 (6 Dec 2026) · commit PENDING
+- **Mapbox maps on trial.** The map style menu has a new "Mapbox (trial)" row with Light, Dark and Satellite, made in Mapbox Studio on the Nornir account. Light is based on Mapbox Outdoors, so it has its own hill shading, contour lines and sea depths; Dark and Satellite use our terrain shading as before. Anything published in Mapbox Studio shows up here the next time the map loads. The Mapbox token is kept out of the code: the publish step puts it in from the repository variable MAPBOX_TOKEN (until that is set, the Mapbox row is hidden). The existing OpenFreeMap and Esri maps stay for comparison. A small "mapbox" credit shows while a Mapbox map is on.
+- Mapbox's free allowance covers testing (email alerts are set below it). No change to page speed; download size unchanged (about 0.003 MB added); Mapbox map tiles are about the same size as the current ones.
+
 ### 0.11 (6 Dec 2026) · commit 6ddfc43
 - **Corner handles on the area box.** Once an area is drawn, each corner has a white dot with a blue ring. Drag any dot with a finger or the mouse to resize the box; the opposite corner stays put. The size shows at the bottom of the map as you drag, and the blue model outlines, time and price update live. Use Redraw area only when you want a completely new box. The dots hide while redrawing and on My models.
 - No change to speed or download size (about 0.002 MB added).
