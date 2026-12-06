@@ -11,6 +11,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 
 ### 0.12.1 (6 Dec 2026) · commit PENDING
 - **Fix: the Mapbox maps didn't appear.** Mapbox style files carry extra fields (owner, dates, draft flags) that the map library's checker doesn't recognise, so it refused the whole map and kept the old one. Those fields are now removed before the map is drawn. A saved Mapbox choice also loads correctly when the page opens.
+- The small "mapbox" credit now sits at the bottom right, above the map credits, instead of covering the hint strip.
 - No change to speed or download size.
 
 ### 0.12 (6 Dec 2026) · commit 97d5420
