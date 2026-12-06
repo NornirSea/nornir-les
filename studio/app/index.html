@@ -219,6 +219,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   .legs{bottom:calc(76px + env(safe-area-inset-bottom))}
   .maplibregl-ctrl-bottom-right{bottom:calc(142px + env(safe-area-inset-bottom))}
   body.sheet .probe,body.sheet .legs{visibility:hidden}
+  /* phone keyboard open: the panel sits just above the keyboard and shrinks to the space left, so the box you type in stays in view */
+  body.kb #tabs{display:none}
+  body.kb .panels{bottom:calc(var(--kb, 0px) + 6px);max-height:calc(var(--vvh, 100dvh) - 12px)}
 }
 .grab{display:none;position:sticky;top:0;z-index:2;justify-content:center;align-items:center;margin:0 -8px;padding:8px 0 6px;cursor:pointer;
   background:linear-gradient(rgba(11,15,19,.7),rgba(11,15,19,0));border:0;color:var(--mute);width:calc(100% + 16px)}
@@ -270,7 +273,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <div class="lbl"><span class="sh"><b class="sn">2</b>SELECT WIND DIRECTIONS</span><span>up to 8</span></div>
         <div id="compass"><svg id="rose" viewBox="-128 -128 256 256" aria-label="Wind directions"></svg><div class="mid" id="dirTxt"><b>0</b>directions</div></div>
         <p class="note" style="text-align:center;margin:2px 0 0">Tap where the wind blows <b>from</b>.</p>
-        <div class="cusrow"><span class="note" style="margin:0">Exact bearing</span><input id="cusIn" type="number" min="0" max="359" step="1" inputmode="numeric" placeholder="231" aria-label="Exact wind bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" id="cusAdd">Add</button><div class="cchips" id="cusList"></div></div>
+        <div class="cusrow"><span class="note" style="margin:0">Exact bearing</span><input id="cusIn" type="number" min="0" max="359.99" step="any" inputmode="decimal" placeholder="0.00" aria-label="Exact wind bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" id="cusAdd">Add</button><div class="cchips" id="cusList"></div></div>
       </section>
       <section class="card step" id="st3">
         <div class="lbl"><span class="sh"><b class="sn">3</b>MODEL RESOLUTION</span><span>cell size</span></div>
@@ -515,6 +518,21 @@ function setTab(t) {
   if (t === 'mine') loadMine(); else if (drawing) endDraw();
   refresh();
 }
+// phones: when the on-screen keyboard opens, keep the settings panel above it and the box being typed in on screen
+window.__kbFit = (...a) => kbFit(...a);
+function kbFit(kb, vvh) {
+  document.documentElement.style.setProperty('--kb', kb + 'px'); document.documentElement.style.setProperty('--vvh', vvh + 'px');
+  document.body.classList.toggle('kb', kb > 80 && PHONE.matches);
+}
+if (window.visualViewport) {
+  const vv = visualViewport, upd = () => kbFit(Math.max(0, innerHeight - vv.height - vv.offsetTop), vv.height);
+  vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
+}
+document.addEventListener('focusin', e => {
+  const el = e.target;
+  if (PHONE.matches && el.matches('input:not([type=range]):not([type=checkbox])') && el.closest('.panels'))
+    setTimeout(() => el.scrollIntoView({block: 'center', behavior: 'smooth'}), 350);   // after the keyboard has opened
+});
 // phones: the tab buttons sit at the bottom of the screen and slide that tab's settings up over the map
 const PHONE = matchMedia('(max-width:900px)');
 const sheet = open => document.body.classList.toggle('sheet', !!open && PHONE.matches);
@@ -924,7 +942,7 @@ function renderList() {
     let box = '';
     if (BOX.buy?.id === o.id && BOX.buy.custom && BOX.buy.d === null) {
       box = `<div class="ibox"><b class="t">Add an exact bearing</b>Type the direction the wind blows from, in degrees.` +
-        `<div class="cusrow"><input id="cbIn" type="number" min="0" max="359" inputmode="numeric" placeholder="231" aria-label="Bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" data-cbok>See price</button><button class="btn" data-x>Cancel</button></div></div>`;
+        `<div class="cusrow"><input id="cbIn" type="number" min="0" max="359.99" step="any" inputmode="decimal" placeholder="0.00" aria-label="Bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" data-cbok>See price</button><button class="btn" data-x>Cancel</button></div></div>`;
     } else if (BOX.buy?.id === o.id) {
       const q = buyQuote(o, BOX.buy.d), nm = dirName(BOX.buy.d);
       box = !q ? `<div class="ibox"><b class="t">Add ${nm} wind</b>This area is too big for a ${nm} model at any resolution.<div class="row2"><button class="btn" data-x>Close</button></div></div>`
