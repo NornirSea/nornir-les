@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.12.1 (6 Dec 2026) · commit PENDING
+### 0.12.1 (6 Dec 2026) · commit cb9338f
 - **Fix: the Mapbox maps didn't appear.** Mapbox style files carry extra fields (owner, dates, draft flags) that the map library's checker doesn't recognise, so it refused the whole map and kept the old one. Those fields are now removed before the map is drawn. A saved Mapbox choice also loads correctly when the page opens.
 - The small "mapbox" credit now sits at the bottom right, above the map credits, instead of covering the hint strip.
 - No change to speed or download size.
