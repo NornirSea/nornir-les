@@ -9,7 +9,7 @@ usage:
 
 The viewer JSON holds the part of the model where the terrain is real (the edges, where terrain is
 smoothed away, are cut off): speed as a share of the inflow wind at 10 m (x100, one byte per cell; 255 = no data)
-and direction the wind comes from (x256/360, one byte), at three heights above the surface, plus water.
+and direction the wind comes from (x256/360, one byte), at each saved height above the surface (six from Dec 2026, three before), plus water.
 Rows run from the left side of the wind (top) to the right side; columns from upwind to downwind.
 """
 import base64, datetime, json, math, os, sys

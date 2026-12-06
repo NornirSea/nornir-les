@@ -134,6 +134,7 @@ table.est td:first-child,table.est th:first-child{text-align:left}
 #viewCard:not(.shut) .vcsum{visibility:hidden}
 .card.under .big{font-size:30px;min-width:64px}.card.under .big small{font-size:14px}
 .card.under .row,.card.under #wdirRow{gap:8px}
+#lvl.many{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
 .card.under .seg{padding:3px}.card.under .seg button{min-height:32px;font-size:15px}
 .card.under .tog{min-height:28px;margin-top:4px!important;font-size:13.5px}
 .card.under #wdirNote{margin:2px 0 0;font-size:12px;line-height:1.35}
@@ -1176,6 +1177,7 @@ function showData(o, d, fit) {
   if (M.lvl === 0 && d.dz >= 40 && d.heights.length > 1 && !M.lvlSet) M.lvl = 1;   // coarse grids: the first layer is inside the trees
   M.data = d; M.lvl = Math.min(M.lvl, d.heights.length - 1);
   $('lvl').innerHTML = d.heights.map((h, k) => `<button data-k="${k}" aria-pressed="${k === M.lvl}">${h} m</button>`).join('');
+  $('lvl').classList.toggle('many', d.heights.length > 4);           // six heights: two rows of three
   for (const b of $('lvl').children) b.onclick = () => { M.lvl = +b.dataset.k; M.lvlSet = true; for (const x of $('lvl').children) x.setAttribute('aria-pressed', x === b); paint(); };
   $('viewCard').hidden = false; $('notesCard').hidden = false;
   $('runWarn').innerHTML = d.warnings.length ? `<ul class="warnlist">${d.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';

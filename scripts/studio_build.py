@@ -360,7 +360,7 @@ def write_p3d(path, lay, stats, dx, dz):
         "    data_output_masks(1,:) = 'u', 'v', 'w',",
         f"    mask_x_loop(1,:) = {dx / 2:.1f}, {L - dx / 2:.1f}, {dx:.1f},",
         f"    mask_y_loop(1,:) = {dx / 2:.1f}, {W - dx / 2:.1f}, {dx:.1f},",
-        "    mask_k_over_surface(1,:) = 1, 2, 3,",
+        "    mask_k_over_surface(1,:) = 1, 2, 3, 4, 5, 6,",   # six heights: 0.5 to 5.5 layers above the ground (eg 20 to 220 m)
         f"    dt_domask(1) = 300.0, skip_time_domask(1) = {lay['skip']:.1f},",
         "/",
     ]
