@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.10.1 (6 Dec 2026) · commit PENDING
+- **Drawing the area on a phone no longer scrolls the page.** Switching off map dragging for drawing had let the browser treat a one-finger drag over the map as a page scroll, so the box stopped part-way. While drawing, the map now keeps every touch, so the box follows your finger to the corner you lift on.
+- A quick tap while drawing no longer makes a tiny box and ends drawing; it waits for a proper drag. Putting a second finger down cancels the half-drawn box so you can pinch to zoom, then drag again.
+- No change to speed or download size.
+
 ### 0.10 (6 Dec 2026) · commit 3e85a6a
 - **Progress bars for running models.** Each run under My models › Running now has a bar that fills as it goes, the percentage done, roughly how long is left and the time it should be ready (for example "about 1 h 6 min left · ready around 10:30 AM"). With several wind directions, each one gets a small chip that fills on its own and turns green when done (red if it failed). The time left is the slowest direction plus about 6 minutes to publish the maps. The bar starts from the estimate made when you order, then corrects itself once the real terrain has been read (hilly areas take longer). Estimates are on the cautious side, so runs often finish early; if one runs past its estimate it says "taking longer than estimated · should finish soon". The bars creep forward every 10 seconds between checks with GitHub.
 - Runs started before this version have no recorded estimate, so they show moving stripes and how long they have been running instead.

@@ -419,23 +419,30 @@ POINTS.forEach((p, i) => {
 });
 for (const b of $('grid').children) b.onclick = () => { N.dx = +b.dataset.g; for (const x of $('grid').children) x.setAttribute('aria-pressed', x === b); refresh(); };
 let drawing = null;
-function startDraw() { drawing = {a: null}; $('hint').hidden = false; $('draw').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; map.dragPan.disable(); map.boxZoom.disable(); refresh(); }
-function endDraw() { drawing = null; $('hint').hidden = true; $('draw').classList.remove('on'); map.getCanvas().style.cursor = ''; map.dragPan.enable(); map.boxZoom.enable(); refresh(); }
+// With map dragging off, MapLibre's CSS lets one finger scroll the page over the map (touch-action: pan-x pan-y), so a
+// finger drawing the box also scrolled the page. While drawing, the map takes every touch itself.
+const noScroll = on => { for (const el of [map.getCanvasContainer(), map.getCanvas()]) el.style.touchAction = on ? 'none' : ''; };
+map.getCanvasContainer().addEventListener('touchmove', e => { if (drawing) e.preventDefault(); }, {passive: false});
+function startDraw() { drawing = {a: null}; $('hint').hidden = false; $('draw').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; map.dragPan.disable(); map.boxZoom.disable(); noScroll(true); refresh(); }
+function endDraw() { drawing = null; $('hint').hidden = true; $('draw').classList.remove('on'); map.getCanvas().style.cursor = ''; map.dragPan.enable(); map.boxZoom.enable(); noScroll(false); refresh(); }
 $('draw').onclick = () => drawing ? endDraw() : startDraw();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawing) endDraw(); });
-function dragAt(ll, done) {
+function dragAt(ll, done, pt) {
   if (!drawing) return;
-  if (!drawing.a) { drawing.a = ll; return; }
+  if (!drawing.a) { drawing.a = ll; drawing.p = pt; return; }
+  // a tap or tiny wobble is not a box: keep drawing and wait for a proper drag
+  if (done && pt && drawing.p && Math.hypot(pt.x - drawing.p.x, pt.y - drawing.p.y) < 12) { drawing.a = null; return; }
   const a = drawing.a, b = ll;
   N.bbox = [Math.min(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)].map(v => +v.toFixed(5));
   if (done) endDraw(); else refresh();
 }
-map.on('mousedown', e => { if (drawing) { e.preventDefault(); dragAt(e.lngLat); } });
+map.on('mousedown', e => { if (drawing) { e.preventDefault(); dragAt(e.lngLat, false, e.point); } });
 map.on('mousemove', e => { if (drawing && drawing.a) dragAt(e.lngLat); else if (matchMedia('(hover:hover)').matches) probe(e.lngLat); });
-map.on('mouseup', e => { if (drawing && drawing.a) dragAt(e.lngLat, true); });
-map.on('touchstart', e => { if (drawing && e.points.length === 1) { e.preventDefault(); dragAt(e.lngLat); } });
-map.on('touchmove', e => { if (drawing && drawing.a) { e.preventDefault(); dragAt(e.lngLat); } });
-map.on('touchend', e => { if (drawing && drawing.a) dragAt(e.lngLat, true); });
+map.on('mouseup', e => { if (drawing && drawing.a) dragAt(e.lngLat, true, e.point); });
+// one finger draws; a second finger cancels the half-drawn box so a pinch can zoom
+map.on('touchstart', e => { if (!drawing) return; if (e.points.length === 1) { e.preventDefault(); dragAt(e.lngLat, false, e.point); } else drawing.a = null; });
+map.on('touchmove', e => { if (drawing && drawing.a && e.points.length === 1) { e.preventDefault(); dragAt(e.lngLat); } });
+map.on('touchend', e => { if (drawing && drawing.a && !e.originalEvent.touches.length) dragAt(e.lngLat, true, e.point); });
 map.on('click', e => { if (!drawing) probe(e.lngLat, true); });
 map.getContainer().addEventListener('mouseleave', () => { if (M.hover) { M.hover = null; if (tab === 'mine' && M.data) mineTiles(); } });
 
