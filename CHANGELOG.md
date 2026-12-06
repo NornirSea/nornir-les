@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.17 (6 Dec 2026) · commit PENDING
+### 0.17 (6 Dec 2026) · commit f64f8be
 - **New wind-direction picker.** Step 2 is now a compass rose of 16 wedges: tap a wedge for the wind to blow from there; it fills orange with an arrow pointing into the middle. The middle counts the directions picked.
 - **Exact bearings.** Type any bearing (eg 231°) under the rose and press Add. It shows as a blue spoke on the rose and a chip you can remove, and runs and is priced like any other direction. A bearing that falls on a compass point (eg 225°) just picks that point.
 - **Add an exact bearing to a model you have:** the "+ °" chip under each model asks for a bearing, then shows the price and "Pay … and add". Exact bearings you own show as blue-edged chips (eg "231°").
