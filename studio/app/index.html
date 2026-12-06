@@ -58,8 +58,10 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .btn.go:disabled{opacity:.45;cursor:default}
 .sh{display:flex;align-items:center;gap:9px;color:var(--ink);font-size:14.5px}
 .sn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--sig);color:#140800;font:700 15px var(--num);flex:none}
-.step.done .sn{background:var(--good);color:#04140a;font-size:0}
-.step.done .sn::after{content:'';width:11px;height:6px;border-left:2.6px solid #04140a;border-bottom:2.6px solid #04140a;transform:translate(0,-1.5px) rotate(-45deg);box-sizing:border-box}
+.step.done .sn{background:var(--good);color:transparent;font-size:0}
+.step.done .sn{position:relative}.step.done .sn::after{content:'';position:absolute;inset:0;margin:auto;width:16px;height:16px;background:#04140a;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4l3 3 6.6-6.6' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px 16px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4l3 3 6.6-6.6' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px 16px no-repeat}
 .step.pay{border-color:rgba(255,106,26,.55)}
 .step .lbl{align-items:center;margin-bottom:10px}
 details.before{margin-top:10px}details.before summary{font:600 13px var(--num);letter-spacing:.04em;color:var(--mute)}
@@ -473,9 +475,9 @@ const MB_DROP = ['created', 'modified', 'owner', 'id', 'visibility', 'protected'
 const cleanStyle = (prev, st) => { if (!st?.owner && !String(st?.sprite || '').startsWith('mapbox://')) return st;
   st = {...st}; for (const k of MB_DROP) delete st[k];
   st.layers = st.layers.map(l => { const {slot, ...rest} = l; return rest; }); return st; };
-// Contour lines: each terrain tile (heights coded in the pixel colours) is traced into lines at a spacing that suits
-// the zoom (finer as you zoom in), every fifth line heavier. Land only: the sea has the coastline instead.
-const CSTEP = z => z <= 9 ? [200, 1000] : z <= 10 ? [100, 500] : z <= 11 ? [50, 250] : z <= 13 ? [20, 100] : [10, 50];
+// Contour lines: each terrain tile (heights coded in the pixel colours) is traced into lines every 50 m,
+// every fifth line heavier. Land only: the sea has the coastline instead.
+const CSTEP = () => [50, 250];          // every 50 m, every fifth (250 m) heavier; shown from zoom 10 in
 maplibregl.addProtocol('contour', async (params, abort) => {
   const m = params.url.match(/^contour:\/\/(\d+)\/(\d+)\/(\d+)\?c=(\w)/), z = +m[1], dark = m[4] === 'd';
   const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 1; return new Promise(r => c.toBlob(b => b.arrayBuffer().then(a => r({data: a})))); };
@@ -532,7 +534,7 @@ function addLayers() {
     layout: {visibility: $('lShade').checked ? 'visible' : 'none'},
     paint: {'hillshade-exaggeration': .55, 'hillshade-shadow-color': darkMap() ? '#000' : '#3d4650', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315}}, above);
   // contour lines, drawn in the browser from the same terrain tiles (see the contour protocol below)
-  if (!map.getSource('cont')) map.addSource('cont', {type: 'raster', tiles: [`contour://{z}/{x}/{y}?c=${darkMap() ? 'd' : 'l'}`], tileSize: 256, minzoom: 7, maxzoom: 14});
+  if (!map.getSource('cont')) map.addSource('cont', {type: 'raster', tiles: [`contour://{z}/{x}/{y}?c=${darkMap() ? 'd' : 'l'}`], tileSize: 256, minzoom: 10, maxzoom: 14});
   map.addLayer({id: 'cont', type: 'raster', source: 'cont', layout: {visibility: M.show.cont ? 'visible' : 'none'}, paint: {'raster-fade-duration': 0}}, above);
   // thin black line along every shore, over the wind shading so the water's edge stays clear
   let wsrc = L.find(l => l['source-layer'] === 'water')?.source;
@@ -659,8 +661,9 @@ let drawing = null;
 // finger drawing the box also scrolled the page. While drawing, the map takes every touch itself.
 const noScroll = on => { for (const el of [map.getCanvasContainer(), map.getCanvas()]) el.style.touchAction = on ? 'none' : ''; };
 map.getCanvasContainer().addEventListener('touchmove', e => { if (drawing) e.preventDefault(); }, {passive: false});
-function startDraw() { sheet(false); drawing = {a: null}; $('hint').hidden = false; $('draw').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; map.dragPan.disable(); map.boxZoom.disable(); noScroll(true); refresh(); }
-function endDraw() { drawing = null; $('hint').hidden = true; $('draw').classList.remove('on'); map.getCanvas().style.cursor = ''; map.dragPan.enable(); map.boxZoom.enable(); noScroll(false); refresh(); }
+function startDraw() { sheet(false); drawing = {a: null, prev: N.bbox}; N.bbox = null;   // the old box goes; it comes back if you cancel
+  $('hint').hidden = false; $('draw').classList.add('on'); map.getCanvas().style.cursor = 'crosshair'; map.dragPan.disable(); map.boxZoom.disable(); noScroll(true); refresh(); }
+function endDraw(finished) { if (drawing && !finished) N.bbox = drawing.prev; drawing = null; $('hint').hidden = true; $('draw').classList.remove('on'); map.getCanvas().style.cursor = ''; map.dragPan.enable(); map.boxZoom.enable(); noScroll(false); refresh(); }
 $('draw').onclick = () => drawing ? endDraw() : startDraw();
 $('hint').onclick = () => drawing && endDraw();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawing) endDraw(); });
@@ -672,7 +675,7 @@ function dragAt(ll, done, pt) {
   const a = drawing.a, b = ll;
   N.bbox = [Math.min(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)].map(v => +v.toFixed(5));
   if (done) {
-    endDraw();
+    endDraw(true);
     // phones: the panel slid away for drawing; bring it back at the next step (wind directions)
     if (PHONE.matches) { sheet(true); setTimeout(() => $('st2').scrollIntoView({block: 'start', behavior: 'smooth'}), 320); }
   } else refresh();
