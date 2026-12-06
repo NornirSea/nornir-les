@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.19.2 (6 Dec 2026) · commit PENDING
+### 0.19.2 (6 Dec 2026) · commit cf59a5c
 - **Redraw clears the old box.** Pressing Redraw area removes the old box and its corner dots straight away. If you cancel the drawing instead of finishing it, the old box comes back.
 - **Tick properly centred.** The hidden step number was still taking up room and pushing the tick about 3 px low; the tick is now placed over the exact middle of the circle (checked to within half a pixel).
 - **Contours every 50 m.** Contour lines are now every 50 m at every zoom, with every 250 m heavier, and show from zoom 10 in (about a 40 km wide view), which means fewer lines to draw and quicker maps.
