@@ -2,13 +2,13 @@
 # Puts the Nornir website together in one folder, for Cloudflare Pages (see .github/workflows/site.yml).
 # usage: scripts/build_site.sh OUT_DIR SEA_DIR SITE_URL
 #   OUT_DIR   folder to create (emptied first)
-#   SEA_DIR   a checkout of NornirSea/NornirSea's gh-pages branch (the iMac's published Nornir Sea site + Regatta)
+#   SEA_DIR   a checkout of NornirSea/NornirSea's gh-pages branch; only its windfield/ folder (the Nornir Sea app) is used
 #   SITE_URL  e.g. https://getnornir.com
 # Environment: MAPBOX_TOKEN (optional) is put into Windfield's map settings.
 set -euo pipefail
 OUT=$1 SEA=$2 SITE=${3%/}
 [ -f studio/index.html ] || { echo "run from the repository root"; exit 1; }
-[ -f "$SEA/windfield/index.html" ] || { echo "$SEA has no windfield/ (Regatta)"; exit 1; }
+[ -f "$SEA/windfield/index.html" ] || { echo "$SEA has no windfield/ (the Nornir Sea app)"; exit 1; }
 
 rm -rf -- "$OUT" && mkdir -p "$OUT" && OUT=$(cd "$OUT" && pwd)
 
@@ -25,16 +25,13 @@ if [ -n "${MAPBOX_TOKEN:-}" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" "
 # /legal/ : terms and privacy (also kept at /windfield/legal/, where Windfield links to them)
 mkdir -p "$OUT/legal" && cp -r studio/legal/. "$OUT/legal/"
 
-# /regatta/ : Nornir Regatta
-mkdir -p "$OUT/regatta" && cp -r "$SEA/windfield/." "$OUT/regatta/"
+# /sea/ : Nornir Sea, the sailing app (was Nornir Regatta). The iMac's own forecast pages are personal and not published here.
+mkdir -p "$OUT/sea" && cp -r "$SEA/windfield/." "$OUT/sea/"
 
-# /sea/ : Nornir Sea forecast site, without its copy of Regatta (its link to windfield/ is redirected below)
-mkdir -p "$OUT/sea"
-( cd "$SEA" && find . -mindepth 1 -maxdepth 1 ! -name windfield ! -name .git ! -name .nojekyll -exec cp -r {} "$OUT/sea/" \; )
 
 cat > "$OUT/_redirects" <<'EOF'
-/sea/windfield    /regatta/          301
-/sea/windfield/*  /regatta/:splat    301
+/regatta          /sea/              301
+/regatta/*        /sea/:splat        301
 /studio           /windfield/        301
 /studio/*         /windfield/:splat  301
 /terms            /legal/terms.html  301
@@ -45,9 +42,9 @@ cat > "$OUT/_headers" <<'EOF'
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-/regatta/sw.js
+/sea/sw.js
   Cache-Control: no-cache
-/regatta/forecast.json
+/sea/forecast.json
   Cache-Control: no-cache
 /windfield/orders/index.json
   Cache-Control: no-cache
