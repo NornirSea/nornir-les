@@ -9,6 +9,14 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.24 (7 Dec 2026) · commit PENDING
+Landing page:
+- **Hero:** now the Hobart south-easterly model, turned so the wind blows across the page with the open river on the right, where the long wind streaks and the calm eddies behind the points show clearly. Place names are gone. Height lines (every 100 m, heavier every 500 m) show the hills the wind bends around, and the moving streaks leave longer trails.
+- **Stats strip:** each box now has a plain heading (How fine, How big, How quick, Where) and a sentence a first-time visitor can follow, for example "a wind reading every 50 metres … a normal forecast gives one reading every 9 km".
+- **"Same wind. Very different picture":** both pictures now have height lines, and the line across the middle of the forecast-grid picture is gone.
+- **Four steps:** step 2 is now a 16-direction compass with three directions lit up and wind streaming past; step 3 shows the same patch of water from the real model at 200 m, 100 m and 50 m, so you can see the detail sharpen.
+- Speed: the hero picture is about twice as big, so on a slow connection it takes a moment longer to appear (the page still shows straight away); the streaks use the same effort as before. Download size: about +0.15 MB (hero +0.1 MB, comparison picture +0.03 MB, page +0.02 MB).
+
 ### 0.23 (7 Dec 2026) · sample spot pages
 - **Free sample wind maps, one page per spot** at studio/spots/: Wellington Harbour, Queenstown, Hobart and the Derwent, Bright, Stanwell Park, Lyttelton and the Port Hills, the Whitsundays, Sydney Harbour, Auckland's Waitematā and Oakura/Taranaki, plus an index page. Each page has the spot's terrain story, what to look for in each main wind direction, and a live map of the spot's model (direction, forecast wind and height, tap to read the wind). It opens on a featured direction picked to show the terrain at work.
 - The pages find their models in the Studio results by themselves (an order named "Sample spot (<slug>)", or listed in studio/spots/spots.json), so a finished run appears without rebuilding. Until then a page says the model is coming. `python scripts/spot_pages.py` rebuilds the pages from spots.json; `--orders` prints the Studio order for each spot.

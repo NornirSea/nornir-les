@@ -5,7 +5,8 @@ usage: studio_showcase.py LES_PACK.json OUT_DIR
 
 Reads the Windfield app's Hobart reach pack (published model output: terrain, water and the wind speed and
 direction for each modelled wind) and writes:
-  hero.jpg            dark relief with the westerly wind field, background for the animated hero
+  hero.jpg            dark relief, height lines and the south-easterly's wind field (turned to blow across the page), background
+                      for the animated hero
   hero.json           the same wind field at 100 m for the hero's moving streaks (speed and direction, one byte each)
   ex_<case>.jpg       gallery pictures: relief, wind colours in knots, streamlines
   compare.jpg         what a 9 km forecast grid sees next to what the LES model sees
@@ -107,7 +108,7 @@ def place_xy(meta, crop, lat, lon):
 
 
 def compare(P, case, ref_kn, crop, out, w_px=1400, block_km=9.0, stacked=False):
-    """Forecast grid (one speed and direction per 9 km square) next to the 50 m LES model, both with streamlines,
+    """Forecast grid (one speed and direction per 9 km square) next to the 50 m LES model, both with height lines,
     light enough that the relief, shoreline and place names read through."""
     import matplotlib.patheffects as pe
     j0, j1, i0, i1 = crop
@@ -143,9 +144,8 @@ def compare(P, case, ref_kn, crop, out, w_px=1400, block_km=9.0, stacked=False):
         ax.imshow(img, interpolation="nearest" if coarse else "bilinear"); ax.axis("off")
         ax.contour(water.astype(float), levels=[0.5], colors=[(1, 1, 1, 0.8)], linewidths=0.8)
         # (moving streaks are drawn on top by the page, from cmp.json)
+        contours(ax, dem, water, light=False, minor=50, major=250, scale=0.9 if stacked else 1.0, alpha=1.9)   # how the land rises
         if coarse:
-            for k in range(0, max(nx, ny), b):
-                ax.axvline(k - 0.5, color=(1, 1, 1, 0.5), lw=1.0); ax.axhline(k - 0.5, color=(1, 1, 1, 0.5), lw=1.0)
             for j in range(0, ny, b):
                 for i in range(0, nx, b):
                     if np.isfinite(ck[min(j + 1, ny - 1), min(i + 1, nx - 1)]) and i + b * 0.5 < nx and j + b * 0.5 < ny:
@@ -171,34 +171,83 @@ def compare(P, case, ref_kn, crop, out, w_px=1400, block_km=9.0, stacked=False):
               open(os.path.join(os.path.dirname(out), "cmp.json"), "w"), separators=(",", ":"))
 
 
-def hero(P, case, crop, out_dir, step=2):
-    j0, j1, i0, i1 = crop
-    dem, water = P["dem"][j0:j1, i0:i1], P["water"][j0:j1, i0:i1]
-    sp, dr = (a[j0:j1, i0:i1] for a in P[case])
+def rotated(P, case, ref_kn, turn):
+    """The case's whole model area turned `turn` degrees clockwise (so its long side and the wind run across the
+    picture), cropped to the part with wind everywhere. Wind directions turn with it."""
+    from scipy import ndimage
+    kn, ue, vn = fields(P, case, ref_kn)
+    R = lambda a, o=1: ndimage.rotate(a, -turn, reshape=True, order=o, mode="constant", cval=0)
+    ok = R(np.isfinite(kn).astype(float), 0) > 0.5
+    dem, water = R(P["dem"]), R(P["water"].astype(float), 0) > 0.5
+    k = R(np.nan_to_num(kn)); e, n = R(np.nan_to_num(ue)), R(np.nan_to_num(vn))
+    t = math.radians(turn)
+    e, n = e * math.cos(t) + n * math.sin(t), -e * math.sin(t) + n * math.cos(t)    # bearings + turn
+    m = np.hypot(e, n); m[m == 0] = 1; e, n = e / m, n / m
+    # small gaps inside the model area (pockets of water along the shore) take the wind of the nearest cell
+    full = ndimage.binary_fill_holes(ok)
+    idx = ndimage.distance_transform_edt(~ok, return_distances=False, return_indices=True)
+    k, e, n = (x[idx[0], idx[1]] for x in (k, e, n))
+    j0, j1, i0, i1 = biggest_box(full)
+    sl = (slice(j0 + 2, j1 - 2), slice(i0 + 2, i1 - 2))                            # a little in from the edge
+    return dict(dem=dem[sl], water=water[sl], ok=full[sl], kn=k[sl], ue=e[sl], vn=n[sl])
+
+
+def biggest_box(ok):
+    """Largest upright rectangle (rows j0:j1, columns i0:i1) inside the True cells."""
+    ny, nx = ok.shape; h = np.zeros(nx, int); best = (0, None)
+    for j in range(ny):
+        h = np.where(ok[j], h + 1, 0); st = []
+        for i in range(nx + 1):
+            cur = h[i] if i < nx else 0; start = i
+            while st and st[-1][1] >= cur:
+                s0, hh = st.pop(); area = hh * (i - s0)
+                if area > best[0]: best = (area, (j - hh + 1, j + 1, s0, i))
+                start = s0
+            st.append((start, cur))
+    return best[1]
+
+
+def contours(ax, dem, water, light=True, minor=50, major=250, scale=1.0, alpha=1.0):
+    """Height lines over the land: thin every `minor` m, heavier every `major` m."""
+    land = np.where(water, np.nan, dem)
+    top = np.nanmax(land) if np.isfinite(land).any() else 0
+    if top < minor: return
+    ys, xs = np.arange(dem.shape[0]), np.arange(dem.shape[1])
+    lv = np.arange(minor, top, minor); mj = lv[lv % major == 0]; mn = lv[lv % major != 0]
+    c = (1, 1, 1) if light else (0.1, 0.07, 0.04)
+    if len(mn): ax.contour(xs, ys, land, levels=mn, colors=[c + (min(1, 0.22 * alpha),)], linewidths=0.55 * scale)
+    if len(mj): ax.contour(xs, ys, land, levels=mj, colors=[c + (min(1, 0.45 * alpha),)], linewidths=1.0 * scale)
+
+
+def hero(P, case, ref_kn, turn, out_dir, step=2, px=3):
+    """Hero background (dark relief, wind colours, height lines) and the wind for its moving streaks."""
+    F = rotated(P, case, ref_kn, turn)
+    dem, water, kn, ok = F["dem"], F["water"], np.nan_to_num(F["kn"]), F["ok"]
     base, hs = relief(dem, water)
-    ok = sp < 255
-    kn = np.where(ok, sp / 100.0 * 15, 0)            # 15 kn, the same forecast speed as the rest of the page
-    a = np.where(ok, np.where(water, 0.55, 0.30), 0)[..., None]
-    img = base * (1 - a) + colours(kn) * a * (0.6 + 0.4 * hs[..., None])
+    # strong colour on the water (the long streaks and eddies), a light wash over the dark hills
+    a = np.where(ok, np.where(water, 0.8, 0.13), 0)[..., None]
+    img = base * (1 - a) + colours(kn) * a * np.where(water[..., None], 1.0, 0.6 + 0.4 * hs[..., None])
     ny, nx = dem.shape
-    fig = plt.figure(figsize=(nx * 3 / 100, ny * 3 / 100), dpi=100)
+    fig = plt.figure(figsize=(nx * px / 100, ny * px / 100), dpi=100)
     ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off"); ax.imshow(img, interpolation="bilinear")
+    contours(ax, dem, water, minor=100, major=500, scale=1.4, alpha=2.6)   # height lines: the wind bends round the mountain
     ax.contour(water.astype(float), levels=[0.5], colors=[(1, 1, 1, 0.7)], linewidths=1.3)     # a clear coastline
+    ax.set_xlim(-0.5, nx - 0.5); ax.set_ylim(ny - 0.5, -0.5)
     fig.savefig(os.path.join(out_dir, "hero.jpg"), dpi=100, pil_kwargs=dict(quality=80, optimize=True, progressive=True))
     plt.close(fig)
-    s2, d2 = sp[::step, ::step], dr[::step, ::step]
-    # place names for the page to draw (as fractions of the picture), so they stay sharp at any size
-    places = []
-    for name, la, lo in [("Hobart", -42.8826, 147.3257), ("Derwent", -42.905, 147.355), ("Bellerive", -42.8750, 147.3700),
-                         ("Sandy Bay", -42.8990, 147.3290), ("Lindisfarne", -42.8490, 147.3600), ("Taroona", -42.9450, 147.3440)]:
-        x, y = place_xy(P["meta"], crop, la, lo)
-        if 0 < x < nx and 0 < y < ny: places.append([name, round(x / nx, 4), round(y / ny, 4), name == "Derwent"])
-    doc = dict(nx=int(s2.shape[1]), ny=int(s2.shape[0]), ref_kn=15, case=case, places=places,
-               sp=base64.b64encode(np.ascontiguousarray(s2).tobytes()).decode(),
-               dr=base64.b64encode(np.ascontiguousarray(d2).tobytes()).decode())
+    k2, e2, n2, o2 = (x[::step, ::step] for x in (F["kn"], F["ue"], F["vn"], ok))
+    sp = np.where(o2, np.clip(np.rint(np.nan_to_num(k2) / ref_kn * 100), 0, 254), 255).astype(np.uint8)
+    dr = np.where(o2, np.rint((np.degrees(np.arctan2(np.nan_to_num(e2), np.nan_to_num(n2))) + 180) % 360 / 360 * 256) % 256, 0).astype(np.uint8)
+    # the middle of the river, as a fraction of the picture: the page keeps it in view
+    jw, iw = np.where(water); jm, im = np.median(jw), np.median(iw)        # the middle of the river
+    doc = dict(nx=int(sp.shape[1]), ny=int(sp.shape[0]), ref_kn=ref_kn, case=case, turn=turn,
+               focus=[round(im / nx, 3), round(jm / ny, 3)],
+               sp=base64.b64encode(np.ascontiguousarray(sp).tobytes()).decode(),
+               dr=base64.b64encode(np.ascontiguousarray(dr).tobytes()).decode())
     json.dump(doc, open(os.path.join(out_dir, "hero.json"), "w"), separators=(",", ":"))
     for f in ("hero.jpg", "hero.json"):
         print(f"{f}: {os.path.getsize(os.path.join(out_dir, f)) / 1e3:.0f} kB")
+    print("hero", nx * 0.05, "x", ny * 0.05, "km, river at", doc["focus"])
 
 
 def stats(P, case, ref_kn, crop):
@@ -232,7 +281,7 @@ def main():
         j0, j1, i0, i1 = j0 + (w == "t"), j1 - (w == "b"), i0 + (w == "l"), i1 - (w == "r")
     crop = (j0, j1, i0, i1)
     print("hero crop", crop, f"{(i1 - i0) * 0.05:.1f} x {(j1 - j0) * 0.05:.1f} km")
-    hero(P, "WNW", crop, out)
+    hero(P, "SE_S", 15, 315, out)       # the south-easterly, turned so it blows across the page, the open river on the right
     crop = (j0, j1, i0 + int(0.4 * (i1 - i0)), i1)          # gallery: the river and its hills, about 13 x 9 km
     print("gallery crop", crop)
     ex = {}
