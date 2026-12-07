@@ -36,6 +36,9 @@ img{max-width:100%;height:auto;display:block}
 .btn{display:inline-flex;align-items:center;white-space:nowrap;gap:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:11px;min-height:48px;padding:0 20px;
   font:600 19px var(--num);letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:transform .15s,border-color .15s}
 .btn:hover{border-color:var(--sig);transform:translateY(-1px)}
+.launch{margin:14px 0 0;color:var(--warn);font-size:15px;max-width:640px}
+.soon{border:1px solid var(--warn);border-radius:var(--r);padding:12px 16px;margin:0 0 18px;color:var(--ink)}
+footer a{color:inherit}
 .btn.go{background:var(--sig);border-color:var(--sig);color:#140800}
 .eyebrow{font:600 14px var(--num);letter-spacing:.12em;color:var(--sig);text-transform:uppercase;margin:0 0 10px}
 h1,h2,h3{font-family:var(--num);font-weight:700;letter-spacing:.005em;line-height:1.02;margin:0}
@@ -187,7 +190,8 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
     <p class="eyebrow">Wind models for any place on Earth</p>
     <h1>See the wind your forecast <span>can't.</span></h1>
     <p class="lead">A forecast gives you one wind speed for a 9 km square. Windfield models the wind across your patch, over the real hills, valleys, trees and buildings, and shows where it funnels, where it dies and which way it swings.</p>
-    <div class="ctas"><a class="btn go" href="app/">Start a model</a><a class="btn" href="#examples">See examples</a></div>
+    <div class="ctas"><a class="btn go" href="spots/">See the free race models</a><a class="btn" href="app/">Price your area</a></div>
+    <p class="launch">Sydney to Hobart 2026: the Sydney Harbour start and the Derwent finish are free to explore. Ordering your own models opens in January.</p>
   </div>
   <div class="cap">Model: the Derwent at Hobart in a 15 kn south-easterly, from Nornir's Large Eddy Simulator, turned so the wind blows across the page.<div class="key">0 <i id="capkey"></i> 30 kn</div></div>
 </header>
@@ -273,11 +277,12 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
 <section id="pricing"><div class="wrap">
   <p class="eyebrow reveal">Pricing</p>
   <h2 class="reveal">Pay per model. No subscription.</h2>
+  <p class="soon reveal"><b>Ordering opens in January 2027.</b> Until then, draw any area in Windfield to see its exact price, and explore the free Sydney to Hobart race models.</p>
   <p class="lead reveal">You pay for the computing time each wind direction needs. Bigger areas and finer resolution take longer, so they cost more; you see the exact price before you pay.</p>
   <div class="price">
-    <div class="tier reveal"><div class="g">200<small> m</small></div><div class="nm">REGIONAL</div><ul><li>Areas up to about 35 km a side</li><li>Valleys, ranges, coastlines</li><li>Small areas in minutes, the largest up to about 4 hours</li></ul><div class="amt">from A$12 <small>per direction</small></div><p class="eg">A 15 km area: about A$14</p><a class="btn" href="app/?dx=200">Start a 200 m model</a></div>
-    <div class="tier mid reveal"><div class="g">100<small> m</small></div><div class="nm">STANDARD</div><ul><li>Areas up to about 18 km a side</li><li>Bays, harbours, farms: the main bends and wind shadows</li><li>Under an hour for small areas, up to about 4 hours</li></ul><div class="amt">from A$13 <small>per direction</small></div><p class="eg">A 15 km area: about A$24</p><a class="btn go" href="app/?dx=100">Start a 100 m model</a></div>
-    <div class="tier reveal"><div class="g">50<small> m</small></div><div class="nm">FINE</div><ul><li>Areas up to about 5 km a side</li><li>Race courses, sites, venues: gusty patches, shadows of headlands and trees</li><li>Usually 2 to 4 hours</li></ul><div class="amt">from A$27 <small>per direction</small></div><p class="eg">A 5 km area: about A$32</p><a class="btn" href="app/?dx=50">Start a 50 m model</a></div>
+    <div class="tier reveal"><div class="g">200<small> m</small></div><div class="nm">REGIONAL</div><ul><li>Areas up to about 35 km a side</li><li>Valleys, ranges, coastlines</li><li>Small areas in minutes, the largest up to about 4 hours</li></ul><div class="amt">from A$12 <small>per direction</small></div><p class="eg">A 15 km area: about A$14</p><a class="btn" href="app/?dx=200">Price a 200 m model</a></div>
+    <div class="tier mid reveal"><div class="g">100<small> m</small></div><div class="nm">STANDARD</div><ul><li>Areas up to about 18 km a side</li><li>Bays, harbours, farms: the main bends and wind shadows</li><li>Under an hour for small areas, up to about 4 hours</li></ul><div class="amt">from A$13 <small>per direction</small></div><p class="eg">A 15 km area: about A$24</p><a class="btn go" href="app/?dx=100">Price a 100 m model</a></div>
+    <div class="tier reveal"><div class="g">50<small> m</small></div><div class="nm">FINE</div><ul><li>Areas up to about 5 km a side</li><li>Race courses, sites, venues: gusty patches, shadows of headlands and trees</li><li>Usually 2 to 4 hours</li></ul><div class="amt">from A$27 <small>per direction</small></div><p class="eg">A 5 km area: about A$32</p><a class="btn" href="app/?dx=50">Price a 50 m model</a></div>
   </div>
   <p class="worked reveal"><b>Example:</b> the Hobart reach, an area about 15 × 12 km, with four wind directions at 100 m comes to about <b>A$96</b> (4 × A$24). Steep, high terrain takes longer, so the exact price is worked out for your area before you pay.</p>
 </div></section>
@@ -297,13 +302,13 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   <div class="final reveal">
     <p class="eyebrow">Your place, your winds</p>
     <h2>Find out what the wind really does there.</h2>
-    <p class="lead" style="margin:0 0 26px">Draw an area, pick a direction, and see your first windfield in minutes to a few hours.</p>
-    <a class="btn go" href="app/">Start a model</a>
+    <p class="lead" style="margin:0 0 26px">Draw an area, pick a direction, and see its price now. Ordering opens in January.</p>
+    <a class="btn go" href="app/">Price your area</a>
   </div>
 </div></section>
 
 <footer><div class="wrap">
-  <div><div class="logo"><small>NORNIR</small><b>Wind<span>field</span></b></div><p>Made in Tasmania. Not for navigation or safety-critical use.</p></div>
+  <div><div class="logo"><small>NORNIR</small><b>Wind<span>field</span></b></div><p>Made in Tasmania. Not for navigation or safety-critical use.</p><p><a href="legal/terms.html">Terms of use</a> · <a href="legal/privacy.html">Privacy</a></p></div>
   <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Example pictures: Nornir's Hobart Large Eddy Simulator models. Maps in Windfield: © Mapbox, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
 </div></footer>
 

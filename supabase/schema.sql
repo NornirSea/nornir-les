@@ -36,3 +36,47 @@ create policy "place own orders" on public.windfield_orders for insert to authen
 drop policy if exists "rename own orders" on public.windfield_orders;
 create policy "rename own orders" on public.windfield_orders for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- ------------------------------------------------------------------ Access periods (free 30 days, later paid plans)
+-- One row per person and product. Every new account gets 30 days of Regatta free, no card needed.
+-- People can read their own rows; only Nornir (service role, SQL editor, or later the payment webhook) changes them.
+create table if not exists public.nornir_access (
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  product     text not null check (product in ('regatta', 'windfield')),
+  plan        text not null default 'trial' check (plan in ('trial', 'paid', 'comp')),
+  starts_at   timestamptz not null default now(),
+  ends_at     timestamptz not null,
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, product)
+);
+
+alter table public.nornir_access enable row level security;
+revoke all on public.nornir_access from anon, authenticated;
+grant select on public.nornir_access to authenticated;
+
+drop policy if exists "read own access" on public.nornir_access;
+create policy "read own access" on public.nornir_access for select to authenticated
+  using (user_id = (select auth.uid()));
+
+-- the free trial starts the moment an account is made
+create or replace function public.nornir_new_user_access() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.nornir_access (user_id, product, plan, ends_at)
+  values (new.id, 'regatta', 'trial', now() + interval '30 days')
+  on conflict (user_id, product) do nothing;
+  return new;
+end $$;
+
+drop trigger if exists nornir_new_user_access on auth.users;
+create trigger nornir_new_user_access after insert on auth.users
+  for each row execute function public.nornir_new_user_access();
+
+-- accounts made before this ran (testers) get the same 30 days, counted from today
+insert into public.nornir_access (user_id, product, plan, ends_at)
+  select id, 'regatta', 'trial', now() + interval '30 days' from auth.users
+  on conflict (user_id, product) do nothing;
+
+-- to give someone more time by hand (a club, a tester):
+--   update public.nornir_access set plan = 'comp', ends_at = '2027-03-31', updated_at = now()
+--   where product = 'regatta' and user_id = (select id from auth.users where email = 'someone@example.com');

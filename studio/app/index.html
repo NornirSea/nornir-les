@@ -53,7 +53,6 @@ a{color:var(--cur)}
 .brand h1{margin:2px 0 0;font:700 34px/1 var(--num);letter-spacing:.01em}
 .brand h1 span{color:var(--sig)}.brand h1 em{font-style:normal;color:var(--mute);font-weight:600}
 .brand .sub{color:var(--mute);font-size:13px;margin-top:6px}
-.proto{display:inline-block;font:600 12px var(--num);letter-spacing:.05em;color:var(--bg);background:var(--warn);border-radius:5px;padding:1px 6px;margin-top:8px}
 .lbl{font:600 13px var(--num);letter-spacing:.04em;color:var(--mute);margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .big{font:700 44px/1 var(--num);font-variant-numeric:tabular-nums}
 .big small{font-size:18px;color:var(--mute);margin-left:3px}
@@ -299,7 +298,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
     <hr>
     <a class="ditem" href="../"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Windfield home</a>
   </nav>
-  <div class="dfoot">Prototype for testing. Not for navigation or safety-critical use.</div>
+  <div class="dfoot">Not for navigation or safety-critical use.<br><a href="../legal/terms.html" style="color:inherit">Terms of use</a> · <a href="../legal/privacy.html" style="color:inherit">Privacy</a></div>
 </aside>
 <div class="amask" id="amask" hidden></div>
 <div class="adlg" id="acct" role="dialog" aria-modal="true" aria-labelledby="aTitle" hidden>
@@ -320,7 +319,6 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   <div class="col" id="colL" role="region" aria-label="Wind model controls">
     <div class="card brand"><a href="../" style="color:inherit;text-decoration:none"><div class="mark">NORNIR</div><h1>Wind<span>field</span></h1></a>
       <div class="sub">Turbulence-resolving wind models (LES) for any area, over real terrain, ready in a few hours.</div>
-      <div class="proto">PROTOTYPE · TESTING ONLY</div>
       <button class="acctBtn out" id="acctBtn" type="button" aria-haspopup="dialog"><i aria-hidden="true">?</i><span>Sign in</span></button></div>
     <div class="seg" id="tabs"><button data-t="new" aria-pressed="true">New model</button><button data-t="mine" aria-pressed="false">My models</button></div>
 
@@ -345,7 +343,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <p class="note" id="gridNote"></p>
       </section>
       <section class="card step pay" id="st4">
-        <div class="lbl"><span class="sh"><b class="sn">4</b>REVIEW AND PAY</span></div>
+        <div class="lbl"><span class="sh"><b class="sn">4</b><span id="st4T">REVIEW AND PAY</span></span></div>
         <div id="estBox" class="note" style="margin:0">Draw an area and pick at least one direction.</div>
         <details class="before"><summary>Before you run it (please read)</summary>
         <ul class="warnlist">
@@ -358,13 +356,13 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <label class="tog" style="margin-top:8px">I understand<input type="checkbox" id="ack"></label>
         <button class="btn go" id="run" disabled>PAY AND RUN MODEL</button>
         <p class="note" id="runNote"></p>
-        <details><summary>What happens when I press Run (prototype)</summary>
+        <details class="staff"><summary>What happens when I press Run (staff runs)</summary>
           <p>No checkout in this test version. With GitHub connected (below), Run starts the model straight away on GitHub's computers: one job per direction, side by side, each kept under about 4 hours (high mountains take longest). Follow it under <b>My models</b>; the result appears there a few minutes after it finishes.</p>
           <pre id="orderJson"></pre>
         </details>
       </section>
-      <section class="card">
-        <div class="lbl">PROTOTYPE: GITHUB <span id="ghState">not connected</span></div>
+      <section class="card staff">
+        <div class="lbl">STAFF RUNS: GITHUB <span id="ghState">not connected</span></div>
         <div id="ghOff">
           <p class="note" style="margin-top:0">For testing, runs use the Nornir GitHub account. Connect it once on this device with an access token that can only start Nornir LES runs:</p>
           <ol class="note" style="padding-left:18px">
@@ -438,7 +436,20 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 const REPO = 'NornirSea/nornir-les';
 const S = {U10: 8, IN_FLAT: 1500, IN_RAMP: 2000, OUT_FLAT: 1500, OUT_RAMP: 1500, SIDE_RAMP: 1500, SIDE_GAP: 800, DOWN_GAP: 1000,
            DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 4.5, MAX_CELLS: 400 * 320, K_TIME: 1.8e-9, ZT_GUESS: 300, MIN_SIDE: 1500, MAX_SIDE: 60000, MAX_DIRS: 8};
-const PRICE = {base: 9, perHour: 6};          // dummy prices (A$) shown in the prototype only
+const PRICE = {base: 9, perHour: 6};          // placeholder prices (A$), to be set before ordering opens
+// Ordering is closed to the public until payments are live (January). Staff (anyone who opens the app once with ?staff,
+// or who has a GitHub token saved on this device) still sees the GitHub panel and can start runs at no charge.
+// ?staff=off turns staff mode off again on this device.
+const STAFF = (() => {
+  const q = new URLSearchParams(location.search).get('staff');
+  try {
+    if (q === 'off') { localStorage.setItem('wfs_staff', 'false'); return false; }
+    if (q !== null) localStorage.setItem('wfs_staff', 'true');
+    return q !== null || localStorage.getItem('wfs_staff') === 'true' || !!localStorage.getItem('wfs_ghtoken');
+  } catch (e) { return q !== null && q !== 'off'; }
+})();
+const PRICE_TAG = STAFF ? 'STAFF RUN<br>NO CHARGE' : 'ORDERING OPENS<br>IN JANUARY';
+const CLOSED_NOTE = 'Ordering opens in January. Until then you can draw any area to see its price, and explore the free Sydney to Hobart race models on the spot pages (Windfield home, then See the free race models).';
 const GRID_NOTE = {200: 'Big areas and the broad pattern: valleys, headlands, wind shadows of ranges. Fast and cheap.',
                    100: 'Bays, harbours and farms: the main bends and wind shadows.',
                    50: 'Racing areas and sites: gusty patches, shadows of headlands and trees. Smaller areas only.'};
@@ -789,8 +800,8 @@ function refreshNew() {
     }
     html = `<table class="est"><tr><th>FROM</th><th>CELLS</th><th>COMPUTE</th><th>PRICE</th></tr>${rows}</table>`;
     N.total = tot;
-    if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">TOTAL TO PAY</div><div class="big">A$${tot}</div></div>` +
-                    `<div style="text-align:right;font:600 14px var(--num);color:var(--good)">NO CHARGE IN<br>THE PROTOTYPE</div></div>` +
+    if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">${STAFF ? 'TOTAL' : 'ESTIMATED PRICE'}</div><div class="big">A$${tot}</div></div>` +
+                    `<div style="text-align:right;font:600 14px var(--num);color:var(--good)">${PRICE_TAG}</div></div>` +
                     `<p class="note">Dashed: the whole model for each direction. Blue: where it uses real terrain; outside it the ground is smoothed to sea level. High ground can add a lot of time: once the terrain is read, a run that would take too long on a 50 m or 100 m grid switches to the next coarser grid and says so.</p>`;
     else html += `<p class="bad">Pick a coarser grid or draw a smaller area for the directions marked.</p>`;
     N.ok = ok;
@@ -805,10 +816,10 @@ function refreshNew() {
     (alt ? `Choose ${alt} m in step 3, or draw a smaller area.` : 'Draw a smaller area.') : '';
   map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
   $('orderJson').textContent = JSON.stringify(currentOrder());
-  $('run').disabled = !(N.ok && $('ack').checked);
-  $('run').textContent = !NA.user() ? 'SIGN IN TO ORDER' : (N.ok ? `PAY A$${tot} AND RUN MODEL` : 'PAY AND RUN MODEL') + (GH.ok ? '' : ' (VIA GITHUB ISSUE)');
+  $('run').disabled = !STAFF || !(N.ok && $('ack').checked);
+  $('run').textContent = !STAFF ? 'ORDERING OPENS IN JANUARY' : !NA.user() ? 'SIGN IN TO RUN' : (N.ok ? 'RUN MODEL (NO CHARGE)' : 'RUN MODEL') + (GH.ok ? '' : ' (VIA GITHUB ISSUE)');
   $('st1').classList.toggle('done', !!N.bbox && !errs.length); $('st2').classList.toggle('done', dl.length > 0); $('st3').classList.toggle('done', N.ok);
-  $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
+  $('runNote').textContent = !STAFF ? CLOSED_NOTE : N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
   if (HD.drag !== null && km) $('probe').innerHTML = `<b>${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km</b>`;
   else if (N.confirm && N.bbox && PHONE.matches) $('probe').innerHTML = 'Drag the corners to adjust, then tap <b style="font:inherit;color:var(--good)">Use this area</b>';
   else $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
@@ -876,6 +887,7 @@ async function ghCheck() {
 $('ghSave').onclick = () => { const t = $('ghTok').value.trim(); if (!t) return; GH.token = t; store('ghtoken', t); $('ghTok').value = ''; ghCheck(); };
 $('ghForget').onclick = () => { GH.token = null; GH.ok = false; try { localStorage.removeItem('wfs_ghtoken'); } catch (e) {} ghShow(); };
 ghCheck();
+if (!STAFF) { document.querySelectorAll('.staff').forEach(el => el.hidden = true); $('st4T').textContent = 'REVIEW THE PRICE'; }
 
 // ------------------------------------------------------------ Nornir account (sign in, create account, password)
 const MY = {refs: new Set(), ids: new Set(), loaded: false};    // this person's orders, and the models they own
@@ -891,7 +903,7 @@ async function loadMyOrders() {
 const ACC = {view: 'in', back: null};
 const AV = {   // the dialog's views: title, lead text, which boxes show, button, links
   in: {t: 'Sign in', email: 1, pw: 'current-password', go: 'Sign in', links: [['forgot', 'Forgot your password?'], ['link', 'Email me a sign-in link instead'], ['up', 'New to Nornir? Create an account']]},
-  up: {t: 'Create your account', lead: 'One account for all Nornir apps. Use at least 10 characters for the password.', email: 1, pw: 'new-password', go: 'Create account', links: [['in', 'Already have an account? Sign in']]},
+  up: {t: 'Create your account', lead: 'One account for all Nornir apps. Use at least 10 characters for the password. Creating an account means you agree to the terms of use and privacy policy (links in the menu).', email: 1, pw: 'new-password', go: 'Create account', links: [['in', 'Already have an account? Sign in']]},
   link: {t: 'Email me a link', lead: 'We\'ll email you a link that signs you in, no password needed.', email: 1, go: 'Send the link', links: [['in', 'Back to sign in']]},
   forgot: {t: 'Forgot your password?', lead: 'We\'ll email you a link to choose a new one.', email: 1, go: 'Send the link', links: [['in', 'Back to sign in']]},
   sent: {t: 'Check your email', links: [['in', 'Back to sign in']]},
@@ -909,6 +921,12 @@ function acctView(v, lead, ok) {
   $('aErr').hidden = true; $('aOk').hidden = !ok; $('aOk').textContent = ok || '';
   $('aLinks').innerHTML = c.links.map(([k, t]) => `<button type="button" data-v="${k}">${t}</button>`).join('');
   $('aLinks').querySelectorAll('[data-v]').forEach(b => b.onclick = () => acctView(b.dataset.v));
+  const lead0 = $('aLead').textContent;                                     // so two quick opens can't add the sentence twice
+  if (v === 'me' && !lead) NA.access('regatta').then(x => {                // say how long the free Regatta access lasts
+    if (ACC.view !== 'me' || !x.plan || $('aLead').textContent !== lead0) return;
+    const d = x.ends.toLocaleDateString('en-AU', {day: 'numeric', month: 'long', year: 'numeric'});
+    $('aLead').textContent = lead0 + (x.ok ? ` Regatta: ${x.plan === 'trial' ? 'free' : 'access'} until ${d}.` : ` Your Regatta access ended on ${d}.`);
+  }).catch(() => {});
   const first = c.email && !$('aEmail').value ? $('aEmail') : c.pw ? $('aPw') : $('aGo').hidden ? $('aClose') : $('aGo');
   if (!$('acct').hidden) setTimeout(() => first.focus({preventScroll: true}), 30);
 }
@@ -968,6 +986,7 @@ NA.fromLink().then(type => {
 }).catch(e => openAcct('in', '', '') || ($('aErr').textContent = e.message, $('aErr').hidden = false));
 
 $('run').onclick = async () => {
+  if (!STAFF) return;                                  // public ordering opens in January
   if (!NA.user()) { openAcct('in', 'Sign in or create an account to place your order. Your area and choices stay as they are.'); return; }
   const o = currentOrder();
   // a default name that is unique (date, time and the area's centre), so two unnamed orders never share a name
@@ -995,7 +1014,7 @@ $('run').onclick = async () => {
     refresh(); return;
   }
   const title = 'Studio order: ' + o.name;
-  const body = 'Nornir Windfield order (prototype, no charge). Press **Submit new issue** to start the model run; progress is posted here.\n\n' +
+  const body = 'Nornir Windfield staff run (no charge). Press **Submit new issue** to start the model run; progress is posted here.\n\n' +
     '```json\n' + JSON.stringify(o) + '\n```\n';
   const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
   window.open(url, '_blank', 'noopener');
@@ -1197,15 +1216,15 @@ function renderList() {
       box = `<div class="ibox"><b class="t">Add a wind direction</b>Type the bearing the wind blows from, in degrees; the price shows as you type.` +
         `<div class="cusrow"><input id="cbIn" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-label="Bearing in degrees" value="${BOX.buy.d ?? ''}"><span class="note" style="margin:0">°</span></div>` +
         `<div id="cbQuote" class="note" style="margin-top:6px"></div>` +
-        `<div class="row2"><button class="btn go" data-pay disabled>Pay and add</button><button class="btn" data-x>Cancel</button></div>` +
-        (GH.ok ? '' : `<p class="note">Connect GitHub (New model tab) to add directions.</p>`) + `</div>`;
+        `<div class="row2"><button class="btn go" data-pay disabled>${STAFF ? 'Add' : 'Opens in January'}</button><button class="btn" data-x>Cancel</button></div>` +
+        (GH.ok ? '' : `<p class="note">${STAFF ? 'Connect GitHub (New model tab) to add directions.' : 'Adding directions opens in January.'}</p>`) + `</div>`;
     } else if (BOX.buy?.id === o.id) {
       const q = buyQuote(o, BOX.buy.d), nm = dirName(BOX.buy.d);
       box = !q ? `<div class="ibox"><b class="t">Add ${nm} wind</b>This area is too big for a ${nm} model at any resolution.<div class="row2"><button class="btn" data-x>Close</button></div></div>`
         : `<div class="ibox"><b class="t">Add ${nm} wind to this model</b>Same area, ${q.dx} m resolution${q.dx !== dx ? ` (${dx} m is too big for this direction)` : ''}. About ${q.l.hours.toFixed(1)} h to run.` +
-          `<div class="price" style="margin-top:6px"><div class="big">A$${q.price}</div><div style="text-align:right;font:600 13px var(--num);color:var(--good)">NO CHARGE IN<br>THE PROTOTYPE</div></div>` +
-          `<div class="row2"><button class="btn go" data-pay ${GH.ok ? '' : 'disabled'}>Pay A$${q.price} and add</button><button class="btn" data-x>Cancel</button></div>` +
-          (GH.ok ? '' : `<p class="note">Connect GitHub (New model tab) to add directions.</p>`) + `</div>`;
+          `<div class="price" style="margin-top:6px"><div class="big">A$${q.price}</div><div style="text-align:right;font:600 13px var(--num);color:var(--good)">${PRICE_TAG}</div></div>` +
+          `<div class="row2"><button class="btn go" data-pay ${GH.ok ? '' : 'disabled'}>${STAFF ? 'Add (no charge)' : `A$${q.price}`}</button><button class="btn" data-x>Cancel</button></div>` +
+          (GH.ok ? '' : `<p class="note">${STAFF ? 'Connect GitHub (New model tab) to add directions.' : 'Adding directions opens in January.'}</p>`) + `</div>`;
     }
     if (BOX.del === o.id) box = `<div class="ibox warn"><b class="t">Delete "${esc(nameOf(o))}" for good?</b>This removes the model and all its wind maps, on every device. ` +
       `<b style="color:var(--bad)">It can't be undone</b>: to get it back you would have to buy and run it again.` +
@@ -1228,14 +1247,14 @@ function renderList() {
   const cbLive = () => {                 // price as you type, without redrawing the list (so the keyboard stays up)
     const inp = $('cbIn'), out = $('cbQuote'), pay = inp.closest('.ibox').querySelector('[data-pay]');
     const o = M.idx.orders.find(x => x.id === BOX.buy.id), d = parseBearing(inp.value);
-    BOX.buy.d = null; pay.disabled = true; pay.textContent = 'Pay and add';
+    BOX.buy.d = null; pay.disabled = true; pay.textContent = STAFF ? 'Add' : 'Opens in January';
     if (d === null) { out.textContent = 'Type a bearing from 0 to 359.'; return; }
     if (o.runs.some(r => sameDir(r.direction, d))) { out.textContent = `This model already has ${dirName(d)}.`; return; }
     const q = buyQuote(o, d);
     if (!q) { out.textContent = `This area is too big for a ${dirName(d)} model at any resolution.`; return; }
     BOX.buy.d = d;
-    out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · about ${q.l.hours.toFixed(1)} h · <span style="color:var(--good)">no charge in the prototype</span>`;
-    pay.textContent = `Pay A$${q.price} and add`; pay.disabled = !GH.ok;
+    out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · about ${q.l.hours.toFixed(1)} h · <span style="color:var(--good)">${STAFF ? 'staff run, no charge' : 'ordering opens in January'}</span>`;
+    pay.textContent = STAFF ? 'Add (no charge)' : `A$${q.price}`; pay.disabled = !GH.ok;
   };
   if ($('cbIn')) { $('cbIn').oninput = cbLive; cbLive(); $('cbIn').closest('.ibox').querySelectorAll('button').forEach(b => b.onpointerdown = e => e.preventDefault()); }
   L.querySelectorAll('.ibox').forEach(b => b.onclick = ev => ev.stopPropagation());
