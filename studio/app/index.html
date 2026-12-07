@@ -74,6 +74,8 @@ details.before{margin-top:10px}details.before summary{font:600 13px var(--num);l
 #compass .sec{fill:rgba(255,255,255,.035);stroke:rgba(255,255,255,.09);stroke-width:1;cursor:pointer;transition:fill .15s}
 #compass .sec:hover{fill:rgba(255,106,26,.18)}#compass .sec:focus-visible{outline:none;stroke:var(--cur);stroke-width:2.5}
 #compass .sec.on{fill:url(#secOn);stroke:var(--sig)}
+#compass .sec.on.big{fill:rgba(255,77,77,.5);stroke:#ff4d4d}#compass .cus.big{stroke:#ff4d4d}
+.dwarn{margin:8px 0 0;color:#ff8a80;background:rgba(255,77,77,.1);border:1px solid rgba(255,77,77,.35);border-radius:8px;padding:7px 9px}
 #compass .lab{font:600 11.5px var(--num);fill:var(--mute);text-anchor:middle;dominant-baseline:central;pointer-events:none}
 #compass .lab.card{font-size:16px;fill:var(--ink)}
 #compass .lab.on{fill:#140800}
@@ -296,6 +298,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <p class="note" style="text-align:center;margin:2px 0 0">Tap where the wind blows <b>from</b>.</p>
         <div class="cusrow"><span class="note" style="margin:0">Exact bearing</span><input id="cusIn" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-label="Exact wind bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" id="cusAdd">Add</button><div class="cchips" id="cusList"></div></div>
         <p class="note" id="cusMsg" style="margin:6px 0 0"></p>
+        <p class="note dwarn" id="dirWarn" role="status" hidden></p>
       </section>
       <section class="card step" id="st3">
         <div class="lbl"><span class="sh"><b class="sn">3</b>MODEL RESOLUTION</span><span>cell size</span></div>
@@ -525,8 +528,8 @@ function addLayers() {
             'line-width': ['interpolate', ['linear'], ['zoom'], 8, .6, 12, 1, 15, 1.6]}}, above);
   const ink = darkMap() ? '#eef3f6' : '#0b0f13';
   for (const id of ['domain', 'zone', 'box']) map.addSource(id, {type: 'geojson', data: empty});
-  map.addLayer({id: 'domain', type: 'line', source: 'domain', paint: {'line-color': ink, 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': .65}});
-  map.addLayer({id: 'zone', type: 'line', source: 'zone', paint: {'line-color': '#46d3f5', 'line-width': 1.6, 'line-opacity': .9}});
+  map.addLayer({id: 'domain', type: 'line', source: 'domain', paint: {'line-color': ['case', ['get', 'bad'], '#ff4d4d', ink], 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': .65}});
+  map.addLayer({id: 'zone', type: 'line', source: 'zone', paint: {'line-color': ['case', ['get', 'bad'], '#ff4d4d', '#46d3f5'], 'line-width': 1.6, 'line-opacity': .9}});
   map.addLayer({id: 'boxf', type: 'fill', source: 'box', paint: {'fill-color': '#ff6a1a', 'fill-opacity': .07}});
   map.addLayer({id: 'box', type: 'line', source: 'box', paint: {'line-color': '#ff6a1a', 'line-width': 2.4}});
   ready = true; refresh();
@@ -615,7 +618,7 @@ function drawRose() {
   });
   for (const d of [...N.dirs].filter(x => x % 22.5)) {
     const a = d * RAD;
-    h += `<line class="cus" x1="${ROSE.r0 * Math.sin(a)}" y1="${-ROSE.r0 * Math.cos(a)}" x2="${(ROSE.r1 + 4) * Math.sin(a)}" y2="${-(ROSE.r1 + 4) * Math.cos(a)}"/>` +
+    h += `<line class="cus" data-d="${d}" x1="${ROSE.r0 * Math.sin(a)}" y1="${-ROSE.r0 * Math.cos(a)}" x2="${(ROSE.r1 + 4) * Math.sin(a)}" y2="${-(ROSE.r1 + 4) * Math.cos(a)}"/>` +
       `<text class="cusl" x="${(ROSE.r1 + 13) * Math.sin(a)}" y="${-(ROSE.r1 + 13) * Math.cos(a)}">${d}°</text>`;
   }
   $('rose').innerHTML = h;
@@ -709,7 +712,8 @@ function orderErrors() {
 const currentOrder = () => ({v: 1, name: '', bbox: N.bbox,          // named "Area <date>" when run; rename it under My models
                               directions: [...N.dirs].sort((a, b) => a - b), dx: N.dx});
 function refreshNew() {
-  const fc = rings => ({type: 'FeatureCollection', features: rings.map(r => ({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: r}}))});
+  // outlines: [ring, too big?]; a direction too big for the chosen grid is still outlined, in red
+  const fc = rings => ({type: 'FeatureCollection', features: rings.map(([r, bad]) => ({type: 'Feature', properties: {bad: !!bad}, geometry: {type: 'LineString', coordinates: r}}))});
   map.getSource('box').setData(N.bbox ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [boxRing(N.bbox)]}} : empty);
   const km = N.bbox ? kmBox(N.bbox) : null;
   $('areaKm').textContent = km ? `${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km` : '';
@@ -719,6 +723,7 @@ function refreshNew() {
   $('gridNote').textContent = GRID_NOTE[N.dx];
   const errs = orderErrors(), doms = [], zones = [];
   let html = '', tot = 0, hmax = 0;
+  const big = [];
   N.ok = false;
   if (errs.length) html = errs.map(e => `<div class="bad">${e}</div>`).join('');
   else if (!N.bbox || !dl.length) html = !N.bbox ? 'Draw an area and pick at least one direction.' : 'Pick at least one wind direction.';
@@ -727,14 +732,17 @@ function refreshNew() {
     for (const d of dl) {
       const l = planOne(N.bbox, d, N.dx);
       if (!l) {
-        ok = false;
+        ok = false; big.push(d);
+        const lb = layout(N.bbox, d, N.dx), fb = frameOf(lb);
+        doms.push([rect(fb, 0, lb.L, 0, lb.W), true]);
+        zones.push([rect(fb, S.IN_FLAT + S.IN_RAMP, lb.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, lb.W - S.SIDE_RAMP), true]);
         const c = S.DXS.filter(x => x > N.dx && planOne(N.bbox, d, x));
         rows += `<tr><td>${dirName(d)}</td><td colspan="3" style="color:var(--bad)">too big${c.length ? ` · try ${c[0]} m` : ''}</td></tr>`;
         continue;
       }
       const f = frameOf(l);
-      doms.push(rect(f, 0, l.L, 0, l.W));
-      zones.push(rect(f, S.IN_FLAT + S.IN_RAMP, l.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, l.W - S.SIDE_RAMP));
+      doms.push([rect(f, 0, l.L, 0, l.W)]);
+      zones.push([rect(f, S.IN_FLAT + S.IN_RAMP, l.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, l.W - S.SIDE_RAMP)]);
       const price = Math.round(PRICE.base + PRICE.perHour * l.hours);
       tot += price; hmax = Math.max(hmax, l.hours);
       rows += `<tr><td>${dirName(d)}</td><td>${l.nx}×${l.ny}</td><td>~${l.hours.toFixed(1)} h</td><td>A$${price}</td></tr>`;
@@ -747,6 +755,13 @@ function refreshNew() {
     N.ok = ok;
   }
   $('estBox').innerHTML = html;
+  // say so by the rose too, and colour those wedges, so a missing blue outline isn't a mystery
+  for (const el of $('rose').querySelectorAll('.sec')) el.classList.toggle('big', big.some(d => Math.abs(d - el.dataset.d) < 0.01));
+  for (const el of $('rose').querySelectorAll('.cus')) el.classList.toggle('big', big.includes(+el.dataset.d));
+  const alt = big.length ? S.DXS.find(x => x > N.dx && big.every(d => planOne(N.bbox, d, x))) : null;
+  $('dirWarn').hidden = !big.length;
+  $('dirWarn').innerHTML = big.length ? `<b>${big.map(dirName).join(', ')}</b> ${big.length === 1 ? 'is' : 'are'} too big for this area at ${N.dx} m (shown in red on the map). ` +
+    (alt ? `Choose ${alt} m in step 3, or draw a smaller area.` : 'Draw a smaller area.') : '';
   map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
   $('orderJson').textContent = JSON.stringify(currentOrder());
   $('run').disabled = !(N.ok && $('ack').checked);

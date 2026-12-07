@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.24.1 (7 Dec 2026) · commit PENDING
+Windfield app fix:
+- When an area is too big for the chosen resolution in some wind directions (typically the diagonal ones at 50 m, where the model runs at an angle and needs more room), those directions used to get no outline on the map without saying why. They now get a red outline on the map, their wedge on the compass turns red, and a note under the compass names them and says what to do (choose the next coarser resolution, or draw a smaller area). Desktop and phone.
+- Speed: no change. Download size: under 0.002 MB more.
+
 ### 0.24 (7 Dec 2026) · commit 72de95d
 Landing page:
 - **Hero:** now the Hobart south-easterly model, turned so the wind blows across the page with the open river on the right, where the long wind streaks and the calm eddies behind the points show clearly. Place names are gone. Height lines (every 100 m, heavier every 500 m) show the hills the wind bends around, and the moving streaks leave longer trails.
