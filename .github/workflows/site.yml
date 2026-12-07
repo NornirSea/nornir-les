@@ -3,8 +3,8 @@ name: Nornir website (Cloudflare Pages)
 # Builds the whole Nornir site and publishes it to Cloudflare Pages, on your own domain:
 #   /            Nornir home (home/ in this repository)
 #   /windfield/  Windfield landing page, app, spot pages and finished models (studio/ in this repository)
-#   /regatta/    Nornir Regatta (built on the iMac, from NornirSea/NornirSea's gh-pages branch, folder windfield/)
-#   /sea/        Nornir Sea forecast site (the rest of that gh-pages branch)
+#   /sea/        Nornir Sea, the sailing app (was Regatta; built on the iMac, from NornirSea/NornirSea's gh-pages
+#                branch, folder windfield/). /regatta/ redirects here. The iMac's forecast pages are not published.
 #   /legal/      Terms of use and privacy policy
 # Runs when studio/ or home/ change on main, every hour (to pick up the iMac's publishes), or by hand.
 #
@@ -48,7 +48,7 @@ jobs:
           [ -n "$SITE_URL" ] || missing="$missing SITE_URL"
           if [ -n "$missing" ]; then echo "::error::Not set up yet, missing:$missing (see the top of site.yml)"; exit 1; fi
       - uses: actions/checkout@v4
-      - name: Nornir Sea site and Regatta (published by the iMac)
+      - name: Nornir Sea app (published by the iMac)
         run: git clone --quiet --depth 1 --branch gh-pages https://github.com/NornirSea/NornirSea.git sea
       - name: Put the site together
         run: bash scripts/build_site.sh dist sea "$SITE_URL"

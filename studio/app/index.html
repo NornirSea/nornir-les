@@ -922,10 +922,10 @@ function acctView(v, lead, ok) {
   $('aLinks').innerHTML = c.links.map(([k, t]) => `<button type="button" data-v="${k}">${t}</button>`).join('');
   $('aLinks').querySelectorAll('[data-v]').forEach(b => b.onclick = () => acctView(b.dataset.v));
   const lead0 = $('aLead').textContent;                                     // so two quick opens can't add the sentence twice
-  if (v === 'me' && !lead) NA.access('regatta').then(x => {                // say how long the free Regatta access lasts
+  if (v === 'me' && !lead) NA.access('regatta').then(x => {                // say how long the free Nornir Sea access lasts
     if (ACC.view !== 'me' || !x.plan || $('aLead').textContent !== lead0) return;
     const d = x.ends.toLocaleDateString('en-AU', {day: 'numeric', month: 'long', year: 'numeric'});
-    $('aLead').textContent = lead0 + (x.ok ? ` Regatta: ${x.plan === 'trial' ? 'free' : 'access'} until ${d}.` : ` Your Regatta access ended on ${d}.`);
+    $('aLead').textContent = lead0 + (x.ok ? ` Nornir Sea: ${x.plan === 'trial' ? 'free' : 'access'} until ${d}.` : ` Your Nornir Sea access ended on ${d}.`);
   }).catch(() => {});
   const first = c.email && !$('aEmail').value ? $('aEmail') : c.pw ? $('aPw') : $('aGo').hidden ? $('aClose') : $('aGo');
   if (!$('acct').hidden) setTimeout(() => first.focus({preventScroll: true}), 30);

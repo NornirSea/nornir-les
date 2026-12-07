@@ -38,7 +38,8 @@ create policy "rename own orders" on public.windfield_orders for update to authe
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 -- ------------------------------------------------------------------ Access periods (free 30 days, later paid plans)
--- One row per person and product. Every new account gets 30 days of Regatta free, no card needed.
+-- One row per person and product. Every new account gets 30 days of Nornir Sea free, no card needed.
+-- (Nornir Sea was called Regatta; its product key stays 'regatta' so existing rows keep working.)
 -- People can read their own rows; only Nornir (service role, SQL editor, or later the payment webhook) changes them.
 create table if not exists public.nornir_access (
   user_id     uuid not null references auth.users (id) on delete cascade,
