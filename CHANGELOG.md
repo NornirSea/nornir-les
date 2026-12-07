@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.24.1 (7 Dec 2026) · commit PENDING
+### 0.24.1 (7 Dec 2026) · commit f790a5d
 Windfield app fix:
 - When an area is too big for the chosen resolution in some wind directions (typically the diagonal ones at 50 m, where the model runs at an angle and needs more room), those directions used to get no outline on the map without saying why. They now get a red outline on the map, their wedge on the compass turns red, and a note under the compass names them and says what to do (choose the next coarser resolution, or draw a smaller area). Desktop and phone.
 - Speed: no change. Download size: under 0.002 MB more.
