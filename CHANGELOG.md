@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.25.1 (7 Dec 2026) · spot pages: flow lines, Sydney at 50 m
+- The spot page maps now show moving white flow lines that follow the modelled wind, the same as in the app, in place of the static arrows. A "Show" switch brings the arrows back, and devices set to reduce motion start on arrows. The animation pauses while the map is dragged, scrolled off screen or the tab is hidden, and runs at 30 fps on phones to save battery.
+- The tap-to-read popup draws over the arrows and lines.
+- Spot examples now show at most two wind directions, run at 50 m. Sydney Harbour shows the north-easterly sea breeze (opens on it) and the south-westerly, from the Heads to Bradleys Head (a 50 m run must fit GitHub's 6-hour limit, so the area is about 6.5 x 4.4 km). A page shows only its own directions, so the older 200 m N/E/S/W runs are hidden.
+
 ### 0.25 (7 Dec 2026) · commit a3d9326
 Nornir accounts (first step):
 - **Sign in and create an account** from the new button at the top of the panel (on phones: the ☰ menu). Email and password, or a sign-in link by email; "Forgot your password?" emails a link to choose a new one. New accounts confirm their email address first. One account will work across all Nornir apps.

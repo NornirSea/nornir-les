@@ -40,18 +40,19 @@
 
 <section id="mapsec"><div class="wrap">
   <div class="mapwrap" id="mapwrap">
-    <div id="map" role="region" aria-label="Wind map of The Whitsundays"></div><canvas class="ov" id="ov"></canvas>
+    <div id="map" role="region" aria-label="Wind map of The Whitsundays"></div><canvas class="ov" id="fl"></canvas><canvas class="ov" id="ov"></canvas>
     <div class="ctl" id="ctl" hidden>
       <p class="lab">WIND FROM</p><div class="seg" id="dirs"></div>
       <p class="lab">FORECAST WIND</p>
       <div class="kn"><input id="kn" type="range" min="5" max="35" step="1" value="15" aria-label="Forecast wind in knots"><output id="knv">15<small>kn</small></output></div>
       <div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div>
-      <p class="lab" style="margin-top:12px">HEIGHT ABOVE GROUND</p><div class="seg" id="lvl"></div>
+      <p class="lab" style="margin-top:12px">SHOW</p><div class="seg" id="show"><button data-k="flow">Flow lines</button><button data-k="arrows">Arrows</button></div>
+      <p class="lab">HEIGHT ABOVE GROUND</p><div class="seg" id="lvl"></div>
       <div class="status" id="status">Loading the model…</div>
     </div>
     <div class="soonbox" id="status2"></div>
   </div>
-  <p class="mapnote">Set the forecast wind for the spot and the map shows what each patch gets: the colours are wind speed in knots, the arrows the direction near the ground. The model is untuned (neutral air, free world-wide terrain and land-cover data), so read it for the pattern, where the wind speeds up, drops or swings, rather than exact numbers.</p>
+  <p class="mapnote">Set the forecast wind for the spot and the map shows what each patch gets: the colours are wind speed in knots, and the moving lines (or arrows) follow the wind near the ground. The model is untuned (neutral air, free world-wide terrain and land-cover data), so read it for the pattern, where the wind speeds up, drops or swings, rather than exact numbers.</p>
 </div></section>
 
 <section class="alt"><div class="wrap">
