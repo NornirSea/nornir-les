@@ -449,7 +449,7 @@ const STAFF = (() => {
   } catch (e) { return q !== null && q !== 'off'; }
 })();
 const PRICE_TAG = STAFF ? 'STAFF RUN<br>NO CHARGE' : 'ORDERING OPENS<br>IN JANUARY';
-const CLOSED_NOTE = 'Ordering opens in January. Until then you can draw any area to see its price, and explore the free race showcases under My models.';
+const CLOSED_NOTE = 'Ordering opens in January. Until then you can draw any area to see its price, and explore the free Sydney to Hobart race models on the spot pages (Windfield home, then See the free race models).';
 const GRID_NOTE = {200: 'Big areas and the broad pattern: valleys, headlands, wind shadows of ranges. Fast and cheap.',
                    100: 'Bays, harbours and farms: the main bends and wind shadows.',
                    50: 'Racing areas and sites: gusty patches, shadows of headlands and trees. Smaller areas only.'};
@@ -921,10 +921,11 @@ function acctView(v, lead, ok) {
   $('aErr').hidden = true; $('aOk').hidden = !ok; $('aOk').textContent = ok || '';
   $('aLinks').innerHTML = c.links.map(([k, t]) => `<button type="button" data-v="${k}">${t}</button>`).join('');
   $('aLinks').querySelectorAll('[data-v]').forEach(b => b.onclick = () => acctView(b.dataset.v));
+  const lead0 = $('aLead').textContent;                                     // so two quick opens can't add the sentence twice
   if (v === 'me' && !lead) NA.access('regatta').then(x => {                // say how long the free Regatta access lasts
-    if (ACC.view !== 'me' || !x.plan) return;
+    if (ACC.view !== 'me' || !x.plan || $('aLead').textContent !== lead0) return;
     const d = x.ends.toLocaleDateString('en-AU', {day: 'numeric', month: 'long', year: 'numeric'});
-    $('aLead').textContent += x.ok ? ` Regatta: ${x.plan === 'trial' ? 'free' : 'access'} until ${d}.` : ` Your Regatta access ended on ${d}.`;
+    $('aLead').textContent = lead0 + (x.ok ? ` Regatta: ${x.plan === 'trial' ? 'free' : 'access'} until ${d}.` : ` Your Regatta access ended on ${d}.`);
   }).catch(() => {});
   const first = c.email && !$('aEmail').value ? $('aEmail') : c.pw ? $('aPw') : $('aGo').hidden ? $('aClose') : $('aGo');
   if (!$('acct').hidden) setTimeout(() => first.focus({preventScroll: true}), 30);
