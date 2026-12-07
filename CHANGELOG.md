@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.25 (7 Dec 2026) · commit PENDING
+### 0.25 (7 Dec 2026) · commit a3d9326
 Nornir accounts (first step):
 - **Sign in and create an account** from the new button at the top of the panel (on phones: the ☰ menu). Email and password, or a sign-in link by email; "Forgot your password?" emails a link to choose a new one. New accounts confirm their email address first. One account will work across all Nornir apps.
 - **Ordering needs an account.** Anyone can still draw an area, pick directions and see the price; the button then says "Sign in to order", and your area and choices stay put while you sign in. Each order (and each direction added later) is saved to your account before the run starts.
