@@ -1,5 +1,5 @@
 {
- "about": "Free sample wind maps, one page per spot. scripts/spot_pages.py writes studio/spots/<slug>/index.html from this file. A spot's models are the Studio orders listed under 'models' plus any order named exactly 'Sample spot (<slug>)'; the page finds them in studio/orders/index.json when it loads, so a finished run shows up without rebuilding the pages. 'featured' is the direction the page opens on (once it is modelled; until then the first modelled one). 'run' is the order to start for the spot (scripts/spot_pages.py --orders prints them).",
+ "about": "Free sample wind maps, one page per spot. scripts/spot_pages.py writes studio/spots/<slug>/index.html from this file. A spot shows at most two wind directions, run at 50 m, with flow lines. A spot's models are the Studio orders listed under 'models' plus any order named exactly 'Sample spot (<slug>)'; the page finds them in studio/orders/index.json when it loads, so a finished run shows up without rebuilding the pages. 'featured' is the direction the page opens on (once it is modelled; until then the first modelled one). 'run' is the order to start for the spot (scripts/spot_pages.py --orders prints them). A page shows only the runs whose direction is one of its 'winds', so older runs in the same order are left out.",
  "spots": [
   {
    "slug": "wellington-harbour",
@@ -319,7 +319,7 @@
   {
    "slug": "sydney-harbour",
    "name": "Sydney Harbour",
-   "place": "Sydney Harbour, from the Heads to the Bridge",
+   "place": "Sydney Harbour, from the Heads to Bradleys Head",
    "region": "New South Wales",
    "country": "Australia",
    "uses": [
@@ -333,43 +333,31 @@
     "url": "https://pulsetasmania.com.au/news/142-boats-to-take-part-in-2025-sydney-to-hobart-yacht-race"
    },
    "terrain": "Sandstone headlands and 80 m cliffs at the Heads, and a twisting shoreline of points and bays. Each point bends the wind and each bay holds its own patch of light air.",
-   "featured": 90,
+   "featured": 45,
    "winds": [
     {
-     "dir": 90,
-     "name": "Easterly",
-     "note": "Close to the summer sea breeze, and it comes straight in through the Heads, which face east. Look for how it fans out past the Heads and bends around Bradleys Head and the points of the Eastern Suburbs."
+     "dir": 45,
+     "name": "North-easterly sea breeze",
+     "note": "The classic summer afternoon breeze, coming in off the sea through the Heads. Look for how North and South Head funnel it into the harbour and how it bends around Middle Head and Bradleys Head into the bays."
     },
     {
-     "dir": 0,
-     "name": "Northerly",
-     "note": "Often warm, ahead of a change, blowing off the North Shore across the harbour. Look for the lanes down the north-south bays and the shadows under the southern shore's cliffs."
-    },
-    {
-     "dir": 180,
-     "name": "Southerly (buster)",
-     "note": "The sharp cool change. Look for the shadows under the southern shore and the gusts down the bays."
-    },
-    {
-     "dir": 270,
-     "name": "Westerly",
-     "note": "The winter wind, off the land. Look for the gusty lanes down the harbour and the holes behind the city and the headlands."
+     "dir": 225,
+     "name": "South-westerly",
+     "note": "Off the land, from the city side, and out through the Heads. Look for the gusty lanes down the harbour and the wind holes in the lee of the headlands and the eastern suburbs' cliffs."
     }
    ],
    "run": {
     "bbox": [
-     151.18,
-     -33.88,
-     151.32,
-     -33.79
+     151.235,
+     -33.865,
+     151.305,
+     -33.825
     ],
     "directions": [
-     0,
-     90,
-     180,
-     270
+     45,
+     225
     ],
-    "dx": 200
+    "dx": 50
    },
    "models": []
   },
