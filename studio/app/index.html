@@ -26,7 +26,29 @@ a{color:var(--cur)}
 .app{display:grid;grid-template-columns:330px minmax(0,1fr);gap:10px;height:100%;padding:10px}
 .col{display:flex;flex-direction:column;gap:10px;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
-.brand{padding:14px 16px}
+.brand{padding:14px 16px;position:relative}
+.acctBtn{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:7px;min-height:34px;padding:0 12px 0 6px;border-radius:17px;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(255,255,255,.05);color:var(--ink);font:600 14px var(--num);cursor:pointer}
+.acctBtn:hover{border-color:var(--sig)}
+.acctBtn i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--sig);color:#111;font:700 13px var(--num);font-style:normal}
+.acctBtn.out i{background:rgba(255,255,255,.12);color:var(--ink)}
+.amask{position:fixed;inset:0;z-index:90;background:rgba(5,8,11,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.adlg{position:fixed;z-index:91;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;
+  background:var(--panel,#131a21);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.adlg h2{margin:2px 0 6px;font:700 26px/1.1 var(--num)}
+.adlg .mark{font:600 12px var(--num);letter-spacing:.08em;color:var(--mute)}
+.adlg label{display:block;margin-top:12px;font:600 13px var(--num);letter-spacing:.03em;color:var(--mute)}
+.adlg input{display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.3);color:var(--ink);font:400 16px var(--txt,inherit)}
+.adlg input:focus{outline:none;border-color:var(--sig)}
+.adlg .btn{width:100%;min-height:48px;margin-top:16px}
+.adlg .ax{position:absolute;top:10px;right:10px;width:38px;height:38px;border:0;border-radius:50%;background:none;color:var(--mute);font-size:24px;cursor:pointer}
+.adlg .ax:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.adlg .alinks{display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.adlg .alinks button{background:none;border:0;padding:8px 0;color:var(--cur);font:500 15px var(--txt,inherit);text-align:left;cursor:pointer}
+.adlg .alinks button:hover{text-decoration:underline}
+.adlg .aok{color:var(--good);font-size:14px;margin:12px 0 0}
+.adlg .bad{margin-top:12px}
+.adlg .note{font-size:14px;line-height:1.45}
+.signin{margin-top:10px}
 .brand .mark{font:600 13px var(--num);letter-spacing:.06em;color:var(--mute)}
 .brand h1{margin:2px 0 0;font:700 34px/1 var(--num);letter-spacing:.01em}
 .brand h1 span{color:var(--sig)}.brand h1 em{font-style:normal;color:var(--mute);font-weight:600}
@@ -272,17 +294,34 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   <nav class="dmenu">
     <button class="ditem" data-go id="dNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New model</button>
     <button class="ditem" data-go id="dMine"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>My models</button>
+    <button class="ditem" data-go id="dAcct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Sign in</span></button>
     <button class="ditem" data-go id="dLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg>Map style &amp; layers</button>
     <hr>
     <a class="ditem" href="../"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Windfield home</a>
   </nav>
   <div class="dfoot">Prototype for testing. Not for navigation or safety-critical use.</div>
 </aside>
+<div class="amask" id="amask" hidden></div>
+<div class="adlg" id="acct" role="dialog" aria-modal="true" aria-labelledby="aTitle" hidden>
+  <button class="ax" id="aClose" type="button" aria-label="Close">×</button>
+  <div class="mark">NORNIR ACCOUNT</div>
+  <h2 id="aTitle">Sign in</h2>
+  <p class="note" id="aLead"></p>
+  <form id="aForm" novalidate>
+    <label id="aEmailL">Email<input id="aEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"></label>
+    <label id="aPwL">Password<input id="aPw" type="password" autocomplete="current-password"></label>
+    <p class="bad" id="aErr" role="alert" hidden></p>
+    <p class="aok" id="aOk" role="status" hidden></p>
+    <button class="btn go" id="aGo" type="submit">Sign in</button>
+  </form>
+  <div class="alinks" id="aLinks"></div>
+</div>
 <main class="app">
   <div class="col" id="colL" role="region" aria-label="Wind model controls">
     <div class="card brand"><a href="../" style="color:inherit;text-decoration:none"><div class="mark">NORNIR</div><h1>Wind<span>field</span></h1></a>
       <div class="sub">Turbulence-resolving wind models (LES) for any area, over real terrain, ready in a few hours.</div>
-      <div class="proto">PROTOTYPE · TESTING ONLY</div></div>
+      <div class="proto">PROTOTYPE · TESTING ONLY</div>
+      <button class="acctBtn out" id="acctBtn" type="button" aria-haspopup="dialog"><i aria-hidden="true">?</i><span>Sign in</span></button></div>
     <div class="seg" id="tabs"><button data-t="new" aria-pressed="true">New model</button><button data-t="mine" aria-pressed="false">My models</button></div>
 
     <div class="panels" id="pNew">
@@ -392,6 +431,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 </main>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
 <script src="../mapbox.js"></script>
+<script src="../nornir-auth.js"></script>
 <script>
 'use strict';
 // ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
@@ -748,6 +788,7 @@ function refreshNew() {
       rows += `<tr><td>${dirName(d)}</td><td>${l.nx}×${l.ny}</td><td>~${l.hours.toFixed(1)} h</td><td>A$${price}</td></tr>`;
     }
     html = `<table class="est"><tr><th>FROM</th><th>CELLS</th><th>COMPUTE</th><th>PRICE</th></tr>${rows}</table>`;
+    N.total = tot;
     if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">TOTAL TO PAY</div><div class="big">A$${tot}</div></div>` +
                     `<div style="text-align:right;font:600 14px var(--num);color:var(--good)">NO CHARGE IN<br>THE PROTOTYPE</div></div>` +
                     `<p class="note">Dashed: the whole model for each direction. Blue: where it uses real terrain; outside it the ground is smoothed to sea level. High ground can add a lot of time: once the terrain is read, a run that would take too long on a 50 m or 100 m grid switches to the next coarser grid and says so.</p>`;
@@ -765,7 +806,7 @@ function refreshNew() {
   map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
   $('orderJson').textContent = JSON.stringify(currentOrder());
   $('run').disabled = !(N.ok && $('ack').checked);
-  $('run').textContent = (N.ok ? `PAY A$${tot} AND RUN MODEL` : 'PAY AND RUN MODEL') + (GH.ok ? '' : ' (VIA GITHUB ISSUE)');
+  $('run').textContent = !NA.user() ? 'SIGN IN TO ORDER' : (N.ok ? `PAY A$${tot} AND RUN MODEL` : 'PAY AND RUN MODEL') + (GH.ok ? '' : ' (VIA GITHUB ISSUE)');
   $('st1').classList.toggle('done', !!N.bbox && !errs.length); $('st2').classList.toggle('done', dl.length > 0); $('st3').classList.toggle('done', N.ok);
   $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
   if (HD.drag !== null && km) $('probe').innerHTML = `<b>${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km</b>`;
@@ -836,14 +877,112 @@ $('ghSave').onclick = () => { const t = $('ghTok').value.trim(); if (!t) return;
 $('ghForget').onclick = () => { GH.token = null; GH.ok = false; try { localStorage.removeItem('wfs_ghtoken'); } catch (e) {} ghShow(); };
 ghCheck();
 
+// ------------------------------------------------------------ Nornir account (sign in, create account, password)
+const MY = {refs: new Set(), ids: new Set(), loaded: false};    // this person's orders, and the models they own
+async function loadMyOrders() {
+  MY.refs = new Set(); MY.ids = new Set(); MY.loaded = false;
+  if (!NA.user()) return;
+  try {
+    const rows = await NA.db('windfield_orders?select=id,model_id,add_to&order=created_at.desc&limit=1000');
+    for (const r of rows || []) { MY.refs.add(r.id); if (r.model_id) MY.ids.add(r.model_id); if (r.add_to) MY.ids.add(r.add_to); }
+    MY.loaded = true;
+  } catch (e) { console.warn('orders:', e.message); }
+}
+const ACC = {view: 'in', back: null};
+const AV = {   // the dialog's views: title, lead text, which boxes show, button, links
+  in: {t: 'Sign in', email: 1, pw: 'current-password', go: 'Sign in', links: [['forgot', 'Forgot your password?'], ['link', 'Email me a sign-in link instead'], ['up', 'New to Nornir? Create an account']]},
+  up: {t: 'Create your account', lead: 'One account for all Nornir apps. Use at least 10 characters for the password.', email: 1, pw: 'new-password', go: 'Create account', links: [['in', 'Already have an account? Sign in']]},
+  link: {t: 'Email me a link', lead: 'We\'ll email you a link that signs you in, no password needed.', email: 1, go: 'Send the link', links: [['in', 'Back to sign in']]},
+  forgot: {t: 'Forgot your password?', lead: 'We\'ll email you a link to choose a new one.', email: 1, go: 'Send the link', links: [['in', 'Back to sign in']]},
+  sent: {t: 'Check your email', links: [['in', 'Back to sign in']]},
+  newpw: {t: 'Choose a new password', lead: 'At least 10 characters.', pw: 'new-password', go: 'Save password', links: []},
+  me: {t: 'Your account', go: 'Sign out', links: [['newpw', 'Change password']]},
+};
+function acctView(v, lead, ok) {
+  const c = AV[v]; ACC.view = v;
+  $('aTitle').textContent = c.t;
+  $('aLead').textContent = lead || (v === 'me' ? `Signed in as ${NA.user()?.email || ''}.` : c.lead || ''); $('aLead').hidden = !$('aLead').textContent;
+  $('aEmailL').hidden = !c.email; $('aPwL').hidden = !c.pw;
+  if (c.pw) { $('aPw').autocomplete = c.pw; $('aPwL').firstChild.textContent = v === 'newpw' ? 'New password' : 'Password'; $('aPw').value = ''; }
+  $('aGo').hidden = !c.go; $('aGo').textContent = c.go || ''; $('aGo').disabled = false;
+  $('aGo').className = v === 'me' ? 'btn' : 'btn go';
+  $('aErr').hidden = true; $('aOk').hidden = !ok; $('aOk').textContent = ok || '';
+  $('aLinks').innerHTML = c.links.map(([k, t]) => `<button type="button" data-v="${k}">${t}</button>`).join('');
+  $('aLinks').querySelectorAll('[data-v]').forEach(b => b.onclick = () => acctView(b.dataset.v));
+  const first = c.email && !$('aEmail').value ? $('aEmail') : c.pw ? $('aPw') : $('aGo').hidden ? $('aClose') : $('aGo');
+  if (!$('acct').hidden) setTimeout(() => first.focus({preventScroll: true}), 30);
+}
+function openAcct(v, lead) {
+  ACC.back = document.activeElement;
+  $('acct').hidden = $('amask').hidden = false;
+  acctView(v || (NA.user() ? 'me' : 'in'), lead);
+}
+function closeAcct() { $('acct').hidden = $('amask').hidden = true; ACC.back?.focus?.({preventScroll: true}); }
+$('aClose').onclick = closeAcct; $('amask').onclick = closeAcct;
+$('acct').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.stopPropagation(); closeAcct(); }
+  if (e.key === 'Tab') {                                            // keep the keyboard inside the dialog
+    const f = [...$('acct').querySelectorAll('button,input')].filter(x => !x.closest('[hidden]') && !x.hidden && !x.disabled);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+});
+$('aForm').onsubmit = async e => {
+  e.preventDefault();
+  const v = ACC.view, email = $('aEmail').value.trim(), pw = $('aPw').value, err = t => { $('aErr').textContent = t; $('aErr').hidden = false; };
+  $('aErr').hidden = true;
+  if (v === 'me') { await NA.signOut(); closeAcct(); return; }
+  if (AV[v].email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Please enter your email address.');
+  if (AV[v].pw && !pw) return err('Please enter your password.');
+  if ((v === 'up' || v === 'newpw') && pw.length < 10) return err('Use at least 10 characters for the password.');
+  $('aGo').disabled = true; const was = $('aGo').textContent; $('aGo').textContent = 'One moment…';
+  try {
+    if (v === 'in') { await NA.signIn(email, pw); closeAcct(); }
+    else if (v === 'up') {
+      const r = await NA.signUp(email, pw);
+      if (r.confirm) acctView('sent', `We've emailed a link to ${email}. Open it on this device to finish making your account. (Check your junk folder if it hasn't arrived in a few minutes.)`);
+      else closeAcct();
+    }
+    else if (v === 'link') { await NA.emailLink(email); acctView('sent', `If there's a Nornir account for ${email}, a sign-in link is on its way. Open it on this device.`); }
+    else if (v === 'forgot') { await NA.forgot(email); acctView('sent', `If there's a Nornir account for ${email}, a link to choose a new password is on its way. Open it on this device.`); }
+    else if (v === 'newpw') { await NA.setPassword(pw); acctView('me', '', 'Your new password is saved.'); }
+  } catch (ex) { err(ex.message); $('aGo').disabled = false; $('aGo').textContent = was; }
+};
+function showAcct() {
+  const u = NA.user();
+  $('acctBtn').classList.toggle('out', !u);
+  $('acctBtn').querySelector('i').textContent = u ? (u.email || '?')[0].toUpperCase() : '?';
+  $('acctBtn').querySelector('span').textContent = u ? 'Account' : 'Sign in';
+  $('acctBtn').title = u ? `Signed in as ${u.email}` : 'Sign in or create an account';
+  $('dAcct').querySelector('span').textContent = u ? 'Your account' : 'Sign in';
+}
+$('acctBtn').onclick = () => openAcct();
+$('dAcct').onclick = () => openAcct();
+NA.onChange(async () => { showAcct(); await loadMyOrders(); refresh(); renderList(); loadRuns(); });
+showAcct();
+// back from an emailed link (confirm the account, sign-in link, or forgotten password)
+NA.fromLink().then(type => {
+  if (type === 'recovery') openAcct('newpw', 'You\'re signed in. Choose a new password.');
+  else if (type) openAcct('me', '', type === 'signup' ? 'Your account is ready. Welcome to Nornir.' : 'You\'re signed in.');
+}).catch(e => openAcct('in', '', '') || ($('aErr').textContent = e.message, $('aErr').hidden = false));
+
 $('run').onclick = async () => {
+  if (!NA.user()) { openAcct('in', 'Sign in or create an account to place your order. Your area and choices stay as they are.'); return; }
   const o = currentOrder();
   // a default name that is unique (date, time and the area's centre), so two unnamed orders never share a name
   if (!o.name) { const t = new Date(), c = [(o.bbox[1] + o.bbox[3]) / 2, (o.bbox[0] + o.bbox[2]) / 2];
     o.name = `Area ${t.toLocaleDateString('en-AU', {day: 'numeric', month: 'short'})} ${t.toTimeString().slice(0, 5)} · ${Math.abs(c[0]).toFixed(2)}°${c[0] < 0 ? 'S' : 'N'} ${Math.abs(c[1]).toFixed(2)}°${c[1] < 0 ? 'W' : 'E'}`; }
+  // record the order in the person's account first; its id goes with the run so the model is theirs
+  $('run').disabled = true; $('runNote').textContent = 'Saving your order…';
+  try {
+    const [row] = await NA.db('windfield_orders', {method: 'POST', prefer: 'return=representation',
+      body: {name: o.name, bbox: o.bbox, directions: o.directions, dx: o.dx, price_aud: N.total ?? null}});
+    o.ref = row.id; MY.refs.add(row.id);
+  } catch (e) { $('runNote').dataset.sent = 'Could not save the order: ' + e.message; refresh(); return; }
   if (GH.ok) {
-    const tag = `${o.name} · ${Math.random().toString(36).slice(2, 6)}`;
-    $('run').disabled = true; $('runNote').textContent = 'Starting…';
+    const tag = `${o.name} · ${o.ref.slice(0, 4)}`;
+    $('runNote').textContent = 'Starting…';
     try {
       const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
         body: JSON.stringify({ref: 'main', inputs: {order: JSON.stringify(o), tag, build_only: 'false'}})});
@@ -877,6 +1016,7 @@ function setCont(on) {
 setCont(M.show.cont);
 $('lCont').onchange = () => setCont($('lCont').checked);
 async function loadMine() {
+  if (NA.user() && !MY.loaded) await loadMyOrders();
   try { const r = await fetch('../orders/index.json?t=' + Date.now(), {cache: 'no-store'}); M.idx = r.ok ? await r.json() : {orders: []}; }
   catch (e) { M.idx = {orders: []}; }
   renderList(); refresh();
@@ -892,7 +1032,8 @@ async function loadRuns() {
     const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/runs?per_page=12`, {anon: !GH.ok});
     const runs = r.ok ? (await r.json()).workflow_runs : [];
     const now = Date.now();
-    const show = runs.filter(x => (x.event === 'workflow_dispatch' || x.event === 'issues') && /^Studio /.test(x.display_title)).filter(x => x.status !== 'completed' ||
+    const mine = x => GH.ok || [...MY.refs].some(id => x.display_title.endsWith(' · ' + id.slice(0, 4)));
+    const show = runs.filter(x => (x.event === 'workflow_dispatch' || x.event === 'issues') && /^Studio /.test(x.display_title) && mine(x)).filter(x => x.status !== 'completed' ||
       (x.conclusion !== 'success' && x.conclusion !== 'skipped' && now - Date.parse(x.updated_at) < 6 * 36e5 &&
        !runs.some(y => y.conclusion === 'success' && y.display_title === x.display_title && Date.parse(y.created_at) > Date.parse(x.created_at))));   // a failure is hidden once the very same order (same name and tag) has run again
     const data = [];
@@ -987,8 +1128,9 @@ async function rename(o, name) {
 // your own order of the list (this device): models you move stay put; new ones appear at the top
 let ORDER = store('order') || [], DELETED = store('deleted') || [];
 const BOX = {buy: null, del: null};           // the open "add a direction" or "delete" box: {id, d} / id
+const isMine = o => GH.ok || MY.ids.has(o.id) || (o.refs || []).some(r => MY.refs.has(r));
 function listOrders() {
-  const all = (M.idx?.orders || []).slice().reverse().filter(o => !DELETED.includes(o.id));
+  const all = (M.idx?.orders || []).slice().reverse().filter(o => !DELETED.includes(o.id) && isMine(o));
   const rank = id => ORDER.indexOf(id);
   return [...all.filter(o => rank(o.id) < 0), ...all.filter(o => rank(o.id) >= 0).sort((a, b) => rank(a.id) - rank(b.id))];
 }
@@ -1005,8 +1147,14 @@ function buyQuote(o, d) {            // price for one more direction at the mode
 }
 async function buyDirection(o, d) {
   const q = buyQuote(o, d); if (!q) return;
-  const name = nameOf(o), tag = `${name} +${dirName(d)} · ${Math.random().toString(36).slice(2, 6)}`;
-  const order = {v: 1, name, bbox: o.bbox, directions: [d], dx: q.dx, add_to: o.id};
+  if (!NA.user()) { renderList(); openAcct('in', 'Sign in to add a direction to this model.'); return; }
+  const name = nameOf(o), order = {v: 1, name, bbox: o.bbox, directions: [d], dx: q.dx, add_to: o.id};
+  try {
+    const [row] = await NA.db('windfield_orders', {method: 'POST', prefer: 'return=representation',
+      body: {name, bbox: o.bbox, directions: [d], dx: q.dx, add_to: o.id, price_aud: q.price}});
+    order.ref = row.id; MY.refs.add(row.id);
+  } catch (e) { $('renNote').textContent = 'Could not save the order: ' + e.message; renderList(); return; }
+  const tag = `${name} +${dirName(d)} · ${order.ref.slice(0, 4)}`;
   try {
     const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
       body: JSON.stringify({ref: 'main', inputs: {order: JSON.stringify(order), tag, build_only: 'false'}})});
@@ -1067,7 +1215,9 @@ function renderList() {
       `<button class="ren" data-ren="${esc(o.id)}" aria-label="Rename ${esc(nameOf(o))}">Rename</button><button class="ren del" data-del aria-label="Delete ${esc(nameOf(o))}">Delete</button></span></div>` +
       (pend ? `<small class="pend">${GH.ok ? 'new name saving… (a few minutes)' : 'renamed on this device only'}</small>` : '') +
       `<small>${esc(o.done)} · ${dx} m resolution · ${o.runs.length} wind direction${o.runs.length === 1 ? '' : 's'} · faded ones can be added</small><div class="dchips">${chips}</div>${box}</div>`;
-  }).join('') : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>') + `<p class="note" id="renNote">${esc(note)}</p>`;
+  }).join('') : !NA.user() && !GH.ok ? '<p class="note" style="margin:0">Sign in to see your models.</p><button class="btn go signin" data-signin type="button">Sign in</button>'
+    : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>') + `<p class="note" id="renNote">${esc(note)}</p>`;
+  $('list').querySelector('[data-signin]')?.addEventListener('click', () => openAcct('in'));
   const L = $('list'), orderOf = el => M.idx.orders.find(x => x.id === el.closest('.item').dataset.id);
   L.querySelectorAll('[data-mv]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); moveOrder(orderOf(bt).id, +bt.dataset.mv); });
   L.querySelectorAll('[data-del]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); BOX.del = orderOf(bt).id; BOX.buy = null; renderList(); });

@@ -9,6 +9,16 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.25 (7 Dec 2026) · commit PENDING
+Nornir accounts (first step):
+- **Sign in and create an account** from the new button at the top of the panel (on phones: the ☰ menu). Email and password, or a sign-in link by email; "Forgot your password?" emails a link to choose a new one. New accounts confirm their email address first. One account will work across all Nornir apps.
+- **Ordering needs an account.** Anyone can still draw an area, pick directions and see the price; the button then says "Sign in to order", and your area and choices stay put while you sign in. Each order (and each direction added later) is saved to your account before the run starts.
+- **My models shows only your own models** and your own runs in progress. Signed out, it asks you to sign in. (Connected to GitHub as the owner, you still see everything.)
+- Accounts live in a Supabase project in Sydney. Its rules let a signed-in person read and add only their own orders; signed-out visitors can't read anything. The page uses only the public "publishable" key; no secret key is in the code. The database setup is in supabase/schema.sql.
+- Model runs record which account order made them, so a finished model lands under the right person's My models.
+- Not yet: the model files and the list of finished models are still published on the public site, and runs are still started through GitHub; those move to the private side with payments. Sign-in emails come from Supabase's built-in sender (a few emails an hour) until our own email service is connected.
+- Speed: no noticeable change (one small request to load your orders when signed in). Download size: about +0.02 MB (a 0.008 MB shared sign-in file and the account screens).
+
 ### 0.24.1 (7 Dec 2026) · commit f790a5d
 Windfield app fix:
 - When an area is too big for the chosen resolution in some wind directions (typically the diagonal ones at 50 m, where the model runs at an angle and needs more room), those directions used to get no outline on the map without saying why. They now get a red outline on the map, their wedge on the compass turns red, and a note under the compass names them and says what to do (choose the next coarser resolution, or draw a smaller area). Desktop and phone.

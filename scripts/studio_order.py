@@ -54,6 +54,12 @@ def main():
         raw["id"] = oid
         order = sb.check_order(raw)
         order["issue"] = int(num) if num.strip() else None
+        # the order's id in the Nornir accounts database (a UUID), if it came from a signed-in person
+        ref = raw.get("ref")
+        if ref is not None:
+            if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", str(ref)):
+                raise ValueError("bad account order id")
+            order["ref"] = str(ref)
         plan = sb.plan(order)
     except (ValueError, json.JSONDecodeError) as ex:
         open("summary.md", "w").write(f"**Order not accepted:** {ex}\n\nMake a new order on the [Studio page]({PAGE}).\n")
