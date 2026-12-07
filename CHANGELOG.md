@@ -9,7 +9,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.24 (7 Dec 2026) · commit PENDING
+### 0.24 (7 Dec 2026) · commit 72de95d
 Landing page:
 - **Hero:** now the Hobart south-easterly model, turned so the wind blows across the page with the open river on the right, where the long wind streaks and the calm eddies behind the points show clearly. Place names are gone. Height lines (every 100 m, heavier every 500 m) show the hills the wind bends around, and the moving streaks leave longer trails.
 - **Stats strip:** each box now has a plain heading (How fine, How big, How quick, Where) and a sentence a first-time visitor can follow, for example "a wind reading every 50 metres … a normal forecast gives one reading every 9 km".
