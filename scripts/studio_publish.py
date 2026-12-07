@@ -129,6 +129,11 @@ def index(order_file, order_dir, index_file):
     entry = dict(id=order["id"], name=order["name"], bbox=order["bbox"], directions=order["directions"],
                  runs=runs, issue=order.get("issue"),
                  done=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
+    # the account order(s) behind the model (ids from the Nornir accounts database), so it shows under the
+    # orderer's My models; extra directions bought later add their order id
+    refs = set(old.get("refs", []) if old else []) | ({order["ref"]} if order.get("ref") else set())
+    if refs:
+        entry["refs"] = sorted(refs)
     if old:      # directions added to a model already made: keep its name, place in the list and the others
         entry.update(name=old["name"], issue=old.get("issue"), directions=sorted(set(old["directions"]) | set(order["directions"])))
         idx["orders"] = [entry if o["id"] == order["id"] else o for o in idx["orders"]]

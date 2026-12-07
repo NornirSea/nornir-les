@@ -26,7 +26,29 @@ a{color:var(--cur)}
 .app{display:grid;grid-template-columns:330px minmax(0,1fr);gap:10px;height:100%;padding:10px}
 .col{display:flex;flex-direction:column;gap:10px;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
-.brand{padding:14px 16px}
+.brand{padding:14px 16px;position:relative}
+.acctBtn{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:7px;min-height:34px;padding:0 12px 0 6px;border-radius:17px;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(255,255,255,.05);color:var(--ink);font:600 14px var(--num);cursor:pointer}
+.acctBtn:hover{border-color:var(--sig)}
+.acctBtn i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--sig);color:#111;font:700 13px var(--num);font-style:normal}
+.acctBtn.out i{background:rgba(255,255,255,.12);color:var(--ink)}
+.amask{position:fixed;inset:0;z-index:90;background:rgba(5,8,11,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.adlg{position:fixed;z-index:91;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;
+  background:var(--panel,#131a21);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.adlg h2{margin:2px 0 6px;font:700 26px/1.1 var(--num)}
+.adlg .mark{font:600 12px var(--num);letter-spacing:.08em;color:var(--mute)}
+.adlg label{display:block;margin-top:12px;font:600 13px var(--num);letter-spacing:.03em;color:var(--mute)}
+.adlg input{display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.3);color:var(--ink);font:400 16px var(--txt,inherit)}
+.adlg input:focus{outline:none;border-color:var(--sig)}
+.adlg .btn{width:100%;min-height:48px;margin-top:16px}
+.adlg .ax{position:absolute;top:10px;right:10px;width:38px;height:38px;border:0;border-radius:50%;background:none;color:var(--mute);font-size:24px;cursor:pointer}
+.adlg .ax:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.adlg .alinks{display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.adlg .alinks button{background:none;border:0;padding:8px 0;color:var(--cur);font:500 15px var(--txt,inherit);text-align:left;cursor:pointer}
+.adlg .alinks button:hover{text-decoration:underline}
+.adlg .aok{color:var(--good);font-size:14px;margin:12px 0 0}
+.adlg .bad{margin-top:12px}
+.adlg .note{font-size:14px;line-height:1.45}
+.signin{margin-top:10px}
 .brand .mark{font:600 13px var(--num);letter-spacing:.06em;color:var(--mute)}
 .brand h1{margin:2px 0 0;font:700 34px/1 var(--num);letter-spacing:.01em}
 .brand h1 span{color:var(--sig)}.brand h1 em{font-style:normal;color:var(--mute);font-weight:600}
@@ -74,6 +96,8 @@ details.before{margin-top:10px}details.before summary{font:600 13px var(--num);l
 #compass .sec{fill:rgba(255,255,255,.035);stroke:rgba(255,255,255,.09);stroke-width:1;cursor:pointer;transition:fill .15s}
 #compass .sec:hover{fill:rgba(255,106,26,.18)}#compass .sec:focus-visible{outline:none;stroke:var(--cur);stroke-width:2.5}
 #compass .sec.on{fill:url(#secOn);stroke:var(--sig)}
+#compass .sec.on.big{fill:rgba(255,77,77,.5);stroke:#ff4d4d}#compass .cus.big{stroke:#ff4d4d}
+.dwarn{margin:8px 0 0;color:#ff8a80;background:rgba(255,77,77,.1);border:1px solid rgba(255,77,77,.35);border-radius:8px;padding:7px 9px}
 #compass .lab{font:600 11.5px var(--num);fill:var(--mute);text-anchor:middle;dominant-baseline:central;pointer-events:none}
 #compass .lab.card{font-size:16px;fill:var(--ink)}
 #compass .lab.on{fill:#140800}
@@ -270,17 +294,34 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   <nav class="dmenu">
     <button class="ditem" data-go id="dNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New model</button>
     <button class="ditem" data-go id="dMine"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>My models</button>
+    <button class="ditem" data-go id="dAcct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Sign in</span></button>
     <button class="ditem" data-go id="dLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg>Map style &amp; layers</button>
     <hr>
     <a class="ditem" href="../"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Windfield home</a>
   </nav>
   <div class="dfoot">Prototype for testing. Not for navigation or safety-critical use.</div>
 </aside>
+<div class="amask" id="amask" hidden></div>
+<div class="adlg" id="acct" role="dialog" aria-modal="true" aria-labelledby="aTitle" hidden>
+  <button class="ax" id="aClose" type="button" aria-label="Close">×</button>
+  <div class="mark">NORNIR ACCOUNT</div>
+  <h2 id="aTitle">Sign in</h2>
+  <p class="note" id="aLead"></p>
+  <form id="aForm" novalidate>
+    <label id="aEmailL">Email<input id="aEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"></label>
+    <label id="aPwL">Password<input id="aPw" type="password" autocomplete="current-password"></label>
+    <p class="bad" id="aErr" role="alert" hidden></p>
+    <p class="aok" id="aOk" role="status" hidden></p>
+    <button class="btn go" id="aGo" type="submit">Sign in</button>
+  </form>
+  <div class="alinks" id="aLinks"></div>
+</div>
 <main class="app">
   <div class="col" id="colL" role="region" aria-label="Wind model controls">
     <div class="card brand"><a href="../" style="color:inherit;text-decoration:none"><div class="mark">NORNIR</div><h1>Wind<span>field</span></h1></a>
       <div class="sub">Turbulence-resolving wind models (LES) for any area, over real terrain, ready in a few hours.</div>
-      <div class="proto">PROTOTYPE · TESTING ONLY</div></div>
+      <div class="proto">PROTOTYPE · TESTING ONLY</div>
+      <button class="acctBtn out" id="acctBtn" type="button" aria-haspopup="dialog"><i aria-hidden="true">?</i><span>Sign in</span></button></div>
     <div class="seg" id="tabs"><button data-t="new" aria-pressed="true">New model</button><button data-t="mine" aria-pressed="false">My models</button></div>
 
     <div class="panels" id="pNew">
@@ -296,6 +337,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <p class="note" style="text-align:center;margin:2px 0 0">Tap where the wind blows <b>from</b>.</p>
         <div class="cusrow"><span class="note" style="margin:0">Exact bearing</span><input id="cusIn" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-label="Exact wind bearing in degrees"><span class="note" style="margin:0">°</span><button class="btn" id="cusAdd">Add</button><div class="cchips" id="cusList"></div></div>
         <p class="note" id="cusMsg" style="margin:6px 0 0"></p>
+        <p class="note dwarn" id="dirWarn" role="status" hidden></p>
       </section>
       <section class="card step" id="st3">
         <div class="lbl"><span class="sh"><b class="sn">3</b>MODEL RESOLUTION</span><span>cell size</span></div>
@@ -376,12 +418,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <button id="fitBtn" aria-label="Show the whole area"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button id="layersBtn" aria-label="Map style and layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg></button>
     </div>
-    <a class="mblogo" id="mbLogo" href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener" hidden>mapbox</a>
     <div class="lpop" id="lpop" hidden>
       <div class="lbl">MAP</div>
-      <div class="seg" id="styles"><button data-s="positron">Light</button><button data-s="liberty">Streets</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
-      <div class="lbl" style="margin-top:10px">MAPBOX (TRIAL)</div>
-      <div class="seg" id="styles2"><button data-s="mblight">Light</button><button data-s="mbdark">Dark</button><button data-s="mbsat">Satellite</button></div>
+      <div class="seg" id="styles"><button data-s="light">Light</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
       <label class="tog" style="margin-top:10px">Terrain shading<input type="checkbox" id="lShade" checked></label>
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
     </div>
@@ -391,6 +430,8 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
+<script src="../mapbox.js"></script>
+<script src="../nornir-auth.js"></script>
 <script>
 'use strict';
 // ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
@@ -454,35 +495,8 @@ $('ramp').style.background = 'linear-gradient(90deg,' + STOPS.map(s => `${css(s[
 $('ticks').innerHTML = [0, 10, 20, 30, 40, 50].map(v => `<span>${v}</span>`).join('');
 
 // ------------------------------------------------------------ map
-const STYLES = {liberty: 'https://tiles.openfreemap.org/styles/liberty', positron: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark',
-  satellite: {version: 8, sources: {sat: {type: 'raster', tileSize: 256, maxzoom: 19,
-    tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-    attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'}},
-    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', layers: [{id: 'sat', type: 'raster', source: 'sat'}]}};
-// Mapbox styles made in Mapbox Studio (account "nornir"). Edits published there show up here on the next load.
-// The token is a public one that only works on nornirsea.github.io; it is kept out of the repository and put in
-// by the publish workflow (repository variable MAPBOX_TOKEN). Without it the Mapbox row is hidden. MapLibre can't read mapbox:// addresses,
-// so mbUrl() turns them into the web addresses Mapbox's own map library would use.
-const MB = {token: '__MAPBOX_TOKEN__',
-  styles: {mblight: 'cmxbj2xl100og01sv3v9g1vue', mbdark: 'cmxbj4em400ag01r6hcr72qt3', mbsat: 'cmxbj5atq00am01sq7xzo3dyi'}};
-MB.on = MB.token.startsWith('pk.');
-if (MB.on) for (const [k, id] of Object.entries(MB.styles)) STYLES[k] = `mapbox://styles/nornir/${id}`;
-function mbUrl(url) {
-  if (!url.startsWith('mapbox://') && !url.startsWith('https://api.mapbox.com/')) return url;
-  let u = url, m;
-  if ((m = u.match(/^mapbox:\/\/styles\/([^/]+)\/([^/?]+)/))) u = `https://api.mapbox.com/styles/v1/${m[1]}/${m[2]}`;
-  else if ((m = u.match(/^mapbox:\/\/sprites\/([^/]+)\/([^/]+)(?:\/([^/@.]+))?(@2x)?\.(json|png)/)))
-    u = `https://api.mapbox.com/styles/v1/${m[1]}/${m[2]}${m[3] ? '/' + m[3] : ''}/sprite${m[4] || ''}.${m[5]}`;
-  else if ((m = u.match(/^mapbox:\/\/fonts\/(.+)/))) u = `https://api.mapbox.com/fonts/v1/${m[1]}`;
-  else if ((m = u.match(/^mapbox:\/\/([^?]+)/))) u = `https://api.mapbox.com/v4/${m[1]}.json?secure`;
-  return u.includes('access_token=') ? u : u + (u.includes('?') ? '&' : '?') + 'access_token=' + MB.token;
-}
-// Mapbox styles carry fields MapLibre doesn't know (owner, created, draft, terrain, fog, projection, layer slots);
-// its style checker then refuses the whole style, so those are removed before it is used
-const MB_DROP = ['created', 'modified', 'owner', 'id', 'visibility', 'protected', 'draft', 'terrain', 'fog', 'projection', 'imports', 'camera', 'lights', 'color-theme'];
-const cleanStyle = (prev, st) => { if (!st?.owner && !String(st?.sprite || '').startsWith('mapbox://')) return st;
-  st = {...st}; for (const k of MB_DROP) delete st[k];
-  st.layers = st.layers.map(l => { const {slot, ...rest} = l; return rest; }); return st; };
+// base maps: the three Mapbox styles (see ../mapbox.js)
+const STYLES = ['light', 'dark', 'satellite'];
 // Contour lines: each terrain tile (heights coded in the pixel colours) is traced into lines every 50 m,
 // every fifth line heavier. Land only: the sea has the coastline instead.
 const CSTEP = () => [50, 250];          // every 50 m, every fifth (250 m) heavier; shown from zoom 10 in
@@ -517,12 +531,15 @@ maplibregl.addProtocol('contour', async (params, abort) => {
   g.strokeStyle = dark ? 'rgba(245,235,210,.75)' : 'rgba(92,58,24,.85)'; g.lineWidth = 2.2; g.stroke(heavy);
   return new Promise(res => out.toBlob(bl => bl.arrayBuffer().then(a => res({data: a})), 'image/png'));
 });
-let styleName = STYLES[store('style')] ? store('style') : 'positron';
-const darkMap = () => ['dark', 'satellite', 'mbdark', 'mbsat'].includes(styleName);
-const satMap = () => styleName === 'satellite' || styleName === 'mbsat';
-const map = new maplibregl.Map({container: 'map', style: styleName.startsWith('mb') ? STYLES.positron : STYLES[styleName], center: [147.33, -42.9], zoom: 9,
+// a choice saved by an older version (its own map names) carries over to the nearest Mapbox style
+const OLD_STYLE = {positron: 'light', liberty: 'light', mblight: 'light', mbdark: 'dark', mbsat: 'satellite'};
+let styleName = OLD_STYLE[store('style')] || store('style');
+if (!STYLES.includes(styleName)) styleName = 'light';
+const darkMap = () => styleName !== 'light';
+const satMap = () => styleName === 'satellite';
+const map = new maplibregl.Map({container: 'map', style: MB.blank(styleName), center: [147.33, -42.9], zoom: 9,
   validateStyle: false,
-  transformRequest: url => ({url: mbUrl(url)}),
+  transformRequest: MB.transformRequest,
   maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: {compact: true}});
 map.touchZoomRotate.disableRotation();
 window.__m = () => map;
@@ -531,9 +548,8 @@ let ready = false, field = null;            // field = {url, coords} of the curr
 function addLayers() {
   // layer order, bottom to top: base map fills (land, water, parks) > wind shading > terrain shadows > roads, buildings, labels
   const L = map.getStyle().layers;
-  // (OpenMapTiles names first, then Mapbox Streets names: structure, aeroway, building, road)
-  const above = (L.find(l => ['transportation', 'building', 'aeroway', 'transportation_name', 'structure', 'road'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
-  $('mbLogo').hidden = !styleName.startsWith('mb');
+  // (Mapbox Streets layer names: structure, aeroway, building, road)
+  const above = (L.find(l => ['structure', 'road', 'building', 'aeroway'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
   if (!map.getSource('dem')) map.addSource('dem', {type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
     tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: 'Terrain: Mapzen, AWS'});
   map.addSource('field', {type: 'image', url: field?.url || blankPng(), coordinates: field?.coords || [[0, 1], [1, 1], [1, 0], [0, 0]]});
@@ -546,15 +562,14 @@ function addLayers() {
   if (!map.getSource('cont')) map.addSource('cont', {type: 'raster', tiles: [`contour://{z}/{x}/{y}?c=${darkMap() ? 'd' : 'l'}`], tileSize: 256, minzoom: 10, maxzoom: 14});
   map.addLayer({id: 'cont', type: 'raster', source: 'cont', layout: {visibility: M.show.cont ? 'visible' : 'none'}, paint: {'raster-fade-duration': 0}}, above);
   // thin black line along every shore, over the wind shading so the water's edge stays clear
-  let wsrc = L.find(l => l['source-layer'] === 'water')?.source;
-  if (!wsrc) { if (!map.getSource('omt')) map.addSource('omt', {type: 'vector', url: 'https://tiles.openfreemap.org/planet'}); wsrc = 'omt'; }
-  map.addLayer({id: 'coast', type: 'line', source: wsrc, 'source-layer': 'water',
+  const wsrc = L.find(l => l['source-layer'] === 'water')?.source;
+  if (wsrc) map.addLayer({id: 'coast', type: 'line', source: wsrc, 'source-layer': 'water',
     paint: {'line-color': '#000', 'line-opacity': satMap() ? .9 : .8,
             'line-width': ['interpolate', ['linear'], ['zoom'], 8, .6, 12, 1, 15, 1.6]}}, above);
   const ink = darkMap() ? '#eef3f6' : '#0b0f13';
   for (const id of ['domain', 'zone', 'box']) map.addSource(id, {type: 'geojson', data: empty});
-  map.addLayer({id: 'domain', type: 'line', source: 'domain', paint: {'line-color': ink, 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': .65}});
-  map.addLayer({id: 'zone', type: 'line', source: 'zone', paint: {'line-color': '#46d3f5', 'line-width': 1.6, 'line-opacity': .9}});
+  map.addLayer({id: 'domain', type: 'line', source: 'domain', paint: {'line-color': ['case', ['get', 'bad'], '#ff4d4d', ink], 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': .65}});
+  map.addLayer({id: 'zone', type: 'line', source: 'zone', paint: {'line-color': ['case', ['get', 'bad'], '#ff4d4d', '#46d3f5'], 'line-width': 1.6, 'line-opacity': .9}});
   map.addLayer({id: 'boxf', type: 'fill', source: 'box', paint: {'fill-color': '#ff6a1a', 'fill-opacity': .07}});
   map.addLayer({id: 'box', type: 'line', source: 'box', paint: {'line-color': '#ff6a1a', 'line-width': 2.4}});
   ready = true; refresh();
@@ -563,12 +578,12 @@ map.on('style.load', addLayers);
 map.once('load', () => { loadMine(); if (innerWidth < 700) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });
 function blankPng() { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL(); }
 function setStyle(name) {
-  styleName = STYLES[name] ? name : 'positron'; store('style', styleName);
+  styleName = STYLES.includes(name) ? name : 'light'; store('style', styleName);
   for (const b of $('lpop').querySelectorAll('.seg button[data-s]')) b.setAttribute('aria-pressed', b.dataset.s === styleName);
-  ready = false; map.setStyle(STYLES[styleName], {transformStyle: cleanStyle, validate: false});
+  ready = false; MB.set(map, styleName);
 }
-if (styleName.startsWith('mb')) map.once('style.load', () => setStyle(styleName));   // a saved Mapbox choice loads after the first map
-if (!MB.on) { $('styles2').hidden = true; $('styles2').previousElementSibling.hidden = true; }
+if (MB.on) map.once('style.load', () => setStyle(styleName));   // the map starts blank; the saved style loads straight after
+MB.logo($('fig'));
 for (const b of $('lpop').querySelectorAll('.seg button[data-s]')) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
 $('lShade').onchange = () => map.getLayer('shade') && map.setLayoutProperty('shade', 'visibility', $('lShade').checked ? 'visible' : 'none');
 $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut();
@@ -643,7 +658,7 @@ function drawRose() {
   });
   for (const d of [...N.dirs].filter(x => x % 22.5)) {
     const a = d * RAD;
-    h += `<line class="cus" x1="${ROSE.r0 * Math.sin(a)}" y1="${-ROSE.r0 * Math.cos(a)}" x2="${(ROSE.r1 + 4) * Math.sin(a)}" y2="${-(ROSE.r1 + 4) * Math.cos(a)}"/>` +
+    h += `<line class="cus" data-d="${d}" x1="${ROSE.r0 * Math.sin(a)}" y1="${-ROSE.r0 * Math.cos(a)}" x2="${(ROSE.r1 + 4) * Math.sin(a)}" y2="${-(ROSE.r1 + 4) * Math.cos(a)}"/>` +
       `<text class="cusl" x="${(ROSE.r1 + 13) * Math.sin(a)}" y="${-(ROSE.r1 + 13) * Math.cos(a)}">${d}°</text>`;
   }
   $('rose').innerHTML = h;
@@ -737,7 +752,8 @@ function orderErrors() {
 const currentOrder = () => ({v: 1, name: '', bbox: N.bbox,          // named "Area <date>" when run; rename it under My models
                               directions: [...N.dirs].sort((a, b) => a - b), dx: N.dx});
 function refreshNew() {
-  const fc = rings => ({type: 'FeatureCollection', features: rings.map(r => ({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: r}}))});
+  // outlines: [ring, too big?]; a direction too big for the chosen grid is still outlined, in red
+  const fc = rings => ({type: 'FeatureCollection', features: rings.map(([r, bad]) => ({type: 'Feature', properties: {bad: !!bad}, geometry: {type: 'LineString', coordinates: r}}))});
   map.getSource('box').setData(N.bbox ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [boxRing(N.bbox)]}} : empty);
   const km = N.bbox ? kmBox(N.bbox) : null;
   $('areaKm').textContent = km ? `${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km` : '';
@@ -747,6 +763,7 @@ function refreshNew() {
   $('gridNote').textContent = GRID_NOTE[N.dx];
   const errs = orderErrors(), doms = [], zones = [];
   let html = '', tot = 0, hmax = 0;
+  const big = [];
   N.ok = false;
   if (errs.length) html = errs.map(e => `<div class="bad">${e}</div>`).join('');
   else if (!N.bbox || !dl.length) html = !N.bbox ? 'Draw an area and pick at least one direction.' : 'Pick at least one wind direction.';
@@ -755,19 +772,23 @@ function refreshNew() {
     for (const d of dl) {
       const l = planOne(N.bbox, d, N.dx);
       if (!l) {
-        ok = false;
+        ok = false; big.push(d);
+        const lb = layout(N.bbox, d, N.dx), fb = frameOf(lb);
+        doms.push([rect(fb, 0, lb.L, 0, lb.W), true]);
+        zones.push([rect(fb, S.IN_FLAT + S.IN_RAMP, lb.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, lb.W - S.SIDE_RAMP), true]);
         const c = S.DXS.filter(x => x > N.dx && planOne(N.bbox, d, x));
         rows += `<tr><td>${dirName(d)}</td><td colspan="3" style="color:var(--bad)">too big${c.length ? ` · try ${c[0]} m` : ''}</td></tr>`;
         continue;
       }
       const f = frameOf(l);
-      doms.push(rect(f, 0, l.L, 0, l.W));
-      zones.push(rect(f, S.IN_FLAT + S.IN_RAMP, l.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, l.W - S.SIDE_RAMP));
+      doms.push([rect(f, 0, l.L, 0, l.W)]);
+      zones.push([rect(f, S.IN_FLAT + S.IN_RAMP, l.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, l.W - S.SIDE_RAMP)]);
       const price = Math.round(PRICE.base + PRICE.perHour * l.hours);
       tot += price; hmax = Math.max(hmax, l.hours);
       rows += `<tr><td>${dirName(d)}</td><td>${l.nx}×${l.ny}</td><td>~${l.hours.toFixed(1)} h</td><td>A$${price}</td></tr>`;
     }
     html = `<table class="est"><tr><th>FROM</th><th>CELLS</th><th>COMPUTE</th><th>PRICE</th></tr>${rows}</table>`;
+    N.total = tot;
     if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">TOTAL TO PAY</div><div class="big">A$${tot}</div></div>` +
                     `<div style="text-align:right;font:600 14px var(--num);color:var(--good)">NO CHARGE IN<br>THE PROTOTYPE</div></div>` +
                     `<p class="note">Dashed: the whole model for each direction. Blue: where it uses real terrain; outside it the ground is smoothed to sea level. High ground can add a lot of time: once the terrain is read, a run that would take too long on a 50 m or 100 m grid switches to the next coarser grid and says so.</p>`;
@@ -775,10 +796,17 @@ function refreshNew() {
     N.ok = ok;
   }
   $('estBox').innerHTML = html;
+  // say so by the rose too, and colour those wedges, so a missing blue outline isn't a mystery
+  for (const el of $('rose').querySelectorAll('.sec')) el.classList.toggle('big', big.some(d => Math.abs(d - el.dataset.d) < 0.01));
+  for (const el of $('rose').querySelectorAll('.cus')) el.classList.toggle('big', big.includes(+el.dataset.d));
+  const alt = big.length ? S.DXS.find(x => x > N.dx && big.every(d => planOne(N.bbox, d, x))) : null;
+  $('dirWarn').hidden = !big.length;
+  $('dirWarn').innerHTML = big.length ? `<b>${big.map(dirName).join(', ')}</b> ${big.length === 1 ? 'is' : 'are'} too big for this area at ${N.dx} m (shown in red on the map). ` +
+    (alt ? `Choose ${alt} m in step 3, or draw a smaller area.` : 'Draw a smaller area.') : '';
   map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
   $('orderJson').textContent = JSON.stringify(currentOrder());
   $('run').disabled = !(N.ok && $('ack').checked);
-  $('run').textContent = (N.ok ? `PAY A$${tot} AND RUN MODEL` : 'PAY AND RUN MODEL') + (GH.ok ? '' : ' (VIA GITHUB ISSUE)');
+  $('run').textContent = !NA.user() ? 'SIGN IN TO ORDER' : (N.ok ? `PAY A$${tot} AND RUN MODEL` : 'PAY AND RUN MODEL') + (GH.ok ? '' : ' (VIA GITHUB ISSUE)');
   $('st1').classList.toggle('done', !!N.bbox && !errs.length); $('st2').classList.toggle('done', dl.length > 0); $('st3').classList.toggle('done', N.ok);
   $('runNote').textContent = N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
   if (HD.drag !== null && km) $('probe').innerHTML = `<b>${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km</b>`;
@@ -849,14 +877,112 @@ $('ghSave').onclick = () => { const t = $('ghTok').value.trim(); if (!t) return;
 $('ghForget').onclick = () => { GH.token = null; GH.ok = false; try { localStorage.removeItem('wfs_ghtoken'); } catch (e) {} ghShow(); };
 ghCheck();
 
+// ------------------------------------------------------------ Nornir account (sign in, create account, password)
+const MY = {refs: new Set(), ids: new Set(), loaded: false};    // this person's orders, and the models they own
+async function loadMyOrders() {
+  MY.refs = new Set(); MY.ids = new Set(); MY.loaded = false;
+  if (!NA.user()) return;
+  try {
+    const rows = await NA.db('windfield_orders?select=id,model_id,add_to&order=created_at.desc&limit=1000');
+    for (const r of rows || []) { MY.refs.add(r.id); if (r.model_id) MY.ids.add(r.model_id); if (r.add_to) MY.ids.add(r.add_to); }
+    MY.loaded = true;
+  } catch (e) { console.warn('orders:', e.message); }
+}
+const ACC = {view: 'in', back: null};
+const AV = {   // the dialog's views: title, lead text, which boxes show, button, links
+  in: {t: 'Sign in', email: 1, pw: 'current-password', go: 'Sign in', links: [['forgot', 'Forgot your password?'], ['link', 'Email me a sign-in link instead'], ['up', 'New to Nornir? Create an account']]},
+  up: {t: 'Create your account', lead: 'One account for all Nornir apps. Use at least 10 characters for the password.', email: 1, pw: 'new-password', go: 'Create account', links: [['in', 'Already have an account? Sign in']]},
+  link: {t: 'Email me a link', lead: 'We\'ll email you a link that signs you in, no password needed.', email: 1, go: 'Send the link', links: [['in', 'Back to sign in']]},
+  forgot: {t: 'Forgot your password?', lead: 'We\'ll email you a link to choose a new one.', email: 1, go: 'Send the link', links: [['in', 'Back to sign in']]},
+  sent: {t: 'Check your email', links: [['in', 'Back to sign in']]},
+  newpw: {t: 'Choose a new password', lead: 'At least 10 characters.', pw: 'new-password', go: 'Save password', links: []},
+  me: {t: 'Your account', go: 'Sign out', links: [['newpw', 'Change password']]},
+};
+function acctView(v, lead, ok) {
+  const c = AV[v]; ACC.view = v;
+  $('aTitle').textContent = c.t;
+  $('aLead').textContent = lead || (v === 'me' ? `Signed in as ${NA.user()?.email || ''}.` : c.lead || ''); $('aLead').hidden = !$('aLead').textContent;
+  $('aEmailL').hidden = !c.email; $('aPwL').hidden = !c.pw;
+  if (c.pw) { $('aPw').autocomplete = c.pw; $('aPwL').firstChild.textContent = v === 'newpw' ? 'New password' : 'Password'; $('aPw').value = ''; }
+  $('aGo').hidden = !c.go; $('aGo').textContent = c.go || ''; $('aGo').disabled = false;
+  $('aGo').className = v === 'me' ? 'btn' : 'btn go';
+  $('aErr').hidden = true; $('aOk').hidden = !ok; $('aOk').textContent = ok || '';
+  $('aLinks').innerHTML = c.links.map(([k, t]) => `<button type="button" data-v="${k}">${t}</button>`).join('');
+  $('aLinks').querySelectorAll('[data-v]').forEach(b => b.onclick = () => acctView(b.dataset.v));
+  const first = c.email && !$('aEmail').value ? $('aEmail') : c.pw ? $('aPw') : $('aGo').hidden ? $('aClose') : $('aGo');
+  if (!$('acct').hidden) setTimeout(() => first.focus({preventScroll: true}), 30);
+}
+function openAcct(v, lead) {
+  ACC.back = document.activeElement;
+  $('acct').hidden = $('amask').hidden = false;
+  acctView(v || (NA.user() ? 'me' : 'in'), lead);
+}
+function closeAcct() { $('acct').hidden = $('amask').hidden = true; ACC.back?.focus?.({preventScroll: true}); }
+$('aClose').onclick = closeAcct; $('amask').onclick = closeAcct;
+$('acct').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.stopPropagation(); closeAcct(); }
+  if (e.key === 'Tab') {                                            // keep the keyboard inside the dialog
+    const f = [...$('acct').querySelectorAll('button,input')].filter(x => !x.closest('[hidden]') && !x.hidden && !x.disabled);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+});
+$('aForm').onsubmit = async e => {
+  e.preventDefault();
+  const v = ACC.view, email = $('aEmail').value.trim(), pw = $('aPw').value, err = t => { $('aErr').textContent = t; $('aErr').hidden = false; };
+  $('aErr').hidden = true;
+  if (v === 'me') { await NA.signOut(); closeAcct(); return; }
+  if (AV[v].email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Please enter your email address.');
+  if (AV[v].pw && !pw) return err('Please enter your password.');
+  if ((v === 'up' || v === 'newpw') && pw.length < 10) return err('Use at least 10 characters for the password.');
+  $('aGo').disabled = true; const was = $('aGo').textContent; $('aGo').textContent = 'One moment…';
+  try {
+    if (v === 'in') { await NA.signIn(email, pw); closeAcct(); }
+    else if (v === 'up') {
+      const r = await NA.signUp(email, pw);
+      if (r.confirm) acctView('sent', `We've emailed a link to ${email}. Open it on this device to finish making your account. (Check your junk folder if it hasn't arrived in a few minutes.)`);
+      else closeAcct();
+    }
+    else if (v === 'link') { await NA.emailLink(email); acctView('sent', `If there's a Nornir account for ${email}, a sign-in link is on its way. Open it on this device.`); }
+    else if (v === 'forgot') { await NA.forgot(email); acctView('sent', `If there's a Nornir account for ${email}, a link to choose a new password is on its way. Open it on this device.`); }
+    else if (v === 'newpw') { await NA.setPassword(pw); acctView('me', '', 'Your new password is saved.'); }
+  } catch (ex) { err(ex.message); $('aGo').disabled = false; $('aGo').textContent = was; }
+};
+function showAcct() {
+  const u = NA.user();
+  $('acctBtn').classList.toggle('out', !u);
+  $('acctBtn').querySelector('i').textContent = u ? (u.email || '?')[0].toUpperCase() : '?';
+  $('acctBtn').querySelector('span').textContent = u ? 'Account' : 'Sign in';
+  $('acctBtn').title = u ? `Signed in as ${u.email}` : 'Sign in or create an account';
+  $('dAcct').querySelector('span').textContent = u ? 'Your account' : 'Sign in';
+}
+$('acctBtn').onclick = () => openAcct();
+$('dAcct').onclick = () => openAcct();
+NA.onChange(async () => { showAcct(); await loadMyOrders(); refresh(); renderList(); loadRuns(); });
+showAcct();
+// back from an emailed link (confirm the account, sign-in link, or forgotten password)
+NA.fromLink().then(type => {
+  if (type === 'recovery') openAcct('newpw', 'You\'re signed in. Choose a new password.');
+  else if (type) openAcct('me', '', type === 'signup' ? 'Your account is ready. Welcome to Nornir.' : 'You\'re signed in.');
+}).catch(e => openAcct('in', '', '') || ($('aErr').textContent = e.message, $('aErr').hidden = false));
+
 $('run').onclick = async () => {
+  if (!NA.user()) { openAcct('in', 'Sign in or create an account to place your order. Your area and choices stay as they are.'); return; }
   const o = currentOrder();
   // a default name that is unique (date, time and the area's centre), so two unnamed orders never share a name
   if (!o.name) { const t = new Date(), c = [(o.bbox[1] + o.bbox[3]) / 2, (o.bbox[0] + o.bbox[2]) / 2];
     o.name = `Area ${t.toLocaleDateString('en-AU', {day: 'numeric', month: 'short'})} ${t.toTimeString().slice(0, 5)} · ${Math.abs(c[0]).toFixed(2)}°${c[0] < 0 ? 'S' : 'N'} ${Math.abs(c[1]).toFixed(2)}°${c[1] < 0 ? 'W' : 'E'}`; }
+  // record the order in the person's account first; its id goes with the run so the model is theirs
+  $('run').disabled = true; $('runNote').textContent = 'Saving your order…';
+  try {
+    const [row] = await NA.db('windfield_orders', {method: 'POST', prefer: 'return=representation',
+      body: {name: o.name, bbox: o.bbox, directions: o.directions, dx: o.dx, price_aud: N.total ?? null}});
+    o.ref = row.id; MY.refs.add(row.id);
+  } catch (e) { $('runNote').dataset.sent = 'Could not save the order: ' + e.message; refresh(); return; }
   if (GH.ok) {
-    const tag = `${o.name} · ${Math.random().toString(36).slice(2, 6)}`;
-    $('run').disabled = true; $('runNote').textContent = 'Starting…';
+    const tag = `${o.name} · ${o.ref.slice(0, 4)}`;
+    $('runNote').textContent = 'Starting…';
     try {
       const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
         body: JSON.stringify({ref: 'main', inputs: {order: JSON.stringify(o), tag, build_only: 'false'}})});
@@ -890,6 +1016,7 @@ function setCont(on) {
 setCont(M.show.cont);
 $('lCont').onchange = () => setCont($('lCont').checked);
 async function loadMine() {
+  if (NA.user() && !MY.loaded) await loadMyOrders();
   try { const r = await fetch('../orders/index.json?t=' + Date.now(), {cache: 'no-store'}); M.idx = r.ok ? await r.json() : {orders: []}; }
   catch (e) { M.idx = {orders: []}; }
   renderList(); refresh();
@@ -905,7 +1032,8 @@ async function loadRuns() {
     const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/runs?per_page=12`, {anon: !GH.ok});
     const runs = r.ok ? (await r.json()).workflow_runs : [];
     const now = Date.now();
-    const show = runs.filter(x => (x.event === 'workflow_dispatch' || x.event === 'issues') && /^Studio /.test(x.display_title)).filter(x => x.status !== 'completed' ||
+    const mine = x => GH.ok || [...MY.refs].some(id => x.display_title.endsWith(' · ' + id.slice(0, 4)));
+    const show = runs.filter(x => (x.event === 'workflow_dispatch' || x.event === 'issues') && /^Studio /.test(x.display_title) && mine(x)).filter(x => x.status !== 'completed' ||
       (x.conclusion !== 'success' && x.conclusion !== 'skipped' && now - Date.parse(x.updated_at) < 6 * 36e5 &&
        !runs.some(y => y.conclusion === 'success' && y.display_title === x.display_title && Date.parse(y.created_at) > Date.parse(x.created_at))));   // a failure is hidden once the very same order (same name and tag) has run again
     const data = [];
@@ -1000,8 +1128,9 @@ async function rename(o, name) {
 // your own order of the list (this device): models you move stay put; new ones appear at the top
 let ORDER = store('order') || [], DELETED = store('deleted') || [];
 const BOX = {buy: null, del: null};           // the open "add a direction" or "delete" box: {id, d} / id
+const isMine = o => GH.ok || MY.ids.has(o.id) || (o.refs || []).some(r => MY.refs.has(r));
 function listOrders() {
-  const all = (M.idx?.orders || []).slice().reverse().filter(o => !DELETED.includes(o.id));
+  const all = (M.idx?.orders || []).slice().reverse().filter(o => !DELETED.includes(o.id) && isMine(o));
   const rank = id => ORDER.indexOf(id);
   return [...all.filter(o => rank(o.id) < 0), ...all.filter(o => rank(o.id) >= 0).sort((a, b) => rank(a.id) - rank(b.id))];
 }
@@ -1018,8 +1147,14 @@ function buyQuote(o, d) {            // price for one more direction at the mode
 }
 async function buyDirection(o, d) {
   const q = buyQuote(o, d); if (!q) return;
-  const name = nameOf(o), tag = `${name} +${dirName(d)} · ${Math.random().toString(36).slice(2, 6)}`;
-  const order = {v: 1, name, bbox: o.bbox, directions: [d], dx: q.dx, add_to: o.id};
+  if (!NA.user()) { renderList(); openAcct('in', 'Sign in to add a direction to this model.'); return; }
+  const name = nameOf(o), order = {v: 1, name, bbox: o.bbox, directions: [d], dx: q.dx, add_to: o.id};
+  try {
+    const [row] = await NA.db('windfield_orders', {method: 'POST', prefer: 'return=representation',
+      body: {name, bbox: o.bbox, directions: [d], dx: q.dx, add_to: o.id, price_aud: q.price}});
+    order.ref = row.id; MY.refs.add(row.id);
+  } catch (e) { $('renNote').textContent = 'Could not save the order: ' + e.message; renderList(); return; }
+  const tag = `${name} +${dirName(d)} · ${order.ref.slice(0, 4)}`;
   try {
     const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
       body: JSON.stringify({ref: 'main', inputs: {order: JSON.stringify(order), tag, build_only: 'false'}})});
@@ -1080,7 +1215,9 @@ function renderList() {
       `<button class="ren" data-ren="${esc(o.id)}" aria-label="Rename ${esc(nameOf(o))}">Rename</button><button class="ren del" data-del aria-label="Delete ${esc(nameOf(o))}">Delete</button></span></div>` +
       (pend ? `<small class="pend">${GH.ok ? 'new name saving… (a few minutes)' : 'renamed on this device only'}</small>` : '') +
       `<small>${esc(o.done)} · ${dx} m resolution · ${o.runs.length} wind direction${o.runs.length === 1 ? '' : 's'} · faded ones can be added</small><div class="dchips">${chips}</div>${box}</div>`;
-  }).join('') : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>') + `<p class="note" id="renNote">${esc(note)}</p>`;
+  }).join('') : !NA.user() && !GH.ok ? '<p class="note" style="margin:0">Sign in to see your models.</p><button class="btn go signin" data-signin type="button">Sign in</button>'
+    : '<p class="note" style="margin:0">No models yet. Make one under New model.</p>') + `<p class="note" id="renNote">${esc(note)}</p>`;
+  $('list').querySelector('[data-signin]')?.addEventListener('click', () => openAcct('in'));
   const L = $('list'), orderOf = el => M.idx.orders.find(x => x.id === el.closest('.item').dataset.id);
   L.querySelectorAll('[data-mv]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); moveOrder(orderOf(bt).id, +bt.dataset.mv); });
   L.querySelectorAll('[data-del]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); BOX.del = orderOf(bt).id; BOX.buy = null; renderList(); });

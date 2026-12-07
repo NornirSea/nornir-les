@@ -35,16 +35,21 @@ const PHONE = matchMedia('(max-width: 760px)');
 
 // ------------------------------------------------------------ map
 const bb = SPOT.bbox;
-const map = new maplibregl.Map({container: 'map', style: 'https://tiles.openfreemap.org/styles/dark',
+const map = new maplibregl.Map({container: 'map', style: MB.blank('dark'), validateStyle: false, transformRequest: MB.transformRequest,
   bounds: [[bb[0], bb[1]], [bb[2], bb[3]]], fitBoundsOptions: {padding: 30},
   maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true, attributionControl: {compact: true}});
 map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
 window.__m = () => map;
 const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL(); };
-map.on('load', () => {
+// base map: the Mapbox dark style (../mapbox.js); the map starts blank and the style loads straight after
+if (MB.on) map.once('style.load', () => MB.set(map, 'dark'));
+MB.logo(map.getContainer().parentElement);
+map.on('style.load', () => {
+  if (MB.on && !map.getStyle().sources.composite) return;          // the blank first style; wait for Mapbox's
   const L = map.getStyle().layers;
-  const above = (L.find(l => ['transportation', 'building', 'aeroway', 'transportation_name'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
+  // (Mapbox Streets layer names: structure, road, building, aeroway)
+  const above = (L.find(l => ['structure', 'road', 'building', 'aeroway'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
   map.addSource('dem', {type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
     tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: 'Terrain: Mapzen, AWS'});
   map.addSource('field', {type: 'image', url: blank(), coordinates: [[0, 1], [1, 1], [1, 0], [0, 0]]});

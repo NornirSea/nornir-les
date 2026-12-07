@@ -9,15 +9,48 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
-### 0.23.1 (7 Dec 2026) · spot pages: moving flow lines
+### 0.25.1 (7 Dec 2026) · spot pages: flow lines, Sydney at 50 m
 - The spot page maps now show moving white flow lines that follow the modelled wind, the same as in the app, in place of the static arrows. A "Show" switch brings the arrows back, and devices set to reduce motion start on arrows. The animation pauses while the map is dragged, scrolled off screen or the tab is hidden, and runs at 30 fps on phones to save battery.
 - The tap-to-read popup draws over the arrows and lines.
+- Spot examples now show at most two wind directions, run at 50 m. Sydney Harbour shows the north-easterly sea breeze (opens on it) and the south-westerly, from the Heads to Bradleys Head (a 50 m run must fit GitHub's 6-hour limit, so the area is about 6.5 x 4.4 km). A page shows only its own directions, so the older 200 m N/E/S/W runs are hidden.
+
+### 0.25 (7 Dec 2026) · commit a3d9326
+Nornir accounts (first step):
+- **Sign in and create an account** from the new button at the top of the panel (on phones: the ☰ menu). Email and password, or a sign-in link by email; "Forgot your password?" emails a link to choose a new one. New accounts confirm their email address first. One account will work across all Nornir apps.
+- **Ordering needs an account.** Anyone can still draw an area, pick directions and see the price; the button then says "Sign in to order", and your area and choices stay put while you sign in. Each order (and each direction added later) is saved to your account before the run starts.
+- **My models shows only your own models** and your own runs in progress. Signed out, it asks you to sign in. (Connected to GitHub as the owner, you still see everything.)
+- Accounts live in a Supabase project in Sydney. Its rules let a signed-in person read and add only their own orders; signed-out visitors can't read anything. The page uses only the public "publishable" key; no secret key is in the code. The database setup is in supabase/schema.sql.
+- Model runs record which account order made them, so a finished model lands under the right person's My models.
+- Not yet: the model files and the list of finished models are still published on the public site, and runs are still started through GitHub; those move to the private side with payments. Sign-in emails come from Supabase's built-in sender (a few emails an hour) until our own email service is connected.
+- Speed: no noticeable change (one small request to load your orders when signed in). Download size: about +0.02 MB (a 0.008 MB shared sign-in file and the account screens).
+
+### 0.24.1 (7 Dec 2026) · commit f790a5d
+Windfield app fix:
+- When an area is too big for the chosen resolution in some wind directions (typically the diagonal ones at 50 m, where the model runs at an angle and needs more room), those directions used to get no outline on the map without saying why. They now get a red outline on the map, their wedge on the compass turns red, and a note under the compass names them and says what to do (choose the next coarser resolution, or draw a smaller area). Desktop and phone.
+- Speed: no change. Download size: under 0.002 MB more.
+
+### 0.24 (7 Dec 2026) · commit 72de95d
+Landing page:
+- **Hero:** now the Hobart south-easterly model, turned so the wind blows across the page with the open river on the right, where the long wind streaks and the calm eddies behind the points show clearly. Place names are gone. Height lines (every 100 m, heavier every 500 m) show the hills the wind bends around, and the moving streaks leave longer trails.
+- **Stats strip:** each box now has a plain heading (How fine, How big, How quick, Where) and a sentence a first-time visitor can follow, for example "a wind reading every 50 metres … a normal forecast gives one reading every 9 km".
+- **"Same wind. Very different picture":** both pictures now have height lines, and the line across the middle of the forecast-grid picture is gone.
+- **Four steps:** step 2 is now a 16-direction compass with three directions lit up and wind streaming past; step 3 shows the same patch of water from the real model at 200 m, 100 m and 50 m, so you can see the detail sharpen.
+- Speed: the hero picture is about twice as big, so on a slow connection it takes a moment longer to appear (the page still shows straight away); the streaks use the same effort as before. Download size: about +0.15 MB (hero +0.1 MB, comparison picture +0.03 MB, page +0.02 MB).
 
 ### 0.23 (7 Dec 2026) · sample spot pages
 - **Free sample wind maps, one page per spot** at studio/spots/: Wellington Harbour, Queenstown, Hobart and the Derwent, Bright, Stanwell Park, Lyttelton and the Port Hills, the Whitsundays, Sydney Harbour, Auckland's Waitematā and Oakura/Taranaki, plus an index page. Each page has the spot's terrain story, what to look for in each main wind direction, and a live map of the spot's model (direction, forecast wind and height, tap to read the wind). It opens on a featured direction picked to show the terrain at work.
 - The pages find their models in the Studio results by themselves (an order named "Sample spot (<slug>)", or listed in studio/spots/spots.json), so a finished run appears without rebuilding. Until then a page says the model is coming. `python scripts/spot_pages.py` rebuilds the pages from spots.json; `--orders` prints the Studio order for each spot.
 - The landing page's menu links to the spots. The pages are noindex like the landing page for now (one switch in the script).
 - No change to the app. Download size: about 0.03 MB per spot page plus the map library the app already uses.
+
+### 0.23 (7 Dec 2026) · commit 959ad41
+Mapbox maps locked in:
+- The map menu now has three maps, all Mapbox: **Light, Dark and Satellite**. The old OpenFreeMap maps (Light, Streets, Dark) and the Esri satellite picture are gone, along with the "Mapbox (trial)" row.
+- A map picked in an earlier version carries over to the nearest one (old Light or Streets → Light, Mapbox Dark → Dark, Mapbox Satellite → Satellite).
+- The spot pages (Hobart, Sydney, Wellington and the rest) now use the Mapbox Dark map too, with the Mapbox logo, and nothing loads from OpenFreeMap any more.
+- Map credits on the landing page and spot pages now read "© Mapbox, © OpenStreetMap contributors".
+- The Mapbox settings live in one small shared file (mapbox.js) that the app and the spot pages both use; the publish workflow puts the token into that file.
+- Speed: a little quicker to open with a saved Mapbox choice (no old map is loaded first and then swapped out). Download size: about 0.005 MB less in the app page, plus a 0.003 MB shared file; map tiles now all come from Mapbox (counted against the Mapbox free allowance).
 
 ### 0.22 (7 Dec 2026) · commit 2bdbe10
 Landing page, from the outside review (bugs, wording and small upgrades):

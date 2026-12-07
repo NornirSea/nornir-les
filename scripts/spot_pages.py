@@ -89,7 +89,7 @@ def nav(up):
 
 FOOTER = """<footer><div class="wrap">
   <div><div class="logo"><small>NORNIR</small><b>Wind<span>field</span></b></div><p>Made in Tasmania. Not for navigation or safety-critical use.</p></div>
-  <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Map: OpenFreeMap, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
+  <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Map: © Mapbox, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
 </div></footer>
 """
 
@@ -179,6 +179,7 @@ def spot_page(s, spots, orders):
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script type="application/json" id="spot">{json.dumps(cfg, ensure_ascii=False).replace('</', '<\\/')}</script>
 {MAPLIBRE[1]}
+<script src="../../mapbox.js"></script>
 <script src="../spot.js"></script>
 </body>
 </html>
