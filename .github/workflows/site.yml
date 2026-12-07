@@ -11,7 +11,7 @@ name: Nornir website (Cloudflare Pages)
 # Needs, once (Settings > Secrets and variables > Actions):
 #   secret   CLOUDFLARE_API_TOKEN   a Cloudflare API token with Account > Cloudflare Pages > Edit
 #   secret   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account ID
-#   variable SITE_URL               the site's address, e.g. https://nornir.com (no slash at the end)
+#   variable SITE_URL               optional: the site's address if not https://getnornir.com (no slash at the end)
 #   variable MAPBOX_TOKEN           already set; the token must also allow SITE_URL in Mapbox
 # The old GitHub Pages addresses keep working; nothing here changes them.
 
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SITE_URL: ${{ vars.SITE_URL }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://getnornir.com' }}
       MAPBOX_TOKEN: ${{ vars.MAPBOX_TOKEN }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

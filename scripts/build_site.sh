@@ -3,7 +3,7 @@
 # usage: scripts/build_site.sh OUT_DIR SEA_DIR SITE_URL
 #   OUT_DIR   folder to create (emptied first)
 #   SEA_DIR   a checkout of NornirSea/NornirSea's gh-pages branch (the iMac's published Nornir Sea site + Regatta)
-#   SITE_URL  e.g. https://nornir.com
+#   SITE_URL  e.g. https://getnornir.com
 # Environment: MAPBOX_TOKEN (optional) is put into Windfield's map settings.
 set -euo pipefail
 OUT=$1 SEA=$2 SITE=${3%/}
