@@ -10,7 +10,7 @@ name: Nornir website (Cloudflare Pages)
 #
 # Needs, once (Settings > Secrets and variables > Actions):
 #   secret   CLOUDFLARE_API_TOKEN   a Cloudflare API token with Account > Cloudflare Pages > Edit
-#   secret   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account ID
+#   secret   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account ID (a variable works too; optional if the token covers one account)
 #   variable SITE_URL               optional: the site's address if not https://getnornir.com (no slash at the end)
 #   variable MAPBOX_TOKEN           already set; the token must also allow SITE_URL in Mapbox
 # The old GitHub Pages addresses keep working; nothing here changes them.
@@ -38,13 +38,14 @@ jobs:
       SITE_URL: ${{ vars.SITE_URL || 'https://getnornir.com' }}
       MAPBOX_TOKEN: ${{ vars.MAPBOX_TOKEN }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Check the settings
         run: |
           missing=""
           [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
-          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          # without an account ID, wrangler looks it up from the token (works when the token covers one account)
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || echo "::warning::CLOUDFLARE_ACCOUNT_ID not set (as a secret or variable); letting wrangler find it"
           [ -n "$SITE_URL" ] || missing="$missing SITE_URL"
           if [ -n "$missing" ]; then echo "::error::Not set up yet, missing:$missing (see the top of site.yml)"; exit 1; fi
       - uses: actions/checkout@v4
@@ -54,5 +55,6 @@ jobs:
         run: bash scripts/build_site.sh dist sea "$SITE_URL"
       - name: Publish to Cloudflare Pages
         run: |
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
           npx --yes wrangler@3 pages project create nornir --production-branch main >/dev/null 2>&1 || true
           npx --yes wrangler@3 pages deploy dist --project-name nornir --branch main --commit-dirty=true
