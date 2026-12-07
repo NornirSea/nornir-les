@@ -102,5 +102,15 @@ const NA = (() => {
       if (!r.ok) throw new AuthError(j?.message || `Database error (${r.status}).`);
       return j;
     },
+    // access to a product ('regatta' or 'windfield'): {ok, plan, ends, daysLeft}, or {ok: false, plan: null} with none.
+    // New accounts get 30 days of Regatta free (see nornir_access in supabase/schema.sql).
+    async access(product) {
+      if (!ses) return {ok: false, plan: null, ends: null, daysLeft: 0, signedIn: false};
+      const rows = await this.db(`nornir_access?select=plan,ends_at&product=eq.${encodeURIComponent(product)}&limit=1`);
+      const row = rows?.[0];
+      if (!row) return {ok: false, plan: null, ends: null, daysLeft: 0, signedIn: true};
+      const ends = new Date(row.ends_at), left = (ends - Date.now()) / 864e5;
+      return {ok: left > 0, plan: row.plan, ends, daysLeft: Math.max(0, Math.ceil(left)), signedIn: true};
+    },
   };
 })();

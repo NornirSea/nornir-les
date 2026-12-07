@@ -298,7 +298,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
     <hr>
     <a class="ditem" href="../"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Windfield home</a>
   </nav>
-  <div class="dfoot">Not for navigation or safety-critical use.</div>
+  <div class="dfoot">Not for navigation or safety-critical use.<br><a href="../legal/terms.html" style="color:inherit">Terms of use</a> · <a href="../legal/privacy.html" style="color:inherit">Privacy</a></div>
 </aside>
 <div class="amask" id="amask" hidden></div>
 <div class="adlg" id="acct" role="dialog" aria-modal="true" aria-labelledby="aTitle" hidden>
@@ -903,7 +903,7 @@ async function loadMyOrders() {
 const ACC = {view: 'in', back: null};
 const AV = {   // the dialog's views: title, lead text, which boxes show, button, links
   in: {t: 'Sign in', email: 1, pw: 'current-password', go: 'Sign in', links: [['forgot', 'Forgot your password?'], ['link', 'Email me a sign-in link instead'], ['up', 'New to Nornir? Create an account']]},
-  up: {t: 'Create your account', lead: 'One account for all Nornir apps. Use at least 10 characters for the password.', email: 1, pw: 'new-password', go: 'Create account', links: [['in', 'Already have an account? Sign in']]},
+  up: {t: 'Create your account', lead: 'One account for all Nornir apps. Use at least 10 characters for the password. Creating an account means you agree to the terms of use and privacy policy (links in the menu).', email: 1, pw: 'new-password', go: 'Create account', links: [['in', 'Already have an account? Sign in']]},
   link: {t: 'Email me a link', lead: 'We\'ll email you a link that signs you in, no password needed.', email: 1, go: 'Send the link', links: [['in', 'Back to sign in']]},
   forgot: {t: 'Forgot your password?', lead: 'We\'ll email you a link to choose a new one.', email: 1, go: 'Send the link', links: [['in', 'Back to sign in']]},
   sent: {t: 'Check your email', links: [['in', 'Back to sign in']]},
@@ -921,6 +921,11 @@ function acctView(v, lead, ok) {
   $('aErr').hidden = true; $('aOk').hidden = !ok; $('aOk').textContent = ok || '';
   $('aLinks').innerHTML = c.links.map(([k, t]) => `<button type="button" data-v="${k}">${t}</button>`).join('');
   $('aLinks').querySelectorAll('[data-v]').forEach(b => b.onclick = () => acctView(b.dataset.v));
+  if (v === 'me' && !lead) NA.access('regatta').then(x => {                // say how long the free Regatta access lasts
+    if (ACC.view !== 'me' || !x.plan) return;
+    const d = x.ends.toLocaleDateString('en-AU', {day: 'numeric', month: 'long', year: 'numeric'});
+    $('aLead').textContent += x.ok ? ` Regatta: ${x.plan === 'trial' ? 'free' : 'access'} until ${d}.` : ` Your Regatta access ended on ${d}.`;
+  }).catch(() => {});
   const first = c.email && !$('aEmail').value ? $('aEmail') : c.pw ? $('aPw') : $('aGo').hidden ? $('aClose') : $('aGo');
   if (!$('acct').hidden) setTimeout(() => first.focus({preventScroll: true}), 30);
 }
