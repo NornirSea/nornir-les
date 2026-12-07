@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f13">
+<title>Nornir · wind and water tools for sailors and everyone outdoors</title>
+<meta name="description" content="Nornir makes wind and tide tools from the same models scientists use: Regatta for racing, Windfield for wind models anywhere on Earth.">
+<link rel="icon" href="windfield/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nornir">
+<meta property="og:title" content="Nornir · wind and water tools">
+<meta property="og:description" content="Regatta for racing, Windfield for wind models anywhere on Earth. Made in Tasmania.">
+<meta property="og:image" content="windfield/assets/og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0f13;--panel:#131a21;--panel2:#18212a;--line:#24303b;--ink:#eef3f6;--mute:#8b9aa7;
+  --sig:#ff6a1a;--cur:#46d3f5;--good:#9be36d;--warn:#ffc46b;--r:16px;
+  --num:"Barlow Condensed","Arial Narrow",sans-serif;--txt:"Barlow",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--txt)}
+a{color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 22px}
+header{padding:64px 0 28px}
+.mark{font:700 14px var(--num);letter-spacing:.2em;color:var(--mute)}
+h1{font:700 clamp(40px,7vw,76px)/1 var(--num);margin:10px 0 16px;letter-spacing:.01em}
+h1 span{color:var(--sig)}
+.lead{color:var(--mute);max-width:640px;font-size:19px;margin:0}
+.race{margin:22px 0 0;border:1px solid var(--warn);color:var(--ink);border-radius:var(--r);padding:12px 16px;max-width:720px}
+.race b{color:var(--warn)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:28px 0 56px}
+.tool{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px;text-decoration:none;transition:border-color .15s,transform .15s}
+a.tool:hover{border-color:var(--sig);transform:translateY(-2px)}
+.tool .k{font:600 13px var(--num);letter-spacing:.12em;color:var(--mute)}
+.tool h2{font:700 34px/1 var(--num);margin:6px 0 10px}
+.tool h2 span{color:var(--sig)}
+.tool p{color:var(--mute);margin:0 0 16px;flex:1}
+.tool .go{font:600 17px var(--num);letter-spacing:.04em;color:var(--sig)}
+.tool.soon{opacity:.6}
+.tool .tag{display:inline-block;font:600 12px var(--num);letter-spacing:.06em;color:var(--bg);background:var(--good);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);font-size:14px}
+footer a{color:var(--mute)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="mark">NORNIR</div>
+  <h1>Know the wind <span>before you go.</span></h1>
+  <p class="lead">Wind and tide tools built on the same models scientists use, over the real hills, trees and water. One account for all of them.</p>
+  <p class="race"><b>Sydney to Hobart 2026:</b> create a free account and get Regatta's Hobart reach wind models free for 30 days. No card needed.</p>
+</div></header>
+<main class="wrap">
+  <div class="tools">
+    <a class="tool" href="regatta/"><div class="k">FOR RACING</div><h2>Nornir <span>Regatta</span><span class="tag">FREE 30 DAYS</span></h2>
+      <p>Race wind, tides and currents for the Derwent and Storm Bay, hour by hour, with a start timer and GPS. Works offline on the water.</p><span class="go">Open Regatta →</span></a>
+    <a class="tool" href="windfield/"><div class="k">FOR ANY PLACE</div><h2>Nornir <span>Windfield</span></h2>
+      <p>Draw any area on Earth and see how the land bends, blocks and speeds up the wind. Free race models now; ordering your own opens in January.</p><span class="go">Explore Windfield →</span></a>
+    <a class="tool" href="sea/"><div class="k">TASMANIA</div><h2>Nornir <span>Sea</span></h2>
+      <p>Daily sailing wind forecasts for Tasmanian waters, checked against what actually happened.</p><span class="go">See the forecast →</span></a>
+    <div class="tool soon"><div class="k">COMING</div><h2>Nornir <span>Expedition</span></h2>
+      <p>The next tool in the family. More to come in 2027.</p></div>
+  </div>
+</main>
+<footer><div class="wrap">Made in Tasmania. Not for navigation or safety-critical use. · <a href="legal/terms.html">Terms of use</a> · <a href="legal/privacy.html">Privacy</a></div></footer>
+</body>
+</html>
