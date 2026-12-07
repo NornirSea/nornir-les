@@ -1,0 +1,14 @@
+:root{color-scheme:dark;--bg:#0b0f13;--ink:#eef3f6;--mute:#8b9aa7;--sig:#ff6a1a;--warn:#ffc46b;--line:#24303b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Barlow",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 64px}
+a{color:var(--sig)}
+h1{font-size:40px;line-height:1.1;margin:8px 0 4px}
+h2{font-size:21px;margin:32px 0 6px}
+.mark{margin:0;font-weight:700;letter-spacing:.12em;font-size:13px}
+.mark a{color:var(--mute);text-decoration:none}
+.meta{color:var(--mute);margin:0 0 24px}
+.key{border-left:3px solid var(--sig);padding-left:12px;font-weight:600}
+.draft{border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:15px}
+.links{margin-top:40px;border-top:1px solid var(--line);padding-top:16px}
+ul{padding-left:22px}
