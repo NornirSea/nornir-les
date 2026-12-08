@@ -284,17 +284,17 @@ html.night body{background:#0a0000}
       <section class="card show" id="pTide">
         <div class="lbl">TIDE · SULLIVANS COVE <span id="tideWhen"></span></div>
         <div class="row" style="justify-content:space-between"><div class="big" id="tideH">–<small>m</small></div><div style="text-align:right"><div id="tideTrend" style="font:600 18px var(--num)"></div><div class="src" id="tideNext"></div></div></div>
-        <svg id="tideCurve" viewBox="0 0 270 70" style="width:100%;height:70px;margin-top:6px" aria-label="Tide height over 24 hours"></svg>
+        <svg id="tideCurve" viewBox="0 0 270 70" style="width:100%;height:70px;margin-top:6px" aria-label="Tide height over 24 hours: drag left or right to change the time"></svg>
+        <div class="src" style="margin-top:-2px">Drag along the curve to set the time</div>
         <div class="lbl" style="margin-top:12px">CURRENT MODEL</div>
         <select id="tModel" class="sel" aria-label="Tidal current model">
-          <option value="auto">Best available</option>
           <option value="sb">Storm Bay model (CSIRO, 150-450 m)</option>
           <option value="tas">Statewide (CSIRO, ~2 km)</option>
         </select>
         <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
         <div class="seg pills" id="tidePills"><button data-k="lTide">Arrows</button><button data-k="lTFlow">Flow</button><button data-k="lTShade">Shade</button></div>
         <div class="seg pills" style="margin-top:6px"><button data-k="lDrift">+ Wind drift</button></div>
-        <p class="note" style="margin-top:6px">Best available uses the Storm Bay model across south-east Tasmania and the statewide model everywhere else.</p>
+        <p class="note" style="margin-top:6px">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the statewide model covers all of Tasmania and Bass Strait more coarsely.</p>
         <p class="note" id="driftNote" style="margin-top:6px">Wind drift is added to the Storm Bay model only, from how its surface current followed the wind over a year.</p>
         <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
@@ -338,7 +338,7 @@ html.night body{background:#0a0000}
     </div>
   </div>
   <div class="mapwrap" id="fig">
-    <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="cs"></canvas>
+    <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="ct"></canvas><canvas class="ov" id="cs"></canvas>
     <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <button class="instBtn" id="instBtn" aria-label="Sailing instruments: speed, course, wind, set and drift, start timer" aria-expanded="false" aria-controls="inst"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M6.5 20h11"/></svg></button>
     <div class="inst" id="inst" hidden>
@@ -420,7 +420,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.12.0', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.13.0', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -529,10 +529,10 @@ async function loadSB(pk) {
     if (m === 4) tri.push(a, b, e, a, e, d); else if (m === 3) tri.push(...[a, b, e, d].filter(v => v >= 0)); }
   // at the edges of the Storm Bay model, fade into the statewide model over 14 cells (only where it has data), so
   // neither the shading nor the flow lines change suddenly along a straight line out at sea
-  const fade = new Float32Array(nn), cfade = new Float32Array(n).fill(1);
+  const fade = new Float32Array(nn);
   for (let g = 0; g < kind.length; g++) if (kind[g]) { const r = (g / ni) | 0, c = g % ni, f = Math.min(1, Math.min(r, c, nj - 1 - r, ni - 1 - c) / 14);
-    fade[ngrid[g]] = f; if (kind[g] === 1) cfade[cgrid[g]] = f * f * (3 - 2 * f); }
-  TD = { ...t, idx, uv, tw, n, cfade, mesh: meshFrom(nlon, nlat, src, new Uint32Array(tri), fade) };
+    fade[ngrid[g]] = f; }
+  TD = { ...t, idx, uv, tw, n, mesh: meshFrom(nlon, nlat, src, new Uint32Array(tri), fade) };
   TD.mesh.edge = fade.slice(); TD.mesh.lon = nlon; TD.mesh.lat = nlat; fade.fill(1);    // the fade is set once the statewide model is in
 }
 
@@ -686,7 +686,7 @@ function tasCurrent(lon, lat, ms) {
     u += f * (ab[o + 2*i] * cv + ab[o + 2*i + 1] * sv); v += f * (ab[o + 2*nk + 2*i] * cv + ab[o + 2*nk + 2*i + 1] * sv); }
   return [u / TT.scale, v / TT.scale];
 }
-let TMODEL = store('tModel') || 'auto';
+let TMODEL = store('tModel') === 'tas' ? 'tas' : 'sb';     // one model at a time ('auto', which joined them, is gone)
 // current speed (kn) for shading: blended between the four nearest model cells, so it stays smooth when zoomed in.
 // Speeds are cached per cell for the shown time; arrows, flow and readouts still use each cell's own value.
 let SHC = { key: '' };
@@ -714,13 +714,7 @@ function flowUV(lon, lat) {
     const fx_ = (lon - TD.lon0) / TD.dlon - .5, fy = (TD.lat0 - lat) / TD.dlat - .5;
     const uv = two(fx_, fy, TD.nx, TD.ny, (x, y) => {
       const ti = y * TD.nx + x; return TD.idx[ti] >= 0 ? cellUV(FUC.sb, ti, () => currentAt(ti, S.t)) : null; });
-    if (uv) {
-      if (TMODEL === 'auto' && TT) {             // near the Storm Bay model's edge: ease into the statewide model
-        const f = blend(fx_, fy, TD.nx, TD.ny, (x, y) => { const j = TD.idx[y * TD.nx + x]; return j >= 0 ? TD.cfade[j] : null; });
-        if (f != null && f < .999) { const t = tas(); if (t) return [uv[0] * f + t[0] * (1 - f), uv[1] * f + t[1] * (1 - f)]; }
-      }
-      return uv;
-    }
+    if (uv) return uv;
     if (TMODEL === 'sb') return null;
   }
   return tas();
@@ -746,7 +740,7 @@ function currentLL(lon, lat, ms) {     // -> {uv:[east, north] m/s, src} or null
 }
 
 // ---------- map: MapLibre basemap, our layers drawn on canvases kept in step with it
-const fig = $('fig'), cf = $('cf'), cp = $('cp'), cs = $('cs'), fx = cf.getContext('2d'), px = cp.getContext('2d'), sx = cs.getContext('2d');
+const fig = $('fig'), cf = $('cf'), cp = $('cp'), cs = $('cs'), ct = $('ct'), fx = cf.getContext('2d'), px = cp.getContext('2d'), sx = cs.getContext('2d'), tx2 = ct.getContext('2d');
 const off = document.createElement('canvas'), ox = off.getContext('2d');
 const off1 = document.createElement('canvas'), ox1 = off1.getContext('2d');   // one pixel per model cell, for zoomed-out views
 let dpr = 1, W = 0, H = 0, map = null, A = [1, 0, 0, 1, 0, 0], styleName = store('style2') || 'positron';
@@ -941,7 +935,7 @@ function mapPad() {                           // the part of the map not covered
   if (map) map.setPadding(p);
 }
 function resize() { mapPad(); const r = fig.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
-  for (const c of [cf, cp, cs]) { c.width = W * dpr; c.height = H * dpr; } if (map) { map.resize(); draw(); } }
+  for (const c of [cf, cp, ct, cs]) { c.width = W * dpr; c.height = H * dpr; } if (map) { map.resize(); draw(); } }
 // base maps: the Mapbox styles (mapbox.js) on getnornir.com; the earlier free maps where there is no Mapbox token
 const MBNAME = {positron: 'light', dark: 'dark', satellite: 'satellite'};
 function applyStyle() {
@@ -1024,7 +1018,7 @@ function makeMap() {
   map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addCoast(); redWater(); addSeamarks(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
-  map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); if (TP.length) seedT(); });
+  map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); });     // tide lines are tied to the map, so they just move with it
   let wmT = 0;
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; if ($('lTide').checked || $('lTShade').checked || $('lTFlow').checked) draw(); }, 150); });
@@ -1035,10 +1029,49 @@ function makeMap() {
 const motionOK = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!motionOK) $('lFlow').checked = false;
 let P = [], TP = [];
-// each current streak lives a different, longer time, so they fade out one by one instead of in step
-const tRespawn = p => { for (let k = 0; k < 8; k++) { p.x = Math.random() * W; p.y = Math.random() * H; if (isWater(p.x, p.y)) break; } p.age = 0; p.life = 160 + Math.random() * 200; };
-const seedT = () => { const n = Math.round(Math.min(3200, Math.max(900, W * H / 380)));
-  TP = Array.from({ length: n }, () => { const p = {}; tRespawn(p); p.age = (Math.random() * p.life) | 0; return p; }); };
+// tide flow lines: each particle drifts with the current (positions in Mercator units, so the lines stay put on the map
+// when you pan) and its line is its own path over the last ~2 s, redrawn from scratch every frame: nothing is left behind
+// when the time, the model or the view changes. Fewer, slower lines on small screens.
+const TF = { n: () => Math.round(Math.min(900, Math.max(200, W * H / 1200))), every: .2, keep: 21, pxs: 22, key: '' };
+const tWorld = () => 512 * 2 ** map.getZoom(), tOrigin = () => maplibregl.MercatorCoordinate.fromLngLat(map.unproject([0, 0]));
+function tAdv(p, dt, wd) {                       // move one particle along the current; -> its speed in knots, or null off the model
+  const uv = flowUV(p.mx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * p.my))) * 180 / Math.PI); if (!uv) return null;
+  const sp = Math.hypot(uv[0], uv[1]), kt = sp * 1.944;
+  if (sp > 1e-4) { const d = TF.pxs * Math.sqrt(Math.min(kt, 3)) * dt / wd; p.mx += uv[0] / sp * d; p.my -= uv[1] / sp * d; }
+  return kt;
+}
+function tRespawn(p, o, wd) {                    // a new line somewhere on the water, its trail already grown (it fades in)
+  let x = 0, y = 0; for (let k = 0; k < 10; k++) { x = Math.random() * W; y = Math.random() * H; if (isWater(x, y)) break; }
+  p.mx = o.x + x / wd; p.my = o.y + y / wd; p.h = [p.mx, p.my]; p.acc = 0; p.age = 0; p.life = 7 + Math.random() * 7;
+  for (let k = 1; k < TF.keep; k++) { if (tAdv(p, TF.every, wd) == null) break; p.h.push(p.mx, p.my); }
+}
+function tideFlow(dt) {
+  tx2.setTransform(dpr, 0, 0, dpr, 0, 0); tx2.clearRect(0, 0, W, H);
+  if (!$('lTFlow').checked || !W || !map) { TP = []; return; }
+  waterAt();
+  const wd = tWorld(), o = tOrigin(), key = S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur;
+  if (TF.key !== key) { TF.key = key; TP = []; }                 // new time or model: start the lines afresh
+  const n = TF.n(); while (TP.length < n) { const p = {}; tRespawn(p, o, wd); p.age = Math.random() * p.life; TP.push(p); } TP.length = n;
+  const shaded = $('lTShade').checked, bins = {};
+  for (const p of TP) {
+    const sx_ = (p.mx - o.x) * wd, sy_ = (p.my - o.y) * wd;
+    if ((p.age += dt) > p.life || sx_ < -40 || sy_ < -40 || sx_ > W + 40 || sy_ > H + 40 || !isWater(sx_, sy_)) { tRespawn(p, o, wd); continue; }
+    const kt = tAdv(p, dt, wd); if (kt == null) { tRespawn(p, o, wd); continue; }
+    if ((p.acc += dt) >= TF.every) { p.acc = 0; p.h.push(p.mx, p.my); if (p.h.length > TF.keep * 2) p.h.splice(0, 2); }
+    if (kt < .03) continue;                                        // still water: no line
+    const fade = Math.min(1, p.age / .8, (p.life - p.age) / 1.2), pts = p.h.length / 2, c = shaded ? 0 : Math.min(30, Math.round(kt / .1));
+    let x0 = (p.h[0] - o.x) * wd, y0 = (p.h[1] - o.y) * wd;
+    for (let i = 1; i <= pts; i++) {
+      const x1 = ((i < pts ? p.h[2 * i] : p.mx) - o.x) * wd, y1 = ((i < pts ? p.h[2 * i + 1] : p.my) - o.y) * wd;
+      const a = Math.round(fade * (i / pts) * 4); if (a > 0) { const k = c * 8 + a; (bins[k] || (bins[k] = new Path2D())).moveTo(x0, y0); bins[k].lineTo(x1, y1); }
+      x0 = x1; y0 = y1;
+    }
+  }
+  tx2.lineCap = 'butt'; tx2.lineJoin = 'miter'; tx2.lineWidth = shaded ? 1.4 : 1.9;
+  for (const k in bins) { const a = (k % 8) / 4, c = (k / 8) | 0; tx2.globalAlpha = .92 * a;
+    tx2.strokeStyle = shaded ? '#fff' : css(tcol(c * .1)); tx2.stroke(bins[k]); }
+  tx2.globalAlpha = 1;
+}
 const respawn = p => { const v = C[S.cur].valid, g = v[(Math.random() * v.length) | 0]; p.x = g % nx + Math.random(); p.y = ((g / nx) | 0) + Math.random(); p.age = (Math.random() * 30) | 0; };
 const seed = () => { P = Array.from({ length: 5000 }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
 function step() {
@@ -1058,27 +1091,7 @@ function step() {
     if (byCol) { px.lineWidth = 2.2; for (const b in bins) { px.strokeStyle = css(col(b * 1.25)); px.stroke(bins[b]); } }
     else { px.lineWidth = 1.3; px.strokeStyle = 'rgba(255,255,255,.9)'; px.stroke(onW); px.stroke(onL); }
   }
-  if ($('lTFlow').checked && W && map) {          // current flow lines, drawn like the wind's but with long, slowly fading trails
-    waterAt(); if (!TP.length) seedT();
-    px.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!($('lFlow').checked && D)) { px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.028)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
-    // screen px -> lon/lat without asking the map for every particle (the map can't tilt or rotate)
-    const world = 512 * 2 ** map.getZoom(), m0 = maplibregl.MercatorCoordinate.fromLngLat(map.unproject([0, 0]));
-    const shaded = $('lTShade').checked, white = new Path2D(), bins = {};
-    for (const p of TP) {
-      if (p.age++ > p.life || p.x < 0 || p.y < 0 || p.x > W || p.y > H || !isWater(p.x, p.y)) { tRespawn(p); continue; }
-      const mx = m0.x + p.x / world, my = m0.y + p.y / world, uv = flowUV(mx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) * 180 / Math.PI);
-      if (!uv) { tRespawn(p); continue; }
-      const sp = Math.hypot(uv[0], uv[1]), kt = sp * 1.944; if (sp < 1e-4) continue;
-      const v = 3 * Math.sqrt(Math.min(kt, 3)), dx = uv[0] / sp * v, dy = -uv[1] / sp * v;    // slow water still draws a visible line
-      if (kt < .04) { p.x += dx; p.y += dy; continue; }                // near-still water: no lines
-      const bp = shaded ? white : bins[Math.min(30, Math.round(kt / .1))] || (bins[Math.min(30, Math.round(kt / .1))] = new Path2D());
-      bp.moveTo(p.x, p.y); p.x += dx; p.y += dy; bp.lineTo(p.x, p.y);
-    }
-    px.lineCap = 'round';
-    if (shaded) { px.lineWidth = 1.3; px.strokeStyle = 'rgba(255,255,255,.9)'; px.stroke(white); }      // over the shading: white, like the wind
-    else { px.lineWidth = 1.8; for (const k in bins) { px.strokeStyle = css(tcol(k * .1)); px.stroke(bins[k]); } }
-  }
+  const now = performance.now(); tideFlow(Math.min(.05, (now - (step.last || now)) / 1000)); step.last = now;
   requestAnimationFrame(step);
 }
 // ---------- readouts
@@ -1124,7 +1137,7 @@ function tidePanel() {
   const h = etaAt(S.t), h2 = etaAt(S.t + 6e5);
   $('tideH').innerHTML = `${h >= 0 ? '+' : ''}${h.toFixed(2)}<small>m</small>`;
   $('tideTrend').textContent = h2 > h ? 'Flooding ▲' : 'Ebbing ▼'; $('tideWhen').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`;
-  const t0 = S.t - 3 * 3.6e6, span = 24 * 3.6e6, n = 145, ys = [];
+  const t0 = TDRAG ? TDRAG.t0 : S.t - 3 * 3.6e6, span = 24 * 3.6e6, n = 145, ys = [];
   for (let i = 0; i < n; i++) ys.push(etaAt(t0 + span * i / (n - 1)));
   let ext = []; for (let i = 1; i < n - 1; i++) { if (ys[i] > ys[i-1] && ys[i] >= ys[i+1]) ext.push(['High', i]); if (ys[i] < ys[i-1] && ys[i] <= ys[i+1]) ext.push(['Low', i]); }
   const nxt = ext.find(([, i]) => t0 + span * i / (n - 1) > S.t);
@@ -1133,7 +1146,25 @@ function tidePanel() {
   const nowX = (S.t - t0) / span * 270;
   $('tideCurve').innerHTML = `<path d="M0 ${Y(0)}H270" stroke="#24303b"/><path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="#46d3f5" stroke-width="2"/>`
     + ext.map(([k, i]) => `<text x="${X(i)}" y="${k === 'High' ? Y(ys[i]) - 3 : Y(ys[i]) + 11}" fill="#8b9aa7" font-size="9" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))}</text>`).join('')
-    + `<path d="M${nowX} 2V66" stroke="#ff6a1a" stroke-width="2"/>`;
+    + `<path d="M${nowX} 2V66" stroke="#ff6a1a" stroke-width="2"/><circle cx="${nowX}" cy="${Y(h)}" r="4.5" fill="#ff6a1a" stroke="#0b0f13" stroke-width="1.5"/>`;
+}
+// drag along the tide curve to set the time (to the minute): the curve holds still while you drag, the map, the tide
+// readings and the current follow, and the hour card nearest the time you let go is selected
+let TDRAG = null;
+{
+  const svg = $('tideCurve'), at = e => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  let raf = 0, want = 0;
+  const go = () => { raf = 0; if (S.t === want) return; S.t = want; $('selHour').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`; tidePanel(); draw(); updateReadouts(); };
+  const move = e => { if (!TDRAG) return; e.preventDefault(); want = Math.round((TDRAG.t0 + at(e) * 24 * 3.6e6) / 6e4) * 6e4; if (!raf) raf = requestAnimationFrame(go); };
+  svg.style.touchAction = 'none'; svg.style.cursor = 'ew-resize';
+  svg.addEventListener('pointerdown', e => { if (!TD) return; if (playT) $('playBtn').click(); TDRAG = { t0: S.t - 3 * 3.6e6 }; svg.setPointerCapture(e.pointerId); move(e); });
+  svg.addEventListener('pointermove', move);
+  const end = () => { if (!TDRAG) return; if (raf) { cancelAnimationFrame(raf); go(); } TDRAG = null;
+    const t = S.t; let best = -1, bd = Infinity; FC.hours.forEach((h, i) => { const d = Math.abs(h.ms - t); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0 && bd <= 1.8e6 && best !== S.sel) { selectHour(best, true); S.t = t; }
+    else if (best >= 0 && bd <= 1.8e6) { for (const b of $('hours').children) b.setAttribute('aria-current', +b.dataset.i === best); }
+    $('selHour').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`; tidePanel(); draw(); updateReadouts(); };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 }
 // ---------- forecast
 let FC = { hours: [], src: '' };
@@ -1224,7 +1255,7 @@ $('lArrows').onchange = draw; $('lTide').onchange = draw;
 $('lTShade').onchange = () => { draw(); updLegend(); };
 $('lDrift').onchange = () => { draw(); updateReadouts(); };
 const clearP = () => { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); };
-$('lFlow').onchange = () => { clearP(); updLegend(); }; $('lTFlow').onchange = () => { clearP(); seedT(); };
+$('lFlow').onchange = () => { clearP(); updLegend(); }; $('lTFlow').onchange = () => { TP = []; };
 // on/off buttons in the Wind and Tide panels drive the hidden switches; choices are remembered
 const PILLS = { lFlow: motionOK, lArrows: false, lColour: true, lTide: true, lTFlow: false, lTShade: false, lDrift: true };
 const pillKey = k => k === 'lTShade' ? 'L2_lTShade' : 'L_' + k;    // tide shade starts off again once
@@ -1235,7 +1266,7 @@ for (const b of document.querySelectorAll('.pills button')) {
 }
 $('tModel').value = TMODEL;
 const driftNote = () => { $('driftNote').hidden = TMODEL === 'tas'; };
-$('tModel').onchange = () => { TMODEL = $('tModel').value; store('tModel', TMODEL); driftNote(); clearP(); if (TP.length) seedT(); draw(); updateReadouts(); };
+$('tModel').onchange = () => { TMODEL = $('tModel').value; store('tModel', TMODEL); driftNote(); TP = []; draw(); updateReadouts(); };
 driftNote(); updLegend();
 // ---------- map buttons
 $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut(); $('fitBtn').onclick = fitView;
