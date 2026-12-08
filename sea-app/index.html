@@ -420,7 +420,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.13.2', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.13.3', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -505,8 +505,9 @@ async function loadSB(pk) {
   // the model grid: water cells (kind 1, in cell order) plus land cells beside them (kind 2) for the shading
   const Mg = t.mesh, kind = part('tmesh_kind', Uint8Array), llP = unpack16(part('tmesh_ll', Uint8Array), 2), nn = Mg.n;
   const nlon = new Float64Array(nn), nlat = new Float64Array(nn), ngrid = new Int32Array(kind.length).fill(-1), cgrid = new Int32Array(kind.length).fill(-1);
-  for (let k = 0; k < nn; k++) { nlon[k] = Mg.w + (llP[k] & 0xffff) / 65535 * (Mg.e - Mg.w); nlat[k] = Mg.nn - (llP[nn + k] & 0xffff) / 65535 * (Mg.nn - Mg.s); }
   { let a = 0, c = 0; for (let g = 0; g < kind.length; g++) if (kind[g]) { ngrid[g] = a++; if (kind[g] === 1) cgrid[g] = c++; } }
+  const qlon = unwrap16(llP, 0, nn, kind, ngrid, Mg.ni, Mg.nj), qlat = unwrap16(llP, 1, nn, kind, ngrid, Mg.ni, Mg.nj);
+  for (let k = 0; k < nn; k++) { nlon[k] = Mg.w + qlon[k] / 65535 * (Mg.e - Mg.w); nlat[k] = Mg.nn - qlat[k] / 65535 * (Mg.nn - Mg.s); }
   // lookup grid for arrows, flow lines and readouts: each ~250 m square takes the nearest water cell within look_m (330 m)
   const idx = new Int32Array(t.nx * t.ny).fill(-1), best = new Float32Array(t.nx * t.ny).fill(1e9), kx = RE * deg * Math.cos((t.klat ?? -42.88) * deg), ky = RE * deg, lim = t.look_m || 180;
   const rx = Math.ceil(lim / (t.dlon * kx)) + 1, ry = Math.ceil(lim / (t.dlat * ky)) + 1;
@@ -536,6 +537,25 @@ async function loadSB(pk) {
   TD.mesh.edge = fade.slice(); TD.mesh.lon = nlon; TD.mesh.lat = nlat; fade.fill(1);    // the fade is set once the statewide model is in
 }
 
+// Storm Bay pack: a few edge nodes lie just outside the box their positions are stored against, so their stored value
+// wrapped round to the far side (up to 1.6 degrees away). Each triangle using them was stretched right across the map
+// as a long, thin line. A node near either end of the range takes whichever of its three possible values (as stored, one
+// range lower or one range higher) is nearest the middle value of its neighbours on the model grid.
+function unwrap16(P, row, nn, kind, ngrid, ni, nj) {
+  const q = new Int32Array(nn); for (let k = 0; k < nn; k++) q[k] = P[row * nn + k] & 0xffff;
+  const cand = []; for (let g = 0; g < kind.length; g++) if (kind[g]) { const v = q[ngrid[g]]; if (v < 16384 || v >= 49152) cand.push(g); }
+  const nb = [];
+  for (let it = 0; it < 6; it++) { let ch = 0;
+    for (const g of cand) { const r = (g / ni) | 0, c = g % ni, k = ngrid[g]; nb.length = 0;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc;
+        if ((dr || dc) && rr >= 0 && cc >= 0 && rr < nj && cc < ni && ngrid[rr * ni + cc] >= 0) nb.push(q[ngrid[rr * ni + cc]]); }
+      if (!nb.length) continue; nb.sort((x, y) => x - y);
+      const h = nb.length >> 1, med = nb.length % 2 ? nb[h] : (nb[h - 1] + nb[h]) / 2;
+      let best = q[k]; for (const v of [q[k] - 65536, q[k] + 65536]) if (Math.abs(v - med) < Math.abs(best - med)) best = v;
+      if (best !== q[k]) { q[k] = best; ch++; } }
+    if (!ch) break; }
+  return q;
+}
 // packed rows (make_app_data.py / make_tide_tas.py): differences between neighbouring cells, low bytes then high bytes
 function unpack16(b, rows) {
   const n2 = b.length >> 1, n = n2 / rows, out = new Int16Array(n2);
@@ -837,22 +857,7 @@ function fillWater(ctx, s) {               // paint the water (opaque) into ctx 
   ctx.setTransform(s * k, 0, 0, s * k, s * (W / 2 + (w.ax - c.x) * world), s * (H / 2 + (w.ay - c.y) * world));
   ctx.fillStyle = ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2 / (s * k);      // the thin edge stroke closes hairline seams between map tiles
   for (const P of w.polys) { ctx.fill(P, 'evenodd'); ctx.stroke(P); }
-  ctx.setTransform(1, 0, 0, 1, 0, 0); closeGaps(ctx, Math.max(1, Math.round(3 * s))); return true;
-}
-// the map's water comes in tiles, and their shapes leave thin gaps where tiles meet: without this, the current shading
-// shows a long straight line along each tile edge. Grow the water by r px, then shrink it back: gaps narrower than 2r
-// fill in, and the shoreline stays where it was.
-const CG = document.createElement('canvas'), CGx = CG.getContext('2d');
-function closeGaps(ctx, r) {
-  const c = ctx.canvas, w = c.width, h = c.height, D4 = [[r, 0], [-r, 0], [0, r], [0, -r]];
-  CG.width = w; CG.height = h; CGx.drawImage(c, 0, 0);
-  for (const [dx, dy] of D4) ctx.drawImage(CG, dx, dy);                          // grow
-  CGx.clearRect(0, 0, w, h); CGx.drawImage(c, 0, 0);
-  ctx.globalCompositeOperation = 'destination-in';
-  for (const [dx, dy] of D4) ctx.drawImage(CG, dx, dy);                          // shrink back
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.rect(r, r, w - 2 * r, h - 2 * r); ctx.clip('evenodd');
-  ctx.drawImage(CG, 0, 0); ctx.restore();                                         // the screen's own edges: keep the grown water
+  ctx.setTransform(1, 0, 0, 1, 0, 0); return true;
 }
 function waterAt() {                        // half-resolution water lookup for arrows and streaks
   waterPath(); const c = map.getCenter(), key = [c.lng, c.lat, map.getZoom(), W, H, WPkey].join();
