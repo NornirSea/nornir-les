@@ -456,7 +456,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.17.1', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.17.2', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -519,14 +519,15 @@ const b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 // a Windfield model in Nornir Sea: each wind direction comes on its own grid, turned to face that wind; all of them are
 // resampled (nearest cell, at the model's own spacing) onto one north-up grid over the model's area, 10 m above the surface
 async function loadWF(o) {
-  const runs = await Promise.all(o.runs.map(async r => ({ r, d: await (await fetch(WFBASE + r.file)).json() })));
+  const v = encodeURIComponent(o.done || o.id);              // a new publish of the model gets a new address, so saved copies never go stale
+  const runs = await Promise.all(o.runs.map(async r => ({ r, d: await (await fetch(WFBASE + r.file + '?v=' + v)).json() })));
   const lat0 = (o.bbox[1] + o.bbox[3]) / 2, lon0 = (o.bbox[0] + o.bbox[2]) / 2, kx = RE * Math.cos(lat0 * deg) * deg, ky = RE * deg;
   const EN = ([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * ky];
   let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
   for (const { d } of runs) for (const c of d.corners) { const [e, n] = EN(c); e0 = Math.min(e0, e); e1 = Math.max(e1, e); n0 = Math.min(n0, n); n1 = Math.max(n1, n); }
   let res = Math.min(...runs.map(x => x.d.dx)); while ((e1 - e0) / res * (n1 - n0) / res > 700 * 700) res *= 1.25;
   nx = Math.ceil((e1 - e0) / res); ny = Math.ceil((n1 - n0) / res); N = nx * ny;
-  isW = new Uint8Array(N); dem = new Uint16Array(N); const cases = [];
+  isW = new Uint8Array(N); dem = new Uint16Array(N); C = {}; const cases = [];
   for (const { r, d } of runs) {
     const R = b64u8(d.ratio[0]), Dd = b64u8(d.dir[0]), Wt = b64u8(d.water), [TL, TR, , BL] = d.corners.map(EN);
     const ex = [(TR[0] - TL[0]) / d.nx, (TR[1] - TL[1]) / d.nx], ey = [(BL[0] - TL[0]) / d.ny, (BL[1] - TL[1]) / d.ny], det = ex[0] * ey[1] - ex[1] * ey[0];
@@ -547,6 +548,51 @@ async function loadWF(o) {
   if (!C[S.cur]) S.cur = cases[0].name;
   paths = { minor: new Path2D(), index: new Path2D() }; labels = [];
 }
+const VCACHE = new Map();                   // venues opened this session, ready to switch back to at once
+async function chooseVenue(key) {
+  const hit = VCACHE.get(key);
+  if (hit) ({ D, C, nx, ny, N, dem, isW, paths, labels } = hit);
+  else {
+    D = null;
+    const m = /^wf:/.test(key) && WF.mine.find(x => 'wf:' + x.id === key);
+    if (m) { try { await loadWF(m); } catch (e) { console.warn('Windfield model not loaded', e); D = null; } }
+    else if (!/^wf:/.test(key)) { const pk = CAT.packs.find(p => p.kind === 'les' && allowed(p)); if (pk) await loadLES(pk); }
+    if (D) VCACHE.set(key, { D, C, nx, ny, N, dem, isW, paths, labels });
+  }
+  VENUE = D ? (D.wf ? { wf: D.wf, name: D.wf.name } : CAT.packs.find(p => p.kind === 'les')) : null;
+  if (D && !C[S.cur]) S.cur = D.cases[0].name;
+}
+let REF0 = '', CREDIT0 = '';
+function applyVenue() {                     // the Wind panel and title for the venue now loaded
+  REF0 = REF0 || $('refLbl').innerHTML; CREDIT0 = CREDIT0 || $('brandCredit').innerHTML;
+  $('cases').innerHTML = D ? D.cases.map(c => `<button data-c="${c.name}" aria-pressed="false">${caseLabel(c.name)}<small>${d3(c.dir_from)}°</small></button>`).join('') : '';
+  for (const b of $('cases').children) b.onclick = () => setCase(b.dataset.c, true);
+  $('windVenue').hidden = false; $('windVenue').classList.toggle('locked', !D); $('windFree').hidden = !!D;
+  const signedIn = typeof NA !== 'undefined' && NA.user();
+  $('venueLock').hidden = !!D;
+  $('venueLockT').textContent = signedIn ? 'Your account doesn\'t include the Hobart reach wind model at the moment.' : 'Sign in or create a free account to use the Hobart reach wind model: free for 30 days, no card needed.';
+  $('venueLockB').hidden = !!signedIn; $('venueLockB').onclick = () => openAcct();
+  $('refLbl').innerHTML = D?.wf ? 'WIND SPEED <span>the model\'s inflow wind, 10 m</span>' : REF0;
+  $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : 'Sailing wind, tides and currents';
+  $('brandCredit').innerHTML = D && !D.wf ? CREDIT0 : (D?.wf ? 'Wind: Windfield model (PALM over Copernicus DEM, ESA WorldCover). ' : '')
+    + 'Currents: CSIRO TASSE Storm Bay model (CC BY 4.0); elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS). Map: <span class="mapcred"></span>.';
+  for (const el of document.querySelectorAll('.mapcred')) el.textContent = MB.on ? 'Mapbox, OpenStreetMap, OpenSeaMap, Mapzen terrain' : 'OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain';
+  venueMenu();
+}
+// switching venue in place: only the wind model changes; the map, tides, forecast and account stay as they are
+async function switchVenue(key) {
+  store('venue', key); const sel = $('venueSel'); sel.disabled = true; $('caseNote').textContent = 'loading…';
+  try { await chooseVenue(key); } catch (e) { console.warn(e); D = null; }
+  FINE = { cur: null }; applyVenue();
+  if (map) for (const id of ['windshade', 'windshade1']) { const src = map.getSource(id);
+    if (src && D) src.setCoordinates([G2LL(0, 0), G2LL(nx, 0), G2LL(nx, ny), G2LL(0, ny)]);
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', D ? 'visible' : 'none'); }
+  if (D) setCase(S.cur, false); else { P = []; clearP(); }       // setCase seeds fresh particles for the new model
+  S.probe = null; S.pll = null;
+  fitView(); renderHours(); if (S.sel >= 0 && FC.hours[S.sel]) selectHour(S.sel, false);
+  paintField(); updateReadouts(); updLegend(); draw();
+  sel.disabled = false;
+}
 function venueMenu() {                      // the Venue dropdown
   const hob = CAT.packs.find(p => p.kind === 'les'), cur = store('venue') || 'hobart', signed = typeof NA !== 'undefined' && NA.user();
   const o = (v, t, dis) => `<option value="${v}"${dis ? ' disabled' : ''}${v === cur ? ' selected' : ''}>${t}</option>`;
@@ -556,7 +602,7 @@ function venueMenu() {                      // the Venue dropdown
       : WF.mine.length ? WF.mine.map(m => o('wf:' + m.id, `${m.name} · ${m.runs.length} direction${m.runs.length > 1 ? 's' : ''}`)).join('')
       : o('-', WF.error ? 'Could not load your Windfield models' : 'No finished Windfield models yet', true)}</optgroup>`;
   if (!/^wf:/.test(cur) || WF.mine.some(m => 'wf:' + m.id === cur)) $('venueSel').value = D?.wf ? 'wf:' + D.wf.id : cur; else $('venueSel').value = 'hobart';
-  $('venueSel').onchange = () => { store('venue', $('venueSel').value); location.reload(); };
+  $('venueSel').onchange = () => switchVenue($('venueSel').value);
 }
 async function load() {
   KEEP.push('packs/catalog.json?v=' + APP_VERSION, 'access.json?v=' + APP_VERSION, 'forecast.json?v=' + APP_VERSION);
@@ -570,15 +616,14 @@ async function load() {
   GRANTS = PROFILE ? profs[PROFILE].grants || [] : await accountGrants();
   try { SAVEDFC = await (await fetch('forecast.json?v=' + APP_VERSION)).json(); } catch (e) { SAVEDFC = null; }
   await loadMyModels();
-  const want = store('venue') || 'hobart', mine = /^wf:/.test(want) && WF.mine.find(m => 'wf:' + m.id === want);
-  if (mine) { try { await loadWF(mine); VENUE = { wf: mine, name: mine.name }; } catch (e) { console.warn('Windfield model not loaded', e); D = null; } }
-  if (!D) { VENUE = CAT.packs.find(p => p.kind === 'les' && allowed(p)) || null; if (VENUE) await loadLES(VENUE); }
+  const want = store('venue') || 'hobart';
+  await chooseVenue(want); if (!D && want !== 'hobart') await chooseVenue('hobart');
   const sb = CAT.packs.find(p => p.kind === 'tides-detail' && allowed(p));
   if (sb) await loadSB(sb);
 }
 async function loadLES(pk) {
   const { M, part } = await getPack(pk.file, pk.name);
-  D = M; nx = D.nx; ny = D.ny; N = nx * ny; dem = part('dem', Uint16Array); isW = part('water', Uint8Array);
+  C = {}; D = M; nx = D.nx; ny = D.ny; N = nx * ny; dem = part('dem', Uint16Array); isW = part('water', Uint8Array);
   for (const c of D.cases) {
     const sp = part(c.name + '_sp', Uint8Array), dr = part(c.name + '_dr', Uint8Array);
     const rel = new Float32Array(N).fill(NaN), ue = new Float32Array(N), vn = new Float32Array(N), valid = [];
@@ -1628,16 +1673,7 @@ document.addEventListener('visibilitychange', refreshForecast);
 // ---------- go
 load().then(async () => {
   $('loading').remove();
-  if (D) { $('cases').innerHTML = D.cases.map(c => `<button data-c="${c.name}" aria-pressed="false">${caseLabel(c.name)}<small>${d3(c.dir_from)}°</small></button>`).join('');
-    for (const b of $('cases').children) b.onclick = () => setCase(b.dataset.c, true); }
-  $('windVenue').hidden = false; $('windVenue').classList.toggle('locked', !D); $('windFree').hidden = !!D;
-  venueMenu();
-  const signedIn = typeof NA !== 'undefined' && NA.user();
-  $('venueLock').hidden = !!D;
-  $('venueLockT').textContent = signedIn ? 'Your account doesn\'t include the Hobart reach wind model at the moment.' : 'Sign in or create a free account to use the Hobart reach wind model: free for 30 days, no card needed.';
-  $('venueLockB').hidden = !!signedIn; $('venueLockB').onclick = () => openAcct();
-  if (D?.wf) { $('refLbl').innerHTML = 'WIND SPEED <span>the model\'s inflow wind, 10 m</span>'; $('brandSub').textContent = `${D.wf.name} · Windfield model`; }
-  if (!D) $('brandSub').textContent = 'Sailing wind, tides and currents';
+  applyVenue();
   const profs = ACCESS?.profiles || {};
   $('testBox').hidden = !PROFILE;
   $('profile').innerHTML = Object.entries(profs).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('') + '<option value="off">Use my Nornir account</option>';
@@ -1650,8 +1686,6 @@ load().then(async () => {
     const g = GRANTS.find(g => (g.area === '*' || g.area === p.id) && (g.level === '*' || g.level === p.level));
     return `${p.name}: ${allowed(p) ? (g?.until ? 'included until ' + fmtUntil(g.until) : 'included') : g?.until ? 'access ended ' + fmtUntil(g.until) : NA.user() || PROFILE ? 'not in this plan' : 'free for 30 days when you create an account'}`; }).join('<br>')
     + (ACC.offline ? '<br><span style="opacity:.75">Offline: using the access this device last saw.</span>' : '');
-  if (!D) $('brandCredit').innerHTML = 'Currents: CSIRO TASSE Storm Bay model (CC BY 4.0); elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS). Map: <span class="mapcred"></span>.';
-  for (const el of document.querySelectorAll('.mapcred')) el.textContent = MB.on ? 'Mapbox, OpenStreetMap, OpenSeaMap, Mapzen terrain' : 'OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain';
   for (const x of $('models').children) x.setAttribute('aria-pressed', x.dataset.m === S.model);
   tabsInit(); setCase(S.cur, false); setKn(S.kn, false);
   for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }

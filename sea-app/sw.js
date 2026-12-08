@@ -2,7 +2,7 @@
 // Keeps the app, its packs, the last live forecast and the map tiles you have looked at, so the app still works
 // when the signal drops. Esri satellite imagery is never stored (its terms don't allow offline copies).
 // Mapbox maps (getnornir.com) are kept on this device only, for at most 30 days, as Mapbox's terms allow.
-const VERSION = '1.17.1';                    // keep in step with APP_VERSION in index.html
+const VERSION = '1.17.2';                    // keep in step with APP_VERSION in index.html
 const APP = 'wf-app-' + VERSION;            // the app itself: replaced with each version
 const DATA = 'wf-data';                     // packs and forecasts: kept across versions (pack URLs carry ?v=)
 const MAP = 'wf-map';                       // basemap, sea marks and terrain tiles you have viewed
@@ -17,7 +17,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('wf-app-') && k !== APP).map(k => caches.delete(k))))
     .then(() => caches.open(DATA)).then(c => c.keys().then(ks => Promise.all(ks           // packs from older versions
-      .filter(r => { const u = new URL(r.url); return u.searchParams.has('v') && u.searchParams.get('v') !== VERSION; }).map(r => c.delete(r)))))
+      .filter(r => { const u = new URL(r.url); return u.searchParams.has('v') && u.searchParams.get('v') !== VERSION && !/\/windfield\/orders\//.test(u.pathname); }).map(r => c.delete(r)))))   // Windfield files carry their own version
     .then(() => self.clients.claim()));
 });
 
@@ -99,6 +99,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (u.origin === self.location.origin) {
+    // Windfield model files (one per wind direction), versioned by publish time: kept once downloaded
+    if (/\/windfield\/orders\/[^/]+\/\d+\.json$/.test(u.pathname) && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, DATA)); return; }
     if (/\/packs\/.+\.json$/.test(u.pathname) && !/catalog\.json$/.test(u.pathname) && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, DATA)); return; }
     if (/\.json$/.test(u.pathname)) { e.respondWith(netFirst(req, DATA, false)); return; }   // catalogue, logins, saved forecast
     e.respondWith(netFirst(req, APP, false).catch(async err => {         // the page itself: newest when online
