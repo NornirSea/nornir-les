@@ -420,7 +420,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.13.8', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.13.9', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -679,7 +679,8 @@ async function loadTas() {
     for (let j = 0; j < nc; j++) { lon[j] = B.W + (llP[j] & 0xffff) / 65535 * (B.E - B.W); lat[j] = B.N - (llP[nc + j] & 0xffff) / 65535 * (B.N - B.S); }
     const tP = unpack16(P('tri'), 3), nt = M.ntri, tri = new Uint32Array(nt * 3);
     for (let i = 0; i < nt; i++) { const a = tP[i] & 0xffff; tri[3 * i] = a; tri[3 * i + 1] = a + tP[nt + i]; tri[3 * i + 2] = a + tP[2 * nt + i]; }
-    TT = { ...M, idx: new Uint16Array(raw.buffer, M.parts.idx[0], M.parts.idx[1] / 2), ab, cache: {}, mesh: meshFrom(lon, lat, Int32Array.from({ length: nc }, (_, j) => j), tri) };
+    TT = { ...M, idx: new Uint16Array(raw.buffer, M.parts.idx[0], M.parts.idx[1] / 2), ab, cache: {}, lon, lat, tri, tg: triGrid(lon, lat, tri, B),
+      mesh: meshFrom(lon, lat, Int32Array.from({ length: nc }, (_, j) => j), tri) };
     draw(); updateReadouts();
   } catch (e) { console.warn('statewide tide not loaded', e); }
 }
@@ -695,6 +696,39 @@ function tasArgs(ms) {                 // [V+u in radians, f] per constituent at
   for (const k in V) A[k] = [V[k][0] + V[k][1][1], V[k][1][0]];
   A.M4 = [2 * A.M2[0], A.M2[1] ** 2]; A.MS4 = [A.M2[0] + A.S2[0], A.M2[1]]; A.M6 = [3 * A.M2[0], A.M2[1] ** 3]; A['2MS6'] = [2 * A.M2[0] + A.S2[0], A.M2[1] ** 2];
   const a = TT.names.map(n => [A[n][0] * deg, A[n][1]]); TT.cache = { ms, a }; return a;
+}
+// which statewide triangles touch each square of a ~0.04 degree grid, so a point's triangle is found quickly
+function triGrid(lon, lat, tri, B) {
+  const d = .04, nx = Math.ceil((B.E - B.W) / d) + 1, ny = Math.ceil((B.N - B.S) / d) + 1, cnt = new Int32Array(nx * ny + 1), nt = tri.length / 3;
+  const each = (t, f) => { const a = tri[3*t], b = tri[3*t+1], c = tri[3*t+2];
+    const x0 = Math.floor((Math.min(lon[a], lon[b], lon[c]) - B.W) / d), x1 = Math.floor((Math.max(lon[a], lon[b], lon[c]) - B.W) / d);
+    const y0 = Math.floor((B.N - Math.max(lat[a], lat[b], lat[c])) / d), y1 = Math.floor((B.N - Math.min(lat[a], lat[b], lat[c])) / d);
+    for (let y = Math.max(0, y0); y <= Math.min(ny - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(nx - 1, x1); x++) f(y * nx + x); };
+  for (let t = 0; t < nt; t++) each(t, g => cnt[g + 1]++);
+  for (let g = 0; g < nx * ny; g++) cnt[g + 1] += cnt[g];
+  const fill = cnt.slice(), list = new Uint32Array(cnt[nx * ny]);
+  for (let t = 0; t < nt; t++) each(t, g => { list[fill[g]++] = t; });
+  return { d, nx, ny, W: B.W, N: B.N, start: cnt, list };
+}
+// statewide current at a point, blended smoothly across the model's triangle that contains it (null outside the mesh)
+function tasTri(lon, lat, uvOf) {
+  const g = TT.tg, gx = Math.floor((lon - g.W) / g.d), gy = Math.floor((g.N - lat) / g.d);
+  if (gx < 0 || gy < 0 || gx >= g.nx || gy >= g.ny) return null;
+  const q = gy * g.nx + gx, X = TT.lon, Y = TT.lat, T = TT.tri;
+  for (let k = g.start[q]; k < g.start[q + 1]; k++) { const t = g.list[k], a = T[3*t], b = T[3*t+1], c = T[3*t+2];
+    const det = (Y[b] - Y[c]) * (X[a] - X[c]) + (X[c] - X[b]) * (Y[a] - Y[c]); if (!det) continue;
+    const l1 = ((Y[b] - Y[c]) * (lon - X[c]) + (X[c] - X[b]) * (lat - Y[c])) / det, l2 = ((Y[c] - Y[a]) * (lon - X[c]) + (X[a] - X[c]) * (lat - Y[c])) / det, l3 = 1 - l1 - l2;
+    if (l1 < -1e-9 || l2 < -1e-9 || l3 < -1e-9) continue;
+    const A = uvOf(a), Bv = uvOf(b), C = uvOf(c); if (!A || !Bv || !C) return null;
+    return [l1 * A[0] + l2 * Bv[0] + l3 * C[0], l1 * A[1] + l2 * Bv[1] + l3 * C[1]];
+  }
+  return null;
+}
+function tasCellUV(c, ms) {            // statewide current at model cell c
+  const a = tasArgs(ms), nk = a.length, o = c * nk * 4, ab = TT.ab; let u = 0, v = 0;
+  for (let i = 0; i < nk; i++) { const [V, f] = a[i], cv = Math.cos(V), sv = Math.sin(V);
+    u += f * (ab[o + 2*i] * cv + ab[o + 2*i + 1] * sv); v += f * (ab[o + 2*nk + 2*i] * cv + ab[o + 2*nk + 2*i + 1] * sv); }
+  return [u / TT.scale, v / TT.scale];
 }
 function tasCurrent(lon, lat, ms) {
   if (!TT) return null;
@@ -727,9 +761,14 @@ function flowUV(lon, lat) {
   if (FUC.key !== key) FUC = { key, sb: {}, tas: {} };
   const two = (fx_, fy, nxg, nyg, get) => { const u = blend(fx_, fy, nxg, nyg, (x, y) => { const a = get(x, y); return a ? a[0] : null; });
     if (u == null) return null; const v = blend(fx_, fy, nxg, nyg, (x, y) => { const a = get(x, y); return a ? a[1] : null; }); return v == null ? null : [u, v]; };
-  const tas = () => TT ? two((lon - TT.lon0) / TT.dlon - .5, (TT.lat0 - lat) / TT.dlat - .5, TT.nx, TT.ny, (x, y) => {
-    const ci = TT.idx[y * TT.nx + x] - 1; if (ci < 0) return null;
-    return cellUV(FUC.tas, ci, () => tasCurrent(TT.lon0 + (x + .5) * TT.dlon, TT.lat0 - (y + .5) * TT.dlat, S.t)); }) : null;
+  // statewide: blended across the triangle between the three nearest model points, so lines curve smoothly (the
+  // nearest-cell lookup made them turn sharp corners at every ~2 km cell edge); that lookup is kept only for the
+  // strip along the coast outside the triangles
+  const tas = () => { if (!TT) return null;
+    const t = TT.tg ? tasTri(lon, lat, c => cellUV(FUC.tasc || (FUC.tasc = {}), c, () => tasCellUV(c, S.t))) : null; if (t) return t;
+    return two((lon - TT.lon0) / TT.dlon - .5, (TT.lat0 - lat) / TT.dlat - .5, TT.nx, TT.ny, (x, y) => {
+      const ci = TT.idx[y * TT.nx + x] - 1; if (ci < 0) return null;
+      return cellUV(FUC.tas, ci, () => tasCurrent(TT.lon0 + (x + .5) * TT.dlon, TT.lat0 - (y + .5) * TT.dlat, S.t)); }); };
   if (TMODEL !== 'tas' && TD) {
     const fx_ = (lon - TD.lon0) / TD.dlon - .5, fy = (TD.lat0 - lat) / TD.dlat - .5;
     const uv = two(fx_, fy, TD.nx, TD.ny, (x, y) => {
@@ -1054,7 +1093,7 @@ let P = [], TP = [];
 // tide flow lines: each particle drifts with the current (positions in Mercator units, so the lines stay put on the map
 // when you pan) and its line is its own path over the last ~2 s, redrawn from scratch every frame: nothing is left behind
 // when the time, the model or the view changes. Fewer, slower lines on small screens.
-const TF = { n: () => Math.round(Math.min(620, Math.max(150, W * H / 1800))), every: .2, keep: 16, pxs: 67, key: '', view: '', wp: '', stopAt: 0, wet: 0, late: false };
+const TF = { n: () => Math.round(Math.min(620, Math.max(150, W * H / 1800))), every: .17, keep: 16, pxs: 67, key: '', view: '', wp: '', stopAt: 0, wet: 0, late: false };
 // share of the view that is water (from the half-resolution lookup), to tell whether newly arrived map data added any
 const wetShare = () => { if (!WLA) return 1; let w = 0, n = 0; for (let i = 3; i < WLA.length; i += 64) { n++; if (WLA[i] > 100) w++; } return w / Math.max(1, n); };
 const tWorld = () => 512 * 2 ** map.getZoom(), tOrigin = () => maplibregl.MercatorCoordinate.fromLngLat(map.unproject([0, 0]));
@@ -1126,6 +1165,7 @@ function tideFlow(dt) {
   const ink = shaded || darkMap ? '#fff' : '#0a2540';
   tx2.lineCap = 'butt'; tx2.lineJoin = 'miter'; tx2.lineWidth = shaded ? 1.4 : 1.7; tx2.strokeStyle = ink;
   for (const k in bins) { tx2.globalAlpha = .92 * ((k % 16) / 12); tx2.stroke(bins[k]); }
+  if (WLA && !moving) { tx2.globalAlpha = 1; tx2.globalCompositeOperation = 'destination-in'; tx2.drawImage(wl2, 0, 0, W, H); tx2.globalCompositeOperation = 'source-over'; }
   tx2.globalAlpha = 1;
 }
 const respawn = p => { const v = C[S.cur].valid, g = v[(Math.random() * v.length) | 0]; p.x = g % nx + Math.random(); p.y = ((g / nx) | 0) + Math.random(); p.age = (Math.random() * 30) | 0; };
