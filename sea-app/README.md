@@ -9,3 +9,6 @@ this folder as /sea/ and nothing for it comes from the iMac.
   readings, station data or Bureau forecasts.
 - **The saved forecast** (used only when the app is offline) is replaced on every build, which runs every hour, by
   `scripts/sea_forecast.py` from Open-Meteo (ECMWF and GFS). The copy here is just a fallback if Open-Meteo is down.
+- **The statewide tide pack** (`packs/tasmania/tides.json`) here is newer than the private repository's copy: it also holds tide
+  heights (built by `tools/windfield/make_tide_tas.py` from `results/austen/tas_tidal_const.npz`). Don't overwrite it
+  with the older copy when copying a release across.

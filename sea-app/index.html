@@ -197,6 +197,22 @@ html.night body{background:#0a0000}
 }
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
 
+#tideWhere{margin:-2px 0 4px}#tideWhere .lnk{background:none;border:0;color:var(--cur);text-decoration:underline;padding:0;cursor:pointer;font:inherit}
+#tideWhere[hidden]{display:none}
+/* the tapped spot in a pop-up on the map, as in Windfield */
+.maplibregl-popup.wpop{z-index:6}            /* above the wind and current layers drawn over the map */
+.wpop .maplibregl-popup-content{background:rgba(11,15,19,.94);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;backdrop-filter:blur(6px)}
+.wpop .maplibregl-popup-tip{border-top-color:rgba(11,15,19,.94)!important;border-bottom-color:rgba(11,15,19,.94)!important;border-left-color:transparent;border-right-color:transparent}
+.wpop.maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:rgba(11,15,19,.94)!important;border-top-color:transparent!important;border-bottom-color:transparent!important}
+.wpop.maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:rgba(11,15,19,.94)!important;border-top-color:transparent!important;border-bottom-color:transparent!important}
+.wpop .maplibregl-popup-close-button{color:var(--mute);font-size:22px;width:30px;height:30px;right:2px;top:2px}
+.wpop .wk{font:700 30px/1 var(--num);color:var(--sig);font-variant-numeric:tabular-nums}
+.wpop .wk small{font-size:15px;color:var(--mute);margin-left:3px}
+.wpop .wk.cur{color:var(--cur)}
+.wpop .wd{font:600 17px var(--num);margin:3px 0 6px}
+.wpop .wr{display:flex;justify-content:space-between;gap:14px;color:var(--mute);font:600 12.5px var(--num);letter-spacing:.03em}
+.wpop .wr span{color:var(--ink);text-align:right}
+
 /* venue dropdown, and the wind controls greyed out until a venue's model is unlocked */
 #venueSel optgroup{color:var(--mute)}#venueSel option{color:var(--ink)}#venueSel option:disabled{color:#5d6b77}
 .venueLock{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
@@ -332,7 +348,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         </div>
       </section>
       <section class="card show" id="pTide">
-        <div class="lbl">TIDE · SULLIVANS COVE <span id="tideWhen"></span></div>
+        <div class="lbl">TIDE · <b id="tidePlace" style="font-weight:inherit">SULLIVANS COVE</b> <span id="tideWhen"></span></div>
+        <div class="src" id="tideWhere" hidden><span id="tideWhereT"></span> <button class="lnk" id="tideHome" type="button">Back to Sullivans Cove</button></div>
         <div class="row" style="justify-content:space-between"><div class="big" id="tideH">–<small>m</small></div><div style="text-align:right"><div id="tideTrend" style="font:600 18px var(--num)"></div><div class="src" id="tideNext"></div></div></div>
         <svg id="tideCurve" viewBox="0 0 270 70" style="width:100%;height:70px;margin-top:6px" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
         <div class="src" style="margin-top:-2px;text-align:center">Drag the curve to change the time</div>
@@ -456,7 +473,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.17.2', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.18.0', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -792,7 +809,8 @@ function drawTideGL(key) {               // -> canvas with the opaque speed colo
 }
 // ---------- tide maths: u = c0 + sum(a cos wt + b sin wt), t in hours since the atlas epoch
 function harm(c, off, th) { let v = c[off]; for (let i = 0; i < TD.w.length; i++) { const x = TD.w[i] * th; v += c[off + 1 + 2*i] * Math.cos(x) + c[off + 2 + 2*i] * Math.sin(x); } return v; }
-const etaAt = ms => TD ? harm(TD.eta, 0, (ms - TD.epochMs) / 3.6e6) : 0;
+const etaStation = ms => TD ? harm(TD.eta, 0, (ms - TD.epochMs) / 3.6e6) : 0;
+const etaAt = ms => (S.tideAt && tasEta(S.tideAt[0], S.tideAt[1], ms)) ?? etaStation(ms);
 function refWindUV() {               // reference wind (m/s), toward east/north, for the wind-driven current
   const fd = fcAt(S.sel)?.d, to = ((D ? C[S.cur].dir_from : fd ?? 0) + 180) * Math.PI / 180, s = S.kn * 0.5144; return [Math.sin(to) * s, Math.cos(to) * s];
 }
@@ -822,7 +840,10 @@ async function loadTas() {
     for (let j = 0; j < nc; j++) { lon[j] = B.W + (llP[j] & 0xffff) / 65535 * (B.E - B.W); lat[j] = B.N - (llP[nc + j] & 0xffff) / 65535 * (B.N - B.S); }
     const tP = unpack16(P('tri'), 3), nt = M.ntri, tri = new Uint32Array(nt * 3);
     for (let i = 0; i < nt; i++) { const a = tP[i] & 0xffff; tri[3 * i] = a; tri[3 * i + 1] = a + tP[nt + i]; tri[3 * i + 2] = a + tP[2 * nt + i]; }
-    TT = { ...M, idx: new Uint16Array(raw.buffer, M.parts.idx[0], M.parts.idx[1] / 2), ab, cache: {}, lon, lat, tri, tg: triGrid(lon, lat, tri, B),
+    let h = null;                                     // tide heights (packs from Dec 2026 on): per cell a1 b1 a2 b2 ... in mm
+    if (M.parts.h) { const hP = unpack16(P('h'), M.names.length * 2), n2 = M.names.length * 2; h = new Int16Array(nc * n2);
+      for (let r = 0; r < n2; r++) for (let j = 0; j < nc; j++) h[j * n2 + r] = hP[r * nc + j]; }
+    TT = { ...M, idx: new Uint16Array(raw.buffer, M.parts.idx[0], M.parts.idx[1] / 2), ab, h, cache: {}, lon, lat, tri, tg: triGrid(lon, lat, tri, B),
       mesh: meshFrom(lon, lat, Int32Array.from({ length: nc }, (_, j) => j), tri) };
     draw(); updateReadouts();
   } catch (e) { console.warn('statewide tide not loaded', e); }
@@ -852,6 +873,36 @@ function triGrid(lon, lat, tri, B) {
   const fill = cnt.slice(), list = new Uint32Array(cnt[nx * ny]);
   for (let t = 0; t < nt; t++) each(t, g => { list[fill[g]++] = t; });
   return { d, nx, ny, W: B.W, N: B.N, start: cnt, list };
+}
+// the statewide triangle holding a point and the point's weights on its three corners: [a, b, c, wa, wb, wc], or null
+function tasW(lon, lat) {
+  if (!TT?.tg) return null;
+  const g = TT.tg, gx = Math.floor((lon - g.W) / g.d), gy = Math.floor((g.N - lat) / g.d);
+  if (gx < 0 || gy < 0 || gx >= g.nx || gy >= g.ny) return null;
+  const q = gy * g.nx + gx, X = TT.lon, Y = TT.lat, T = TT.tri;
+  for (let k = g.start[q]; k < g.start[q + 1]; k++) { const t = g.list[k], a = T[3*t], b = T[3*t+1], c = T[3*t+2];
+    const det = (Y[b] - Y[c]) * (X[a] - X[c]) + (X[c] - X[b]) * (Y[a] - Y[c]); if (!det) continue;
+    const l1 = ((Y[b] - Y[c]) * (lon - X[c]) + (X[c] - X[b]) * (lat - Y[c])) / det, l2 = ((Y[c] - Y[a]) * (lon - X[c]) + (X[a] - X[c]) * (lat - Y[c])) / det, l3 = 1 - l1 - l2;
+    if (l1 >= -1e-9 && l2 >= -1e-9 && l3 >= -1e-9) return [a, b, c, l1, l2, l3];
+  }
+  return null;
+}
+// tide height above mean sea level (m) at a point, from the statewide model (CSIRO AUSTEn), blended across its triangle
+function tasNear(lon, lat, km) {               // nearest statewide model point within km, as weights [c, c, c, 1, 0, 0]
+  const g = TT.tg, gx = Math.floor((lon - g.W) / g.d), gy = Math.floor((g.N - lat) / g.d), r = Math.ceil(km / (g.d * 80)), kx = Math.cos(lat * deg);
+  let best = -1, bd = (km / 111.2) ** 2;
+  for (let y = Math.max(0, gy - r); y <= Math.min(g.ny - 1, gy + r); y++) for (let x = Math.max(0, gx - r); x <= Math.min(g.nx - 1, gx + r); x++) {
+    const q = y * g.nx + x; for (let k = g.start[q]; k < g.start[q + 1]; k++) for (let v = 0; v < 3; v++) { const c = TT.tri[3 * g.list[k] + v];
+      const d = ((TT.lon[c] - lon) * kx) ** 2 + (TT.lat[c] - lat) ** 2; if (d < bd) { bd = d; best = c; } } }
+  return best < 0 ? null : [best, best, best, 1, 0, 0];
+}
+function tasEta(lon, lat, ms) {
+  if (!TT?.h) return null; const w = tasW(lon, lat) || tasNear(lon, lat, 5); if (!w) return null;     // nearest point within 5 km near the coast
+  const a = tasArgs(ms), nk = a.length, H = TT.h; let e = 0;
+  for (let k = 0; k < 3; k++) { const o = w[k] * nk * 2; let v = 0;
+    for (let i = 0; i < nk; i++) { const [V, f] = a[i]; v += f * (H[o + 2*i] * Math.cos(V) + H[o + 2*i + 1] * Math.sin(V)); }
+    e += w[k + 3] * v; }
+  return e / 1000;
 }
 // statewide current at a point, blended smoothly across the model's triangle that contains it (null outside the mesh)
 function tasTri(lon, lat, uvOf) {
@@ -1228,7 +1279,11 @@ function makeMap() {
   let wmT = 0;
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; if ($('lTide').checked || $('lTShade').checked || $('lTFlow').checked) draw(); }, 150); });
-  map.on('click', e => { S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null; draw(); updateReadouts(); });
+  map.on('click', e => { S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
+    if (isWater(e.point.x, e.point.y)) {        // the tide panel follows taps on the water: the Sullivans Cove gauge within 3 km of it, else the statewide model
+      const nearGauge = Math.hypot((e.lngLat.lng - 147.3353) * Math.cos(42.886 * deg), e.lngLat.lat + 42.8858) * 111.2 < 3;
+      if (nearGauge) setTideAt(null); else if (tasEta(e.lngLat.lng, e.lngLat.lat, S.t) != null) setTideAt(S.pll); }
+    draw(); updateReadouts(); });
   map.on('dragstart', () => { if (S.follow_gps) { S.follow_gps = false; $('locBtn').setAttribute('aria-pressed', false); } });
 }
 // particles: white over water, dark over land (light maps)
@@ -1343,7 +1398,32 @@ function sample(gx, gy) {
   if (!isNaN(c.rel[g])) { r.kn = c.rel[g] * S.kn; r.rel = c.rel[g]; r.dir = (Math.atan2(-c.ue[g], -c.vn[g]) * 180 / Math.PI + 360) % 360; }
   r.cur = cur && (isW[g] || cur.src === 'tas') ? cur.uv : null; r.curSrc = cur && cur.src; return r;
 }
+const WPOP = { pop: null, quiet: false };
+function seaPop() {                            // wind, current and tide at the tapped spot; follows the time, wind speed and model
+  if (!S.pll || !map) { if (WPOP.pop) { WPOP.quiet = true; WPOP.pop.remove(); WPOP.quiet = false; WPOP.pop = null; } $('probe').hidden = false; return; }
+  const q = D && S.probe ? sample(S.probe[0] + .5, S.probe[1] + .5) : null, cur = q ? (q.cur ? { uv: q.cur, src: q.curSrc } : null) : currentLL(S.pll[0], S.pll[1], S.t);
+  const eta = tasEta(S.pll[0], S.pll[1], S.t), up = eta != null && tasEta(S.pll[0], S.pll[1], S.t + 6e5) > eta, f = fcAt(S.sel);
+  const row = (k, v) => `<div class="wr">${k}<span>${v}</span></div>`, dir3 = d => d3(Math.round(d));
+  let html = '';
+  if (q && q.kn != null) html = `<div class="wk">${q.kn.toFixed(1)}<small>kn</small></div><div class="wd">from ${dir3(q.dir)}° ${pt(q.dir)}</div>`
+    + row(D.wf ? 'OF INFLOW WIND' : 'OF REFERENCE', `${Math.round(q.rel * 100)}%`);
+  else if (q || D) html = `<div class="wd" style="margin-top:0">Outside the ${D.wf ? 'Windfield' : 'venue'} model</div>`;
+  else if (f && f.w != null) html = `<div class="wk">${Math.round(f.w)}<small>kn</small></div><div class="wd">from ${dir3(f.d)}° ${pt(f.d)}</div>` + row('WIND', 'Hobart forecast');
+  if (cur) { const kt = Math.hypot(...cur.uv) * 1.944, set = (Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360;
+    html += row('CURRENT', `${kt.toFixed(2)} kn to ${dir3(set)}°`); }
+  if (eta != null) html += row('TIDE', `${eta >= 0 ? '+' : ''}${eta.toFixed(2)} m ${up ? '▲' : '▼'}`);
+  if (q) html += row('SURFACE', q.water ? 'water' : 'land');
+  if (D) html += row('MODEL', `${caseLabel(S.cur)} ${d3(C[S.cur].dir_from)}° · ${D.wf ? D.wf.name : 'Hobart reach'}`);
+  if (!html) html = '<div class="wd" style="margin:0">No wind or current data here</div>';
+  if (!WPOP.pop) {
+    WPOP.pop = new maplibregl.Popup({ className: 'wpop', maxWidth: '250px', focusAfterOpen: false, offset: 8 });
+    WPOP.pop.on('close', () => { if (WPOP.quiet) return; WPOP.pop = null; S.pll = null; S.probe = null; draw(); updateReadouts(); });
+    WPOP.pop.setLngLat(S.pll).setHTML(html).addTo(map);
+  } else WPOP.pop.setLngLat(S.pll).setHTML(html);
+  $('probe').hidden = true;                    // the pop-up shows it
+}
 function updateReadouts() {
+  seaPop();
   if (!D) {                                     // free app: forecast wind for Hobart, tidal current where you tap
     const ll = S.gps ? [S.gps.lon, S.gps.lat] : S.pll || [CAT.home.lon, CAT.home.lat], cur = currentLL(ll[0], ll[1], S.t), f = fcAt(S.sel);
     $('iTwsL').textContent = 'TWS · FCST';
@@ -1373,6 +1453,13 @@ function updateReadouts() {
         : `Outside the ${C[S.cur].name} wind model${cur}`; } else $('probe').textContent = 'No wind or current data here'; }
 }
 // ---------- tide panel
+function setTideAt(ll) {                     // the tide panel follows the last spot tapped on the water (null: Sullivans Cove)
+  S.tideAt = ll; const at = !!ll;
+  $('tidePlace').textContent = at ? `${Math.abs(ll[1]).toFixed(3)}°S ${ll[0].toFixed(3)}°E` : 'SULLIVANS COVE';
+  $('tideWhere').hidden = !at; $('tideWhereT').textContent = at ? 'Tide here from the statewide model (CSIRO AUSTEn, about 2 km cells).' : '';
+  tidePanel(); renderHours(); for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === S.sel);
+}
+$('tideHome').onclick = () => setTideAt(null);
 function tidePanel() {
   if (!TD) return;
   const h = etaAt(S.t), h2 = etaAt(S.t + 6e5);

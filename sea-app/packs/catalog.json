@@ -63,14 +63,14 @@
    "level": "free",
    "kind": "tides-state",
    "file": "packs/tasmania/tides.json",
-   "bytes": 1233087,
+   "bytes": 1476716,
    "bbox": [
     142.5,
     -44.6,
     150.5,
     -38.3
    ],
-   "about": "Tidal currents from the CSIRO national tidal model (AUSTEn), cells about 2 km across.",
+   "about": "Tidal currents and tide heights from the CSIRO national tidal model (AUSTEn), cells about 2 km across.",
    "credit": "Tides: CSIRO AUSTEn national tidal model (Griffin, Herzfeld & Hemer), CC BY-SA 4.0."
   }
  ]
