@@ -13,6 +13,8 @@ name: Nornir website (Cloudflare Pages)
 #   secret   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account ID
 #   variable SITE_URL               optional: the site's address if not https://getnornir.com (no slash at the end)
 #   variable MAPBOX_TOKEN           already set; the token must also allow SITE_URL in Mapbox
+#   secret   SEA_CODE_TOKEN         optional: read-only token for NornirSea/nornir-forecast, so /sea/ gets the newest
+#                                   Nornir Sea code at once (see the "Newest Nornir Sea app code" step)
 # The old GitHub Pages addresses keep working; nothing here changes them.
 
 on:
@@ -50,6 +52,24 @@ jobs:
       - uses: actions/checkout@v4
       - name: Nornir Sea app (published by the iMac)
         run: git clone --quiet --depth 1 --branch gh-pages https://github.com/NornirSea/NornirSea.git sea
+      # The newest Nornir Sea app code straight from NornirSea/nornir-forecast (site_extra/windfield), so changes show
+      # within minutes instead of waiting for the iMac to sync and publish. Only the app's own code files are taken
+      # (pages, scripts, styles, icons, manifest); packs, forecasts and access lists stay as the iMac published them.
+      # Needs the secret SEA_CODE_TOKEN (a fine-grained token with read-only Contents on NornirSea/nornir-forecast);
+      # without it this step is skipped and /sea/ is exactly what the iMac published.
+      - name: Newest Nornir Sea app code
+        env:
+          SEA_CODE_TOKEN: ${{ secrets.SEA_CODE_TOKEN }}
+        run: |
+          if [ -z "$SEA_CODE_TOKEN" ]; then echo "SEA_CODE_TOKEN not set: using the iMac's publish as it is"; exit 0; fi
+          git clone --quiet --depth 1 --filter=blob:none --sparse \
+            "https://x-access-token:${SEA_CODE_TOKEN}@github.com/NornirSea/nornir-forecast.git" seacode
+          git -C seacode sparse-checkout set site_extra/windfield
+          src=seacode/site_extra/windfield
+          find "$src" -maxdepth 1 -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.png' -o -name '*.svg' \
+            -o -name '*.webmanifest' \) -print -exec cp {} sea/windfield/ \;
+          echo "Nornir Sea code from nornir-forecast $(git -C seacode rev-parse --short HEAD)"
+          rm -rf seacode
       - name: Put the site together
         run: bash scripts/build_site.sh dist sea "$SITE_URL"
       - name: Publish to Cloudflare Pages
