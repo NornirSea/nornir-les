@@ -196,6 +196,19 @@ html.night body{background:#0a0000}
   .mapwrap{height:68dvh}
 }
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+.acctBtn{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:7px;min-height:34px;padding:0 12px 0 6px;border-radius:17px;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(255,255,255,.05);color:var(--ink);font:600 14px var(--num);cursor:pointer}
+.acctBtn:hover{border-color:var(--sig)}
+.acctBtn i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--sig);color:#111;font:700 13px var(--num);font-style:normal}
+.acctBtn.out i{background:rgba(255,255,255,.12);color:var(--ink)}
+.brand{position:relative}.brand .acctBtn{top:12px;right:12px}
+/* in the phone and iPad side menu: NORNIR and the account button on the first line, the title under them */
+.drawer .brand{display:block}.drawer .brand .mark{min-height:34px;display:flex;align-items:center}.drawer .brand .acctBtn{top:18px;right:14px}.drawer .brand h1{margin-top:4px}
+.acctDlg{width:min(92vw,380px);max-height:90dvh;overflow:auto;padding:16px 18px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink)}
+.acctDlg::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+.acctHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.acctHead h2{margin:0;font:700 22px var(--num)}
+.acctX{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:none;color:var(--ink);font-size:15px;cursor:pointer}
+.acctX:hover,.acctX:focus-visible{border-color:var(--sig)}
 .hday{font:600 12px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:8px 4px 2px;flex:none}
 /* notes and sources tucked under an Info button */
 details.info{margin-top:8px}
@@ -257,16 +270,37 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <nav class="dmenu">
     <button class="ditem" data-go data-p="pWind"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg>Wind</button>
     <button class="ditem" data-go data-p="pTide"><svg viewBox="0 0 24 24"><path d="M2 12c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1M2 17c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1"/></svg>Tide</button>
-    <button class="ditem" data-go data-p="pBoat"><svg viewBox="0 0 24 24"><path d="M12 3v14M12 4l7 12H12M4 20h16"/></svg>Boat &amp; account</button>
+    <button class="ditem" data-go data-p="pBoat"><svg viewBox="0 0 24 24"><path d="M12 3v14M12 4l7 12H12M4 20h16"/></svg>Boat</button>
+    <button class="ditem" data-go id="dAcct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Account</button>
     <hr>
     <button class="ditem" data-go id="dLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg>Map style &amp; layers</button>
     <button class="ditem" data-go id="dNight"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Night mode<small id="dNightS">off</small></button>
   </nav>
   <div class="dfoot">Not for navigation. Always keep a proper lookout and use official charts and forecasts.</div>
 </aside>
+<dialog id="acctDlg" class="acctDlg" aria-labelledby="acctTitle">
+  <div class="acctHead"><h2 id="acctTitle">Nornir account</h2><button class="acctX" id="acctX" type="button" aria-label="Close">✕</button></div>
+        <div class="acct" id="acct">
+          <p class="note" id="acctLead" style="margin-top:0"></p>
+          <form id="aForm" novalidate>
+            <input id="aEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email">
+            <input id="aPw" type="password" autocomplete="current-password" placeholder="Password (10+ characters)" aria-label="Password">
+            <div class="row2"><button class="btn on" id="aIn" type="submit">Sign in</button><button class="btn" id="aUp" type="button">Create account</button></div>
+            <button class="lnk" id="aLink" type="button">Email me a sign-in link instead</button>
+          </form>
+          <div class="row2" id="aOutRow" hidden><button class="btn" id="aOut" type="button">Sign out</button></div>
+          <p class="note bad" id="aErr" role="alert" hidden></p>
+          <p class="note ok" id="aOk" role="status" hidden></p>
+        </div>
+        <div id="testBox" hidden>
+          <div class="lbl" style="margin-top:14px">TEST LOGIN <span>staff only</span></div>
+          <select id="profile" class="sel" aria-label="Test login"></select>
+        </div>
+</dialog>
 <div class="app">
   <div class="col" id="colL">
     <div class="card brand"><div class="mark">NORNIR</div><h1>Nornir <span>Sea</span></h1>
+      <button class="acctBtn out" id="acctBtn" type="button" aria-haspopup="dialog" aria-controls="acctDlg"><i aria-hidden="true">?</i><span>Sign in</span></button>
       <div class="sub" id="brandSub">Hobart reach · large-eddy simulation over LiDAR terrain</div><div class="sub" id="brandCredit" style="font-size:11.5px">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Currents: CSIRO TASSE Storm Bay model; elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS). Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</div><div class="sub" id="appVer" style="font-size:11px;opacity:.7"></div></div>
     <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true">Wind</button><button data-t="pTide" aria-pressed="false">Tide</button><button data-t="pBoat" aria-pressed="false">Boat</button></div>
     <div class="panels">
@@ -316,23 +350,6 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="field"><span>Draft (m)</span><input id="bDraft" inputmode="decimal" placeholder="1.6" aria-label="Draft in metres"></div>
         <div class="field"><span>GPS position</span><button class="btn" id="gpsBtn">Off</button></div>
         <div class="field"><span>Start timer</span><span class="row" style="gap:6px"><button class="btn" id="t5">5:00</button><button class="btn" id="t4">4:00</button><button class="btn" id="tSync">Sync</button><button class="btn" id="tReset">✕</button></span></div>
-        <div class="lbl" style="margin-top:14px">NORNIR ACCOUNT</div>
-        <div class="acct" id="acct">
-          <p class="note" id="acctLead" style="margin-top:0"></p>
-          <form id="aForm" novalidate>
-            <input id="aEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email">
-            <input id="aPw" type="password" autocomplete="current-password" placeholder="Password (10+ characters)" aria-label="Password">
-            <div class="row2"><button class="btn on" id="aIn" type="submit">Sign in</button><button class="btn" id="aUp" type="button">Create account</button></div>
-            <button class="lnk" id="aLink" type="button">Email me a sign-in link instead</button>
-          </form>
-          <div class="row2" id="aOutRow" hidden><button class="btn" id="aOut" type="button">Sign out</button></div>
-          <p class="note bad" id="aErr" role="alert" hidden></p>
-          <p class="note ok" id="aOk" role="status" hidden></p>
-        </div>
-        <div id="testBox" hidden>
-          <div class="lbl" style="margin-top:14px">TEST LOGIN <span>staff only</span></div>
-          <select id="profile" class="sel" aria-label="Test login"></select>
-        </div>
         <p class="note" id="planNote"></p>
         <p class="note" id="gpsNote">While GPS tracking is on, the screen stays on. Speed and course come from this device's GPS. Boat instruments (heading, boat speed, apparent wind) need a WiFi gateway on the boat.</p>
       </section>
@@ -432,7 +449,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.15.1', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.16.0', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1487,8 +1504,15 @@ $('dLayers').onclick = () => { if ($('lpop').hidden) $('layersBtn').click(); };
 $('dNight').onclick = () => { setNight(!NIGHT); $('dNightS').textContent = NIGHT ? 'on' : 'off'; };
 $('dNightS').textContent = NIGHT ? 'on' : 'off';
 // ---------- Nornir account: sign in, create an account, sign out (the app reloads so the right packs load)
+function openAcct() { const d = $('acctDlg'); if (!d.open) d.showModal(); }
+$('acctX').onclick = () => $('acctDlg').close();
+$('acctDlg').addEventListener('click', e => { if (e.target === $('acctDlg')) $('acctDlg').close(); });   // tap outside to close
+$('acctBtn').onclick = openAcct; $('dAcct').onclick = openAcct;
 function acctPanel() {
-  const u = NA.user(), say = (id, t) => { $(id).textContent = t || ''; $(id).hidden = !t; };
+  const u = NA.user(), ab = $('acctBtn');
+  ab.classList.toggle('out', !u); ab.querySelector('i').textContent = u ? (u.email || '?')[0].toUpperCase() : '?';
+  ab.querySelector('span').textContent = u ? 'Account' : 'Sign in'; ab.title = u ? `Signed in as ${u.email}` : 'Sign in or create an account';
+  const say = (id, t) => { $(id).textContent = t || ''; $(id).hidden = !t; };
   $('aForm').hidden = !!u; $('aOutRow').hidden = !u; say('aErr'); say('aOk');
   const end = ACC.info && new Date(ACC.info.ends), d = end && end.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', timeZone: TZ });
   $('acctLead').textContent = !u ? 'Create a free account to get the Hobart reach wind models free for 30 days. No card needed. One account for all Nornir apps.'
