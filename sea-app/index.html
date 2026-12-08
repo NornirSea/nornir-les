@@ -196,6 +196,9 @@ html.night body{background:#0a0000}
   .mapwrap{height:68dvh}
 }
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+.laps{list-style:none;margin:6px 0 0;padding:0;max-height:150px;overflow:auto;border-top:1px solid var(--line)}.laps[hidden]{display:none}
+.laps li{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:5px 2px;border-bottom:1px solid var(--line);font:600 14px var(--num);align-items:baseline}
+.laps li b{font:700 17px var(--num)}.laps li small{color:var(--mute);font-size:12px}
 
 #tideWhere{margin:-2px 0 4px}#tideWhere .lnk{background:none;border:0;color:var(--cur);text-decoration:underline;padding:0;cursor:pointer;font:inherit}
 #tideWhere[hidden]{display:none}
@@ -271,9 +274,13 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .loading{left:var(--ml, 0px)}
 }
 /* the set and drift reading is the longest: its tile gets more room */
-.inst{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1fr)}
+.inst{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1.6fr) minmax(0,1fr)}
+.tile.rel span svg{width:22px;height:22px;vertical-align:-2px;margin-right:4px;stroke:var(--cur);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tile.rel .ang{font-style:normal}.tile.rel span em{font:600 13px var(--num);font-style:normal;color:var(--mute);margin-left:5px}
 @media (max-width:600px){
-  .inst{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr)}
+  /* phones: SOG, COG and the timer on top; set and drift and the tide against your course, wider, underneath */
+  .inst{grid-template-columns:repeat(6,minmax(0,1fr))}.inst .tile{grid-column:span 2}.inst .tile.cur{grid-column:span 3;order:5}
+  .tile.rel .ang{display:none}.tile.rel span svg{width:16px;height:16px;margin-right:2px}.tile.rel span em{font-size:11.5px;margin-left:3px}
   .tile.cur span{font-size:19px}
 }
 @media (min-width:1280px){
@@ -324,7 +331,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <div class="col" id="colL">
     <div class="card brand"><div class="mark">NORNIR</div><h1>Nornir <span>Sea</span></h1>
       <button class="acctBtn out" id="acctBtn" type="button" aria-haspopup="dialog" aria-controls="acctDlg"><i aria-hidden="true">?</i><span>Sign in</span></button>
-      <div class="sub" id="brandSub">Hobart reach · large-eddy simulation over LiDAR terrain</div><div class="sub" id="brandCredit" style="font-size:11.5px">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Currents: CSIRO TASSE Storm Bay model; elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS). Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</div><div class="sub" id="appVer" style="font-size:11px;opacity:.7"></div></div>
+      <div class="sub">Venue wind models, tides and currents for sailors, on the water and ahead of the race.</div></div>
     <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true">Wind</button><button data-t="pTide" aria-pressed="false">Tide</button><button data-t="pBoat" aria-pressed="false">Boat</button></div>
     <div class="panels">
       <section class="card show" id="pWind">
@@ -346,6 +353,9 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 
         <p class="note" id="windNote"></p>
         </div>
+        <details class="info" id="modelInfo"><summary>Model info</summary>
+<p class="note" id="brandSub" style="color:var(--ink)">Hobart reach · large-eddy simulation over LiDAR terrain</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Currents: CSIRO TASSE Storm Bay model; elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS). Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
+        </details>
       </section>
       <section class="card show" id="pTide">
         <div class="lbl">TIDE · <b id="tidePlace" style="font-weight:inherit">SULLIVANS COVE</b> <span id="tideWhen"></span></div>
@@ -373,7 +383,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="field"><span>Boat</span><input id="bName" value="Oceanis 300" aria-label="Boat name"></div>
         <div class="field"><span>Draft (m)</span><input id="bDraft" inputmode="decimal" placeholder="1.6" aria-label="Draft in metres"></div>
         <div class="field"><span>GPS position</span><button class="btn" id="gpsBtn">Off</button></div>
-        <div class="field"><span>Start timer</span><span class="row" style="gap:6px"><button class="btn" id="t5">5:00</button><button class="btn" id="t4">4:00</button><button class="btn" id="tSync">Sync</button><button class="btn" id="tReset">✕</button></span></div>
+        <div class="field"><span>Timer <b id="swShow" style="font:700 18px var(--num);color:var(--ink);margin-left:6px">0:00</b></span><span class="row" style="gap:6px"><button class="btn" id="swGo">Start</button><button class="btn" id="swReset">Reset</button><button class="btn" id="swLap">Lap</button></span></div>
+        <ol class="laps" id="laps" hidden></ol>
         <p class="note" id="planNote"></p>
         <p class="note" id="gpsNote">While GPS tracking is on, the screen stays on. Speed and course come from this device's GPS. Boat instruments (heading, boat speed, apparent wind) need a WiFi gateway on the boat.</p>
       </section>
@@ -392,14 +403,13 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <div class="mapwrap" id="fig">
     <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="ct"></canvas><canvas class="ov" id="cs"></canvas>
     <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <button class="instBtn" id="instBtn" aria-label="Sailing instruments: speed, course, wind, set and drift, start timer" aria-expanded="false" aria-controls="inst"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M6.5 20h11"/></svg></button>
+    <button class="instBtn" id="instBtn" aria-label="Sailing instruments: speed, course, set and drift, tide against your course, timer" aria-expanded="false" aria-controls="inst"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M6.5 20h11"/></svg></button>
     <div class="inst" id="inst" hidden>
       <div class="tile"><b>SOG</b><span id="iSog">–</span></div>
       <div class="tile"><b>COG</b><span id="iCog">–</span></div>
-      <div class="tile"><b id="iTwsL">TWS</b><span id="iTws">–</span></div>
-      <div class="tile"><b>TWD</b><span id="iTwd">–</span></div>
       <div class="tile cur"><b>SET / DRIFT</b><span id="iSet">–</span></div>
-      <div class="tile start" id="iStartT" role="button" aria-label="Start timer: tap to start five minutes, tap again to sync"><b>START</b><span id="iStart">5:00</span></div>
+      <div class="tile cur rel"><b id="iRelL">TIDE vs COG</b><span id="iRel">–</span></div>
+      <div class="tile start" id="iStartT" role="button" aria-label="Timer: tap to start or stop"><b>TIMER</b><span id="iStart">0:00</span></div>
     </div>
     <div class="rail">
       <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -473,7 +483,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.18.0', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.19.0', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1422,13 +1432,23 @@ function seaPop() {                            // wind, current and tide at the 
   } else WPOP.pop.setLngLat(S.pll).setHTML(html);
   $('probe').hidden = true;                    // the pop-up shows it
 }
+// the tidal current against the direction you're sailing (course over ground from GPS): its push along your course
+// (fair or foul) and across it (set to port or starboard), with an arrow turned to your course (up = straight ahead)
+function relTide(uv) {
+  const cog = S.gps?.cog, el = $('iRel');
+  if (!uv) { el.innerHTML = '–'; return; }
+  const kt = Math.hypot(uv[0], uv[1]) * 1.944, set = (Math.atan2(uv[0], uv[1]) * 180 / Math.PI + 360) % 360;
+  if (cog == null) { el.innerHTML = `–<em>needs GPS course</em>`; $('iRelL').textContent = 'TIDE vs COG'; return; }
+  const rel = ((set - cog + 540) % 360) - 180, along = kt * Math.cos(rel * deg), a = Math.abs(rel);
+  const say = kt < .05 ? 'slack' : a <= 45 ? 'fair' : a >= 135 ? 'foul' : rel > 0 ? 'set stbd' : 'set port';
+  el.innerHTML = `<svg viewBox="0 0 24 24" style="transform:rotate(${rel.toFixed(0)}deg)"><path d="M12 20V4M6 10l6-6 6 6"/></svg>${Math.abs(along) < .05 ? '' : along > 0 ? '+' : '−'}${Math.abs(along).toFixed(1)}<small>kn</small><em>${say}</em>`;
+  $('iRelL').innerHTML = `TIDE vs COG<i class="ang"> · ${Math.round(a)}°</i>`;
+}
 function updateReadouts() {
   seaPop();
   if (!D) {                                     // free app: forecast wind for Hobart, tidal current where you tap
     const ll = S.gps ? [S.gps.lon, S.gps.lat] : S.pll || [CAT.home.lon, CAT.home.lat], cur = currentLL(ll[0], ll[1], S.t), f = fcAt(S.sel);
-    $('iTwsL').textContent = 'TWS · FCST';
-    $('iTws').innerHTML = f && f.w != null ? `${Math.round(f.w)}<small>kn</small>` : '–';
-    $('iTwd').innerHTML = f && f.d != null ? `${d3(f.d)}<small>°</small>` : '–';
+    relTide(cur && cur.uv);
     if (cur) { const kt = Math.hypot(...cur.uv) * 1.944, set = (Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360;
       $('iSet').innerHTML = `${d3(set)}<small>°</small> ${kt.toFixed(1)}<small>kn</small>`; } else $('iSet').textContent = '–';
     $('iSog').innerHTML = S.gps && S.gps.sog != null ? `${S.gps.sog.toFixed(1)}<small>kn</small>` : '–';
@@ -1439,9 +1459,7 @@ function updateReadouts() {
   }
   const pnt = S.gps ? [S.gps.gx, S.gps.gy] : S.probe ? [S.probe[0] + .5, S.probe[1] + .5] : EN2G(D.ref[0], D.ref[1]);
   const r = sample(...pnt);
-  $('iTwsL').textContent = S.gps ? 'TWS · BOAT' : S.probe ? 'TWS · CURSOR' : 'TWS · REF';
-  $('iTws').innerHTML = r && r.kn != null ? `${r.kn.toFixed(1)}<small>kn</small>` : '–';
-  $('iTwd').innerHTML = r && r.dir != null ? `${d3(r.dir)}<small>°</small>` : '–';
+  relTide(r && r.cur);
   if (r && r.cur) { const kt = Math.hypot(...r.cur) * 1.944, set = (Math.atan2(r.cur[0], r.cur[1]) * 180 / Math.PI + 360) % 360;
     $('iSet').innerHTML = `${d3(set)}<small>°</small> ${kt.toFixed(1)}<small>kn</small>`; } else $('iSet').textContent = '–';
   $('iSog').innerHTML = S.gps && S.gps.sog != null ? `${S.gps.sog.toFixed(1)}<small>kn</small>` : '–';
@@ -1642,14 +1660,23 @@ async function wakeOn() {
 }
 function wakeOff() { if (WL) WL.release().catch(() => {}); WL = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wakeOn(); });
-function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
+function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
 function gpsStart() {
   if (!navigator.geolocation) { $('gpsNote').textContent = 'This browser has no GPS access.'; return; }
   $('gpsBtn').textContent = 'Starting…';
   setTimeout(wakeOn, 0);
   watch = navigator.geolocation.watchPosition(p => {
     const la = p.coords.latitude, lo = p.coords.longitude, [gx, gy] = D ? LL2G(lo, la) : [0, 0];
-    S.gps = { gx, gy, lon: lo, lat: la, sog: p.coords.speed != null ? p.coords.speed * 1.944 : null, cog: p.coords.heading != null && !isNaN(p.coords.heading) ? p.coords.heading : null };
+    let sog = p.coords.speed != null && !isNaN(p.coords.speed) ? p.coords.speed * 1.944 : null, cog = p.coords.heading != null && !isNaN(p.coords.heading) ? p.coords.heading : null;
+    // many devices give no heading (and some no speed): work them out from the last fix at least 8 m away
+    const k = GPSPREV, dx = k ? (lo - k.lon) * 111320 * Math.cos(la * deg) : 0, dy = k ? (la - k.lat) * 110540 : 0, dm = Math.hypot(dx, dy);
+    if (k && dm >= 8) { const dt = (p.timestamp - k.t) / 1000;
+      if (cog == null) cog = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+      if (sog == null && dt > 0) sog = dm / dt * 1.944;
+      GPSPREV = { lon: lo, lat: la, t: p.timestamp, cog, sog }; }
+    else if (!k) GPSPREV = { lon: lo, lat: la, t: p.timestamp };
+    else { cog = cog ?? k.cog ?? null; sog = sog ?? k.sog ?? null; }            // not moved far enough yet: keep the last worked-out values
+    S.gps = { gx, gy, lon: lo, lat: la, sog, cog };
     $('gpsBtn').textContent = 'On'; $('gpsBtn').classList.add('on');
     if (S.follow_gps) map.easeTo({ center: [lo, la], duration: 600 });
     wakeOn(); draw(); updateReadouts();
@@ -1661,17 +1688,23 @@ $('locBtn').onclick = () => { if (watch == null) gpsStart(); S.follow_gps = !S.f
 // boat
 $('bName').value = store('bName') || 'Oceanis 300'; $('bDraft').value = store('bDraft') || '';
 $('bName').onchange = () => store('bName', $('bName').value); $('bDraft').onchange = () => store('bDraft', $('bDraft').value);
-// ---------- start timer
-let gun = null;
-const startFor = m => { gun = Date.now() + m * 60000; };
-function tick() { const el = $('iStart'), t = $('iStartT');
-  if (gun == null) { el.textContent = '5:00'; t.classList.remove('live'); return; }
-  const s = Math.round((gun - Date.now()) / 1000), a = Math.abs(s);
-  el.textContent = (s < 0 ? '+' : '') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0'); t.classList.add('live'); }
-setInterval(tick, 250);
-$('t5').onclick = () => startFor(5); $('t4').onclick = () => startFor(4); $('tReset').onclick = () => { gun = null; };
-$('tSync').onclick = () => { if (gun != null) { const left = gun - Date.now(); gun = Date.now() + Math.round(left / 60000) * 60000; } };
-$('iStartT').onclick = () => { if (gun == null) startFor(5); else $('tSync').onclick(); };
+let GPSPREV = null;
+// ---------- timer: a stopwatch with laps; kept on this device, so it keeps running if the app is closed and reopened
+const SW = Object.assign({ t0: null, acc: 0, laps: [] }, store('sw') || {});
+const swNow = () => SW.acc + (SW.t0 != null ? Date.now() - SW.t0 : 0);
+const swFmt = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+const swSave = () => store('sw', SW);
+function swLaps() { const L = SW.laps; $('laps').hidden = !L.length;
+  $('laps').innerHTML = L.map((t, i) => `<li><span>Lap ${i + 1}</span><b>${swFmt(t - (i ? L[i - 1] : 0))}</b><small>${swFmt(t)}</small></li>`).reverse().join(''); }
+function tick() { const t = swNow(), run = SW.t0 != null;
+  $('iStart').textContent = swFmt(t); $('swShow').textContent = swFmt(t); $('iStartT').classList.toggle('live', run);
+  $('swGo').textContent = run ? 'Stop' : t ? 'Resume' : 'Start'; $('swGo').classList.toggle('on', run); }
+function swGo() { if (SW.t0 == null) SW.t0 = Date.now(); else { SW.acc += Date.now() - SW.t0; SW.t0 = null; } swSave(); tick(); }
+$('swGo').onclick = swGo; $('iStartT').onclick = swGo;
+$('swReset').onclick = () => { SW.t0 = null; SW.acc = 0; SW.laps = []; swSave(); swLaps(); tick(); };
+$('swLap').onclick = () => { const t = swNow(); if (!t) return; SW.laps.push(t); swSave(); swLaps(); };
+setInterval(tick, 250); swLaps(); tick();
 // tabs (phone)
 for (const b of $('tabs').children) b.onclick = () => { for (const x of $('tabs').children) x.setAttribute('aria-pressed', x === b);
   for (const p of document.querySelectorAll('.panels>.card')) p.classList.toggle('show', p.id === b.dataset.t); };
