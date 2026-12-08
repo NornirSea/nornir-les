@@ -208,11 +208,11 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 
 /* the instrument strip (SOG, COG, wind, set and drift, start timer) opens and closes from the button in the top-right corner */
 .inst[hidden]{display:none}
-.instBtn{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:10px;cursor:pointer;display:grid;place-items:center;z-index:3;
+.instBtn{position:absolute;right:10px;top:10px;width:44px;height:var(--ibh,44px);border-radius:10px;cursor:pointer;display:grid;place-items:center;z-index:3;
   border:1px solid rgba(255,255,255,.14);background:rgba(11,15,19,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .instBtn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .instBtn[aria-expanded=true]{border-color:var(--sig)}.instBtn[aria-expanded=true] svg{stroke:var(--sig)}
-.rail{top:68px}.lpop{top:68px;max-height:calc(100% - 78px)}
+.rail{top:calc(var(--ibh,44px) + 24px)}.lpop{top:calc(var(--ibh,44px) + 24px);max-height:calc(100% - var(--ibh,44px) - 34px)}
 /* see-through map controls, as in Windfield */
 .rail button,.menuBtn{border-color:rgba(255,255,255,.14);background:rgba(11,15,19,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .tile{background:rgba(11,15,19,.62);border-color:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -432,7 +432,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.15.0', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.15.1', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1004,10 +1004,9 @@ function mapPad() {                           // the part of the map not covered
     if (r.top <= f.top + 20 && r.bottom >= f.bottom - 20) p.left = Math.max(p.left, Math.round(r.right - f.left));   // full-height column
     else if (r.bottom >= f.bottom - 20) p.bottom = Math.max(p.bottom, Math.round(f.bottom - r.top)); }             // strip along the bottom
   const ro = document.documentElement.style; ro.setProperty('--ml', p.left + 'px'); ro.setProperty('--mb', p.bottom + 'px');
-  if (!$('inst').hidden) p.top = Math.max(0, Math.round($('inst').getBoundingClientRect().bottom - f.top));
   if (map) map.setPadding(p);
 }
-function resize() { mapPad(); const r = fig.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+function resize() { mapPad(); sizeInstBtn(); const r = fig.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
   for (const c of [cf, cp, ct, cs]) { c.width = W * dpr; c.height = H * dpr; } if (map) { map.resize(); draw(); } }
 // base maps: the Mapbox styles (mapbox.js) on getnornir.com; the earlier free maps where there is no Mapbox token
 const MBNAME = {positron: 'light', dark: 'dark', satellite: 'satellite'};
@@ -1030,9 +1029,11 @@ function addTerrain() {               // elevation tiles: hillshade (not on sate
   if (map.getLayer('shade') || styleName === 'satellite') return;
   const own = map.getStyle().layers.filter(l => l.type === 'hillshade' && l.source !== 'dem');      // the Mapbox styles bring their own
   if (own.length) { for (const l of own) map.setLayoutProperty(l.id, 'visibility', $('lShade').checked ? 'visible' : 'none'); return; }
-  const firstSym = map.getStyle().layers.find(l => l.type === 'symbol');
+  // below the map's water (the elevation tiles include the seabed, which showed as blurry grey squares on the water
+  // when zoomed in); on maps without water layers, below the first labels as before
+  const L = map.getStyle().layers, under = L.find(l => l['source-layer'] === 'water' && l.type === 'fill') || L.find(l => l.type === 'symbol');
   map.addLayer({ id: 'shade', type: 'hillshade', source: 'dem', layout: { visibility: $('lShade').checked ? 'visible' : 'none' },
-    paint: { 'hillshade-exaggeration': .45, 'hillshade-shadow-color': darkMap() ? '#000' : '#5a5a5a', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315 } }, firstSym?.id);
+    paint: { 'hillshade-exaggeration': .45, 'hillshade-shadow-color': darkMap() ? '#000' : '#5a5a5a', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315 } }, under?.id);
 }
 function addSeamarks() {
   if (!map.getSource('seamark')) map.addSource('seamark', { type: 'raster', tiles: ['https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18,
@@ -1392,6 +1393,13 @@ driftNote(); updLegend();
 // ---------- map buttons
 $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut(); $('fitBtn').onclick = fitView;
 $('lShade').onchange = () => { for (const l of map.getStyle().layers) if (l.type === 'hillshade') map.setLayoutProperty(l.id, 'visibility', $('lShade').checked ? 'visible' : 'none'); };
+function sizeInstBtn() {                       // the instruments button is as tall as the tiles it opens
+  const inst = $('inst'), was = inst.hidden; if (was) { inst.style.visibility = 'hidden'; inst.hidden = false; }
+  const h = Math.round(inst.querySelector('.tile').getBoundingClientRect().height);
+  if (was) { inst.hidden = true; inst.style.visibility = ''; }
+  if (h > 20) fig.style.setProperty('--ibh', h + 'px');
+}
+document.fonts?.ready.then(sizeInstBtn);                        // tile height settles once the fonts are in
 function setInst(open) { $('inst').hidden = !open; $('instBtn').setAttribute('aria-expanded', open); store('inst', open); mapPad(); }
 $('instBtn').onclick = () => setInst($('inst').hidden);
 setInst(!!store('inst'));
