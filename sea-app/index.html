@@ -238,8 +238,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colL{position:fixed;left:10px;top:10px;bottom:10px;width:300px;z-index:20}
   #colL .card,#colM .card{background:rgba(19,26,33,.8);border-color:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
   #colL .seg,#colM .seg,#tabs{background:rgba(11,15,19,.5)}
-  #colM .hr{background:rgba(24,33,42,.72);border-color:rgba(255,255,255,.1)}
-  #colM .hr[aria-current=true]{border-color:var(--sig)}
+  #colM .hr{background:rgba(24,33,42,.72);border-color:rgba(255,255,255,.1);border-left-color:var(--c)}   /* keep the wind-speed colour on the left */
+  #colM .hr[aria-current=true]{border-color:var(--sig);border-left-color:var(--c)}
   .inst{left:calc(var(--ml, 0px) + 10px)}
   .probe,.mblogo{left:calc(var(--ml, 0px) + 10px)}
   .probe{bottom:calc(var(--mb, 0px) + 10px)}.mapwrap.mb .probe{bottom:calc(var(--mb, 0px) + 34px)}.mblogo{bottom:calc(var(--mb, 0px) + 10px)}
@@ -449,7 +449,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.16.0', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.16.1', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
