@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.26 (9 Dec 2026) · commit 6b46aa9
+- **Contour lines every 50 m, with every 100 m darker** (was every 250 m darker), the same as in Nornir Sea.
+- **Contours no longer slow the map.** Each contour tile is traced and drawn in a background thread, so panning and zooming stay smooth, and tiles that are all sea are skipped. In testing, a screenful of contour tiles finished about three times faster. Browsers without background drawing fall back to the old way.
+- No change to download size worth noting (+0.002 MB).
+
 ### 0.25 (7 Dec 2026) · commit a3d9326
 Nornir accounts (first step):
 - **Sign in and create an account** from the new button at the top of the panel (on phones: the ☰ menu). Email and password, or a sign-in link by email; "Forgot your password?" emails a link to choose a new one. New accounts confirm their email address first. One account will work across all Nornir apps.
