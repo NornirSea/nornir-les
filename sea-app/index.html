@@ -420,7 +420,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.13.1', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.13.2', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -837,7 +837,22 @@ function fillWater(ctx, s) {               // paint the water (opaque) into ctx 
   ctx.setTransform(s * k, 0, 0, s * k, s * (W / 2 + (w.ax - c.x) * world), s * (H / 2 + (w.ay - c.y) * world));
   ctx.fillStyle = ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2 / (s * k);      // the thin edge stroke closes hairline seams between map tiles
   for (const P of w.polys) { ctx.fill(P, 'evenodd'); ctx.stroke(P); }
-  ctx.setTransform(1, 0, 0, 1, 0, 0); return true;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); closeGaps(ctx, Math.max(1, Math.round(3 * s))); return true;
+}
+// the map's water comes in tiles, and their shapes leave thin gaps where tiles meet: without this, the current shading
+// shows a long straight line along each tile edge. Grow the water by r px, then shrink it back: gaps narrower than 2r
+// fill in, and the shoreline stays where it was.
+const CG = document.createElement('canvas'), CGx = CG.getContext('2d');
+function closeGaps(ctx, r) {
+  const c = ctx.canvas, w = c.width, h = c.height, D4 = [[r, 0], [-r, 0], [0, r], [0, -r]];
+  CG.width = w; CG.height = h; CGx.drawImage(c, 0, 0);
+  for (const [dx, dy] of D4) ctx.drawImage(CG, dx, dy);                          // grow
+  CGx.clearRect(0, 0, w, h); CGx.drawImage(c, 0, 0);
+  ctx.globalCompositeOperation = 'destination-in';
+  for (const [dx, dy] of D4) ctx.drawImage(CG, dx, dy);                          // shrink back
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.rect(r, r, w - 2 * r, h - 2 * r); ctx.clip('evenodd');
+  ctx.drawImage(CG, 0, 0); ctx.restore();                                         // the screen's own edges: keep the grown water
 }
 function waterAt() {                        // half-resolution water lookup for arrows and streaks
   waterPath(); const c = map.getCenter(), key = [c.lng, c.lat, map.getZoom(), W, H, WPkey].join();
