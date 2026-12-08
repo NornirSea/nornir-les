@@ -420,7 +420,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.13.6', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.13.7', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1054,13 +1054,14 @@ let P = [], TP = [];
 // tide flow lines: each particle drifts with the current (positions in Mercator units, so the lines stay put on the map
 // when you pan) and its line is its own path over the last ~2 s, redrawn from scratch every frame: nothing is left behind
 // when the time, the model or the view changes. Fewer, slower lines on small screens.
-const TF = { n: () => Math.round(Math.min(620, Math.max(150, W * H / 1800))), every: .2, keep: 16, pxs: 60, key: '', zoom: null };
+const TF = { n: () => Math.round(Math.min(620, Math.max(150, W * H / 1800))), every: .2, keep: 16, pxs: 67, key: '', view: '', wp: '', stopAt: 0 };
 const tWorld = () => 512 * 2 ** map.getZoom(), tOrigin = () => maplibregl.MercatorCoordinate.fromLngLat(map.unproject([0, 0]));
 function tAdv(p, dt, wd) {                       // move one particle along the current; -> its speed in knots, or null off the model
   const uv = flowUV(p.mx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * p.my))) * 180 / Math.PI); if (!uv) return null;
   const sp = Math.hypot(uv[0], uv[1]), kt = sp * 1.944;
-  // speed on screen close to proportional to the current (kt^0.8): still water gives short lines, a strong stream long ones
-  if (sp > 1e-4) { const d = TF.pxs * Math.pow(Math.min(kt, 3), .8) * dt / wd; p.mx += uv[0] / sp * d; p.my -= uv[1] / sp * d; }
+  // speed on screen close to proportional to the current (kt^0.8), and slower still below 0.15 kn: near-still water gives
+  // short, slow lines and a strong stream long ones
+  if (sp > 1e-4) { const d = TF.pxs * Math.pow(Math.min(kt, 3), .8) * Math.sqrt(Math.min(1, kt / .15)) * dt / wd; p.mx += uv[0] / sp * d; p.my -= uv[1] / sp * d; }
   return kt;
 }
 function tRespawn(p, o, wd) {                    // a new line somewhere on the water, its trail already grown (it fades in)
@@ -1076,9 +1077,15 @@ function tideFlow(dt) {
   const moving = map.isMoving(); if (!moving) waterAt();
   const wd = tWorld(), o = tOrigin(), z = map.getZoom(), key = S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur;
   if (TF.key !== key) { TF.key = key; TP = []; }                 // new time or model: start the lines afresh
-  if (!moving && TF.zoom != null && Math.abs(z - TF.zoom) > .02) {  // zoomed: spread the lines over the new view at once
-    for (const p of TP) { tRespawn(p, o, wd); p.fi = .35; } }
-  if (!moving) TF.zoom = z;
+  // once the map stops somewhere new (panned or zoomed), spread the lines over the whole view at once, trails already
+  // drawn; and again if the map's water shapes for the new area arrive a moment later
+  if (!moving) {
+    const view = o.x.toFixed(7) + ',' + o.y.toFixed(7) + ',' + z.toFixed(3);
+    const fresh = TF.view && TF.view !== view, late = !fresh && TF.wp !== WPkey && performance.now() - TF.stopAt < 4000;
+    if (fresh || late) for (const p of TP) { tRespawn(p, o, wd); p.fi = .35; }
+    if (fresh) TF.stopAt = performance.now();
+    TF.view = view; TF.wp = WPkey;
+  }
   const n = TF.n(); while (TP.length < n) { const p = {}; tRespawn(p, o, wd); p.age = Math.random() * p.life; TP.push(p); } TP.length = n;
   const shaded = $('lTShade').checked, bins = {};
   for (const p of TP) {
