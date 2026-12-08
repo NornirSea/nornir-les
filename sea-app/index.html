@@ -484,7 +484,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.20.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.20.1', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1216,21 +1216,24 @@ const STYLES = { positron: 'https://tiles.openfreemap.org/styles/positron', dark
     omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '&copy; OpenMapTiles &copy; OpenStreetMap contributors' } },
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     layers: [{ id: 'sat', type: 'raster', source: 'sat' }, { id: 'satwater', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-opacity': 0 } }] } };
-// Contour lines: each terrain tile (heights coded in the pixel colours) is traced into lines every 50 m,
-// every fifth line heavier. Land only: the sea has the coastline instead.
-const CSTEP = () => [50, 250];          // every 50 m, every fifth (250 m) heavier; shown from zoom 10 in
-maplibregl.addProtocol('contour', async (params, abort) => {
-  const m = params.url.match(/^contour:\/\/(\d+)\/(\d+)\/(\d+)\?c=(\w)/), z = +m[1], dark = m[4] === 'd';
-  const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 1; return new Promise(r => c.toBlob(b => b.arrayBuffer().then(a => r({data: a})))); };
-  const r = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${m[2]}/${m[3]}.png`, {signal: abort.signal}).catch(() => null);
+// Contour lines: each terrain tile (heights coded in the pixel colours) is traced into lines every 50 m, every
+// 100 m darker. Land only: the sea has the coastline instead. The tracing and drawing run in a background thread
+// (a Web Worker with an OffscreenCanvas), so panning and zooming stay smooth; tiles that are all sea are skipped.
+const CSTEP = () => [50, 100];          // every 50 m, every second (100 m) darker; shown from zoom 10 in
+const contourTile = async (z, x, y, dark, signal) => {     // runs in the worker (or on the page where workers can't draw)
+  const n = 256, S2 = 2, OC = typeof OffscreenCanvas !== 'undefined';
+  const mk = (w, h) => { if (OC) return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const png = c => OC ? c.convertToBlob({ type: 'image/png' }).then(b => b.arrayBuffer()) : new Promise(r => c.toBlob(b => b.arrayBuffer().then(r), 'image/png'));
+  const blank = () => png(mk(1, 1));
+  const r = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`, { signal }).catch(() => null);
   if (!r || !r.ok) return blank();
   let img; try { img = await createImageBitmap(await r.blob()); } catch (e) { return blank(); }
-  const n = 256, c0 = document.createElement('canvas');
-  c0.width = c0.height = n; const g0 = c0.getContext('2d', {willReadFrequently: true}); g0.drawImage(img, 0, 0);
-  const px = g0.getImageData(0, 0, n, n).data, e = new Float32Array(n * n);
-  for (let i = 0; i < n * n; i++) e[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
-  const [step, major] = CSTEP(z), out = document.createElement('canvas'), S2 = 2; out.width = out.height = n * S2;
-  const g = out.getContext('2d'), minor = new Path2D(), heavy = new Path2D();
+  const c0 = mk(n, n), g0 = c0.getContext('2d', { willReadFrequently: true }); g0.drawImage(img, 0, 0);
+  const px = g0.getImageData(0, 0, n, n).data, e = new Float32Array(n * n); let hiAll = -1e9;
+  for (let i = 0; i < n * n; i++) { const v = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768; e[i] = v; if (v > hiAll) hiAll = v; }
+  const [step, major] = CSTEP(z);
+  if (hiAll < step) return blank();                          // all sea or below the first line: nothing to draw
+  const out = mk(n * S2, n * S2), g = out.getContext('2d'), minor = new Path2D(), heavy = new Path2D();
   const cross = (a, b) => a === b ? .5 : (0 - a) / (b - a);
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
     const A = e[j * n + i], B = e[j * n + i + 1], C = e[(j + 1) * n + i + 1], D = e[(j + 1) * n + i];
@@ -1248,7 +1251,30 @@ maplibregl.addProtocol('contour', async (params, abort) => {
   g.lineCap = 'round';
   g.strokeStyle = dark ? 'rgba(235,225,200,.42)' : 'rgba(92,58,24,.5)'; g.lineWidth = 1.2; g.stroke(minor);
   g.strokeStyle = dark ? 'rgba(245,235,210,.75)' : 'rgba(92,58,24,.85)'; g.lineWidth = 2.2; g.stroke(heavy);
-  return new Promise(res => out.toBlob(bl => bl.arrayBuffer().then(a => res({data: a})), 'image/png'));
+  return png(out);
+};
+const CONTOUR_WORKER = (() => {         // the same code, in a background thread
+  try {
+    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) return null;
+    const src = `const CSTEP = ${CSTEP};\nconst contourTile = ${contourTile};\nconst ctl = {};
+onmessage = async ({ data: m }) => {
+  if (m.cancel) { ctl[m.cancel]?.abort(); return; }
+  const ac = ctl[m.id] = new AbortController();
+  try { const buf = await contourTile(m.z, m.x, m.y, m.dark, ac.signal); postMessage({ id: m.id, buf }, [buf]); }
+  catch (e) { postMessage({ id: m.id, err: String(e) }); } finally { delete ctl[m.id]; }
+};`;
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))), wait = {};
+    let next = 1;
+    w.onmessage = ({ data: m }) => { const p = wait[m.id]; if (!p) return; delete wait[m.id]; m.err ? p.no(new Error(m.err)) : p.ok(m.buf); };
+    return (z, x, y, dark, abort) => new Promise((ok, no) => { const id = next++; wait[id] = { ok, no };
+      abort?.signal?.addEventListener('abort', () => { w.postMessage({ cancel: id }); delete wait[id]; no(new DOMException('aborted', 'AbortError')); });
+      w.postMessage({ id, z, x, y, dark }); });
+  } catch (e) { return null; }
+})();
+maplibregl.addProtocol('contour', async (params, abort) => {
+  const m = params.url.match(/^contour:\/\/(\d+)\/(\d+)\/(\d+)\?c=(\w)/), z = +m[1], dark = m[4] === 'd';
+  const buf = CONTOUR_WORKER ? await CONTOUR_WORKER(z, +m[2], +m[3], dark, abort) : await contourTile(z, +m[2], +m[3], dark, abort?.signal);
+  return { data: buf };
 });
 // contour lines over the wind shading and terrain shadows, under the coastline, roads and labels (as in Windfield)
 function addContours() {
