@@ -1,0 +1,11 @@
+{
+ "note": "Test logins until real accounts exist. Each profile's grants: area = pack id or *, level = free | venue | expedition | * (owner: every level), until = last day (YYYY-MM-DD) or null. Free packs need no grant. Not a lock: the files are public on this site; real logins come when the app moves off GitHub Pages.",
+ "default": "owner",
+ "profiles": {
+  "owner": {"name": "Owner (everything)", "grants": [{"area": "*", "level": "*", "until": null}]},
+  "free": {"name": "Free user", "grants": []},
+  "racer-hobart": {"name": "Racer · Hobart reach pass", "grants": [{"area": "hobart-reach", "level": "venue", "until": "2027-04-30"}]},
+  "racer-expired": {"name": "Racer · pass ended 30 Nov", "grants": [{"area": "hobart-reach", "level": "venue", "until": "2026-11-30"}]},
+  "expedition": {"name": "Expedition (no expedition packs yet)", "grants": [{"area": "*", "level": "expedition", "until": null}]}
+ }
+}

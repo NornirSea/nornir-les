@@ -1,0 +1,77 @@
+{
+ "levels": [
+  "free",
+  "venue",
+  "expedition"
+ ],
+ "home": {
+  "name": "Hobart",
+  "lon": 147.345,
+  "lat": -42.886
+ },
+ "packs": [
+  {
+   "id": "hobart-reach",
+   "name": "Hobart reach (Derwent)",
+   "level": "venue",
+   "kind": "les",
+   "file": "packs/hobart-reach/les.json",
+   "bytes": 3906756,
+   "bbox": [
+    147.121,
+    -42.9903,
+    147.5051,
+    -42.7583
+   ],
+   "made": "2026-12-05 05:01",
+   "cases": [
+    "N_S",
+    "NNW_S",
+    "NW_S",
+    "WNW",
+    "SW",
+    "S",
+    "WSW_P",
+    "SSE_S",
+    "SE_S",
+    "WNW_T",
+    "SE_SEABREEZE"
+   ],
+   "about": "Large-eddy wind models over LiDAR terrain and buildings, one per wind direction, tuned against local sensors.",
+   "credit": "Wind: PALM model over Geoscience Australia LiDAR (CC BY 4.0) and theLIST buildings (CC BY 3.0 AU)."
+  },
+  {
+   "id": "storm-bay",
+   "name": "South-east Tasmania tides (Storm Bay model)",
+   "level": "free",
+   "kind": "tides-detail",
+   "file": "packs/storm-bay/tides.json",
+   "bytes": 1461597,
+   "bbox": [
+    146.6287,
+    -43.8564,
+    148.2019,
+    -42.7237
+   ],
+   "tide_station": "Sullivans Cove",
+   "about": "Surface currents from a year of the CSIRO Storm Bay model (TASSE) over its whole area: the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays and out to the Tasman Peninsula. Cells 150 m in the rivers to 450 m offshore, plus the Hobart tide.",
+   "credit": "Currents: CSIRO TASSE Storm Bay model (CC BY 4.0)."
+  },
+  {
+   "id": "tasmania",
+   "name": "Tasmania & Bass Strait tides",
+   "level": "free",
+   "kind": "tides-state",
+   "file": "packs/tasmania/tides.json",
+   "bytes": 1233087,
+   "bbox": [
+    142.5,
+    -44.6,
+    150.5,
+    -38.3
+   ],
+   "about": "Tidal currents from the CSIRO national tidal model (AUSTEn), cells about 2 km across.",
+   "credit": "Tides: CSIRO AUSTEn national tidal model (Griffin, Herzfeld & Hemer), CC BY-SA 4.0."
+  }
+ ]
+}
