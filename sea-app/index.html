@@ -420,7 +420,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.13.7', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.13.8', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1054,7 +1054,9 @@ let P = [], TP = [];
 // tide flow lines: each particle drifts with the current (positions in Mercator units, so the lines stay put on the map
 // when you pan) and its line is its own path over the last ~2 s, redrawn from scratch every frame: nothing is left behind
 // when the time, the model or the view changes. Fewer, slower lines on small screens.
-const TF = { n: () => Math.round(Math.min(620, Math.max(150, W * H / 1800))), every: .2, keep: 16, pxs: 67, key: '', view: '', wp: '', stopAt: 0 };
+const TF = { n: () => Math.round(Math.min(620, Math.max(150, W * H / 1800))), every: .2, keep: 16, pxs: 67, key: '', view: '', wp: '', stopAt: 0, wet: 0, late: false };
+// share of the view that is water (from the half-resolution lookup), to tell whether newly arrived map data added any
+const wetShare = () => { if (!WLA) return 1; let w = 0, n = 0; for (let i = 3; i < WLA.length; i += 64) { n++; if (WLA[i] > 100) w++; } return w / Math.max(1, n); };
 const tWorld = () => 512 * 2 ** map.getZoom(), tOrigin = () => maplibregl.MercatorCoordinate.fromLngLat(map.unproject([0, 0]));
 function tAdv(p, dt, wd) {                       // move one particle along the current; -> its speed in knots, or null off the model
   const uv = flowUV(p.mx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * p.my))) * 180 / Math.PI); if (!uv) return null;
@@ -1081,9 +1083,14 @@ function tideFlow(dt) {
   // drawn; and again if the map's water shapes for the new area arrive a moment later
   if (!moving) {
     const view = o.x.toFixed(7) + ',' + o.y.toFixed(7) + ',' + z.toFixed(3);
-    const fresh = TF.view && TF.view !== view, late = !fresh && TF.wp !== WPkey && performance.now() - TF.stopAt < 4000;
+    const fresh = TF.view && TF.view !== view;
+    // the map's water for the new area can arrive in several batches just after stopping: spread the lines again at
+    // most once, and only if the view now has clearly more water (respreading on every batch made the lines flicker)
+    let late = false;
+    if (!fresh && TF.late && TF.wp !== WPkey) { const w = wetShare(); if (w > TF.wet * 1.15 + .02) { late = true; TF.late = false; TF.wet = w; } }
     if (fresh || late) for (const p of TP) { tRespawn(p, o, wd); p.fi = .35; }
-    if (fresh) TF.stopAt = performance.now();
+    if (fresh) { TF.stopAt = performance.now(); TF.late = true; TF.wet = wetShare(); }
+    if (performance.now() - TF.stopAt > 4000) TF.late = false;
     TF.view = view; TF.wp = WPkey;
   }
   const n = TF.n(); while (TP.length < n) { const p = {}; tRespawn(p, o, wd); p.age = Math.random() * p.life; TP.push(p); } TP.length = n;
@@ -1103,7 +1110,7 @@ function tideFlow(dt) {
     const slow = Math.min(1, Math.max(0, (kt - .02) / .06)), fade = Math.min(1, p.age / p.fi, Math.max(0, p.life - p.age) / p.fo) * slow * slow * (3 - 2 * slow)
       * (.45 + .55 * Math.min(1, kt / .5));                        // and fainter in slow water
     if (fade <= 0) continue;
-    const pts = p.h.length / 2, c = shaded ? 0 : Math.min(30, Math.round(kt / .1)), span = (TF.keep - 1) * TF.every;
+    const pts = p.h.length / 2, c = 0, span = (TF.keep - 1) * TF.every;
     let x0 = (p.h[0] - o.x) * wd, y0 = (p.h[1] - o.y) * wd;
     for (let i = 1; i <= pts; i++) {
       const x1 = ((i < pts ? p.h[2 * i] : p.mx) - o.x) * wd, y1 = ((i < pts ? p.h[2 * i + 1] : p.my) - o.y) * wd;
@@ -1113,9 +1120,12 @@ function tideFlow(dt) {
       x0 = x1; y0 = y1;
     }
   }
-  tx2.lineCap = 'butt'; tx2.lineJoin = 'miter'; tx2.lineWidth = shaded ? 1.4 : 1.9;
-  for (const k in bins) { const a = (k % 16) / 12, c = (k / 16) | 0; tx2.globalAlpha = .92 * a;
-    tx2.strokeStyle = shaded ? '#fff' : css(tcol(c * .1)); tx2.stroke(bins[k]); }
+  // over the shading: white. Without it: one colour that stands out from the sea (dark navy on the light map, white on
+  // the dark and satellite maps); the colour by speed was lost on blue water
+  const darkMap = mapStyle() !== 'positron' || document.documentElement.classList.contains('night');
+  const ink = shaded || darkMap ? '#fff' : '#0a2540';
+  tx2.lineCap = 'butt'; tx2.lineJoin = 'miter'; tx2.lineWidth = shaded ? 1.4 : 1.7; tx2.strokeStyle = ink;
+  for (const k in bins) { tx2.globalAlpha = .92 * ((k % 16) / 12); tx2.stroke(bins[k]); }
   tx2.globalAlpha = 1;
 }
 const respawn = p => { const v = C[S.cur].valid, g = v[(Math.random() * v.length) | 0]; p.x = g % nx + Math.random(); p.y = ((g / nx) | 0) + Math.random(); p.age = (Math.random() * 30) | 0; };
