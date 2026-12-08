@@ -196,6 +196,7 @@ html.night body{background:#0a0000}
   .mapwrap{height:68dvh}
 }
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+.hday{font:600 12px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:8px 4px 2px;flex:none}
 /* notes and sources tucked under an Info button */
 details.info{margin-top:8px}
 details.info>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:5px 11px;border-radius:8px;
@@ -393,6 +394,7 @@ const pt = d => PTS[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
 const d3 = d => String(Math.round(((d % 360) + 360) % 360)).padStart(3, '0');
 const angd = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 const TZ = 'Australia/Hobart';
+const HH = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }), hobHour = ms => +HH.format(ms);
 const fmt12 = ms => { const h = +new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(ms); return `${h % 12 || 12}<small>${h < 12 ? 'am' : 'pm'}</small>`; };
 const fmtH = ms => new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(ms);
 const fmtD = ms => new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', day: 'numeric' }).format(ms);
@@ -430,7 +432,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.14.0', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.15.0', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1272,13 +1274,13 @@ let TDRAG = null;
     want = Math.round(Math.max(TDRAG.lo, Math.min(TDRAG.hi, TDRAG.t + dt)) / 6e4) * 6e4; if (!raf) raf = requestAnimationFrame(go); };
   svg.style.touchAction = 'none'; svg.style.cursor = 'grab';
   svg.addEventListener('pointerdown', e => { if (!TD) return; if (playT) $('playBtn').click();
-    const hs = FC.hours, lo = hs.length ? hs[0].ms : S.t - 2 * 864e5, hi = hs.length ? hs[hs.length - 1].ms : S.t + 2 * 864e5;
+    const hs = FC.hours, lo = hs.length ? hs[0].ms : Date.now() - 3.6e6, hi = Date.now() + 7 * 864e5;      // up to 7 days ahead
     TDRAG = { x: e.clientX, t: S.t, lo, hi }; svg.setPointerCapture(e.pointerId); svg.style.cursor = 'grabbing'; });
   svg.addEventListener('pointermove', move);
   const end = () => { if (!TDRAG) return; if (raf) { cancelAnimationFrame(raf); go(); } TDRAG = null; svg.style.cursor = 'grab';
     const t = S.t; let best = -1, bd = Infinity; FC.hours.forEach((h, i) => { const d = Math.abs(h.ms - t); if (d < bd) { bd = d; best = i; } });
-    if (best >= 0 && bd <= 1.8e6 && best !== S.sel) { selectHour(best, true); S.t = t; }
-    else if (best >= 0 && bd <= 1.8e6) { for (const b of $('hours').children) b.setAttribute('aria-current', +b.dataset.i === best); }
+    if (best >= 0 && best !== S.sel) { selectHour(best, true); S.t = t; }      // the wind shown is always the nearest card's
+    else if (best >= 0) { for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === best); }
     $('selHour').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`; tidePanel(); draw(); updateReadouts(); };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 }
@@ -1286,7 +1288,7 @@ let TDRAG = null;
 let FC = { hours: [], src: '' };
 async function getForecast() {
   try {
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude=-42.886&longitude=147.345&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=ecmwf_ifs025,gfs_seamless&wind_speed_unit=kn&timezone=Australia%2FHobart&forecast_days=2';
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=-42.886&longitude=147.345&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=ecmwf_ifs025,gfs_seamless&wind_speed_unit=kn&timezone=Australia%2FHobart&forecast_days=8';
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
     const res = await fetch(url, { signal: ctl.signal }), saved = res.headers.get('x-wf-saved'), j = await res.json(); clearTimeout(tm); KEEP.push(url);
     const h = j.hourly, g = (k, m) => h[`${k}_${m}`] || [];
@@ -1300,7 +1302,8 @@ async function getForecast() {
   }
   const now = Date.now() - 3.6e6, fut = FC.hours.filter(h => h.ms >= now);
   if (!fut.length) FC.src = 'Saved forecast has run out · connect to update';
-  FC.hours = fut.slice(0, 24);
+  // hourly for the first 48 hours, then every 3 hours out to 7 days
+  FC.hours = fut.filter(h => h.ms <= fut[0]?.ms + 48 * 3.6e6 || (h.ms <= Date.now() + 7 * 864e5 && hobHour(h.ms) % 3 === 0));
   $('fcSrc').textContent = FC.src; fcFresh(); renderHours();
 }
 // variants are never picked automatically, except the sea-breeze model on light afternoons (11:00-18:00, 12 kn or less)
@@ -1318,12 +1321,14 @@ function nearestCase(d, w, ms) {
   return best;
 }
 function renderHours() {
-  let prev = null;
+  let prev = null, day = '';
   $('hours').innerHTML = FC.hours.map((h, i) => {
     const f = h[S.model]; if (f.w == null) return '';
+    const dd = fmtD(h.ms), newDay = dd !== day; day = dd;                // a date label above the first card of each day
+    const dayLbl = newDay && i ? `<div class="hday">${dd}</div>` : '';
     const shift = prev != null && f.d != null ? angd(f.d, prev) : 0; prev = f.d;
     const nc = f.d != null ? nearestCase(f.d, f.w, h.ms) : null, eta = etaAt(h.ms), rising = etaAt(h.ms + 6e5) > eta;
-    return `<button class="hr" role="option" data-i="${i}" aria-current="${i === S.sel}" style="--c:${css(col(f.w))}">
+    return dayLbl + `<button class="hr" role="option" data-i="${i}" aria-current="${i === S.sel}" style="--c:${css(col(f.w))}">
       <span class="t">${fmt12(h.ms)}</span>
       <span class="w">${Math.round(f.w)}<small>/${Math.round(f.g ?? f.w)}</small></span>
       <span class="d">${f.d != null ? arrowSvg(f.d, '#eef3f6') + d3(f.d) : ''}</span>
@@ -1341,8 +1346,8 @@ function selectHour(i, scroll) {
   $('windNote').textContent = nc ? (nc[1] <= 22.5 ? `${fmtH(h.ms)}: forecast ${d3(f.d)}° is within ${Math.round(nc[1])}° of the ${caseLabel(nc[0])} model, so the map shows it.` :
     `${fmtH(h.ms)}: forecast ${d3(f.d)}° is ${Math.round(nc[1])}° from the nearest model (${caseLabel(nc[0])}), so the map stays on ${caseLabel(S.cur)}.`) : '';
   $('selHour').textContent = `${fmtD(h.ms)} ${fmtH(h.ms)}`;
-  for (const b of $('hours').children) b.setAttribute('aria-current', +b.dataset.i === i);
-  if (scroll) $('hours').children[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
+  if (scroll) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   tidePanel(); paintField(); updateReadouts();
 }
 function windFree(h, f) {                   // the Wind panel without a venue pack: the forecast for the hour

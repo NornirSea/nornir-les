@@ -13,7 +13,7 @@ import urllib.request
 
 URL = ("https://api.open-meteo.com/v1/forecast?latitude=-42.886&longitude=147.345"
        "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=ecmwf_ifs025,gfs_seamless"
-       "&wind_speed_unit=kn&timezone=Australia%2FHobart&forecast_days=3")
+       "&wind_speed_unit=kn&timezone=Australia%2FHobart&forecast_days=8")
 
 
 def build(j):
