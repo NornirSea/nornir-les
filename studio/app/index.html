@@ -509,11 +509,11 @@ $('ticks').innerHTML = [0, 10, 20, 30, 40, 50].map(v => `<span>${v}</span>`).joi
 // base maps: the three Mapbox styles (see ../mapbox.js)
 const STYLES = ['light', 'dark', 'satellite'];
 // Contour lines: each terrain tile (heights coded in the pixel colours) is traced into lines every 50 m, every
-// 100 m darker. Land only: the sea has the coastline instead. The tracing and drawing run in a background thread
-// (a Web Worker with an OffscreenCanvas), so panning and zooming stay smooth; tiles that are all sea are skipped.
+// 100 m darker. Land only: the sea has the coastline instead; tiles that are all sea are skipped. Drawn on the page
+// (a background-thread version froze Chrome on an older Mac, so it was taken out).
 const CSTEP = () => [50, 100];          // every 50 m, every second (100 m) darker; shown from zoom 10 in
 const contourTile = async (z, x, y, dark, signal) => {     // runs in the worker (or on the page where workers can't draw)
-  const n = 256, S2 = 2, OC = typeof OffscreenCanvas !== 'undefined';
+  const n = 256, S2 = 2, OC = false;
   const mk = (w, h) => { if (OC) return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const png = c => OC ? c.convertToBlob({ type: 'image/png' }).then(b => b.arrayBuffer()) : new Promise(r => c.toBlob(b => b.arrayBuffer().then(r), 'image/png'));
   const blank = () => png(mk(1, 1));
@@ -545,27 +545,9 @@ const contourTile = async (z, x, y, dark, signal) => {     // runs in the worker
   g.strokeStyle = dark ? 'rgba(245,235,210,.75)' : 'rgba(92,58,24,.85)'; g.lineWidth = 2.2; g.stroke(heavy);
   return png(out);
 };
-const CONTOUR_WORKER = (() => {         // the same code, in a background thread
-  try {
-    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) return null;
-    const src = `const CSTEP = ${CSTEP};\nconst contourTile = ${contourTile};\nconst ctl = {};
-onmessage = async ({ data: m }) => {
-  if (m.cancel) { ctl[m.cancel]?.abort(); return; }
-  const ac = ctl[m.id] = new AbortController();
-  try { const buf = await contourTile(m.z, m.x, m.y, m.dark, ac.signal); postMessage({ id: m.id, buf }, [buf]); }
-  catch (e) { postMessage({ id: m.id, err: String(e) }); } finally { delete ctl[m.id]; }
-};`;
-    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))), wait = {};
-    let next = 1;
-    w.onmessage = ({ data: m }) => { const p = wait[m.id]; if (!p) return; delete wait[m.id]; m.err ? p.no(new Error(m.err)) : p.ok(m.buf); };
-    return (z, x, y, dark, abort) => new Promise((ok, no) => { const id = next++; wait[id] = { ok, no };
-      abort?.signal?.addEventListener('abort', () => { w.postMessage({ cancel: id }); delete wait[id]; no(new DOMException('aborted', 'AbortError')); });
-      w.postMessage({ id, z, x, y, dark }); });
-  } catch (e) { return null; }
-})();
 maplibregl.addProtocol('contour', async (params, abort) => {
   const m = params.url.match(/^contour:\/\/(\d+)\/(\d+)\/(\d+)\?c=(\w)/), z = +m[1], dark = m[4] === 'd';
-  const buf = CONTOUR_WORKER ? await CONTOUR_WORKER(z, +m[2], +m[3], dark, abort) : await contourTile(z, +m[2], +m[3], dark, abort?.signal);
+  const buf = await contourTile(z, +m[2], +m[3], dark, abort?.signal);
   return { data: buf };
 });
 // a choice saved by an older version (its own map names) carries over to the nearest Mapbox style
