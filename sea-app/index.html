@@ -196,6 +196,14 @@ html.night body{background:#0a0000}
   .mapwrap{height:68dvh}
 }
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+/* notes and sources tucked under an Info button */
+details.info{margin-top:8px}
+details.info>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:5px 11px;border-radius:8px;
+  border:1px solid var(--line);color:var(--mute);font:600 13px var(--txt);user-select:none}
+details.info>summary::-webkit-details-marker{display:none}
+details.info>summary::before{content:'i';display:grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1.5px solid currentColor;font:700 10px/1 var(--txt)}
+details.info[open]>summary{color:var(--ink);border-color:var(--sig)}
+details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2px}
 
 /* the instrument strip (SOG, COG, wind, set and drift, start timer) opens and closes from the button in the top-right corner */
 .inst[hidden]{display:none}
@@ -284,8 +292,8 @@ html.night body{background:#0a0000}
       <section class="card show" id="pTide">
         <div class="lbl">TIDE · SULLIVANS COVE <span id="tideWhen"></span></div>
         <div class="row" style="justify-content:space-between"><div class="big" id="tideH">–<small>m</small></div><div style="text-align:right"><div id="tideTrend" style="font:600 18px var(--num)"></div><div class="src" id="tideNext"></div></div></div>
-        <svg id="tideCurve" viewBox="0 0 270 70" style="width:100%;height:70px;margin-top:6px" aria-label="Tide height over 24 hours: drag left or right to change the time"></svg>
-        <div class="src" style="margin-top:-2px">Drag along the curve to set the time</div>
+        <svg id="tideCurve" viewBox="0 0 270 70" style="width:100%;height:70px;margin-top:6px" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
+        <div class="src" style="margin-top:-2px;text-align:center">Drag the curve to change the time</div>
         <div class="lbl" style="margin-top:12px">CURRENT MODEL</div>
         <select id="tModel" class="sel" aria-label="Tidal current model">
           <option value="sb">Storm Bay model (CSIRO, 150-450 m)</option>
@@ -294,10 +302,12 @@ html.night body{background:#0a0000}
         <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
         <div class="seg pills" id="tidePills"><button data-k="lTide">Arrows</button><button data-k="lTFlow">Flow</button><button data-k="lTShade">Shade</button></div>
         <div class="seg pills" style="margin-top:6px"><button data-k="lDrift">+ Wind drift</button></div>
+        <details class="info"><summary>Info</summary>
         <p class="note" style="margin-top:6px">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the statewide model covers all of Tasmania and Bass Strait more coarsely.</p>
         <p class="note" id="driftNote" style="margin-top:6px">Wind drift is added to the Storm Bay model only, from how its surface current followed the wind over a year.</p>
         <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
+        </details>
       </section>
       <section class="card show" id="pBoat">
         <div class="lbl">BOAT</div>
@@ -420,7 +430,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.13.9', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.14.0', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1233,11 +1243,14 @@ function tidePanel() {
   const h = etaAt(S.t), h2 = etaAt(S.t + 6e5);
   $('tideH').innerHTML = `${h >= 0 ? '+' : ''}${h.toFixed(2)}<small>m</small>`;
   $('tideTrend').textContent = h2 > h ? 'Flooding ▲' : 'Ebbing ▼'; $('tideWhen').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`;
-  const t0 = TDRAG ? TDRAG.t0 : S.t - 3 * 3.6e6, span = 24 * 3.6e6, n = 145, ys = [];
+  const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 145, ys = [];          // 12 h either side: the time line stays in the middle
   for (let i = 0; i < n; i++) ys.push(etaAt(t0 + span * i / (n - 1)));
   let ext = []; for (let i = 1; i < n - 1; i++) { if (ys[i] > ys[i-1] && ys[i] >= ys[i+1]) ext.push(['High', i]); if (ys[i] < ys[i-1] && ys[i] <= ys[i+1]) ext.push(['Low', i]); }
-  const nxt = ext.find(([, i]) => t0 + span * i / (n - 1) > S.t);
-  $('tideNext').textContent = nxt ? `${nxt[0]} ${fmtH(t0 + span * nxt[1] / (n - 1))} · ${ys[nxt[1]] >= 0 ? '+' : ''}${ys[nxt[1]].toFixed(2)} m` : '';
+  // next high or low: looked for up to 26 h ahead (past the graph's right edge), every 5 minutes
+  let nxt = null; { let a = etaAt(S.t), bq = etaAt(S.t + 3e5);
+    for (let k = 2; k <= 312 && !nxt; k++) { const c = etaAt(S.t + k * 3e5);
+      if (bq > a && bq >= c) nxt = ['High', S.t + (k - 1) * 3e5, bq]; else if (bq < a && bq <= c) nxt = ['Low', S.t + (k - 1) * 3e5, bq]; a = bq; bq = c; } }
+  $('tideNext').textContent = nxt ? `${nxt[0]} ${fmtH(nxt[1])} · ${nxt[2] >= 0 ? '+' : ''}${nxt[2].toFixed(2)} m` : '';
   const mn = Math.min(...ys) - .05, mx = Math.max(...ys) + .05, X = i => i / (n - 1) * 270, Y = v => 62 - (v - mn) / (mx - mn) * 54;
   const nowX = (S.t - t0) / span * 270;
   $('tideCurve').innerHTML = `<path d="M0 ${Y(0)}H270" stroke="#24303b"/><path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="#46d3f5" stroke-width="2"/>`
@@ -1246,16 +1259,23 @@ function tidePanel() {
 }
 // drag along the tide curve to set the time (to the minute): the curve holds still while you drag, the map, the tide
 // readings and the current follow, and the hour card nearest the time you let go is selected
+// drag the tide curve to change the time: the orange time line stays in the middle and the curve slides under it
+// (drag left to go later, right to go earlier, like scrolling a chart), to the minute, within the forecast's hours.
+// When you let go, the hour card nearest the time is selected.
 let TDRAG = null;
 {
-  const svg = $('tideCurve'), at = e => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  const svg = $('tideCurve');
   let raf = 0, want = 0;
   const go = () => { raf = 0; if (S.t === want) return; S.t = want; $('selHour').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`; tidePanel(); draw(); updateReadouts(); };
-  const move = e => { if (!TDRAG) return; e.preventDefault(); want = Math.round((TDRAG.t0 + at(e) * 24 * 3.6e6) / 6e4) * 6e4; if (!raf) raf = requestAnimationFrame(go); };
-  svg.style.touchAction = 'none'; svg.style.cursor = 'ew-resize';
-  svg.addEventListener('pointerdown', e => { if (!TD) return; if (playT) $('playBtn').click(); TDRAG = { t0: S.t - 3 * 3.6e6 }; svg.setPointerCapture(e.pointerId); move(e); });
+  const move = e => { if (!TDRAG) return; e.preventDefault();
+    const dt = -(e.clientX - TDRAG.x) / Math.max(1, svg.getBoundingClientRect().width) * 24 * 3.6e6;
+    want = Math.round(Math.max(TDRAG.lo, Math.min(TDRAG.hi, TDRAG.t + dt)) / 6e4) * 6e4; if (!raf) raf = requestAnimationFrame(go); };
+  svg.style.touchAction = 'none'; svg.style.cursor = 'grab';
+  svg.addEventListener('pointerdown', e => { if (!TD) return; if (playT) $('playBtn').click();
+    const hs = FC.hours, lo = hs.length ? hs[0].ms : S.t - 2 * 864e5, hi = hs.length ? hs[hs.length - 1].ms : S.t + 2 * 864e5;
+    TDRAG = { x: e.clientX, t: S.t, lo, hi }; svg.setPointerCapture(e.pointerId); svg.style.cursor = 'grabbing'; });
   svg.addEventListener('pointermove', move);
-  const end = () => { if (!TDRAG) return; if (raf) { cancelAnimationFrame(raf); go(); } TDRAG = null;
+  const end = () => { if (!TDRAG) return; if (raf) { cancelAnimationFrame(raf); go(); } TDRAG = null; svg.style.cursor = 'grab';
     const t = S.t; let best = -1, bd = Infinity; FC.hours.forEach((h, i) => { const d = Math.abs(h.ms - t); if (d < bd) { bd = d; best = i; } });
     if (best >= 0 && bd <= 1.8e6 && best !== S.sel) { selectHour(best, true); S.t = t; }
     else if (best >= 0 && bd <= 1.8e6) { for (const b of $('hours').children) b.setAttribute('aria-current', +b.dataset.i === best); }
