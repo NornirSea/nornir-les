@@ -27,6 +27,17 @@ mkdir -p "$OUT/legal" && cp -r studio/legal/. "$OUT/legal/"
 
 # /sea/ : Nornir Sea, the sailing app (was Nornir Regatta). The iMac's own forecast pages are personal and not published here.
 mkdir -p "$OUT/sea" && cp -r "$SEA/windfield/." "$OUT/sea/"
+# newest app code: sea-app/ (a copy made with each Nornir Sea release) wins when its version is newer than the iMac's
+ver() { grep -o "APP_VERSION = '[0-9.]*'" "$1" 2>/dev/null | grep -o "[0-9][0-9.]*" | head -1; }
+if [ -f sea-app/index.html ]; then
+  mine=$(ver sea-app/index.html); theirs=$(ver "$OUT/sea/index.html")
+  if [ -n "$mine" ] && [ "$(printf '%s\n%s\n' "${theirs:-0}" "$mine" | sort -V | tail -1)" = "$mine" ] && [ "$mine" != "${theirs:-}" ]; then
+    find sea-app -maxdepth 1 -type f ! -name 'README.md' -exec cp {} "$OUT/sea/" \;
+    echo "Nornir Sea $mine from sea-app/ (the iMac has published ${theirs:-nothing})"
+  else
+    echo "Nornir Sea ${theirs:-?} as the iMac published it (sea-app/ has ${mine:-?})"
+  fi
+fi
 if [ -n "${MAPBOX_TOKEN:-}" ] && [ -f "$OUT/sea/mapbox.js" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" "$OUT/sea/mapbox.js"; fi   # Nornir Sea's Mapbox maps
 
 

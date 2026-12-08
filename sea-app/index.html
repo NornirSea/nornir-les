@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nornir Sea">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Nornir Sea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="maplibre-gl.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a race-boat nav station - terse, numeric, readable at a glance in spray and at night.
+   IDEA: the instrument displays at the mast and the nav table; big condensed numerals in dark tiles.
+   PICTURE: the windfield map fills the main pane, instrument strip across its top.
+   COLOUR and TYPE: carbon ground, white numerals, signal orange for "act on this", cyan for current; Barlow Condensed.
+   LAYOUT: controls | 24 h timeline | map on wide screens; map, timeline strip, tabbed controls on a phone. */
+:root{color-scheme:dark;--bg:#0b0f13;--panel:#131a21;--panel2:#18212a;--line:#24303b;--ink:#eef3f6;--mute:#8b9aa7;
+  --sig:#ff6a1a;--cur:#46d3f5;--good:#9be36d;--land:#3a4148;--landhigh:#7d858c;--r:14px;
+  --num:"Barlow Condensed","Arial Narrow",sans-serif;--txt:"Barlow",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--txt);overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+button,.hr,.tile,.rail button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.app{-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}
+.app{display:grid;grid-template-columns:300px 236px minmax(0,1fr);gap:10px;height:100%;padding:10px}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.brand{padding:14px 16px}
+.brand .mark{font:600 13px var(--num);letter-spacing:.06em;color:var(--mute)}
+.brand h1{margin:2px 0 0;font:700 34px/1 var(--num);letter-spacing:.01em}
+.brand h1 span{color:var(--sig)}
+.brand .sub{color:var(--mute);font-size:13px;margin-top:6px}
+.lbl{font:600 13px var(--num);letter-spacing:.04em;color:var(--mute);margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.big{font:700 44px/1 var(--num);font-variant-numeric:tabular-nums}
+.big small{font-size:18px;color:var(--mute);margin-left:3px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--bg);border-radius:10px;padding:4px}
+.seg button{border:0;background:none;border-radius:7px;min-height:40px;font:600 16px var(--num);letter-spacing:.03em;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--sig)}
+.seg button small{display:block;font:500 11px var(--num);color:var(--mute);margin-top:-2px}
+input[type=range]{width:100%;accent-color:var(--sig);height:32px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;cursor:pointer;font-size:14px}
+.tog input{appearance:none;width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;cursor:pointer;flex:none;margin:0}
+.tog input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--mute);transition:transform .15s}
+.tog input:checked{background:#5a2d12}.tog input:checked::after{transform:translateX(18px);background:var(--sig)}
+.toggles{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.ramp{height:8px;border-radius:4px;margin-top:6px}
+.ticks{display:flex;justify-content:space-between;font:500 12px var(--num);color:var(--mute);margin-top:2px}
+.scroll{overflow:auto;scrollbar-width:thin}
+.panels{overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+.row{display:flex;gap:10px;align-items:center}
+.note{color:var(--mute);font-size:12.5px;margin:8px 0 0}
+.field{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:38px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0}
+.field input{width:110px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right;font-size:16px}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:9px;min-height:40px;padding:0 12px;font:600 15px var(--num);letter-spacing:.03em;cursor:pointer}
+.btn.on{border-color:var(--sig);color:var(--sig)}
+.src.stale{color:var(--warn,#ffc46b);font-weight:600}
+.acct input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px;margin-top:6px;color:inherit}
+.acct .row2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.acct .row2 .btn{flex:1}
+.acct .bad{color:#ff6b5a}.acct .ok{color:#9be36d}.acct [hidden],#testBox[hidden]{display:none}
+.acct .lnk{background:none;border:0;color:var(--mute);text-decoration:underline;padding:4px 0;cursor:pointer;font:inherit;font-size:13px}
+/* timeline */
+.fc{display:flex;flex-direction:column;min-height:0;flex:1}
+.fchead{display:flex;flex-direction:column;gap:8px}
+.play{display:grid;grid-template-columns:44px 1fr 56px;gap:6px}
+.play .btn{padding:0}
+.src{font-size:12px;color:var(--mute)}
+.hours{display:flex;flex-direction:column;gap:6px;overflow:auto;flex:1;margin-top:10px;padding-right:2px;scroll-snap-type:y proximity;scrollbar-width:thin}
+.hr{scroll-snap-align:start;display:grid;grid-template-columns:44px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;
+  background:var(--panel2);border:1px solid var(--line);border-left:5px solid var(--c,#345);border-radius:10px;padding:7px 9px;cursor:pointer;text-align:left}
+.hr[aria-current=true]{border-color:var(--sig);border-left-color:var(--c);box-shadow:0 0 0 1px var(--sig)}
+.hr .t{font:700 20px var(--num);grid-row:span 2;white-space:nowrap}.hr .t small{font:600 11px var(--num);margin-left:1px;color:var(--mute)}
+.hr .w{font:700 24px/1 var(--num);font-variant-numeric:tabular-nums}
+.hr .w small{font-size:14px;color:var(--mute);font-weight:600}
+.hr .d{display:flex;align-items:center;gap:4px;font:600 15px var(--num);justify-self:end}
+.hr .d svg{width:18px;height:18px}
+.hr .m{grid-column:2/4;display:flex;gap:6px;flex-wrap:wrap;font:500 12px var(--num);color:var(--mute);margin-top:3px}
+.chip{border-radius:5px;padding:0 5px;background:var(--bg)}
+.chip.les{color:var(--good)}.chip.shift{color:var(--sig)}.chip.tide{color:var(--cur)}
+/* map */
+.mapwrap{position:relative;border-radius:var(--r);overflow:hidden;background:#1d252c;border:1px solid var(--line);min-height:0}
+.mapwrap canvas.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#map{position:absolute;inset:0}
+.maplibregl-ctrl-attrib{font:11px var(--txt)}
+.maplibregl-ctrl-bottom-right{bottom:62px}
+.inst{position:absolute;left:10px;right:64px;top:10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;pointer-events:none}
+.tile{background:rgba(11,15,19,.86);border:1px solid var(--line);border-radius:10px;padding:5px 9px 6px;backdrop-filter:blur(4px)}
+.tile b{display:block;font:600 12px var(--num);letter-spacing:.05em;color:var(--mute)}
+.tile span{font:700 30px/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile span small{font-size:14px;color:var(--mute);margin-left:2px}
+.tile.cur span{color:var(--cur)}.tile.start{pointer-events:auto;cursor:pointer}.tile.start.live span{color:var(--sig)}
+.rail{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.rail button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.86);cursor:pointer;display:grid;place-items:center}
+.rail button svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
+.rail button[aria-pressed=true]{border-color:var(--sig)}.rail button[aria-pressed=true] svg{stroke:var(--sig)}
+.probe{position:absolute;left:10px;bottom:10px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;max-width:min(360px,70%)}
+.probe b{font:700 20px var(--num)}
+.lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px);overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
+.lpop .tog{min-height:38px}
+.seg.pills{grid-auto-flow:column}.seg.pills button{min-height:38px;font-size:15px}
+.sel{width:100%;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px var(--sans,inherit);padding:0 10px}
+.leg[hidden]{display:none}
+#cases{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}#cases button{white-space:nowrap;padding:0 2px}
+.rail button[aria-expanded=true]{border-color:var(--sig)}.rail button[aria-expanded=true] svg{stroke:var(--sig)}
+.mblogo{position:absolute;left:10px;bottom:10px;z-index:3;}
+.mapwrap.mb .probe{bottom:34px}
+.mblogo{font:700 13px var(--txt);letter-spacing:.01em;color:#fff;text-decoration:none;text-shadow:0 1px 2px rgba(0,0,0,.65);opacity:.92}
+.legs{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:row-reverse;gap:6px;align-items:flex-end}
+.leg{width:190px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:600 12px var(--num);color:var(--mute)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font:600 18px var(--num);color:var(--mute);letter-spacing:.04em}
+.tabs{display:none}
+/* night: panels and controls through a red filter (bright enough to read); the map itself switches to a dark style with red water */
+html.night #colL,html.night #colM,html.night .drawer,html.night .menuBtn,html.night .inst,html.night .rail,html.night .lpop,html.night .probe,html.night .legs,html.night .loading,html.night .maplibregl-ctrl-attrib{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(1.08)}
+html.night body{background:#0a0000}
+@media (max-width:900px){
+  body{overflow:auto}
+  .app{display:flex;flex-direction:column;height:auto;min-height:100%;padding:8px;gap:8px}
+  .brand{display:flex;align-items:baseline;gap:10px;padding:10px 12px}.brand h1{font-size:26px}.brand .sub{margin:0}
+  #colL{display:contents}.brand{order:1;flex-wrap:wrap;row-gap:2px}.brand .sub:last-child{flex-basis:100%}
+  .mapwrap{order:2;height:62dvh;min-height:380px}#colM{order:3}.tabs{order:4}.panels{order:5}
+  .tile span{font-size:24px}
+  .fc{flex:none}
+  .panels{overflow:visible}
+  .probe{max-width:calc(100% - 20px);bottom:58px}
+  .mapwrap.mb .probe{bottom:58px}
+  .leg{width:150px}
+}
+/* hour cards as a sideways strip (phone, iPad) */
+@media (max-width:1279px){
+  .hours{flex-direction:row;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding-bottom:6px}
+  .hr{flex:0 0 150px;grid-template-columns:1fr auto;grid-template-rows:auto auto auto}
+  .hr .t{grid-area:1/1;grid-row:auto;font-size:17px}.hr .d{grid-area:1/2}.hr .w{grid-area:2/1/3/3;margin-top:2px}.hr .m{grid-area:3/1/4/3}
+}
+/* phone */
+@media (max-width:600px){
+  .inst{grid-template-columns:repeat(3,minmax(0,1fr));right:62px}
+  .tile span{font-size:21px}.tile span small{font-size:12px}
+  .tabs{display:grid}
+  .panels>.card{display:none}.panels>.card.show{display:block}
+}
+/* iPad portrait: map on top, hour strip, then Wind and Tide side by side */
+@media (min-width:601px) and (max-width:900px){
+  .mapwrap{height:58dvh;min-height:520px}
+  .inst{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #pBoat{grid-column:1/3}
+  .fchead{flex-direction:row;align-items:center}.fchead .lbl{flex:1}#models{width:170px}.play{width:220px}
+}
+/* iPad landscape: controls on the left, map fills the rest, hour strip under the map */
+@media (min-width:901px) and (max-width:1279px){
+  .app{grid-template-columns:288px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #colL{grid-row:1/3}.mapwrap{grid-column:2;grid-row:1}#colM{grid-column:2;grid-row:2}
+  .fc{padding:10px 12px}
+  .fchead{flex-direction:row;align-items:center;gap:10px}.fchead .lbl{flex:1;margin:0}#models{width:170px}.play{width:220px}
+  .hours{margin-top:8px;flex:none}
+  .tabs{display:grid}
+  .panels>.card{display:none}.panels>.card.show{display:block}
+  .tile span{font-size:25px}.tile{padding:4px 8px 5px}
+  .brand h1{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){.tog input::after{transition:none}}
+.venue{padding:10px 12px;border:1px solid var(--line,#24303b);border-radius:10px;margin-top:6px}
+.venue b{font:600 15px var(--num,sans-serif)}.venue small{display:block;color:var(--mute);font-size:12px}.venue .lock{font:600 12px var(--num,sans-serif);color:var(--mute);white-space:nowrap}
+.venue .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+
+/* slide-out menu (phones and iPad portrait): the name, credits and shortcuts live here so the map gets the room */
+.menuBtn{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.86);cursor:pointer;display:none;place-items:center;z-index:3}
+.menuBtn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(68vw,330px);background:var(--panel);border-right:1px solid var(--line);z-index:60;transform:translateX(-102%);transition:transform .26s ease;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);box-shadow:8px 0 30px rgba(0,0,0,.45)}
+.drawer.open{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:59;opacity:0;pointer-events:none;transition:opacity .26s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer .brand{border:0;border-radius:0;background:var(--panel2);padding:18px 16px 16px;margin:0}
+.drawer .brand h1{font-size:30px}
+.dmenu{display:flex;flex-direction:column;padding:6px 0}
+.dmenu .ditem{display:flex;align-items:center;gap:14px;min-height:54px;padding:0 18px;border:0;background:none;color:var(--ink);font:500 17px var(--txt,inherit);text-align:left;text-decoration:none;cursor:pointer;width:100%}
+.dmenu .ditem:active,.dmenu .ditem:hover{background:var(--panel2)}
+.dmenu .ditem svg{width:22px;height:22px;stroke:var(--sig);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dmenu .ditem small{margin-left:auto;color:var(--mute);font-size:12.5px}
+.dmenu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.dfoot{margin-top:auto;padding:14px 18px;color:var(--mute);font-size:12px}
+@media (max-width:900px){
+  .menuBtn{display:grid}
+  .inst{left:62px}
+  #colL>.brand{display:none}
+  .mapwrap{height:68dvh}
+}
+@media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <div id="dBrand"></div>
+  <nav class="dmenu">
+    <button class="ditem" data-go data-p="pWind"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg>Wind</button>
+    <button class="ditem" data-go data-p="pTide"><svg viewBox="0 0 24 24"><path d="M2 12c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1M2 17c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1"/></svg>Tide</button>
+    <button class="ditem" data-go data-p="pBoat"><svg viewBox="0 0 24 24"><path d="M12 3v14M12 4l7 12H12M4 20h16"/></svg>Boat &amp; account</button>
+    <hr>
+    <button class="ditem" data-go id="dLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg>Map style &amp; layers</button>
+    <button class="ditem" data-go id="dNight"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Night mode<small id="dNightS">off</small></button>
+  </nav>
+  <div class="dfoot">Not for navigation. Always keep a proper lookout and use official charts and forecasts.</div>
+</aside>
+<div class="app">
+  <div class="col" id="colL">
+    <div class="card brand"><div class="mark">NORNIR</div><h1>Nornir <span>Sea</span></h1>
+      <div class="sub" id="brandSub">Hobart reach · large-eddy simulation over LiDAR terrain</div><div class="sub" id="brandCredit" style="font-size:11.5px">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Currents: CSIRO TASSE Storm Bay model; elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS). Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</div><div class="sub" id="appVer" style="font-size:11px;opacity:.7"></div></div>
+    <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true">Wind</button><button data-t="pTide" aria-pressed="false">Tide</button><button data-t="pBoat" aria-pressed="false">Boat</button></div>
+    <div class="panels">
+      <section class="card show" id="pWind">
+        <div id="windFree" hidden>
+          <div class="lbl">WIND · FORECAST <span id="wfWhen"></span></div>
+          <div class="row"><div class="big" id="wfKn">–<small>kn</small></div><div style="text-align:right"><div id="wfDir" style="font:600 18px var(--num)"></div><div class="src" id="wfGust"></div></div></div>
+          <div class="lbl" style="margin-top:14px">VENUE MODELS</div>
+          <div id="venueList"></div>
+          <p class="note">Venue packs add detailed wind models for a racing area, tuned against local sensors: how the wind bends, funnels and gusts over the hills and buildings at water level.</p>
+        </div>
+        <div id="windVenue">
+        <div class="lbl">MODELLED WIND <span id="caseNote"></span></div>
+        <div class="seg" id="cases"></div>
+        <div class="lbl" style="margin-top:14px">REFERENCE WIND <span>mid-river, Sandy Bay–Bellerive</span></div>
+        <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Reference wind in knots"></div>
+        <label class="tog">Speed follows forecast<input type="checkbox" id="follow"></label>
+        <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
+        <div class="seg pills" id="windPills"><button data-k="lFlow">Flow</button><button data-k="lArrows">Arrows</button><button data-k="lColour">Shade</button></div>
+
+        <p class="note" id="windNote"></p>
+        </div>
+      </section>
+      <section class="card show" id="pTide">
+        <div class="lbl">TIDE · SULLIVANS COVE <span id="tideWhen"></span></div>
+        <div class="row" style="justify-content:space-between"><div class="big" id="tideH">–<small>m</small></div><div style="text-align:right"><div id="tideTrend" style="font:600 18px var(--num)"></div><div class="src" id="tideNext"></div></div></div>
+        <svg id="tideCurve" viewBox="0 0 270 70" style="width:100%;height:70px;margin-top:6px" aria-label="Tide height over 24 hours"></svg>
+        <div class="lbl" style="margin-top:12px">CURRENT MODEL</div>
+        <select id="tModel" class="sel" aria-label="Tidal current model">
+          <option value="auto">Best available</option>
+          <option value="sb">Storm Bay model (CSIRO, 150-450 m)</option>
+          <option value="tas">Statewide (CSIRO, ~2 km)</option>
+        </select>
+        <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
+        <div class="seg pills" id="tidePills"><button data-k="lTide">Arrows</button><button data-k="lTFlow">Flow</button><button data-k="lTShade">Shade</button></div>
+        <div class="seg pills" style="margin-top:6px"><button data-k="lDrift">+ Wind drift</button></div>
+        <p class="note" style="margin-top:6px">Best available uses the Storm Bay model across south-east Tasmania and the statewide model everywhere else.</p>
+        <p class="note" id="driftNote" style="margin-top:6px">Wind drift is added to the Storm Bay model only, from how its surface current followed the wind over a year.</p>
+        <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
+        <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
+      </section>
+      <section class="card show" id="pBoat">
+        <div class="lbl">BOAT</div>
+        <div class="field"><span>Boat</span><input id="bName" value="Oceanis 300" aria-label="Boat name"></div>
+        <div class="field"><span>Draft (m)</span><input id="bDraft" inputmode="decimal" placeholder="1.6" aria-label="Draft in metres"></div>
+        <div class="field"><span>GPS position</span><button class="btn" id="gpsBtn">Off</button></div>
+        <div class="field"><span>Start timer</span><span class="row" style="gap:6px"><button class="btn" id="t5">5:00</button><button class="btn" id="t4">4:00</button><button class="btn" id="tSync">Sync</button><button class="btn" id="tReset">✕</button></span></div>
+        <div class="lbl" style="margin-top:14px">NORNIR ACCOUNT</div>
+        <div class="acct" id="acct">
+          <p class="note" id="acctLead" style="margin-top:0"></p>
+          <form id="aForm" novalidate>
+            <input id="aEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email">
+            <input id="aPw" type="password" autocomplete="current-password" placeholder="Password (10+ characters)" aria-label="Password">
+            <div class="row2"><button class="btn on" id="aIn" type="submit">Sign in</button><button class="btn" id="aUp" type="button">Create account</button></div>
+            <button class="lnk" id="aLink" type="button">Email me a sign-in link instead</button>
+          </form>
+          <div class="row2" id="aOutRow" hidden><button class="btn" id="aOut" type="button">Sign out</button></div>
+          <p class="note bad" id="aErr" role="alert" hidden></p>
+          <p class="note ok" id="aOk" role="status" hidden></p>
+        </div>
+        <div id="testBox" hidden>
+          <div class="lbl" style="margin-top:14px">TEST LOGIN <span>staff only</span></div>
+          <select id="profile" class="sel" aria-label="Test login"></select>
+        </div>
+        <p class="note" id="planNote"></p>
+        <p class="note" id="gpsNote">While GPS tracking is on, the screen stays on. Speed and course come from this device's GPS. Boat instruments (heading, boat speed, apparent wind) need a WiFi gateway on the boat.</p>
+      </section>
+    </div>
+  </div>
+  <div class="col" id="colM">
+    <div class="card fc">
+      <div class="fchead">
+        <div class="lbl" style="margin:0">FORECAST · HOBART <span class="src" id="fcSrc">loading…</span></div>
+        <div class="seg" id="models"><button data-m="ecmwf" aria-pressed="true">ECMWF</button><button data-m="gfs" aria-pressed="false">GFS</button></div>
+        <div class="play"><button class="btn" id="playBtn" aria-label="Play hour by hour">▶</button><div class="src" id="selHour" style="align-self:center;text-align:center;font:600 16px var(--num);color:var(--ink)"></div><button class="btn" id="nowBtn">Now</button></div>
+      </div>
+      <div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div>
+    </div>
+  </div>
+  <div class="mapwrap" id="fig">
+    <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="cs"></canvas>
+    <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="inst" id="inst">
+      <div class="tile"><b>SOG</b><span id="iSog">–</span></div>
+      <div class="tile"><b>COG</b><span id="iCog">–</span></div>
+      <div class="tile"><b id="iTwsL">TWS</b><span id="iTws">–</span></div>
+      <div class="tile"><b>TWD</b><span id="iTwd">–</span></div>
+      <div class="tile cur"><b>SET / DRIFT</b><span id="iSet">–</span></div>
+      <div class="tile start" id="iStartT" role="button" aria-label="Start timer: tap to start five minutes, tap again to sync"><b>START</b><span id="iStart">5:00</span></div>
+    </div>
+    <div class="rail">
+      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="fitBtn" aria-label="Show the whole area"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="locBtn" aria-label="Follow my position" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <button id="layersBtn" aria-label="Map style and layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg></button>
+      <button id="nightBtn" aria-label="Night mode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    </div>
+    <div class="lpop" id="lpop" hidden>
+      <div class="lbl">MAP</div>
+      <div class="seg" id="styles"><button data-s="positron">Light</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
+      <div class="lbl" style="margin-top:12px">LAYERS</div>
+      <div hidden><input type="checkbox" id="lColour"><input type="checkbox" id="lFlow"><input type="checkbox" id="lArrows"><input type="checkbox" id="lTide"><input type="checkbox" id="lTFlow"><input type="checkbox" id="lTShade"><input type="checkbox" id="lDrift"></div>
+      <label class="tog">Terrain shading<input type="checkbox" id="lShade" checked></label>
+      <label class="tog">Sea marks<input type="checkbox" id="lSea" checked></label>
+    </div>
+    <div class="probe" id="probe">Tap the map to read the wind and current there</div>
+    <div class="legs"><div class="leg" id="legTide" hidden><div>Current, knots</div><div class="ramp" id="tramp"></div><div class="ticks" id="tticks"></div></div>
+      <div class="leg" id="legWind"><div id="legT">Wind, knots</div><div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div></div></div>
+    <div class="loading" id="loading">LOADING NORNIR SEA…</div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="nornir-auth.js"></script>
+<script src="mapbox.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wf.' + k)); localStorage.setItem('wf.' + k, JSON.stringify(v)); } catch (e) { return null; } };
+const PTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const pt = d => PTS[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
+const d3 = d => String(Math.round(((d % 360) + 360) % 360)).padStart(3, '0');
+const angd = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+const TZ = 'Australia/Hobart';
+const fmt12 = ms => { const h = +new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(ms); return `${h % 12 || 12}<small>${h < 12 ? 'am' : 'pm'}</small>`; };
+const fmtH = ms => new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(ms);
+const fmtD = ms => new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', day: 'numeric' }).format(ms);
+function hobartMs(local) {                     // 'YYYY-MM-DDTHH:MM' Hobart time -> epoch ms
+  const guess = Date.parse(local + ':00Z');
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(guess);
+  const g = k => +p.find(x => x.type === k).value;
+  const asLocal = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'));
+  return guess - (asLocal - guess);
+}
+const arrowSvg = (deg, col) => `<svg viewBox="-10 -10 20 20" style="transform:rotate(${deg + 180}deg)"><path d="M0 -8 L5 6 L0 3 L-5 6Z" fill="${col}"/></svg>`;
+// knots colour scale sampled from PredictWind's legend: purple calm -> blue 5 -> green 10 -> yellow 15 -> orange 20 -> red 25
+// -> dark red 30-40 -> near black 45 -> grey 50
+const STOPS = [[0,[143,39,194]],[5,[49,61,245]],[7.5,[70,123,143]],[10,[107,194,82]],[12.5,[151,205,67]],[15,[221,219,88]],[17.5,[228,175,60]],
+  [20,[239,142,73]],[22.5,[236,80,40]],[25,[234,51,36]],[30,[184,38,25]],[35,[138,25,16]],[40,[92,13,7]],[45,[46,4,2]],[50,[100,100,100]]];
+const KMAX = 50;
+const col = kn => { kn = Math.max(0, Math.min(KMAX, kn)); for (let i = 1; i < STOPS.length; i++) if (kn <= STOPS[i][0]) { const [a, ca] = STOPS[i-1], [b, cb] = STOPS[i], t = (kn - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * t)); } return STOPS[STOPS.length-1][1]; };
+const css = c => `rgb(${c.join(',')})`;
+// current colour scale (knots): clear when slack, teal -> blue -> violet when running hard
+// current colour scale (knots), as on the Derwent wind page: blue slack -> green 0.5 -> yellow 0.75 -> orange 1 -> red 1.5 -> purple 2.5
+const TSTOPS = [[0,[49,130,189]],[0.25,[107,174,214]],[0.5,[116,196,118]],[0.75,[255,235,59]],[1.0,[253,141,60]],[1.5,[227,26,28]],[2.5,[128,0,96]]];
+const tcol = kt => { kt = Math.max(0, kt); for (let i = 1; i < TSTOPS.length; i++) if (kt <= TSTOPS[i][0]) { const [a, ca] = TSTOPS[i-1], [b, cb] = TSTOPS[i], t = (kt - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * t)); } return TSTOPS[TSTOPS.length-1][1]; };
+function updLegend() {                // wind key when wind is shaded or its streaks are coloured; current key when currents are shaded
+  $('legWind').hidden = !D || !($('lColour').checked || $('lFlow').checked); $('legTide').hidden = !$('lTShade').checked;
+  const both = !$('legWind').hidden && !$('legTide').hidden; $('probe').style.bottom = both && innerWidth < 700 ? '74px' : '';
+  $('ramp').style.background = 'linear-gradient(90deg,' + STOPS.map(s => `${css(s[1])} ${s[0] / KMAX * 100}%`).join(',') + ')';
+  $('ticks').innerHTML = [0, 10, 20, 30, 40, 50].map(v => `<span>${v}</span>`).join('');
+  const tv = [0, .25, .5, .75, 1, 1.5];       // evenly spaced ticks, as on the Derwent wind page
+  $('tramp').style.background = 'linear-gradient(90deg,' + tv.map(v => css(tcol(v))).join(',') + ')';
+  $('tticks').innerHTML = tv.map(v => `<span>${v}</span>`).join('');
+}
+
+let D, nx, ny, N, dem, isW, C = {}, shade, paths, labels, TD;
+const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('model') || 'ecmwf', follow: !!store('follow'),
+  t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
+
+// version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
+const APP_VERSION = '1.11.0', APP_DATE = '8 Dec 2026';
+document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
+// offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
+const KEEP = [];                              // files this visit loaded, handed to the offline store
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+function keepOffline() { if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ keep: KEEP.map(u => new URL(u, location.href).href) })).catch(() => {}); }
+// ---------- packs and access: the app loads only the packs this person's plan allows (packs/catalog.json, access.json).
+// Access comes from the person's Nornir account: every new account gets 30 days of the venue packs free
+// (nornir_access in NornirSea/nornir-les supabase/schema.sql). The last answer is kept on this device so the app
+// still opens offline on the water. access.json's test logins stay for staff: open the app with ?as=<profile>
+// (?as=off goes back to the account).
+let CAT = { packs: [], home: { lon: 147.345, lat: -42.886 } }, GRANTS = [], SAVEDFC = null, VENUE = null, ACCESS = null, PROFILE = null;
+function allowed(p) {
+  if (p.level === 'free') return true;
+  const now = Date.now();
+  return GRANTS.some(g => (g.area === '*' || g.area === p.id) && (g.level === '*' || g.level === p.level) && (g.exact ? now <= g.exact : !g.until || now <= Date.parse(g.until + 'T23:59:59')));
+}
+// grants from the Nornir account: the venue packs while the free 30 days (or a paid plan) last
+const ACC = { info: null, offline: false };
+async function accountGrants() {
+  if (typeof NA === 'undefined' || !NA.user()) { store('acc', null); return []; }
+  try {
+    const x = await Promise.race([NA.access('regatta'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 6000))]);
+    ACC.info = x.plan ? { plan: x.plan, ends: x.ends.toISOString() } : null;
+    store('acc', ACC.info);
+  } catch (e) {                                       // no signal: use what this device last heard
+    ACC.info = store('acc'); ACC.offline = true;
+  }
+  if (!ACC.info) return [];
+  const ends = new Date(ACC.info.ends), day = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(ends);   // YYYY-MM-DD, Hobart
+  return [{ area: '*', level: 'venue', until: day, exact: ends.getTime() }];      // allowed() checks the exact end
+}
+async function getPack(url, label) {      // pack file -> { M: its description, part(name, Type) }
+  const res = await fetch(url + '?v=' + APP_VERSION); if (!res.ok) throw new Error(label + ' did not load'); KEEP.push(url + '?v=' + APP_VERSION);
+  const total = +res.headers.get('Content-Length') || 0, rd = res.body.getReader(), chunks = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length;
+    $('loading').textContent = `LOADING ${label.toUpperCase()}… ${(got / 1e6).toFixed(1)} MB${total ? ' of ' + (total / 1e6).toFixed(1) : ''}`; }
+  const M = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+  const zb = Uint8Array.from(atob(M.bin), c => c.charCodeAt(0));
+  const raw = new Uint8Array(await new Response(new Blob([zb]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  return { M, raw, part: (k, T) => { const [o, n] = M.parts[k]; return new T(raw.buffer.slice(o, o + n)); } };
+}
+async function load() {
+  KEEP.push('packs/catalog.json?v=' + APP_VERSION, 'access.json?v=' + APP_VERSION, 'forecast.json?v=' + APP_VERSION);
+  try { CAT = await (await fetch('packs/catalog.json?v=' + APP_VERSION)).json(); } catch (e) { throw new Error('the pack list did not load'); }
+  try { ACCESS = await (await fetch('access.json?v=' + APP_VERSION)).json(); } catch (e) { ACCESS = null; }
+  const profs = ACCESS?.profiles || (ACCESS?.grants ? { owner: { name: 'Owner', grants: ACCESS.grants } } : { free: { name: 'Free user', grants: [] } });
+  const asked = new URLSearchParams(location.search).get('as');          // ?as=<profile> picks a test login from a link
+  if (asked === 'off') { store('profile', null); store('tester', null); }
+  else if (asked && profs[asked]) { store('profile', asked); store('tester', true); }
+  PROFILE = store('tester') && profs[store('profile')] ? store('profile') : null;
+  GRANTS = PROFILE ? profs[PROFILE].grants || [] : await accountGrants();
+  try { SAVEDFC = await (await fetch('forecast.json?v=' + APP_VERSION)).json(); } catch (e) { SAVEDFC = null; }
+  VENUE = CAT.packs.find(p => p.kind === 'les' && allowed(p)) || null;
+  if (VENUE) await loadLES(VENUE);
+  const sb = CAT.packs.find(p => p.kind === 'tides-detail' && allowed(p));
+  if (sb) await loadSB(sb);
+}
+async function loadLES(pk) {
+  const { M, part } = await getPack(pk.file, pk.name);
+  D = M; nx = D.nx; ny = D.ny; N = nx * ny; dem = part('dem', Uint16Array); isW = part('water', Uint8Array);
+  for (const c of D.cases) {
+    const sp = part(c.name + '_sp', Uint8Array), dr = part(c.name + '_dr', Uint8Array);
+    const rel = new Float32Array(N).fill(NaN), ue = new Float32Array(N), vn = new Float32Array(N), valid = [];
+    for (let g = 0; g < N; g++) { if (sp[g] === 255) continue; const r = sp[g] / 100, a = dr[g] / 256 * 2 * Math.PI;
+      rel[g] = r; ue[g] = -Math.sin(a) * r; vn[g] = -Math.cos(a) * r; valid.push(g); }
+    C[c.name] = { ...c, rel, ue, vn, valid };
+  }
+  if (!C[S.cur]) S.cur = D.cases[0].name;
+  const CT = part('contours', Int16Array); paths = { minor: new Path2D(), index: new Path2D() }; labels = [];
+  for (const [s, n, lev] of D.lines) { const p = lev % 250 === 0 ? paths.index : paths.minor;
+    p.moveTo(CT[2*s] / 8, CT[2*s+1] / 8); for (let k = 1; k < n; k++) p.lineTo(CT[2*(s+k)] / 8, CT[2*(s+k)+1] / 8);
+    if (lev % 250 === 0 && n > 12) { const m = s + (n >> 1); labels.push([CT[2*m] / 8, CT[2*m+1] / 8, lev]); } }
+}
+async function loadSB(pk) {
+  const { M, part } = await getPack(pk.file, 'tides');
+  // tide
+  // values per model cell (packed rows, see make_app_data.py), turned back into one record per cell
+  const t = M.tide, n = t.n, nc2 = t.ncoef * 2, uvP = unpack16(part('tide_uv', Uint8Array), nc2), twP = unpack16(part('tide_w', Uint8Array), 4);
+  const uv = new Int16Array(n * nc2), tw = new Int16Array(n * 4);
+  for (let r = 0; r < nc2; r++) for (let j = 0; j < n; j++) uv[j * nc2 + r] = uvP[r * n + j];
+  for (let r = 0; r < 4; r++) for (let j = 0; j < n; j++) tw[j * 4 + r] = twP[r * n + j];
+  // the model grid: water cells (kind 1, in cell order) plus land cells beside them (kind 2) for the shading
+  const Mg = t.mesh, kind = part('tmesh_kind', Uint8Array), llP = unpack16(part('tmesh_ll', Uint8Array), 2), nn = Mg.n;
+  const nlon = new Float64Array(nn), nlat = new Float64Array(nn), ngrid = new Int32Array(kind.length).fill(-1), cgrid = new Int32Array(kind.length).fill(-1);
+  for (let k = 0; k < nn; k++) { nlon[k] = Mg.w + (llP[k] & 0xffff) / 65535 * (Mg.e - Mg.w); nlat[k] = Mg.nn - (llP[nn + k] & 0xffff) / 65535 * (Mg.nn - Mg.s); }
+  { let a = 0, c = 0; for (let g = 0; g < kind.length; g++) if (kind[g]) { ngrid[g] = a++; if (kind[g] === 1) cgrid[g] = c++; } }
+  // lookup grid for arrows, flow lines and readouts: each ~250 m square takes the nearest water cell within look_m (330 m)
+  const idx = new Int32Array(t.nx * t.ny).fill(-1), best = new Float32Array(t.nx * t.ny).fill(1e9), kx = RE * deg * Math.cos((t.klat ?? -42.88) * deg), ky = RE * deg, lim = t.look_m || 180;
+  const rx = Math.ceil(lim / (t.dlon * kx)) + 1, ry = Math.ceil(lim / (t.dlat * ky)) + 1;
+  for (let g = 0; g < kind.length; g++) { if (kind[g] !== 1) continue; const k = ngrid[g], j = cgrid[g], lo = nlon[k], la = nlat[k];
+    const cx = Math.floor((lo - t.lon0) / t.dlon), cy = Math.floor((t.lat0 - la) / t.dlat);
+    for (let y = Math.max(0, cy - ry); y <= Math.min(t.ny - 1, cy + ry); y++) for (let x = Math.max(0, cx - rx); x <= Math.min(t.nx - 1, cx + rx); x++) {
+      const dx = (t.lon0 + (x + .5) * t.dlon - lo) * kx, dy = (t.lat0 - (y + .5) * t.dlat - la) * ky, d = dx * dx + dy * dy, q = y * t.nx + x;
+      if (d < lim * lim && d < best[q]) { best[q] = d; idx[q] = j; } } }
+  // shading mesh: land-edge nodes take the nearest water cell (within 3 cells); two triangles per grid square
+  const src = new Int32Array(nn), ni = Mg.ni, nj = Mg.nj;
+  for (let g = 0; g < kind.length; g++) { if (!kind[g]) continue; const k = ngrid[g];
+    if (kind[g] === 1) { src[k] = cgrid[g]; continue; }
+    const r0 = (g / ni) | 0, c0 = g % ni; let bd = 99, bj = -1;
+    for (let r = Math.max(0, r0 - 3); r <= Math.min(nj - 1, r0 + 3); r++) for (let c = Math.max(0, c0 - 3); c <= Math.min(ni - 1, c0 + 3); c++) {
+      const j = cgrid[r * ni + c]; if (j < 0) continue; const d = (r - r0) ** 2 + (c - c0) ** 2; if (d < bd) { bd = d; bj = j; } }
+    src[k] = bj; }
+  const tri = [];
+  for (let r = 0; r < nj - 1; r++) for (let c = 0; c < ni - 1; c++) {
+    const a = ngrid[r * ni + c], b = ngrid[r * ni + c + 1], d = ngrid[(r + 1) * ni + c], e = ngrid[(r + 1) * ni + c + 1], m = (a >= 0) + (b >= 0) + (d >= 0) + (e >= 0);
+    if (m === 4) tri.push(a, b, e, a, e, d); else if (m === 3) tri.push(...[a, b, e, d].filter(v => v >= 0)); }
+  // where the downloaded area was cut out of the CSIRO model, fade into the statewide model over 6 cells (only where it has data)
+  const fade = new Float32Array(nn);
+  for (let g = 0; g < kind.length; g++) if (kind[g]) { const r = (g / ni) | 0, c = g % ni; fade[ngrid[g]] = Math.min(1, Math.min(r, c, nj - 1 - r, ni - 1 - c) / 6); }
+  TD = { ...t, idx, uv, tw, n, mesh: meshFrom(nlon, nlat, src, new Uint32Array(tri), fade) };
+  TD.mesh.edge = fade.slice(); TD.mesh.lon = nlon; TD.mesh.lat = nlat; fade.fill(1);    // the fade is set once the statewide model is in
+}
+
+// packed rows (make_app_data.py / make_tide_tas.py): differences between neighbouring cells, low bytes then high bytes
+function unpack16(b, rows) {
+  const n2 = b.length >> 1, n = n2 / rows, out = new Int16Array(n2);
+  for (let r = 0; r < rows; r++) { let acc = 0; const o = r * n; for (let i = 0; i < n; i++) { acc = (acc + (b[o + i] | b[n2 + o + i] << 8)) & 0xffff; out[o + i] = acc; } }
+  return out;
+}
+// a tide shading mesh: node positions in Mercator units (relative to its first node, x 2^20, so float32 stays exact)
+function meshFrom(lon, lat, src, tri, fade) {
+  const mx = lo => (lo + 180) / 360, my = la => .5 - Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) / (2 * Math.PI);   // Web Mercator, 0..1
+  const n = lon.length, pos = new Float32Array(n * 2), a = { x: mx(lon[0]), y: my(lat[0]) };
+  for (let k = 0; k < n; k++) { pos[2 * k] = (mx(lon[k]) - a.x) * 1048576; pos[2 * k + 1] = (my(lat[k]) - a.y) * 1048576; }
+  return { pos, src, tri, fade: fade || new Float32Array(n).fill(1), ax: a.x, ay: a.y, kt: new Float32Array(n), key: '', buf: null };
+}
+// current speed (kn) at every mesh node for the shown time (recomputed only when the time, model or wind changes)
+function meshSpeeds(key) {
+  if (TD && TD.mesh.key !== key) { const m = TD.mesh, th = (S.t - TD.epochMs) / 3.6e6, nw = TD.w.length, nc = TD.ncoef, cs = [], sn = [], cell = new Float32Array(TD.n);
+    for (let i = 0; i < nw; i++) { cs.push(Math.cos(TD.w[i] * th)); sn.push(Math.sin(TD.w[i] * th)); }
+    const drift = $('lDrift').checked, [wu, wv] = drift ? refWindUV() : [0, 0], du = wu - TD.wmean[0], dv = wv - TD.wmean[1];
+    for (let j = 0; j < TD.n; j++) { const o = j * nc * 2, q = o + nc; let u = TD.uv[o], v = TD.uv[q];
+      for (let i = 0; i < nw; i++) { u += TD.uv[o + 1 + 2 * i] * cs[i] + TD.uv[o + 2 + 2 * i] * sn[i]; v += TD.uv[q + 1 + 2 * i] * cs[i] + TD.uv[q + 2 + 2 * i] * sn[i]; }
+      u /= 1000; v /= 1000;
+      if (drift) { const p = j * 4, w = TD.tw; u += (w[p] * du + w[p + 1] * dv) / 1e5; v += (w[p + 2] * du + w[p + 3] * dv) / 1e5; }
+      cell[j] = Math.hypot(u, v) * 1.944; }
+    for (let k = 0; k < m.kt.length; k++) m.kt[k] = m.src[k] >= 0 ? cell[m.src[k]] : 0;
+    m.key = key; m.dirty = true; }
+  if (TT && TT.mesh.key !== key) { const m = TT.mesh, a = tasArgs(S.t), nk = a.length, ab = TT.ab, sc = 1.944 / TT.scale, cv = a.map(x => x[1] * Math.cos(x[0])), sv = a.map(x => x[1] * Math.sin(x[0]));
+    for (let c = 0; c < TT.ncell; c++) { const o = c * nk * 4; let u = 0, v = 0;
+      for (let i = 0; i < nk; i++) { u += ab[o + 2 * i] * cv[i] + ab[o + 2 * i + 1] * sv[i]; v += ab[o + 2 * nk + 2 * i] * cv[i] + ab[o + 2 * nk + 2 * i + 1] * sv[i]; }
+      m.kt[c] = Math.hypot(u, v) * sc; }
+    m.key = key; m.dirty = true; }
+}
+// GPU tide shading: each model is drawn as its own mesh and the GPU blends the speed smoothly across every cell
+let TG = null;
+function tideGL() {
+  if (TG !== null) return TG; TG = false;
+  try {
+    const c = document.createElement('canvas'), gl = c.getContext('webgl', { premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
+    if (!gl || !gl.getExtension('OES_element_index_uint')) return TG;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p; attribute float k, f; uniform float uk, uf; uniform vec2 uo, ur; varying float v, a;' +
+      'void main(){ vec2 s = p * uk + uo; gl_Position = vec4(s.x / ur.x * 2. - 1., 1. - s.y / ur.y * 2., 0., 1.); v = k; a = mix(1., f, uf); }'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision mediump float; uniform sampler2D r; varying float v, a;' +
+      'void main(){ gl_FragColor = vec4(texture2D(r, vec2(clamp(v / 3., 0., 1.) * (255. / 256.) + .5 / 256., .5)).rgb * a, a); }'));
+    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw gl.getProgramInfoLog(pr);
+    const ramp = new Uint8Array(256 * 4); for (let i = 0; i < 256; i++) { const q = tcol(i / 255 * 3); ramp.set([q[0], q[1], q[2], 255], i * 4); }
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramp);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    TG = { c, gl, pr, ap: gl.getAttribLocation(pr, 'p'), ak: gl.getAttribLocation(pr, 'k'), af: gl.getAttribLocation(pr, 'f'), uf: gl.getUniformLocation(pr, 'uf'), uk: gl.getUniformLocation(pr, 'uk'), uo: gl.getUniformLocation(pr, 'uo'), ur: gl.getUniformLocation(pr, 'ur'),
+           a: document.createElement('canvas'), b: document.createElement('canvas') };
+  } catch (e) { console.warn('tide shading: no WebGL, using the simple version', e); TG = false; }
+  return TG;
+}
+function drawTideGL(key) {               // -> canvas with the opaque speed colours (filled out to the shore), or null
+  const G = tideGL(); if (!G) return null;
+  meshSpeeds(key);
+  if (TT && TD && TD.mesh.edge && !TD.mesh.faded) { const m = TD.mesh; m.faded = true;
+    for (let k = 0; k < m.fade.length; k++) m.fade[k] = m.edge[k] < 1 && tasCurrent(m.lon[k], m.lat[k], S.t) ? m.edge[k] : 1;
+    if (m.buf) { G.gl.bindBuffer(G.gl.ARRAY_BUFFER, m.buf.f); G.gl.bufferSubData(G.gl.ARRAY_BUFFER, 0, m.fade); } }
+  const gl = G.gl, gs = Math.min(1, dpr * .5), w = Math.max(1, Math.round(W * gs)), h = Math.max(1, Math.round(H * gs));
+  if (G.c.width !== w || G.c.height !== h) { G.c.width = G.a.width = G.b.width = w; G.c.height = G.a.height = G.b.height = h; }
+  gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(G.pr);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);     // premultiplied colours
+  const cm = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()), world = 512 * 2 ** map.getZoom();
+  for (const m of TMODEL === 'tas' ? [TT?.mesh] : TMODEL === 'sb' ? [TD?.mesh] : [TT?.mesh, TD?.mesh]) {
+    if (!m) continue;
+    if (!m.buf) { m.buf = { p: gl.createBuffer(), k: gl.createBuffer(), i: gl.createBuffer(), f: gl.createBuffer() };
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.buf.f); gl.bufferData(gl.ARRAY_BUFFER, m.fade, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.buf.p); gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.buf.k); gl.bufferData(gl.ARRAY_BUFFER, m.kt, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.buf.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.tri, gl.STATIC_DRAW); m.dirty = false; }
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.buf.k); if (m.dirty) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.kt); m.dirty = false; }
+    gl.enableVertexAttribArray(G.ak); gl.vertexAttribPointer(G.ak, 1, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.buf.f); gl.enableVertexAttribArray(G.af); gl.vertexAttribPointer(G.af, 1, gl.FLOAT, false, 0, 0);
+    gl.uniform1f(G.uf, TD && m === TD.mesh && TMODEL === 'auto' && TT ? 1 : 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.buf.p); gl.enableVertexAttribArray(G.ap); gl.vertexAttribPointer(G.ap, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform1f(G.uk, world / 1048576); gl.uniform2f(G.uo, W / 2 + (m.ax - cm.x) * world, H / 2 + (m.ay - cm.y) * world); gl.uniform2f(G.ur, W, H);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.buf.i); gl.drawElements(gl.TRIANGLES, m.tri.length, gl.UNSIGNED_INT, 0);
+  }
+  // fill the gap between the model's edge and the real shoreline (up to ~1.5 km) with the nearest colour:
+  // each pass copies the picture under itself shifted 1, 2, 4 ... px in eight directions
+  const mpp = 40075016 * Math.cos(map.getCenter().lat * deg) / world / gs, rmax = Math.min(256, 1500 / mpp);
+  let A = G.a, B = G.b, ax = A.getContext('2d'); ax.clearRect(0, 0, w, h); ax.drawImage(G.c, 0, 0);
+  for (let r = 1; r <= rmax; r *= 2) {
+    const bx = B.getContext('2d'); bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, w, h); bx.drawImage(A, 0, 0);
+    bx.globalCompositeOperation = 'destination-over';
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) bx.drawImage(A, Math.round(dx * r), Math.round(dy * r));
+    bx.globalCompositeOperation = 'source-over'; [A, B] = [B, A];
+  }
+  return A;
+}
+// ---------- tide maths: u = c0 + sum(a cos wt + b sin wt), t in hours since the atlas epoch
+function harm(c, off, th) { let v = c[off]; for (let i = 0; i < TD.w.length; i++) { const x = TD.w[i] * th; v += c[off + 1 + 2*i] * Math.cos(x) + c[off + 2 + 2*i] * Math.sin(x); } return v; }
+const etaAt = ms => TD ? harm(TD.eta, 0, (ms - TD.epochMs) / 3.6e6) : 0;
+function refWindUV() {               // reference wind (m/s), toward east/north, for the wind-driven current
+  const fd = fcAt(S.sel)?.d, to = ((D ? C[S.cur].dir_from : fd ?? 0) + 180) * Math.PI / 180, s = S.kn * 0.5144; return [Math.sin(to) * s, Math.cos(to) * s];
+}
+function currentAt(ti, ms) {          // tide cell index -> [east, north] m/s
+  const j = TD.idx[ti]; if (j < 0) return null;
+  const th = (ms - TD.epochMs) / 3.6e6, nc = TD.ncoef, o = j * nc * 2, c = [];
+  let u = 0, v = 0;
+  { let a = TD.uv[o]; for (let i = 0; i < TD.w.length; i++) { const x = TD.w[i] * th; a += TD.uv[o+1+2*i] * Math.cos(x) + TD.uv[o+2+2*i] * Math.sin(x); } u = a / 1000; }
+  { const q = o + nc; let a = TD.uv[q]; for (let i = 0; i < TD.w.length; i++) { const x = TD.w[i] * th; a += TD.uv[q+1+2*i] * Math.cos(x) + TD.uv[q+2+2*i] * Math.sin(x); } v = a / 1000; }
+  if ($('lDrift').checked) { const [wu, wv] = refWindUV(), du = wu - TD.wmean[0], dv = wv - TD.wmean[1], w = TD.tw, p = j * 4;
+    u += (w[p] * du + w[p+1] * dv) / 1e5; v += (w[p+2] * du + w[p+3] * dv) / 1e5; }
+  return [u, v];
+}
+const sbCell = (lon, lat) => { const tx = Math.floor((lon - TD.lon0) / TD.dlon), ty = Math.floor((TD.lat0 - lat) / TD.dlat);
+  return tx >= 0 && ty >= 0 && tx < TD.nx && ty < TD.ny ? ty * TD.nx + tx : -1; };
+// statewide tide (CSIRO AUSTEn): Greenwich phase lags, nodal corrections (Schureman), nearest model cell
+let TT = null;
+async function loadTas() {
+  const pk = CAT.packs.find(p => p.kind === 'tides-state' && allowed(p)); if (!pk) return;
+  try { const M = await (await fetch(pk.file + '?v=' + APP_VERSION)).json(); KEEP.push(pk.file + '?v=' + APP_VERSION); keepOffline();
+    const zb = Uint8Array.from(atob(M.bin), c => c.charCodeAt(0));
+    const raw = new Uint8Array(await new Response(new Blob([zb]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const P = k => new Uint8Array(raw.buffer, M.parts[k][0], M.parts[k][1]), nc = M.ncell, nk4 = M.names.length * 4;
+    const abP = unpack16(P('ab'), nk4), ab = new Int16Array(nc * nk4);
+    for (let r = 0; r < nk4; r++) for (let j = 0; j < nc; j++) ab[j * nk4 + r] = abP[r * nc + j];
+    const llP = unpack16(P('ll'), 2), lon = new Float64Array(nc), lat = new Float64Array(nc), B = M.box;
+    for (let j = 0; j < nc; j++) { lon[j] = B.W + (llP[j] & 0xffff) / 65535 * (B.E - B.W); lat[j] = B.N - (llP[nc + j] & 0xffff) / 65535 * (B.N - B.S); }
+    const tP = unpack16(P('tri'), 3), nt = M.ntri, tri = new Uint32Array(nt * 3);
+    for (let i = 0; i < nt; i++) { const a = tP[i] & 0xffff; tri[3 * i] = a; tri[3 * i + 1] = a + tP[nt + i]; tri[3 * i + 2] = a + tP[2 * nt + i]; }
+    TT = { ...M, idx: new Uint16Array(raw.buffer, M.parts.idx[0], M.parts.idx[1] / 2), ab, cache: {}, mesh: meshFrom(lon, lat, Int32Array.from({ length: nc }, (_, j) => j), tri) };
+    draw(); updateReadouts();
+  } catch (e) { console.warn('statewide tide not loaded', e); }
+}
+function tasArgs(ms) {                 // [V+u in radians, f] per constituent at time ms
+  if (TT.cache.ms === ms) return TT.cache.a;
+  const D2 = ms / 864e5 - 10957.5, s = 218.3165 + 13.17639648 * D2, h = 280.4661 + 0.98564736 * D2, p = 83.3532 + 0.11140353 * D2,
+    Nn = (125.0445 - 0.05295377 * D2) * deg, T = 180 + 360 * ((((ms / 864e5) % 1) + 1) % 1);
+  const c = Math.cos(Nn), c2 = Math.cos(2 * Nn), c3 = Math.cos(3 * Nn), sn = Math.sin(Nn), s2 = Math.sin(2 * Nn), s3 = Math.sin(3 * Nn);
+  const M2 = [1.0004 - .0373 * c + .0002 * c2, -2.14 * sn], K1 = [1.0060 + .1150 * c - .0088 * c2 + .0006 * c3, -8.86 * sn + .68 * s2 - .07 * s3],
+    O1 = [1.0089 + .1871 * c - .0147 * c2 + .0014 * c3, 10.80 * sn - 1.34 * s2 + .19 * s3], K2 = [1.0241 + .2863 * c + .0083 * c2 - .0015 * c3, -17.74 * sn + .68 * s2 - .04 * s3], one = [1, 0];
+  const V = { Q1: [T - 3*s + h + p + 90, O1], O1: [T - 2*s + h + 90, O1], P1: [T - h + 90, one], K1: [T + h - 90, K1], '2N2': [2*T - 4*s + 2*h + 2*p, M2],
+    N2: [2*T - 3*s + 2*h + p, M2], M2: [2*T - 2*s + 2*h, M2], S2: [2*T, one], K2: [2*T + 2*h, K2] }, A = {};
+  for (const k in V) A[k] = [V[k][0] + V[k][1][1], V[k][1][0]];
+  A.M4 = [2 * A.M2[0], A.M2[1] ** 2]; A.MS4 = [A.M2[0] + A.S2[0], A.M2[1]]; A.M6 = [3 * A.M2[0], A.M2[1] ** 3]; A['2MS6'] = [2 * A.M2[0] + A.S2[0], A.M2[1] ** 2];
+  const a = TT.names.map(n => [A[n][0] * deg, A[n][1]]); TT.cache = { ms, a }; return a;
+}
+function tasCurrent(lon, lat, ms) {
+  if (!TT) return null;
+  const tx = Math.floor((lon - TT.lon0) / TT.dlon), ty = Math.floor((TT.lat0 - lat) / TT.dlat);
+  if (tx < 0 || ty < 0 || tx >= TT.nx || ty >= TT.ny) return null;
+  const c = TT.idx[ty * TT.nx + tx] - 1; if (c < 0) return null;
+  const a = tasArgs(ms), nk = a.length, o = c * nk * 4, ab = TT.ab; let u = 0, v = 0;
+  for (let i = 0; i < nk; i++) { const [V, f] = a[i], cv = Math.cos(V), sv = Math.sin(V);
+    u += f * (ab[o + 2*i] * cv + ab[o + 2*i + 1] * sv); v += f * (ab[o + 2*nk + 2*i] * cv + ab[o + 2*nk + 2*i + 1] * sv); }
+  return [u / TT.scale, v / TT.scale];
+}
+let TMODEL = store('tModel') || 'auto';
+// current speed (kn) for shading: blended between the four nearest model cells, so it stays smooth when zoomed in.
+// Speeds are cached per cell for the shown time; arrows, flow and readouts still use each cell's own value.
+let SHC = { key: '' };
+function cellKt(cache, k, f) { let v = cache[k]; if (v === undefined) { const uv = f(); v = cache[k] = uv ? Math.hypot(uv[0], uv[1]) * 1.944 : null; } return v; }
+function blend(fx_, fy, nxg, nyg, get) {   // bilinear over a grid; small gaps filled from the cells around them
+  if (fx_ < -.5 || fy < -.5 || fx_ > nxg - .5 || fy > nyg - .5) return null;
+  const x0 = Math.floor(fx_), y0 = Math.floor(fy), tx_ = fx_ - x0, ty = fy - y0; let sw = 0, sv = 0;
+  for (const [xx, yy, w] of [[x0, y0, (1 - tx_) * (1 - ty)], [x0 + 1, y0, tx_ * (1 - ty)], [x0, y0 + 1, (1 - tx_) * ty], [x0 + 1, y0 + 1, tx_ * ty]]) {
+    if (w <= 0 || xx < 0 || yy < 0 || xx >= nxg || yy >= nyg) continue; const v = get(xx, yy); if (v != null) { sw += w; sv += w * v; } }
+  return sw >= .25 ? sv / sw : null;
+}
+// current for the flow streaks: east and north parts blended between the four nearest model cells, so streaks bend
+// gently instead of turning sharply at every cell edge (cached per cell for the shown time, like the shading)
+let FUC = { key: '' };
+function cellUV(cache, k, f) { let v = cache[k]; if (v === undefined) v = cache[k] = f() || null; return v; }
+function flowUV(lon, lat) {
+  const key = S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur + '|' + (TT ? 1 : 0);
+  if (FUC.key !== key) FUC = { key, sb: {}, tas: {} };
+  const two = (fx_, fy, nxg, nyg, get) => { const u = blend(fx_, fy, nxg, nyg, (x, y) => { const a = get(x, y); return a ? a[0] : null; });
+    if (u == null) return null; const v = blend(fx_, fy, nxg, nyg, (x, y) => { const a = get(x, y); return a ? a[1] : null; }); return v == null ? null : [u, v]; };
+  if (TMODEL !== 'tas' && TD) {
+    const uv = two((lon - TD.lon0) / TD.dlon - .5, (TD.lat0 - lat) / TD.dlat - .5, TD.nx, TD.ny, (x, y) => {
+      const ti = y * TD.nx + x; return TD.idx[ti] >= 0 ? cellUV(FUC.sb, ti, () => currentAt(ti, S.t)) : null; });
+    if (uv) return uv;
+    if (TMODEL === 'sb') return null;
+  }
+  if (!TT) return null;
+  return two((lon - TT.lon0) / TT.dlon - .5, (TT.lat0 - lat) / TT.dlat - .5, TT.nx, TT.ny, (x, y) => {
+    const ci = TT.idx[y * TT.nx + x] - 1; if (ci < 0) return null;
+    return cellUV(FUC.tas, ci, () => tasCurrent(TT.lon0 + (x + .5) * TT.dlon, TT.lat0 - (y + .5) * TT.dlat, S.t)); });
+}
+function shadeKt(lon, lat) {
+  const key = S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur + '|' + (TT ? 1 : 0);
+  if (SHC.key !== key) SHC = { key, sb: {}, tas: {} };
+  if (TMODEL !== 'tas' && TD) {
+    const v = blend((lon - TD.lon0) / TD.dlon - .5, (TD.lat0 - lat) / TD.dlat - .5, TD.nx, TD.ny, (x, y) => {
+      const ti = y * TD.nx + x; return TD.idx[ti] >= 0 ? cellKt(SHC.sb, ti, () => currentAt(ti, S.t)) : null; });
+    if (v != null) return v;
+    if (TMODEL === 'sb') return null;
+  }
+  if (!TT) return null;
+  return blend((lon - TT.lon0) / TT.dlon - .5, (TT.lat0 - lat) / TT.dlat - .5, TT.nx, TT.ny, (x, y) => {
+    const ci = TT.idx[y * TT.nx + x] - 1; if (ci < 0) return null;
+    return cellKt(SHC.tas, ci, () => tasCurrent(TT.lon0 + (x + .5) * TT.dlon, TT.lat0 - (y + .5) * TT.dlat, S.t)); });
+}
+function currentLL(lon, lat, ms) {     // -> {uv:[east, north] m/s, src} or null; Storm Bay model first, then statewide
+  if (TMODEL !== 'tas' && TD) { const ti = sbCell(lon, lat); if (ti >= 0 && TD.idx[ti] >= 0) return { uv: currentAt(ti, ms), src: 'sb' }; }
+  if (TMODEL === 'sb') return null;
+  const uv = tasCurrent(lon, lat, ms); return uv ? { uv, src: 'tas' } : null;
+}
+
+// ---------- map: MapLibre basemap, our layers drawn on canvases kept in step with it
+const fig = $('fig'), cf = $('cf'), cp = $('cp'), cs = $('cs'), fx = cf.getContext('2d'), px = cp.getContext('2d'), sx = cs.getContext('2d');
+const off = document.createElement('canvas'), ox = off.getContext('2d');
+const off1 = document.createElement('canvas'), ox1 = off1.getContext('2d');   // one pixel per model cell, for zoomed-out views
+let dpr = 1, W = 0, H = 0, map = null, A = [1, 0, 0, 1, 0, 0], styleName = store('style2') || 'positron';
+if (styleName === 'liberty') styleName = 'positron';       // the Streets map is gone: Light is the nearest
+const RE = 6371000, deg = Math.PI / 180;
+const G2LL = (gx, gy) => { const e = D.E0 + gx * D.res, n = D.N1 - gy * D.res; return [D.lon0 + e / (RE * Math.cos(D.lat0 * deg)) / deg, D.lat0 + n / RE / deg]; };
+const LL2G = (lon, lat) => { const e = (lon - D.lon0) * deg * RE * Math.cos(D.lat0 * deg), n = (lat - D.lat0) * deg * RE; return [(e - D.E0) / D.res, (D.N1 - n) / D.res]; };
+const EN2G = (e, n) => [(e - D.E0) / D.res, (D.N1 - n) / D.res];
+function updAffine() {         // grid -> screen, from three projected corners (exact enough over 30 km)
+  const p0 = map.project(G2LL(0, 0)), p1 = map.project(G2LL(nx, 0)), p2 = map.project(G2LL(0, ny));
+  A = [(p1.x - p0.x) / nx, (p1.y - p0.y) / nx, (p2.x - p0.x) / ny, (p2.y - p0.y) / ny, p0.x, p0.y];
+}
+const G2S = (gx, gy) => [A[0] * gx + A[2] * gy + A[4], A[1] * gx + A[3] * gy + A[5]];
+const tcan = document.createElement('canvas'), tx = tcan.getContext('2d');
+const gScale = () => Math.hypot(A[0], A[1]);          // screen px per grid cell
+let NIGHT = !!store('night');
+const mapStyle = () => NIGHT ? 'dark' : styleName;            // night always uses the dark map
+const darkMap = () => NIGHT || styleName === 'dark' || styleName === 'satellite';
+// colour lookup every 0.1 kn, so the finer shading is quick to paint
+const LUT = new Uint8Array((KMAX * 10 + 1) * 3); for (let k = 0; k <= KMAX * 10; k++) LUT.set(col(k / 10), k * 3);
+const UP = 3;                          // shading painted 3x finer than the 50 m model cells, blending speeds between cells
+let FINE = { cur: null };              // blended speed ratio and alpha at 3x, worked out once per model
+function fineField(c) {
+  if (FINE.cur === S.cur) return FINE;
+  // fill small holes inside the model (e.g. the bridge deck cells) from the cells around them, for display only;
+  // a cell is filled when at least 5 of its 8 neighbours have values, so the model's outer edge is left alone
+  let rel = c.rel;
+  for (let pass = 0; pass < 2; pass++) {
+    const f = Float32Array.from(rel);
+    for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) { const g = y * nx + x; if (!isNaN(rel[g])) continue;
+      let n = 0, t = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = rel[g + dy * nx + dx]; if ((dx || dy) && !isNaN(v)) { n++; t += v; } }
+      if (n >= 5) f[g] = t / n; }
+    rel = f;
+  }
+  const W3 = nx * UP, H3 = ny * UP, r = new Float32Array(W3 * H3).fill(NaN), a = new Uint8Array(W3 * H3);
+  for (let Y = 0; Y < H3; Y++) {
+    const fy = (Y + .5) / UP - .5, y0 = Math.max(0, Math.floor(fy)), y1 = Math.min(ny - 1, y0 + 1), ty = Math.min(1, Math.max(0, fy - y0));
+    for (let X = 0; X < W3; X++) {
+      const fx_ = (X + .5) / UP - .5;
+      const x0 = Math.max(0, Math.floor(fx_)), x1 = Math.min(nx - 1, x0 + 1), tx_ = Math.min(1, Math.max(0, fx_ - x0));
+      const g00 = y0 * nx + x0, g10 = y0 * nx + x1, g01 = y1 * nx + x0, g11 = y1 * nx + x1;
+      const w00 = isNaN(rel[g00]) ? 0 : (1 - tx_) * (1 - ty), w10 = isNaN(rel[g10]) ? 0 : tx_ * (1 - ty),
+            w01 = isNaN(rel[g01]) ? 0 : (1 - tx_) * ty, w11 = isNaN(rel[g11]) ? 0 : tx_ * ty, sw = w00 + w10 + w01 + w11;
+      const full = (1 - tx_) * (1 - ty) + tx_ * (1 - ty) + (1 - tx_) * ty + tx_ * ty;
+      if (sw < 0.5 * full) continue;                                // edges and gaps fade over half a cell
+      const o = Y * W3 + X;
+      r[o] = ((w00 ? w00 * rel[g00] : 0) + (w10 ? w10 * rel[g10] : 0) + (w01 ? w01 * rel[g01] : 0) + (w11 ? w11 * rel[g11] : 0)) / sw;
+      a[o] = (w00 * (isW[g00] ? 200 : 150) + w10 * (isW[g10] ? 200 : 150) + w01 * (isW[g01] ? 200 : 150) + w11 * (isW[g11] ? 200 : 150)) / sw;
+    }
+  }
+  return FINE = { cur: S.cur, r, a, W3, H3 };
+}
+function paintField() {
+  if (!D) { draw(); return; }                // free app: no venue wind models
+  const c = C[S.cur], colour = $('lColour').checked, F = fineField(c);
+  off.width = F.W3; off.height = F.H3;
+  const img = ox.createImageData(F.W3, F.H3), d = img.data;
+  if (colour) {
+    const r = F.r, a = F.a, k10 = S.kn * 10, top = KMAX * 10;
+    for (let o = 0; o < r.length; o++) {
+      const v = r[o]; if (v !== v) continue;
+      const k = Math.min(top, Math.max(0, Math.round(v * k10))) * 3, q = o * 4;
+      d[q] = LUT[k]; d[q + 1] = LUT[k + 1]; d[q + 2] = LUT[k + 2]; d[q + 3] = a[o];
+    }
+  }
+  ox.putImageData(img, 0, 0);
+  off1.width = nx; off1.height = ny; ox1.imageSmoothingEnabled = true; ox1.imageSmoothingQuality = 'high'; ox1.drawImage(off, 0, 0, nx, ny);
+  refreshWindLayer(); draw();
+}
+// ---------- water mask: the tide models store currents in ~250 m square cells, so on their own the tide
+// layers spill over the shore. They are clipped to the base map's own water shapes, which follow the coastline.
+// The map can't tilt or rotate, so the outline is built once (in Mercator units) and just scaled per frame.
+let WP = null, WPkey = '', WMgen = 0, WLA = null, WLkey = '', WLw = 0;
+const WSC = 2 ** 20, tsh = document.createElement('canvas'), tshx = tsh.getContext('2d'), wm = document.createElement('canvas'), wmx = wm.getContext('2d');
+const wl2 = document.createElement('canvas'), wlx = wl2.getContext('2d', { willReadFrequently: true });
+const waterSrc = () => map.getStyle()?.layers?.find(l => l['source-layer'] === 'water' && l.source)?.source;
+function waterPath() {
+  const key = WMgen + '|' + Math.min(14, Math.floor(map.getZoom()));
+  if (WP && WPkey === key) return WP;
+  const src = waterSrc(); if (!src) return null;
+  let fs; try { fs = map.querySourceFeatures(src, { sourceLayer: 'water' }); } catch (e) { return null; }
+  if (!fs.length) return null;
+  const M = maplibregl.MercatorCoordinate, a0 = M.fromLngLat(map.getCenter()), ax = a0.x, ay = a0.y, polys = [];
+  const ring = (r, P) => { for (let i = 0; i < r.length; i++) { const m = M.fromLngLat(r[i]), x = (m.x - ax) * WSC, y = (m.y - ay) * WSC; i ? P.lineTo(x, y) : P.moveTo(x, y); } P.closePath(); };
+  for (const f of fs) { const g = f.geometry, P = new Path2D();
+    if (g.type === 'Polygon') g.coordinates.forEach(r => ring(r, P));
+    else if (g.type === 'MultiPolygon') g.coordinates.forEach(pl => pl.forEach(r => ring(r, P))); else continue;
+    polys.push(P); }
+  WPkey = key; return (WP = { polys, ax, ay });
+}
+function fillWater(ctx, s) {               // paint the water (opaque) into ctx at s device px per CSS px
+  const w = waterPath(); if (!w) return false;
+  const c = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()), world = 512 * 2 ** map.getZoom(), k = world / WSC;
+  ctx.setTransform(s * k, 0, 0, s * k, s * (W / 2 + (w.ax - c.x) * world), s * (H / 2 + (w.ay - c.y) * world));
+  ctx.fillStyle = ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2 / (s * k);      // the thin edge stroke closes hairline seams between map tiles
+  for (const P of w.polys) { ctx.fill(P, 'evenodd'); ctx.stroke(P); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); return true;
+}
+function waterAt() {                        // half-resolution water lookup for arrows and streaks
+  waterPath(); const c = map.getCenter(), key = [c.lng, c.lat, map.getZoom(), W, H, WPkey].join();
+  if (WLkey !== key) { WLkey = key; const w2 = Math.ceil(W / 2), h2 = Math.ceil(H / 2); wl2.width = w2; wl2.height = h2; WLw = w2;
+    WLA = fillWater(wlx, .5) ? wlx.getImageData(0, 0, w2, h2).data : null; }
+}
+const isWater = (x, y) => { if (!WLA) return true; const i = ((y * .5) | 0) * WLw + ((x * .5) | 0); return WLA[i * 4 + 3] > 100; };
+function draw() {
+  if (!W || !map) return;
+  fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H);
+  const sc = D ? (updAffine(), gScale()) : 1;
+  fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
+  fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const c = C[S.cur];
+  if (D && $('lArrows').checked) {
+    const step = Math.max(2, Math.round(46 / sc)); fx.lineWidth = 1.6; fx.strokeStyle = darkMap() ? 'rgba(255,255,255,.85)' : 'rgba(20,33,43,.8)';
+    for (let y = step >> 1; y < ny; y += step) for (let x = step >> 1; x < nx; x += step) { const g = y * nx + x; if (isNaN(c.rel[g])) continue;
+      const [X, Y] = G2S(x + .5, y + .5); if (X < -20 || Y < -20 || X > W + 20 || Y > H + 20) continue;
+      const [ex0, ey0] = G2S(x + .5 + c.ue[g], y + .5 - c.vn[g]), a = Math.atan2(ey0 - Y, ex0 - X), L = 8 + 10 * Math.min(1.6, c.rel[g]);
+      fx.beginPath(); fx.moveTo(X - Math.cos(a) * L / 2, Y - Math.sin(a) * L / 2); const ex = X + Math.cos(a) * L / 2, ey = Y + Math.sin(a) * L / 2; fx.lineTo(ex, ey);
+      fx.moveTo(ex - Math.cos(a - .5) * 5, ey - Math.sin(a - .5) * 5); fx.lineTo(ex, ey); fx.lineTo(ex - Math.cos(a + .5) * 5, ey - Math.sin(a + .5) * 5); fx.stroke(); }
+  }
+  let tg = null;
+  if ($('lTShade').checked) tg = drawTideGL(S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur + '|' + (TT ? 1 : 0));
+  if (tg) {                             // GPU shading, cut at the shoreline
+    tsh.width = Math.round(W * dpr); tsh.height = Math.round(H * dpr);
+    tshx.setTransform(1, 0, 0, 1, 0, 0); tshx.imageSmoothingEnabled = true; tshx.drawImage(tg, 0, 0, tsh.width, tsh.height);
+    wm.width = tsh.width; wm.height = tsh.height;
+    if (fillWater(wmx, dpr)) { tshx.globalCompositeOperation = 'destination-in'; tshx.drawImage(wm, 0, 0); tshx.globalCompositeOperation = 'source-over'; }
+    fx.setTransform(1, 0, 0, 1, 0, 0); fx.globalAlpha = 125 / 255; fx.drawImage(tsh, 0, 0); fx.globalAlpha = 1; fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  } else if ($('lTShade').checked) {    // fallback without WebGL: sampled every 6 px, blended between model cells
+    const g = 6, tw = Math.ceil(W / g), th = Math.ceil(H / g); tcan.width = tw; tcan.height = th;
+    const img = tx.createImageData(tw, th), d = img.data;
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+      const ll = map.unproject([(i + .5) * g, (j + .5) * g]), kt = shadeKt(ll.lng, ll.lat); if (kt == null) continue;
+      const c = tcol(kt), o = (j * tw + i) * 4;
+      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 125;
+    }
+    tx.putImageData(img, 0, 0);
+    tsh.width = Math.round(W * dpr); tsh.height = Math.round(H * dpr);
+    tshx.setTransform(dpr, 0, 0, dpr, 0, 0); tshx.imageSmoothingEnabled = true; tshx.drawImage(tcan, 0, 0, tw * g, th * g);
+    wm.width = tsh.width; wm.height = tsh.height;        // all the water painted once, then one clip
+    if (fillWater(wmx, dpr)) { tshx.setTransform(1, 0, 0, 1, 0, 0); tshx.globalCompositeOperation = 'destination-in'; tshx.drawImage(wm, 0, 0); tshx.globalCompositeOperation = 'source-over'; }
+    fx.setTransform(1, 0, 0, 1, 0, 0); fx.drawImage(tsh, 0, 0); fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sx.setTransform(dpr, 0, 0, dpr, 0, 0); sx.clearRect(0, 0, W, H);
+  if ($('lTide').checked) tideArrows(sx);
+  if (D) { const [rx, ry] = G2S(...EN2G(D.ref[0], D.ref[1]));
+  sx.strokeStyle = '#fff'; sx.fillStyle = '#0b0f13'; sx.lineWidth = 2;
+  sx.beginPath(); sx.moveTo(rx, ry - 7); sx.lineTo(rx + 7, ry); sx.lineTo(rx, ry + 7); sx.lineTo(rx - 7, ry); sx.closePath(); sx.fill(); sx.stroke();
+  sx.font = '600 12px "Barlow Condensed",sans-serif'; sx.lineWidth = 3; sx.strokeStyle = '#0b0f13'; sx.strokeText('REF', rx + 10, ry + 4); sx.fillStyle = '#fff'; sx.fillText('REF', rx + 10, ry + 4); }
+  if (S.pll) { const q = map.project(S.pll), X = q.x, Y = q.y; sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 2.5;
+    sx.beginPath(); sx.arc(X, Y, 9, 0, 7); sx.moveTo(X - 15, Y); sx.lineTo(X - 5, Y); sx.moveTo(X + 5, Y); sx.lineTo(X + 15, Y); sx.moveTo(X, Y - 15); sx.lineTo(X, Y - 5); sx.moveTo(X, Y + 5); sx.lineTo(X, Y + 15); sx.stroke(); }
+  if (S.gps) { const p = map.project([S.gps.lon, S.gps.lat]), X = p.x, Y = p.y, a = ((S.gps.cog ?? 0) - 90 - map.getBearing()) * deg;
+    sx.fillStyle = '#ff6a1a'; sx.strokeStyle = '#fff'; sx.lineWidth = 2; sx.beginPath();
+    sx.moveTo(X + Math.cos(a) * 13, Y + Math.sin(a) * 13); sx.lineTo(X + Math.cos(a + 2.5) * 9, Y + Math.sin(a + 2.5) * 9); sx.lineTo(X + Math.cos(a - 2.5) * 9, Y + Math.sin(a - 2.5) * 9); sx.closePath(); sx.fill(); sx.stroke(); }
+}
+// current arrows, on the top layer and pinned to fixed points on the map (they move with it when you pan);
+// styled like the Derwent wind page: white outline, coloured by speed, shorter when the current is weak
+function tideArrows(ctx) {
+  const z = map.getZoom(), world = 512 * 2 ** z, s = 44 / (512 * 2 ** Math.round(z)), spx = s * world, L = spx * .8;
+  const b = map.getBounds(), M = maplibregl.MercatorCoordinate;
+  const p0 = M.fromLngLat(b.getNorthWest()), p1 = M.fromLngLat(b.getSouthEast());
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; waterAt();
+  for (let my = Math.floor(p0.y / s) * s + s / 2; my < p1.y; my += s) for (let mx = Math.floor(p0.x / s) * s + s / 2; mx < p1.x; mx += s) {
+    const ll = new M(mx, my).toLngLat(), cur = currentLL(ll.lng, ll.lat, S.t); if (!cur) continue;
+    const kt = Math.hypot(cur.uv[0], cur.uv[1]) * 1.944; if (kt < 0.03) continue;
+    const pt = map.project(ll); if (!isWater(pt.x, pt.y)) continue;
+    const dx = cur.uv[0] / Math.hypot(cur.uv[0], cur.uv[1]), dy = -cur.uv[1] / Math.hypot(cur.uv[0], cur.uv[1]);
+    const len = L * Math.min(1, .45 + kt), h = L * .32, a = Math.atan2(dy, dx), col = css(tcol(kt));
+    const x0 = pt.x - dx * len / 2, y0 = pt.y - dy * len / 2, x1 = pt.x + dx * len / 2, y1 = pt.y + dy * len / 2;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - dx * h * .5, y1 - dy * h * .5); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - dx * h * .5, y1 - dy * h * .5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - .5), y1 - h * Math.sin(a - .5)); ctx.lineTo(x1 - h * Math.cos(a + .5), y1 - h * Math.sin(a + .5)); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.1; ctx.stroke();
+  }
+}
+function fitView() {
+  if (!D) { const b = CAT.packs.find(p => p.kind === 'tides-detail')?.bbox;           // free app: the Hobart area
+    if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 20, duration: 0 }); else map.jumpTo({ center: [CAT.home.lon, CAT.home.lat], zoom: 10 }); return; }
+  let x0 = nx, x1 = 0, y0 = ny, y1 = 0;
+  for (const g of C[S.cur].valid) if (isW[g]) { const x = g % nx, y = (g / nx) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const top = matchMedia('(max-width:600px)').matches ? 150 : 74;
+  map.fitBounds([G2LL(x0, y1), G2LL(x1, y0)], { padding: { top, bottom: 20, left: 20, right: 64 }, duration: 0 });
+}
+function resize() { const r = fig.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+  for (const c of [cf, cp, cs]) { c.width = W * dpr; c.height = H * dpr; } if (map) { map.resize(); draw(); } }
+// base maps: the Mapbox styles (mapbox.js) on getnornir.com; the earlier free maps where there is no Mapbox token
+const MBNAME = {positron: 'light', dark: 'dark', satellite: 'satellite'};
+function applyStyle() {
+  if (!map) return;
+  if (MB.on) MB.set(map, MBNAME[mapStyle()] || 'light'); else map.setStyle(STYLES[mapStyle()]);
+}
+const STYLES = { positron: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark',
+  satellite: { version: 8, sources: { sat: { type: 'raster', tileSize: 256, maxzoom: 19,
+    tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' },
+    // OpenFreeMap water shapes, invisible: only used to cut the tide layers at the shoreline
+    omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '&copy; OpenMapTiles &copy; OpenStreetMap contributors' } },
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    layers: [{ id: 'sat', type: 'raster', source: 'sat' }, { id: 'satwater', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-opacity': 0 } }] } };
+function addTerrain() {               // elevation tiles: hillshade (not on satellite)
+  if (!map.getSource('dem')) map.addSource('dem', { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
+    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+    attribution: 'Terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen, AWS</a>' });
+  if (map.getLayer('shade') || styleName === 'satellite') return;
+  const own = map.getStyle().layers.filter(l => l.type === 'hillshade' && l.source !== 'dem');      // the Mapbox styles bring their own
+  if (own.length) { for (const l of own) map.setLayoutProperty(l.id, 'visibility', $('lShade').checked ? 'visible' : 'none'); return; }
+  const firstSym = map.getStyle().layers.find(l => l.type === 'symbol');
+  map.addLayer({ id: 'shade', type: 'hillshade', source: 'dem', layout: { visibility: $('lShade').checked ? 'visible' : 'none' },
+    paint: { 'hillshade-exaggeration': .45, 'hillshade-shadow-color': darkMap() ? '#000' : '#5a5a5a', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315 } }, firstSym?.id);
+}
+function addSeamarks() {
+  if (!map.getSource('seamark')) map.addSource('seamark', { type: 'raster', tiles: ['https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18,
+    attribution: '<a href="https://www.openseamap.org">OpenSeaMap</a>' });
+  if (!map.getLayer('seamark')) map.addLayer({ id: 'seamark', type: 'raster', source: 'seamark', minzoom: 9, layout: { visibility: $('lSea').checked ? 'visible' : 'none' } });
+}
+function setStyle(name) {
+  styleName = STYLES[name] ? name : 'positron'; store('style2', styleName);
+  for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.s === styleName);
+  applyStyle();
+  paintField(); P.forEach(respawn);
+}
+// Mapbox satellite has no water layer of its own: add an invisible one so the tide layers still stop at the shore
+function satWater() {
+  const st = map.getStyle(); if (!st || st.layers.some(l => l['source-layer'] === 'water')) return;
+  const src = Object.keys(st.sources || {}).find(k => /mapbox-streets/.test(String(st.sources[k].url || '')));
+  if (src && !map.getLayer('satwater')) map.addLayer({ id: 'satwater', type: 'fill', source: src, 'source-layer': 'water', paint: { 'fill-opacity': 0 } });
+}
+// coastline: a fine dark line along the water's edge, drawn above the wind shading and below the labels
+function addCoast() {
+  const wl = map.getStyle().layers.find(l => l['source-layer'] === 'water' && l.source); if (!wl || map.getLayer('coast') || styleName === 'satellite') return;
+  const firstSym = map.getStyle().layers.find(l => l.type === 'symbol');
+  map.addLayer({ id: 'coast', type: 'line', source: wl.source, 'source-layer': 'water',
+    paint: { 'line-color': NIGHT ? '#ff7a66' : darkMap() ? '#d7dee4' : '#1f2b35', 'line-opacity': .9,
+             'line-width': ['interpolate', ['linear'], ['zoom'], 8, .35, 11, .7, 14, 1.2, 17, 1.8] } }, firstSym?.id);
+}
+// night map: dark style with the water coloured red
+function redWater() {
+  if (!NIGHT) return;
+  for (const l of map.getStyle().layers) {
+    if (l['source-layer'] === 'water' && l.type === 'fill') map.setPaintProperty(l.id, 'fill-color', '#5a0b06');
+    if (l['source-layer'] === 'waterway' && l.type === 'line') map.setPaintProperty(l.id, 'line-color', '#7a140c');
+  }
+}
+// wind shading lives inside the map (under the coastline and labels) as a canvas layer over the model grid
+function addWindLayer() {
+  if (!D || !map || !map.getStyle() || !off.width || !nx) return;
+  const coords = [G2LL(0, 0), G2LL(nx, 0), G2LL(nx, ny), G2LL(0, ny)];
+  const firstSym = map.getStyle().layers.find(l => l.type === 'symbol');
+  for (const [id, cv, z] of [['windshade1', off1, [0, 12.5]], ['windshade', off, [12.5, 24]]]) {   // coarse copy when zoomed out avoids grain
+    if (!map.getSource(id)) map.addSource(id, { type: 'canvas', canvas: cv, animate: false, coordinates: coords });
+    if (!map.getLayer(id)) map.addLayer({ id, type: 'raster', source: id, minzoom: z[0], maxzoom: z[1], paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, firstSym?.id);
+  }
+}
+function refreshWindLayer() {
+  if (map && !map.getSource('windshade')) addWindLayer();
+  for (const id of ['windshade', 'windshade1']) { const src = map && map.getSource(id); if (!src) continue;
+    src.play(); map.triggerRepaint(); map.once('render', () => src.pause()); }
+}
+function makeMap() {
+  map = new maplibregl.Map({ container: 'map', style: MB.on ? MB.blank(MBNAME[mapStyle()] || 'light') : STYLES[mapStyle()],
+    transformRequest: MB.transformRequest, validateStyle: false, center: D ? G2LL(nx / 2, ny / 2) : [CAT.home.lon, CAT.home.lat], zoom: 11,
+    maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true } });
+  map.once('load', () => { if (innerWidth < 700) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });   // credits behind the (i) on phones
+  map.touchZoomRotate.disableRotation();
+  map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addCoast(); redWater(); addSeamarks(); });
+  if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
+  map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
+  map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); if (TP.length) seedT(); });
+  let wmT = 0;
+  map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
+    clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; if ($('lTide').checked || $('lTShade').checked || $('lTFlow').checked) draw(); }, 150); });
+  map.on('click', e => { S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null; draw(); updateReadouts(); });
+  map.on('dragstart', () => { if (S.follow_gps) { S.follow_gps = false; $('locBtn').setAttribute('aria-pressed', false); } });
+}
+// particles: white over water, dark over land (light maps)
+const motionOK = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!motionOK) $('lFlow').checked = false;
+let P = [], TP = [];
+// each current streak lives a different, longer time, so they fade out one by one instead of in step
+const tRespawn = p => { for (let k = 0; k < 8; k++) { p.x = Math.random() * W; p.y = Math.random() * H; if (isWater(p.x, p.y)) break; } p.age = 0; p.life = 100 + Math.random() * 120; };
+const seedT = () => { TP = Array.from({ length: 1800 }, () => { const p = {}; tRespawn(p); p.age = (Math.random() * p.life) | 0; return p; }); };
+const respawn = p => { const v = C[S.cur].valid, g = v[(Math.random() * v.length) | 0]; p.x = g % nx + Math.random(); p.y = ((g / nx) | 0) + Math.random(); p.age = (Math.random() * 30) | 0; };
+const seed = () => { P = Array.from({ length: 5000 }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
+function step() {
+  if ($('lFlow').checked && W && P.length && map) {
+    px.setTransform(dpr, 0, 0, dpr, 0, 0);
+    px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over';
+    const c = C[S.cur], sp = 0.012 * S.kn * Math.max(.35, Math.min(2.5, 3 / gScale())), onW = new Path2D(), onL = new Path2D();
+    const byCol = !$('lColour').checked, bins = byCol ? {} : null;     // shading off: each streak takes its wind colour
+    for (const p of P) { const g = (p.y | 0) * nx + (p.x | 0);
+      if (p.age++ > 90 || p.x < 0 || p.y < 0 || p.x >= nx || p.y >= ny || isNaN(c.rel[g])) { respawn(p); continue; }
+      const [x0, y0] = G2S(p.x, p.y); p.x += c.ue[g] * sp; p.y -= c.vn[g] * sp;
+      if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5) continue; const [x1, y1] = G2S(p.x, p.y);
+      let path;
+      if (byCol) { const b = Math.round(Math.min(KMAX, c.rel[g] * S.kn) / 1.25); path = bins[b] || (bins[b] = new Path2D()); }
+      else path = isW[g] ? onW : onL;
+      path.moveTo(x0, y0); path.lineTo(x1, y1); }
+    if (byCol) { px.lineWidth = 2.2; for (const b in bins) { px.strokeStyle = css(col(b * 1.25)); px.stroke(bins[b]); } }
+    else { px.lineWidth = 1.3; px.strokeStyle = 'rgba(255,255,255,.9)'; px.stroke(onW); px.stroke(onL); }
+  }
+  if ($('lTFlow').checked && W && map) {          // current streaks, about 2.6 px per frame per knot, with longer, softer trails
+    waterAt(); if (!TP.length) seedT();
+    if (!($('lFlow').checked && D)) { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.055)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
+    const all = new Path2D(), bins = {};
+    for (const p of TP) {
+      if (p.age++ > p.life || p.x < 0 || p.y < 0 || p.x > W || p.y > H || !isWater(p.x, p.y)) { tRespawn(p); continue; }
+      const ll = map.unproject([p.x, p.y]), uv = flowUV(ll.lng, ll.lat); if (!uv) { tRespawn(p); continue; }
+      const kt = Math.hypot(uv[0], uv[1]) * 1.944, dx = uv[0] * 1.944 * 2.6, dy = -uv[1] * 1.944 * 2.6;
+      if (kt < .05) { p.x += dx; p.y += dy; continue; }                 // near-still water: no dots
+      const k = Math.min(30, Math.round(kt / .1)), bp = bins[k] || (bins[k] = new Path2D());
+      all.moveTo(p.x, p.y); bp.moveTo(p.x, p.y); p.x += dx; p.y += dy; all.lineTo(p.x, p.y); bp.lineTo(p.x, p.y);
+    }
+    px.lineWidth = 3.4; px.strokeStyle = 'rgba(0,0,0,.4)'; px.stroke(all);
+    px.lineWidth = 2; for (const k in bins) { px.strokeStyle = css(tcol(k * .1)); px.stroke(bins[k]); }
+  }
+  requestAnimationFrame(step);
+}
+// ---------- readouts
+function sample(gx, gy) {
+  const [lon, lat] = G2LL(gx, gy), cur = currentLL(lon, lat, S.t);
+  gx = Math.floor(gx); gy = Math.floor(gy); if (gx < 0 || gy < 0 || gx >= nx || gy >= ny) return cur ? { cur: cur.uv, curSrc: cur.src } : null;
+  const g = gy * nx + gx, c = C[S.cur], r = { water: !!isW[g], elev: dem[g] / 4 };
+  if (!isNaN(c.rel[g])) { r.kn = c.rel[g] * S.kn; r.rel = c.rel[g]; r.dir = (Math.atan2(-c.ue[g], -c.vn[g]) * 180 / Math.PI + 360) % 360; }
+  r.cur = cur && (isW[g] || cur.src === 'tas') ? cur.uv : null; r.curSrc = cur && cur.src; return r;
+}
+function updateReadouts() {
+  if (!D) {                                     // free app: forecast wind for Hobart, tidal current where you tap
+    const ll = S.gps ? [S.gps.lon, S.gps.lat] : S.pll || [CAT.home.lon, CAT.home.lat], cur = currentLL(ll[0], ll[1], S.t), f = fcAt(S.sel);
+    $('iTwsL').textContent = 'TWS · FCST';
+    $('iTws').innerHTML = f && f.w != null ? `${Math.round(f.w)}<small>kn</small>` : '–';
+    $('iTwd').innerHTML = f && f.d != null ? `${d3(f.d)}<small>°</small>` : '–';
+    if (cur) { const kt = Math.hypot(...cur.uv) * 1.944, set = (Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360;
+      $('iSet').innerHTML = `${d3(set)}<small>°</small> ${kt.toFixed(1)}<small>kn</small>`; } else $('iSet').textContent = '–';
+    $('iSog').innerHTML = S.gps && S.gps.sog != null ? `${S.gps.sog.toFixed(1)}<small>kn</small>` : '–';
+    $('iCog').innerHTML = S.gps && S.gps.cog != null ? `${d3(S.gps.cog)}<small>°</small>` : '–';
+    if (S.pll) $('probe').innerHTML = cur ? `<b>${(Math.hypot(...cur.uv) * 1.944).toFixed(2)} kn</b> current to ${d3((Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360)}°<br><span style="color:var(--mute)">${cur.src === 'tas' ? 'statewide tidal model' : 'Storm Bay model'} · detailed wind here needs a venue pack</span>`
+      : 'No current data here';
+    return;
+  }
+  const pnt = S.gps ? [S.gps.gx, S.gps.gy] : S.probe ? [S.probe[0] + .5, S.probe[1] + .5] : EN2G(D.ref[0], D.ref[1]);
+  const r = sample(...pnt);
+  $('iTwsL').textContent = S.gps ? 'TWS · BOAT' : S.probe ? 'TWS · CURSOR' : 'TWS · REF';
+  $('iTws').innerHTML = r && r.kn != null ? `${r.kn.toFixed(1)}<small>kn</small>` : '–';
+  $('iTwd').innerHTML = r && r.dir != null ? `${d3(r.dir)}<small>°</small>` : '–';
+  if (r && r.cur) { const kt = Math.hypot(...r.cur) * 1.944, set = (Math.atan2(r.cur[0], r.cur[1]) * 180 / Math.PI + 360) % 360;
+    $('iSet').innerHTML = `${d3(set)}<small>°</small> ${kt.toFixed(1)}<small>kn</small>`; } else $('iSet').textContent = '–';
+  $('iSog').innerHTML = S.gps && S.gps.sog != null ? `${S.gps.sog.toFixed(1)}<small>kn</small>` : '–';
+  $('iCog').innerHTML = S.gps && S.gps.cog != null ? `${d3(S.gps.cog)}<small>°</small>` : '–';
+  if (S.probe) { const q = sample(S.probe[0] + .5, S.probe[1] + .5);
+    if (q) { const where = q.water ? 'on the water, 10 m' : `over land ${Math.round(q.elev)} m up, ${D.landHigh ? 50 : 10} m above ground`;
+      const cur = q.cur ? ` · ${q.curSrc === 'tas' ? 'tidal current (statewide model)' : 'current'} ${(Math.hypot(...q.cur) * 1.944).toFixed(2)} kn to ${d3((Math.atan2(q.cur[0], q.cur[1]) * 180 / Math.PI + 360) % 360)}°` : '';
+      $('probe').innerHTML = q.kn != null ? `<b>${q.kn.toFixed(1)} kn</b> from ${d3(q.dir)}° ${pt(q.dir)} · ${Math.round(q.rel * 100)}% of reference<br><span style="color:var(--mute)">${where}${cur}</span>`
+        : `Outside the ${C[S.cur].name} wind model${cur}`; } else $('probe').textContent = 'No wind or current data here'; }
+}
+// ---------- tide panel
+function tidePanel() {
+  if (!TD) return;
+  const h = etaAt(S.t), h2 = etaAt(S.t + 6e5);
+  $('tideH').innerHTML = `${h >= 0 ? '+' : ''}${h.toFixed(2)}<small>m</small>`;
+  $('tideTrend').textContent = h2 > h ? 'Flooding ▲' : 'Ebbing ▼'; $('tideWhen').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`;
+  const t0 = S.t - 3 * 3.6e6, span = 24 * 3.6e6, n = 145, ys = [];
+  for (let i = 0; i < n; i++) ys.push(etaAt(t0 + span * i / (n - 1)));
+  let ext = []; for (let i = 1; i < n - 1; i++) { if (ys[i] > ys[i-1] && ys[i] >= ys[i+1]) ext.push(['High', i]); if (ys[i] < ys[i-1] && ys[i] <= ys[i+1]) ext.push(['Low', i]); }
+  const nxt = ext.find(([, i]) => t0 + span * i / (n - 1) > S.t);
+  $('tideNext').textContent = nxt ? `${nxt[0]} ${fmtH(t0 + span * nxt[1] / (n - 1))} · ${ys[nxt[1]] >= 0 ? '+' : ''}${ys[nxt[1]].toFixed(2)} m` : '';
+  const mn = Math.min(...ys) - .05, mx = Math.max(...ys) + .05, X = i => i / (n - 1) * 270, Y = v => 62 - (v - mn) / (mx - mn) * 54;
+  const nowX = (S.t - t0) / span * 270;
+  $('tideCurve').innerHTML = `<path d="M0 ${Y(0)}H270" stroke="#24303b"/><path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="#46d3f5" stroke-width="2"/>`
+    + ext.map(([k, i]) => `<text x="${X(i)}" y="${k === 'High' ? Y(ys[i]) - 3 : Y(ys[i]) + 11}" fill="#8b9aa7" font-size="9" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))}</text>`).join('')
+    + `<path d="M${nowX} 2V66" stroke="#ff6a1a" stroke-width="2"/>`;
+}
+// ---------- forecast
+let FC = { hours: [], src: '' };
+async function getForecast() {
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=-42.886&longitude=147.345&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=ecmwf_ifs025,gfs_seamless&wind_speed_unit=kn&timezone=Australia%2FHobart&forecast_days=2';
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
+    const res = await fetch(url, { signal: ctl.signal }), saved = res.headers.get('x-wf-saved'), j = await res.json(); clearTimeout(tm); KEEP.push(url);
+    const h = j.hourly, g = (k, m) => h[`${k}_${m}`] || [];
+    FC = { src: saved ? `Saved ${fmtD(Date.parse(saved))} ${fmtH(Date.parse(saved))} · offline` : 'Live · Open-Meteo', live: !saved, at: saved ? Date.parse(saved) : Date.now(), hours: h.time.map((t, i) => ({ ms: hobartMs(t),
+      ecmwf: { w: g('wind_speed_10m', 'ecmwf_ifs025')[i], g: g('wind_gusts_10m', 'ecmwf_ifs025')[i], d: g('wind_direction_10m', 'ecmwf_ifs025')[i] },
+      gfs: { w: g('wind_speed_10m', 'gfs_seamless')[i], g: g('wind_gusts_10m', 'gfs_seamless')[i], d: g('wind_direction_10m', 'gfs_seamless')[i] } })) };
+  } catch (e) {
+    if (!SAVEDFC) { FC = { src: 'Offline · no saved forecast', hours: [] }; $('fcSrc').textContent = FC.src; renderHours(); return; }
+    FC = { src: `Saved ${SAVEDFC.issued} · offline`, live: false, at: hobartMs(SAVEDFC.issued.replace(' ', 'T')), hours: SAVEDFC.hours.map(h => ({ ms: hobartMs(h.t),
+      ecmwf: { w: h.ecmwf[0], g: h.ecmwf[1], d: h.dir }, gfs: { w: h.gfs[0], g: h.gfs[1], d: h.dir } })) };
+  }
+  const now = Date.now() - 3.6e6, fut = FC.hours.filter(h => h.ms >= now);
+  if (!fut.length) FC.src = 'Saved forecast has run out · connect to update';
+  FC.hours = fut.slice(0, 24);
+  $('fcSrc').textContent = FC.src; fcFresh(); renderHours();
+}
+// variants are never picked automatically, except the sea-breeze model on light afternoons (11:00-18:00, 12 kn or less)
+const caseLabel = n => n === 'SE_SEABREEZE' ? 'SE breeze' : /_(S|P|N)$/.test(n) ? n.slice(0, -2) : n.replace('_T', '+T');
+const fcAt = i => FC.hours[i]?.[S.model];
+function nearestCase(d, w, ms) {
+  if (!D) return null;
+  const hr = ms != null ? new Date(ms).getHours() : -1, light = w != null && w <= 12 && hr >= 11 && hr <= 18;
+  let best = null;
+  for (const c of D.cases) {
+    if (c.name === 'WNW_T' || (c.name === 'SE_SEABREEZE' && !light)) continue;
+    const a = angd(d, c.dir_from) - (c.name === 'SE_SEABREEZE' ? 5 : 0);   // prefer it over SSE when both are close
+    if (!best || a < best[1]) best = [c.name, Math.max(0, a)];
+  }
+  return best;
+}
+function renderHours() {
+  let prev = null;
+  $('hours').innerHTML = FC.hours.map((h, i) => {
+    const f = h[S.model]; if (f.w == null) return '';
+    const shift = prev != null && f.d != null ? angd(f.d, prev) : 0; prev = f.d;
+    const nc = f.d != null ? nearestCase(f.d, f.w, h.ms) : null, eta = etaAt(h.ms), rising = etaAt(h.ms + 6e5) > eta;
+    return `<button class="hr" role="option" data-i="${i}" aria-current="${i === S.sel}" style="--c:${css(col(f.w))}">
+      <span class="t">${fmt12(h.ms)}</span>
+      <span class="w">${Math.round(f.w)}<small>/${Math.round(f.g ?? f.w)}</small></span>
+      <span class="d">${f.d != null ? arrowSvg(f.d, '#eef3f6') + d3(f.d) : ''}</span>
+      <span class="m">${shift >= 10 ? `<span class="chip shift">shift ${Math.round(shift)}°</span>` : ''}
+        ${TD ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
+        ${nc ? (nc[1] <= 22.5 ? `<span class="chip les">${caseLabel(nc[0])} model</span>` : `<span class="chip">no model</span>`) : ''}</span>
+    </button>`; }).join('');
+}
+function selectHour(i, scroll) {
+  const h = FC.hours[i]; if (!h) return; S.sel = i; S.t = h.ms; const f = h[S.model];
+  if ((S.follow || !D) && f.w != null) setKn(Math.round(f.w), false);
+  if (!D) windFree(h, f);
+  const nc = f.d != null ? nearestCase(f.d, f.w, h.ms) : null;
+  if (nc && nc[1] <= 22.5 && nc[0] !== S.cur) setCase(nc[0], false);
+  $('windNote').textContent = nc ? (nc[1] <= 22.5 ? `${fmtH(h.ms)}: forecast ${d3(f.d)}° is within ${Math.round(nc[1])}° of the ${caseLabel(nc[0])} model, so the map shows it.` :
+    `${fmtH(h.ms)}: forecast ${d3(f.d)}° is ${Math.round(nc[1])}° from the nearest model (${caseLabel(nc[0])}), so the map stays on ${caseLabel(S.cur)}.`) : '';
+  $('selHour').textContent = `${fmtD(h.ms)} ${fmtH(h.ms)}`;
+  for (const b of $('hours').children) b.setAttribute('aria-current', +b.dataset.i === i);
+  if (scroll) $('hours').children[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  tidePanel(); paintField(); updateReadouts();
+}
+function windFree(h, f) {                   // the Wind panel without a venue pack: the forecast for the hour
+  $('wfWhen').textContent = `${fmtD(h.ms)} ${fmtH(h.ms)}`;
+  $('wfKn').innerHTML = f.w != null ? `${Math.round(f.w)}<small>kn</small>` : '–<small>kn</small>';
+  $('wfDir').innerHTML = f.d != null ? `from ${d3(f.d)}° ${pt(f.d)}` : '';
+  $('wfGust').textContent = f.g != null ? `gusts ${Math.round(f.g)} kn · ${S.model === 'gfs' ? 'GFS' : 'ECMWF'}` : '';
+}
+let playT = null;
+$('playBtn').onclick = () => { if (playT) { clearInterval(playT); playT = null; $('playBtn').textContent = '▶'; return; }
+  $('playBtn').textContent = '❚❚'; playT = setInterval(() => selectHour((S.sel + 1) % FC.hours.length, true), 1300); };
+$('nowBtn').onclick = () => selectHour(0, true);
+$('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, false); });
+for (const b of $('models').children) b.onclick = () => { S.model = b.dataset.m; store('model', S.model);
+  for (const x of $('models').children) x.setAttribute('aria-pressed', x === b); renderHours(); selectHour(Math.max(0, S.sel), false); };
+// ---------- wind controls
+function setCase(name, user) { if (!D) return; S.cur = name; store('cur', name);
+  for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
+  $('caseNote').textContent = `from ${d3(C[name].dir_from)}°`; seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
+  if (user) { paintField(); updateReadouts(); } }
+function setKn(v, repaint = true) { S.kn = v; store('kn', v); $('ref').value = v; $('refv').innerHTML = `${v}<small>kn</small>`; if (repaint) { paintField(); updateReadouts(); } }
+$('ref').addEventListener('input', () => { setKn(+$('ref').value); });
+$('follow').checked = S.follow; $('follow').onchange = () => { S.follow = $('follow').checked; store('follow', S.follow); if (S.follow) selectHour(Math.max(0, S.sel), false); };
+$('lColour').onchange = () => { paintField(); updLegend(); clearP(); };
+$('lArrows').onchange = draw; $('lTide').onchange = draw;
+$('lTShade').onchange = () => { draw(); updLegend(); };
+$('lDrift').onchange = () => { draw(); updateReadouts(); };
+const clearP = () => { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); };
+$('lFlow').onchange = () => { clearP(); updLegend(); }; $('lTFlow').onchange = () => { clearP(); seedT(); };
+// on/off buttons in the Wind and Tide panels drive the hidden switches; choices are remembered
+const PILLS = { lFlow: motionOK, lArrows: false, lColour: true, lTide: true, lTFlow: false, lTShade: false, lDrift: true };
+const pillKey = k => k === 'lTShade' ? 'L2_lTShade' : 'L_' + k;    // tide shade starts off again once
+for (const k in PILLS) { const v = store(pillKey(k)); $(k).checked = v == null ? PILLS[k] : !!v; }
+for (const b of document.querySelectorAll('.pills button')) {
+  const inp = $(b.dataset.k), sync = () => b.setAttribute('aria-pressed', inp.checked); sync();
+  b.onclick = () => { inp.checked = !inp.checked; store(pillKey(b.dataset.k), inp.checked); sync(); inp.onchange && inp.onchange(); };
+}
+$('tModel').value = TMODEL;
+const driftNote = () => { $('driftNote').hidden = TMODEL === 'tas'; };
+$('tModel').onchange = () => { TMODEL = $('tModel').value; store('tModel', TMODEL); driftNote(); clearP(); if (TP.length) seedT(); draw(); updateReadouts(); };
+driftNote(); updLegend();
+// ---------- map buttons
+$('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut(); $('fitBtn').onclick = fitView;
+$('lShade').onchange = () => { for (const l of map.getStyle().layers) if (l.type === 'hillshade') map.setLayoutProperty(l.id, 'visibility', $('lShade').checked ? 'visible' : 'none'); };
+$('layersBtn').onclick = e => { e.stopPropagation(); const open = $('lpop').hidden; $('lpop').hidden = !open; $('layersBtn').setAttribute('aria-expanded', open); };
+document.addEventListener('pointerdown', e => { if (!$('lpop').hidden && !e.target.closest('#lpop,#layersBtn')) { $('lpop').hidden = true; $('layersBtn').setAttribute('aria-expanded', false); } });
+$('lSea').onchange = () => { if (map.getLayer('seamark')) map.setLayoutProperty('seamark', 'visibility', $('lSea').checked ? 'visible' : 'none'); };
+// night mode
+function setNight(on) {
+  const changed = on !== NIGHT; NIGHT = on;
+  document.documentElement.classList.toggle('night', on); $('nightBtn').setAttribute('aria-pressed', on); store('night', on);
+  if (changed && map) { applyStyle(); paintField(); }
+}
+$('nightBtn').onclick = () => setNight(!NIGHT); setNight(NIGHT);
+// ---------- GPS (works where the page may use location: a secure https page such as getnornir.com/sea/)
+let watch = null;
+// tracking mode keeps the screen on (Screen Wake Lock); it is let go when tracking stops, and taken again when the app comes back to the front
+let WL = null;
+async function wakeOn() {
+  if (!('wakeLock' in navigator) || watch == null || WL || document.visibilityState !== 'visible') return;
+  try { WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => { WL = null; }); } catch (e) { WL = null; }
+}
+function wakeOff() { if (WL) WL.release().catch(() => {}); WL = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wakeOn(); });
+function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
+function gpsStart() {
+  if (!navigator.geolocation) { $('gpsNote').textContent = 'This browser has no GPS access.'; return; }
+  $('gpsBtn').textContent = 'Starting…';
+  setTimeout(wakeOn, 0);
+  watch = navigator.geolocation.watchPosition(p => {
+    const la = p.coords.latitude, lo = p.coords.longitude, [gx, gy] = D ? LL2G(lo, la) : [0, 0];
+    S.gps = { gx, gy, lon: lo, lat: la, sog: p.coords.speed != null ? p.coords.speed * 1.944 : null, cog: p.coords.heading != null && !isNaN(p.coords.heading) ? p.coords.heading : null };
+    $('gpsBtn').textContent = 'On'; $('gpsBtn').classList.add('on');
+    if (S.follow_gps) map.easeTo({ center: [lo, la], duration: 600 });
+    wakeOn(); draw(); updateReadouts();
+  }, err => { $('gpsNote').textContent = 'GPS unavailable here (' + err.message + '). It works when Nornir Sea is opened from getnornir.com/sea/ in your browser.'; gpsStop(); },
+  { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+$('gpsBtn').onclick = () => watch == null ? gpsStart() : gpsStop();
+$('locBtn').onclick = () => { if (watch == null) gpsStart(); S.follow_gps = !S.follow_gps; $('locBtn').setAttribute('aria-pressed', S.follow_gps); };
+// boat
+$('bName').value = store('bName') || 'Oceanis 300'; $('bDraft').value = store('bDraft') || '';
+$('bName').onchange = () => store('bName', $('bName').value); $('bDraft').onchange = () => store('bDraft', $('bDraft').value);
+// ---------- start timer
+let gun = null;
+const startFor = m => { gun = Date.now() + m * 60000; };
+function tick() { const el = $('iStart'), t = $('iStartT');
+  if (gun == null) { el.textContent = '5:00'; t.classList.remove('live'); return; }
+  const s = Math.round((gun - Date.now()) / 1000), a = Math.abs(s);
+  el.textContent = (s < 0 ? '+' : '') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0'); t.classList.add('live'); }
+setInterval(tick, 250);
+$('t5').onclick = () => startFor(5); $('t4').onclick = () => startFor(4); $('tReset').onclick = () => { gun = null; };
+$('tSync').onclick = () => { if (gun != null) { const left = gun - Date.now(); gun = Date.now() + Math.round(left / 60000) * 60000; } };
+$('iStartT').onclick = () => { if (gun == null) startFor(5); else $('tSync').onclick(); };
+// tabs (phone)
+for (const b of $('tabs').children) b.onclick = () => { for (const x of $('tabs').children) x.setAttribute('aria-pressed', x === b);
+  for (const p of document.querySelectorAll('.panels>.card')) p.classList.toggle('show', p.id === b.dataset.t); };
+const TABBED = matchMedia('(max-width:600px), (min-width:901px) and (max-width:1279px)');
+function tabsInit() { const on = TABBED.matches, cur = [...$('tabs').children].find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.t || 'pWind';
+  for (const p of document.querySelectorAll('.panels>.card')) p.classList.toggle('show', !on || p.id === cur); }
+TABBED.addEventListener('change', tabsInit);
+
+// slide-out menu: on phones and iPad portrait the name card moves in here, out of the map's way
+(() => {
+  const dr = $('drawer'), sc = $('scrim'), btn = $('menuBtn'), slot = $('dBrand'), brand = document.querySelector('#colL .brand, #dBrand .brand');
+  const mq = matchMedia('(max-width:900px)');
+  const place = () => { if (mq.matches) slot.appendChild(brand); else if (brand.parentElement !== $('colL')) $('colL').prepend(brand); };
+  mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place); place();
+  const set = open => { dr.classList.toggle('open', open); sc.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); dr.inert = !open; if (open) dr.querySelector('.ditem')?.focus({preventScroll: true}); };
+  set(false);
+  btn.onclick = () => set(!dr.classList.contains('open'));
+  sc.onclick = () => set(false);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && dr.classList.contains('open')) set(false); });
+  let x0 = null;                                          // swipe left to close
+  dr.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  dr.addEventListener('touchend', e => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -50) set(false); x0 = null; }, {passive: true});
+  dr.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => set(false)));
+  window.__menu = set;
+})();
+for (const b of document.querySelectorAll('#drawer [data-p]')) b.addEventListener('click', () => {
+  const t = [...$('tabs').children].find(x => x.dataset.t === b.dataset.p);
+  if (TABBED.matches && t) t.click();
+  $(b.dataset.p).scrollIntoView({behavior: 'smooth', block: 'start'});
+});
+$('dLayers').onclick = () => { if ($('lpop').hidden) $('layersBtn').click(); };
+$('dNight').onclick = () => { setNight(!NIGHT); $('dNightS').textContent = NIGHT ? 'on' : 'off'; };
+$('dNightS').textContent = NIGHT ? 'on' : 'off';
+// ---------- Nornir account: sign in, create an account, sign out (the app reloads so the right packs load)
+function acctPanel() {
+  const u = NA.user(), say = (id, t) => { $(id).textContent = t || ''; $(id).hidden = !t; };
+  $('aForm').hidden = !!u; $('aOutRow').hidden = !u; say('aErr'); say('aOk');
+  const end = ACC.info && new Date(ACC.info.ends), d = end && end.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', timeZone: TZ });
+  $('acctLead').textContent = !u ? 'Create a free account to get the Hobart reach wind models free for 30 days. No card needed. One account for all Nornir apps.'
+    : `Signed in as ${u.email}.` + (!end ? '' : end > Date.now() ? ` ${ACC.info.plan === 'trial' ? 'Free' : 'Access'} until ${d}.` : ` Your access ended on ${d}.`);
+  const err = t => say('aErr', t), busy = (b, t) => { b.disabled = !!t; if (t) { b.dataset.was = b.textContent; b.textContent = t; } else if (b.dataset.was) b.textContent = b.dataset.was; };
+  const vals = () => { const e = $('aEmail').value.trim(), p = $('aPw').value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { err('Please enter your email address.'); return null; } return [e, p]; };
+  $('aForm').onsubmit = async ev => { ev.preventDefault(); err(); const v = vals(); if (!v) return; if (!v[1]) return err('Please enter your password.');
+    busy($('aIn'), 'One moment…'); try { await NA.signIn(v[0], v[1]); location.reload(); } catch (e) { err(e.message); busy($('aIn')); } };
+  $('aUp').onclick = async () => { err(); const v = vals(); if (!v) return; if (v[1].length < 10) return err('Use at least 10 characters for the password.');
+    busy($('aUp'), 'One moment…');
+    try { const r = await NA.signUp(v[0], v[1]);
+      if (r.confirm) { say('aOk', `We've emailed a link to ${v[0]}. Open it on this device to finish making your account. Check your junk folder if it hasn't arrived in a few minutes.`); busy($('aUp')); }
+      else location.reload();
+    } catch (e) { err(e.message); busy($('aUp')); } };
+  $('aLink').onclick = async () => { err(); const v = vals(); if (!v) return; busy($('aLink'), 'Sending…');
+    try { await NA.emailLink(v[0]); say('aOk', `If there's a Nornir account for ${v[0]}, a sign-in link is on its way. Open it on this device.`); } catch (e) { err(e.message); }
+    busy($('aLink')); };
+  $('aOut').onclick = async () => { await NA.signOut(); store('acc', null); location.reload(); };
+}
+// back from an emailed link (account confirmed, or a sign-in link): reload so the account's packs load
+NA.fromLink().then(t => { if (t) location.reload(); }).catch(e => { $('aErr').textContent = e.message; $('aErr').hidden = false; });
+
+// ---------- forecast freshness: say when the forecast was fetched, fetch it again every 30 min, and warn when it is old
+const FC_EVERY = 30 * 60e3, FC_OLD = 6 * 3.6e6;
+function fcFresh() {
+  if (!FC.at) return;
+  const age = Date.now() - FC.at, old = age > FC_OLD, h = Math.round(age / 3.6e6);
+  $('fcSrc').textContent = FC.src + (old && !/run out/.test(FC.src) ? ` · ${h} h old, connect to update` : FC.live ? ` · updated ${fmtH(FC.at)}` : '');
+  $('fcSrc').title = `Forecast fetched ${fmtD(FC.at)} ${fmtH(FC.at)}`;
+  $('fcSrc').classList.toggle('stale', old);
+}
+async function refreshForecast() {
+  if (document.visibilityState !== 'visible' || !FC.at || Date.now() - FC.at < FC_EVERY) return fcFresh();
+  const keep = FC.hours[S.sel]?.ms;
+  await getForecast();
+  const i = keep != null ? FC.hours.findIndex(h => h.ms === keep) : -1;
+  selectHour(i >= 0 ? i : 0, false);
+}
+setInterval(refreshForecast, 60e3);
+document.addEventListener('visibilitychange', refreshForecast);
+
+// ---------- go
+load().then(async () => {
+  $('loading').remove();
+  if (D) { $('cases').innerHTML = D.cases.map(c => `<button data-c="${c.name}" aria-pressed="false">${caseLabel(c.name)}<small>${d3(c.dir_from)}°</small></button>`).join('');
+    for (const b of $('cases').children) b.onclick = () => setCase(b.dataset.c, true); }
+  $('windVenue').hidden = !D; $('windFree').hidden = !!D; $('windPills').hidden = !D;
+  $('venueList').innerHTML = CAT.packs.filter(p => p.level === 'venue').map(p => `<div class="venue"><div class="hd"><b>${p.name}</b><span class="lock">${allowed(p) ? 'Included' : '🔒 Venue pack'}</span></div><small>${p.about}</small></div>`).join('');
+  if (!D) $('brandSub').textContent = 'Sailing wind, tides and currents';
+  const profs = ACCESS?.profiles || {};
+  $('testBox').hidden = !PROFILE;
+  $('profile').innerHTML = Object.entries(profs).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('') + '<option value="off">Use my Nornir account</option>';
+  $('profile').value = PROFILE || 'off';
+  $('profile').onchange = () => { const v = $('profile').value; store('profile', v === 'off' ? null : v); if (v === 'off') store('tester', null); location.href = location.pathname; };
+  $('appVer').textContent += ' · ' + (PROFILE ? profs[PROFILE]?.name : NA.user() ? NA.user().email : 'not signed in');
+  acctPanel();
+  const fmtUntil = u => new Date(u + 'T12:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+  $('planNote').innerHTML = CAT.packs.filter(p => p.level !== 'free').map(p => {
+    const g = GRANTS.find(g => (g.area === '*' || g.area === p.id) && (g.level === '*' || g.level === p.level));
+    return `${p.name}: ${allowed(p) ? (g?.until ? 'included until ' + fmtUntil(g.until) : 'included') : g?.until ? 'access ended ' + fmtUntil(g.until) : NA.user() || PROFILE ? 'not in this plan' : 'free for 30 days when you create an account'}`; }).join('<br>')
+    + (ACC.offline ? '<br><span style="opacity:.75">Offline: using the access this device last saw.</span>' : '');
+  if (!D) $('brandCredit').innerHTML = 'Currents: CSIRO TASSE Storm Bay model (CC BY 4.0); elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS). Map: <span class="mapcred"></span>.';
+  for (const el of document.querySelectorAll('.mapcred')) el.textContent = MB.on ? 'Mapbox, OpenStreetMap, OpenSeaMap, Mapzen terrain' : 'OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain';
+  for (const x of $('models').children) x.setAttribute('aria-pressed', x.dataset.m === S.model);
+  tabsInit(); setCase(S.cur, false); setKn(S.kn, false);
+  for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
+  if (!window.maplibregl) throw new Error('the map library did not load');
+  makeMap(); new ResizeObserver(resize).observe(fig); resize(); fitView(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
+  loadTas(); await getForecast(); selectHour(0, false); keepOffline();
+}).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
+}
+</script>
+</body>
+</html>
