@@ -202,7 +202,7 @@ html.night body{background:#0a0000}
 .venueLock{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
 .venueLock .note{margin:0 0 8px}.venueLock[hidden]{display:none}
 #windVenue.locked{opacity:.42;pointer-events:none;user-select:none}
-#windVenue.locked #cases:empty::after{content:'Model wind directions show here';display:block;padding:9px 10px;color:var(--mute);font-size:13px;border:1px solid var(--line);border-radius:10px}
+#windVenue.locked #cases:empty::after{content:'Model wind directions show here';display:block;grid-column:1/-1;padding:9px 10px;color:var(--mute);font-size:13px;border:1px solid var(--line);border-radius:10px}
 .acctBtn{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:7px;min-height:34px;padding:0 12px 0 6px;border-radius:17px;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(255,255,255,.05);color:var(--ink);font:600 14px var(--num);cursor:pointer}
 .acctBtn:hover{border-color:var(--sig)}
 .acctBtn i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--sig);color:#111;font:700 13px var(--num);font-style:normal}
@@ -456,7 +456,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.17.0', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.17.1', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
