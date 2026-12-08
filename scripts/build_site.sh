@@ -27,6 +27,7 @@ mkdir -p "$OUT/legal" && cp -r studio/legal/. "$OUT/legal/"
 
 # /sea/ : Nornir Sea, the sailing app (was Nornir Regatta). The iMac's own forecast pages are personal and not published here.
 mkdir -p "$OUT/sea" && cp -r "$SEA/windfield/." "$OUT/sea/"
+if [ -n "${MAPBOX_TOKEN:-}" ] && [ -f "$OUT/sea/mapbox.js" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" "$OUT/sea/mapbox.js"; fi   # Nornir Sea's Mapbox maps
 
 
 cat > "$OUT/_redirects" <<'EOF'
