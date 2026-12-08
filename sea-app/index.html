@@ -420,7 +420,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.13.3', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.13.4', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1054,7 +1054,7 @@ let P = [], TP = [];
 // tide flow lines: each particle drifts with the current (positions in Mercator units, so the lines stay put on the map
 // when you pan) and its line is its own path over the last ~2 s, redrawn from scratch every frame: nothing is left behind
 // when the time, the model or the view changes. Fewer, slower lines on small screens.
-const TF = { n: () => Math.round(Math.min(900, Math.max(200, W * H / 1200))), every: .2, keep: 21, pxs: 22, key: '' };
+const TF = { n: () => Math.round(Math.min(900, Math.max(200, W * H / 1200))), every: .2, keep: 16, pxs: 46, key: '' };
 const tWorld = () => 512 * 2 ** map.getZoom(), tOrigin = () => maplibregl.MercatorCoordinate.fromLngLat(map.unproject([0, 0]));
 function tAdv(p, dt, wd) {                       // move one particle along the current; -> its speed in knots, or null off the model
   const uv = flowUV(p.mx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * p.my))) * 180 / Math.PI); if (!uv) return null;
@@ -1064,7 +1064,7 @@ function tAdv(p, dt, wd) {                       // move one particle along the 
 }
 function tRespawn(p, o, wd) {                    // a new line somewhere on the water, its trail already grown (it fades in)
   let x = 0, y = 0; for (let k = 0; k < 10; k++) { x = Math.random() * W; y = Math.random() * H; if (isWater(x, y)) break; }
-  p.mx = o.x + x / wd; p.my = o.y + y / wd; p.h = [p.mx, p.my]; p.acc = 0; p.age = 0; p.life = 7 + Math.random() * 7;
+  p.mx = o.x + x / wd; p.my = o.y + y / wd; p.h = [p.mx, p.my]; p.acc = 0; p.age = 0; p.stop = 0; p.kt = 0; p.life = 6 + Math.random() * 6;
   for (let k = 1; k < TF.keep; k++) { if (tAdv(p, TF.every, wd) == null) break; p.h.push(p.mx, p.my); }
 }
 function tideFlow(dt) {
@@ -1077,20 +1077,29 @@ function tideFlow(dt) {
   const shaded = $('lTShade').checked, bins = {};
   for (const p of TP) {
     const sx_ = (p.mx - o.x) * wd, sy_ = (p.my - o.y) * wd;
-    if ((p.age += dt) > p.life || sx_ < -40 || sy_ < -40 || sx_ > W + 40 || sy_ > H + 40 || !isWater(sx_, sy_)) { tRespawn(p, o, wd); continue; }
-    const kt = tAdv(p, dt, wd); if (kt == null) { tRespawn(p, o, wd); continue; }
+    if ((p.age += dt) > p.life || sx_ < -60 || sy_ < -60 || sx_ > W + 60 || sy_ > H + 60) { tRespawn(p, o, wd); continue; }
+    let kt = p.kt || 0;
+    if (!p.stop) {                                   // reaching the shore or the model's edge: stop and fade out, don't vanish
+      kt = isWater(sx_, sy_) ? tAdv(p, dt, wd) : null;
+      if (kt == null) { p.stop = 1; p.life = Math.min(p.life, p.age + .5); kt = p.kt || 0; } else p.kt = kt;
+    }
     if ((p.acc += dt) >= TF.every) { p.acc = 0; p.h.push(p.mx, p.my); if (p.h.length > TF.keep * 2) p.h.splice(0, 2); }
     if (kt < .03) continue;                                        // still water: no line
+    // brightness along the line follows each point's real age (not its place in the list), so the line fades smoothly
+    // towards its tail instead of stepping every time a point is added
     const fade = Math.min(1, p.age / .8, (p.life - p.age) / 1.2), pts = p.h.length / 2, c = shaded ? 0 : Math.min(30, Math.round(kt / .1));
+    const span = (TF.keep - 1) * TF.every;
     let x0 = (p.h[0] - o.x) * wd, y0 = (p.h[1] - o.y) * wd;
     for (let i = 1; i <= pts; i++) {
       const x1 = ((i < pts ? p.h[2 * i] : p.mx) - o.x) * wd, y1 = ((i < pts ? p.h[2 * i + 1] : p.my) - o.y) * wd;
-      const a = Math.round(fade * (i / pts) * 4); if (a > 0) { const k = c * 8 + a; (bins[k] || (bins[k] = new Path2D())).moveTo(x0, y0); bins[k].lineTo(x1, y1); }
+      const age = i < pts ? (pts - 1 - i) * TF.every + p.acc : 0;   // how long ago this segment's newer end was recorded
+      const a = Math.round(fade * Math.max(0, 1 - age / span) * 12);
+      if (a > 0) { const k = c * 16 + a; (bins[k] || (bins[k] = new Path2D())).moveTo(x0, y0); bins[k].lineTo(x1, y1); }
       x0 = x1; y0 = y1;
     }
   }
   tx2.lineCap = 'butt'; tx2.lineJoin = 'miter'; tx2.lineWidth = shaded ? 1.4 : 1.9;
-  for (const k in bins) { const a = (k % 8) / 4, c = (k / 8) | 0; tx2.globalAlpha = .92 * a;
+  for (const k in bins) { const a = (k % 16) / 12, c = (k / 16) | 0; tx2.globalAlpha = .92 * a;
     tx2.strokeStyle = shaded ? '#fff' : css(tcol(c * .1)); tx2.stroke(bins[k]); }
   tx2.globalAlpha = 1;
 }
