@@ -425,6 +425,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div class="lbl" style="margin-top:12px">LAYERS</div>
       <div hidden><input type="checkbox" id="lColour"><input type="checkbox" id="lFlow"><input type="checkbox" id="lArrows"><input type="checkbox" id="lTide"><input type="checkbox" id="lTFlow"><input type="checkbox" id="lTShade"><input type="checkbox" id="lDrift"></div>
       <label class="tog">Terrain shading<input type="checkbox" id="lShade" checked></label>
+      <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
       <label class="tog">Sea marks<input type="checkbox" id="lSea" checked></label>
     </div>
     <div class="probe" id="probe">Tap the map to read the wind and current there</div>
@@ -483,7 +484,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.19.0', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.20.0', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1215,6 +1216,46 @@ const STYLES = { positron: 'https://tiles.openfreemap.org/styles/positron', dark
     omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '&copy; OpenMapTiles &copy; OpenStreetMap contributors' } },
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     layers: [{ id: 'sat', type: 'raster', source: 'sat' }, { id: 'satwater', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-opacity': 0 } }] } };
+// Contour lines: each terrain tile (heights coded in the pixel colours) is traced into lines every 50 m,
+// every fifth line heavier. Land only: the sea has the coastline instead.
+const CSTEP = () => [50, 250];          // every 50 m, every fifth (250 m) heavier; shown from zoom 10 in
+maplibregl.addProtocol('contour', async (params, abort) => {
+  const m = params.url.match(/^contour:\/\/(\d+)\/(\d+)\/(\d+)\?c=(\w)/), z = +m[1], dark = m[4] === 'd';
+  const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 1; return new Promise(r => c.toBlob(b => b.arrayBuffer().then(a => r({data: a})))); };
+  const r = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${m[2]}/${m[3]}.png`, {signal: abort.signal}).catch(() => null);
+  if (!r || !r.ok) return blank();
+  let img; try { img = await createImageBitmap(await r.blob()); } catch (e) { return blank(); }
+  const n = 256, c0 = document.createElement('canvas');
+  c0.width = c0.height = n; const g0 = c0.getContext('2d', {willReadFrequently: true}); g0.drawImage(img, 0, 0);
+  const px = g0.getImageData(0, 0, n, n).data, e = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) e[i] = px[i * 4] * 256 + px[i * 4 + 1] + px[i * 4 + 2] / 256 - 32768;
+  const [step, major] = CSTEP(z), out = document.createElement('canvas'), S2 = 2; out.width = out.height = n * S2;
+  const g = out.getContext('2d'), minor = new Path2D(), heavy = new Path2D();
+  const cross = (a, b) => a === b ? .5 : (0 - a) / (b - a);
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+    const A = e[j * n + i], B = e[j * n + i + 1], C = e[(j + 1) * n + i + 1], D = e[(j + 1) * n + i];
+    const lo = Math.min(A, B, C, D), hi = Math.max(A, B, C, D);
+    for (let L = Math.max(step, Math.ceil(lo / step) * step); L < hi; L += step) {
+      const a = A - L, b = B - L, cc = C - L, d = D - L, pts = [];
+      if ((a < 0) !== (b < 0)) pts.push([i + cross(a, b), j]);
+      if ((b < 0) !== (cc < 0)) pts.push([i + 1, j + cross(b, cc)]);
+      if ((d < 0) !== (cc < 0)) pts.push([i + cross(d, cc), j + 1]);
+      if ((a < 0) !== (d < 0)) pts.push([i, j + cross(a, d)]);
+      const pth = L % major === 0 ? heavy : minor;
+      for (let k = 0; k + 1 < pts.length; k += 2) { pth.moveTo((pts[k][0] + .5) * S2, (pts[k][1] + .5) * S2); pth.lineTo((pts[k + 1][0] + .5) * S2, (pts[k + 1][1] + .5) * S2); }
+    }
+  }
+  g.lineCap = 'round';
+  g.strokeStyle = dark ? 'rgba(235,225,200,.42)' : 'rgba(92,58,24,.5)'; g.lineWidth = 1.2; g.stroke(minor);
+  g.strokeStyle = dark ? 'rgba(245,235,210,.75)' : 'rgba(92,58,24,.85)'; g.lineWidth = 2.2; g.stroke(heavy);
+  return new Promise(res => out.toBlob(bl => bl.arrayBuffer().then(a => res({data: a})), 'image/png'));
+});
+// contour lines over the wind shading and terrain shadows, under the coastline, roads and labels (as in Windfield)
+function addContours() {
+  const L = map.getStyle().layers, above = (L.find(l => ['structure', 'road', 'building', 'aeroway'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
+  if (!map.getSource('cont')) map.addSource('cont', { type: 'raster', tiles: [`contour://{z}/{x}/{y}?c=${darkMap() ? 'd' : 'l'}`], tileSize: 256, minzoom: 10, maxzoom: 14 });
+  if (!map.getLayer('cont')) map.addLayer({ id: 'cont', type: 'raster', source: 'cont', layout: { visibility: $('lCont').checked ? 'visible' : 'none' }, paint: { 'raster-fade-duration': 0 } }, above);
+}
 function addTerrain() {               // elevation tiles: hillshade (not on satellite)
   if (!map.getSource('dem')) map.addSource('dem', { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
     tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
@@ -1282,7 +1323,7 @@ function makeMap() {
     maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true } });
   map.once('load', () => { if (innerWidth < 700) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });   // credits behind the (i) on phones
   map.touchZoomRotate.disableRotation();
-  map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addCoast(); redWater(); addSeamarks(); });
+  map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
   map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); });     // tide lines are tied to the map, so they just move with it
@@ -1629,6 +1670,8 @@ $('tModel').onchange = () => { TMODEL = $('tModel').value; store('tModel', TMODE
 driftNote(); updLegend();
 // ---------- map buttons
 $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut(); $('fitBtn').onclick = fitView;
+$('lCont').checked = !!store('contours');
+$('lCont').onchange = () => { store('contours', $('lCont').checked); if (map?.getLayer('cont')) map.setLayoutProperty('cont', 'visibility', $('lCont').checked ? 'visible' : 'none'); };
 $('lShade').onchange = () => { for (const l of map.getStyle().layers) if (l.type === 'hillshade') map.setLayoutProperty(l.id, 'visibility', $('lShade').checked ? 'visible' : 'none'); };
 function sizeInstBtn() {                       // the instruments button is as tall as the tiles it opens
   const inst = $('inst'), was = inst.hidden; if (was) { inst.style.visibility = 'hidden'; inst.hidden = false; }
