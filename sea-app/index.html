@@ -420,7 +420,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.13.0', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.13.1', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -861,14 +861,16 @@ function draw() {
       fx.moveTo(ex - Math.cos(a - .5) * 5, ey - Math.sin(a - .5) * 5); fx.lineTo(ex, ey); fx.lineTo(ex - Math.cos(a + .5) * 5, ey - Math.sin(a + .5) * 5); fx.stroke(); }
   }
   let tg = null;
-  if ($('lTShade').checked) tg = drawTideGL(S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur + '|' + (TT ? 1 : 0));
+  // the shading waits for the map's water shapes (it would cover the land in blocks until they arrive), unless the map has none
+  const noClip = $('lTShade').checked && !waterPath() && waterSrc();
+  if ($('lTShade').checked && !noClip) tg = drawTideGL(S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur + '|' + (TT ? 1 : 0));
   if (tg) {                             // GPU shading, cut at the shoreline
     tsh.width = Math.round(W * dpr); tsh.height = Math.round(H * dpr);
     tshx.setTransform(1, 0, 0, 1, 0, 0); tshx.imageSmoothingEnabled = true; tshx.drawImage(tg, 0, 0, tsh.width, tsh.height);
     wm.width = tsh.width; wm.height = tsh.height;
     if (fillWater(wmx, dpr)) { tshx.globalCompositeOperation = 'destination-in'; tshx.drawImage(wm, 0, 0); tshx.globalCompositeOperation = 'source-over'; }
     fx.setTransform(1, 0, 0, 1, 0, 0); fx.globalAlpha = 125 / 255; fx.drawImage(tsh, 0, 0); fx.globalAlpha = 1; fx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  } else if ($('lTShade').checked) {    // fallback without WebGL: sampled every 6 px, blended between model cells
+  } else if ($('lTShade').checked && !noClip) {    // fallback without WebGL: sampled every 6 px, blended between model cells
     const g = 6, tw = Math.ceil(W / g), th = Math.ceil(H / g); tcan.width = tw; tcan.height = th;
     const img = tx.createImageData(tw, th), d = img.data;
     for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
