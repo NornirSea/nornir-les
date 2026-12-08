@@ -119,7 +119,7 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .loading{position:absolute;inset:0;display:grid;place-items:center;font:600 18px var(--num);color:var(--mute);letter-spacing:.04em}
 .tabs{display:none}
 /* night: panels and controls through a red filter (bright enough to read); the map itself switches to a dark style with red water */
-html.night #colL,html.night #colM,html.night .drawer,html.night .menuBtn,html.night .inst,html.night .rail,html.night .lpop,html.night .probe,html.night .legs,html.night .loading,html.night .maplibregl-ctrl-attrib{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(1.08)}
+html.night #colL,html.night #colM,html.night .drawer,html.night .menuBtn,html.night .instBtn,html.night .inst,html.night .rail,html.night .lpop,html.night .probe,html.night .legs,html.night .loading,html.night .maplibregl-ctrl-attrib{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(1.08)}
 html.night body{background:#0a0000}
 @media (max-width:900px){
   body{overflow:auto}
@@ -196,6 +196,49 @@ html.night body{background:#0a0000}
   .mapwrap{height:68dvh}
 }
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+
+/* the instrument strip (SOG, COG, wind, set and drift, start timer) opens and closes from the button in the top-right corner */
+.inst[hidden]{display:none}
+.instBtn{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:10px;cursor:pointer;display:grid;place-items:center;z-index:3;
+  border:1px solid rgba(255,255,255,.14);background:rgba(11,15,19,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.instBtn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.instBtn[aria-expanded=true]{border-color:var(--sig)}.instBtn[aria-expanded=true] svg{stroke:var(--sig)}
+.rail{top:68px}.lpop{top:68px;max-height:calc(100% - 78px)}
+/* see-through map controls, as in Windfield */
+.rail button,.menuBtn{border-color:rgba(255,255,255,.14);background:rgba(11,15,19,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.tile{background:rgba(11,15,19,.62);border-color:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.lpop{background:rgba(11,15,19,.7);border-color:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.probe,.leg{background:rgba(11,15,19,.7);border-color:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* computers and iPad landscape: the map fills the window and the panels float over it, see-through */
+@media (min-width:901px){
+  .app{display:block;height:100dvh;padding:0}
+  .mapwrap{position:fixed;inset:0;border:0;border-radius:0}
+  #colL{position:fixed;left:10px;top:10px;bottom:10px;width:300px;z-index:20}
+  #colL .card,#colM .card{background:rgba(19,26,33,.8);border-color:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #colL .seg,#colM .seg,#tabs{background:rgba(11,15,19,.5)}
+  #colM .hr{background:rgba(24,33,42,.72);border-color:rgba(255,255,255,.1)}
+  #colM .hr[aria-current=true]{border-color:var(--sig)}
+  .inst{left:calc(var(--ml, 0px) + 10px)}
+  .probe,.mblogo{left:calc(var(--ml, 0px) + 10px)}
+  .probe{bottom:calc(var(--mb, 0px) + 10px)}.mapwrap.mb .probe{bottom:calc(var(--mb, 0px) + 34px)}.mblogo{bottom:calc(var(--mb, 0px) + 10px)}
+  .legs{bottom:calc(var(--mb, 0px) + 10px)}
+  .maplibregl-ctrl-bottom-right{bottom:calc(var(--mb, 0px) + 62px)}
+  .loading{left:var(--ml, 0px)}
+}
+/* the set and drift reading is the longest: its tile gets more room */
+.inst{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1fr)}
+@media (max-width:600px){
+  .inst{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr)}
+  .tile.cur span{font-size:19px}
+}
+@media (min-width:1280px){
+  #colM{position:fixed;left:320px;top:10px;bottom:10px;width:236px;z-index:20}
+}
+/* iPad landscape: the hour strip floats along the bottom, beside the controls */
+@media (min-width:901px) and (max-width:1279px){
+  #colL{width:288px}
+  #colM{position:fixed;left:308px;right:10px;bottom:10px;z-index:20}
+}
 </style>
 </head>
 <body>
@@ -297,7 +340,8 @@ html.night body{background:#0a0000}
   <div class="mapwrap" id="fig">
     <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="cs"></canvas>
     <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <div class="inst" id="inst">
+    <button class="instBtn" id="instBtn" aria-label="Sailing instruments: speed, course, wind, set and drift, start timer" aria-expanded="false" aria-controls="inst"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M6.5 20h11"/></svg></button>
+    <div class="inst" id="inst" hidden>
       <div class="tile"><b>SOG</b><span id="iSog">–</span></div>
       <div class="tile"><b>COG</b><span id="iCog">–</span></div>
       <div class="tile"><b id="iTwsL">TWS</b><span id="iTws">–</span></div>
@@ -376,7 +420,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.11.0', APP_DATE = '8 Dec 2026';
+const APP_VERSION = '1.12.0', APP_DATE = '8 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -483,10 +527,12 @@ async function loadSB(pk) {
   for (let r = 0; r < nj - 1; r++) for (let c = 0; c < ni - 1; c++) {
     const a = ngrid[r * ni + c], b = ngrid[r * ni + c + 1], d = ngrid[(r + 1) * ni + c], e = ngrid[(r + 1) * ni + c + 1], m = (a >= 0) + (b >= 0) + (d >= 0) + (e >= 0);
     if (m === 4) tri.push(a, b, e, a, e, d); else if (m === 3) tri.push(...[a, b, e, d].filter(v => v >= 0)); }
-  // where the downloaded area was cut out of the CSIRO model, fade into the statewide model over 6 cells (only where it has data)
-  const fade = new Float32Array(nn);
-  for (let g = 0; g < kind.length; g++) if (kind[g]) { const r = (g / ni) | 0, c = g % ni; fade[ngrid[g]] = Math.min(1, Math.min(r, c, nj - 1 - r, ni - 1 - c) / 6); }
-  TD = { ...t, idx, uv, tw, n, mesh: meshFrom(nlon, nlat, src, new Uint32Array(tri), fade) };
+  // at the edges of the Storm Bay model, fade into the statewide model over 14 cells (only where it has data), so
+  // neither the shading nor the flow lines change suddenly along a straight line out at sea
+  const fade = new Float32Array(nn), cfade = new Float32Array(n).fill(1);
+  for (let g = 0; g < kind.length; g++) if (kind[g]) { const r = (g / ni) | 0, c = g % ni, f = Math.min(1, Math.min(r, c, nj - 1 - r, ni - 1 - c) / 14);
+    fade[ngrid[g]] = f; if (kind[g] === 1) cfade[cgrid[g]] = f * f * (3 - 2 * f); }
+  TD = { ...t, idx, uv, tw, n, cfade, mesh: meshFrom(nlon, nlat, src, new Uint32Array(tri), fade) };
   TD.mesh.edge = fade.slice(); TD.mesh.lon = nlon; TD.mesh.lat = nlat; fade.fill(1);    // the fade is set once the statewide model is in
 }
 
@@ -553,7 +599,7 @@ function drawTideGL(key) {               // -> canvas with the opaque speed colo
   if (G.c.width !== w || G.c.height !== h) { G.c.width = G.a.width = G.b.width = w; G.c.height = G.a.height = G.b.height = h; }
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(G.pr);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);     // premultiplied colours
-  const cm = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()), world = 512 * 2 ** map.getZoom();
+  const cm = maplibregl.MercatorCoordinate.fromLngLat(map.unproject([W / 2, H / 2])), world = 512 * 2 ** map.getZoom();
   for (const m of TMODEL === 'tas' ? [TT?.mesh] : TMODEL === 'sb' ? [TD?.mesh] : [TT?.mesh, TD?.mesh]) {
     if (!m) continue;
     if (!m.buf) { m.buf = { p: gl.createBuffer(), k: gl.createBuffer(), i: gl.createBuffer(), f: gl.createBuffer() };
@@ -661,16 +707,23 @@ function flowUV(lon, lat) {
   if (FUC.key !== key) FUC = { key, sb: {}, tas: {} };
   const two = (fx_, fy, nxg, nyg, get) => { const u = blend(fx_, fy, nxg, nyg, (x, y) => { const a = get(x, y); return a ? a[0] : null; });
     if (u == null) return null; const v = blend(fx_, fy, nxg, nyg, (x, y) => { const a = get(x, y); return a ? a[1] : null; }); return v == null ? null : [u, v]; };
+  const tas = () => TT ? two((lon - TT.lon0) / TT.dlon - .5, (TT.lat0 - lat) / TT.dlat - .5, TT.nx, TT.ny, (x, y) => {
+    const ci = TT.idx[y * TT.nx + x] - 1; if (ci < 0) return null;
+    return cellUV(FUC.tas, ci, () => tasCurrent(TT.lon0 + (x + .5) * TT.dlon, TT.lat0 - (y + .5) * TT.dlat, S.t)); }) : null;
   if (TMODEL !== 'tas' && TD) {
-    const uv = two((lon - TD.lon0) / TD.dlon - .5, (TD.lat0 - lat) / TD.dlat - .5, TD.nx, TD.ny, (x, y) => {
+    const fx_ = (lon - TD.lon0) / TD.dlon - .5, fy = (TD.lat0 - lat) / TD.dlat - .5;
+    const uv = two(fx_, fy, TD.nx, TD.ny, (x, y) => {
       const ti = y * TD.nx + x; return TD.idx[ti] >= 0 ? cellUV(FUC.sb, ti, () => currentAt(ti, S.t)) : null; });
-    if (uv) return uv;
+    if (uv) {
+      if (TMODEL === 'auto' && TT) {             // near the Storm Bay model's edge: ease into the statewide model
+        const f = blend(fx_, fy, TD.nx, TD.ny, (x, y) => { const j = TD.idx[y * TD.nx + x]; return j >= 0 ? TD.cfade[j] : null; });
+        if (f != null && f < .999) { const t = tas(); if (t) return [uv[0] * f + t[0] * (1 - f), uv[1] * f + t[1] * (1 - f)]; }
+      }
+      return uv;
+    }
     if (TMODEL === 'sb') return null;
   }
-  if (!TT) return null;
-  return two((lon - TT.lon0) / TT.dlon - .5, (TT.lat0 - lat) / TT.dlat - .5, TT.nx, TT.ny, (x, y) => {
-    const ci = TT.idx[y * TT.nx + x] - 1; if (ci < 0) return null;
-    return cellUV(FUC.tas, ci, () => tasCurrent(TT.lon0 + (x + .5) * TT.dlon, TT.lat0 - (y + .5) * TT.dlat, S.t)); });
+  return tas();
 }
 function shadeKt(lon, lat) {
   const key = S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur + '|' + (TT ? 1 : 0);
@@ -786,7 +839,7 @@ function waterPath() {
 }
 function fillWater(ctx, s) {               // paint the water (opaque) into ctx at s device px per CSS px
   const w = waterPath(); if (!w) return false;
-  const c = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()), world = 512 * 2 ** map.getZoom(), k = world / WSC;
+  const c = maplibregl.MercatorCoordinate.fromLngLat(map.unproject([W / 2, H / 2])), world = 512 * 2 ** map.getZoom(), k = world / WSC;
   ctx.setTransform(s * k, 0, 0, s * k, s * (W / 2 + (w.ax - c.x) * world), s * (H / 2 + (w.ay - c.y) * world));
   ctx.fillStyle = ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2 / (s * k);      // the thin edge stroke closes hairline seams between map tiles
   for (const P of w.polys) { ctx.fill(P, 'evenodd'); ctx.stroke(P); }
@@ -872,13 +925,22 @@ function tideArrows(ctx) {
 }
 function fitView() {
   if (!D) { const b = CAT.packs.find(p => p.kind === 'tides-detail')?.bbox;           // free app: the Hobart area
-    if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 20, duration: 0 }); else map.jumpTo({ center: [CAT.home.lon, CAT.home.lat], zoom: 10 }); return; }
+    if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 14, duration: 0 }); else map.jumpTo({ center: [CAT.home.lon, CAT.home.lat], zoom: 10 }); return; }
   let x0 = nx, x1 = 0, y0 = ny, y1 = 0;
   for (const g of C[S.cur].valid) if (isW[g]) { const x = g % nx, y = (g / nx) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  const top = matchMedia('(max-width:600px)').matches ? 150 : 74;
-  map.fitBounds([G2LL(x0, y1), G2LL(x1, y0)], { padding: { top, bottom: 20, left: 20, right: 64 }, duration: 0 });
+  map.fitBounds([G2LL(x0, y1), G2LL(x1, y0)], { padding: 16, duration: 0 });        // plus the map's own padding (mapPad)
 }
-function resize() { const r = fig.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+function mapPad() {                           // the part of the map not covered by the panels and the instrument strip
+  const f = fig.getBoundingClientRect(), p = { top: 0, bottom: 0, left: 0, right: 54 };
+  if (getComputedStyle(fig).position === 'fixed') for (const el of [$('colL'), $('colM')]) {
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    if (r.top <= f.top + 20 && r.bottom >= f.bottom - 20) p.left = Math.max(p.left, Math.round(r.right - f.left));   // full-height column
+    else if (r.bottom >= f.bottom - 20) p.bottom = Math.max(p.bottom, Math.round(f.bottom - r.top)); }             // strip along the bottom
+  const ro = document.documentElement.style; ro.setProperty('--ml', p.left + 'px'); ro.setProperty('--mb', p.bottom + 'px');
+  if (!$('inst').hidden) p.top = Math.max(0, Math.round($('inst').getBoundingClientRect().bottom - f.top));
+  if (map) map.setPadding(p);
+}
+function resize() { mapPad(); const r = fig.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
   for (const c of [cf, cp, cs]) { c.width = W * dpr; c.height = H * dpr; } if (map) { map.resize(); draw(); } }
 // base maps: the Mapbox styles (mapbox.js) on getnornir.com; the earlier free maps where there is no Mapbox token
 const MBNAME = {positron: 'light', dark: 'dark', satellite: 'satellite'};
@@ -974,8 +1036,9 @@ const motionOK = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!motionOK) $('lFlow').checked = false;
 let P = [], TP = [];
 // each current streak lives a different, longer time, so they fade out one by one instead of in step
-const tRespawn = p => { for (let k = 0; k < 8; k++) { p.x = Math.random() * W; p.y = Math.random() * H; if (isWater(p.x, p.y)) break; } p.age = 0; p.life = 100 + Math.random() * 120; };
-const seedT = () => { TP = Array.from({ length: 1800 }, () => { const p = {}; tRespawn(p); p.age = (Math.random() * p.life) | 0; return p; }); };
+const tRespawn = p => { for (let k = 0; k < 8; k++) { p.x = Math.random() * W; p.y = Math.random() * H; if (isWater(p.x, p.y)) break; } p.age = 0; p.life = 160 + Math.random() * 200; };
+const seedT = () => { const n = Math.round(Math.min(3200, Math.max(900, W * H / 380)));
+  TP = Array.from({ length: n }, () => { const p = {}; tRespawn(p); p.age = (Math.random() * p.life) | 0; return p; }); };
 const respawn = p => { const v = C[S.cur].valid, g = v[(Math.random() * v.length) | 0]; p.x = g % nx + Math.random(); p.y = ((g / nx) | 0) + Math.random(); p.age = (Math.random() * 30) | 0; };
 const seed = () => { P = Array.from({ length: 5000 }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
 function step() {
@@ -995,20 +1058,26 @@ function step() {
     if (byCol) { px.lineWidth = 2.2; for (const b in bins) { px.strokeStyle = css(col(b * 1.25)); px.stroke(bins[b]); } }
     else { px.lineWidth = 1.3; px.strokeStyle = 'rgba(255,255,255,.9)'; px.stroke(onW); px.stroke(onL); }
   }
-  if ($('lTFlow').checked && W && map) {          // current streaks, about 2.6 px per frame per knot, with longer, softer trails
+  if ($('lTFlow').checked && W && map) {          // current flow lines, drawn like the wind's but with long, slowly fading trails
     waterAt(); if (!TP.length) seedT();
-    if (!($('lFlow').checked && D)) { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.055)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
-    const all = new Path2D(), bins = {};
+    px.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!($('lFlow').checked && D)) { px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.028)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
+    // screen px -> lon/lat without asking the map for every particle (the map can't tilt or rotate)
+    const world = 512 * 2 ** map.getZoom(), m0 = maplibregl.MercatorCoordinate.fromLngLat(map.unproject([0, 0]));
+    const shaded = $('lTShade').checked, white = new Path2D(), bins = {};
     for (const p of TP) {
       if (p.age++ > p.life || p.x < 0 || p.y < 0 || p.x > W || p.y > H || !isWater(p.x, p.y)) { tRespawn(p); continue; }
-      const ll = map.unproject([p.x, p.y]), uv = flowUV(ll.lng, ll.lat); if (!uv) { tRespawn(p); continue; }
-      const kt = Math.hypot(uv[0], uv[1]) * 1.944, dx = uv[0] * 1.944 * 2.6, dy = -uv[1] * 1.944 * 2.6;
-      if (kt < .05) { p.x += dx; p.y += dy; continue; }                 // near-still water: no dots
-      const k = Math.min(30, Math.round(kt / .1)), bp = bins[k] || (bins[k] = new Path2D());
-      all.moveTo(p.x, p.y); bp.moveTo(p.x, p.y); p.x += dx; p.y += dy; all.lineTo(p.x, p.y); bp.lineTo(p.x, p.y);
+      const mx = m0.x + p.x / world, my = m0.y + p.y / world, uv = flowUV(mx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) * 180 / Math.PI);
+      if (!uv) { tRespawn(p); continue; }
+      const sp = Math.hypot(uv[0], uv[1]), kt = sp * 1.944; if (sp < 1e-4) continue;
+      const v = 3 * Math.sqrt(Math.min(kt, 3)), dx = uv[0] / sp * v, dy = -uv[1] / sp * v;    // slow water still draws a visible line
+      if (kt < .04) { p.x += dx; p.y += dy; continue; }                // near-still water: no lines
+      const bp = shaded ? white : bins[Math.min(30, Math.round(kt / .1))] || (bins[Math.min(30, Math.round(kt / .1))] = new Path2D());
+      bp.moveTo(p.x, p.y); p.x += dx; p.y += dy; bp.lineTo(p.x, p.y);
     }
-    px.lineWidth = 3.4; px.strokeStyle = 'rgba(0,0,0,.4)'; px.stroke(all);
-    px.lineWidth = 2; for (const k in bins) { px.strokeStyle = css(tcol(k * .1)); px.stroke(bins[k]); }
+    px.lineCap = 'round';
+    if (shaded) { px.lineWidth = 1.3; px.strokeStyle = 'rgba(255,255,255,.9)'; px.stroke(white); }      // over the shading: white, like the wind
+    else { px.lineWidth = 1.8; for (const k in bins) { px.strokeStyle = css(tcol(k * .1)); px.stroke(bins[k]); } }
   }
   requestAnimationFrame(step);
 }
@@ -1171,6 +1240,9 @@ driftNote(); updLegend();
 // ---------- map buttons
 $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut(); $('fitBtn').onclick = fitView;
 $('lShade').onchange = () => { for (const l of map.getStyle().layers) if (l.type === 'hillshade') map.setLayoutProperty(l.id, 'visibility', $('lShade').checked ? 'visible' : 'none'); };
+function setInst(open) { $('inst').hidden = !open; $('instBtn').setAttribute('aria-expanded', open); store('inst', open); mapPad(); }
+$('instBtn').onclick = () => setInst($('inst').hidden);
+setInst(!!store('inst'));
 $('layersBtn').onclick = e => { e.stopPropagation(); const open = $('lpop').hidden; $('lpop').hidden = !open; $('layersBtn').setAttribute('aria-expanded', open); };
 document.addEventListener('pointerdown', e => { if (!$('lpop').hidden && !e.target.closest('#lpop,#layersBtn')) { $('lpop').hidden = true; $('layersBtn').setAttribute('aria-expanded', false); } });
 $('lSea').onchange = () => { if (map.getLayer('seamark')) map.setLayoutProperty('seamark', 'visibility', $('lSea').checked ? 'visible' : 'none'); };
@@ -1325,7 +1397,7 @@ load().then(async () => {
   tabsInit(); setCase(S.cur, false); setKn(S.kn, false);
   for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
   if (!window.maplibregl) throw new Error('the map library did not load');
-  makeMap(); new ResizeObserver(resize).observe(fig); resize(); fitView(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
+  makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
   loadTas(); await getForecast(); selectHour(0, false); keepOffline();
 }).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
 }
