@@ -4,7 +4,8 @@ name: Nornir website (Cloudflare Pages)
 #   /            Nornir home (home/ in this repository)
 #   /windfield/  Windfield landing page, app, spot pages and finished models (studio/ in this repository)
 #   /sea/        Nornir Sea, the sailing app (was Regatta): sea-app/ in this repository, with its saved forecast
-#                refreshed from Open-Meteo on every build. /regatta/ redirects here. Nothing comes from the iMac.
+#                refreshed from Open-Meteo on every build, and the newest worldwide wind tiles at /sea/wind/ (made by
+#                world_wind.yml, kept in the Actions cache). /regatta/ redirects here. Nothing comes from the iMac.
 #   /legal/      Terms of use and privacy policy
 # Runs when studio/ or home/ change on main, every hour (to refresh Nornir Sea's saved forecast), or by hand.
 #
@@ -25,6 +26,7 @@ on:
 
 permissions:
   contents: read
+  actions: read           # read the world wind tiles from the Actions cache
 
 concurrency:
   group: nornir-site
@@ -48,6 +50,12 @@ jobs:
           [ -n "$SITE_URL" ] || missing="$missing SITE_URL"
           if [ -n "$missing" ]; then echo "::error::Not set up yet, missing:$missing (see the top of site.yml)"; exit 1; fi
       - uses: actions/checkout@v4
+      - name: Newest world wind tiles (from world_wind.yml)
+        uses: actions/cache/restore@v4
+        with:
+          path: wind-out
+          key: sea-wind-none
+          restore-keys: sea-wind-
       - name: Put the site together
         run: bash scripts/build_site.sh dist "$SITE_URL"
       - name: Publish to Cloudflare Pages

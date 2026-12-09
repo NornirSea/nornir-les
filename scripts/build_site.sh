@@ -30,6 +30,14 @@ mkdir -p "$OUT/legal" && cp -r studio/legal/. "$OUT/legal/"
 # Nornir Sea release), plus a fresh saved forecast. The iMac's own forecast pages are personal and not published here.
 mkdir -p "$OUT/sea" && cp -r sea-app/. "$OUT/sea/" && rm -f "$OUT/sea/README.md"
 python3 scripts/sea_forecast.py "$OUT/sea/forecast.json"
+# /sea/wind/ : worldwide wind forecast tiles (ECMWF open data), newest set only; made by world_wind.yml
+if [ -f wind-out/latest.json ]; then
+  RUN=$(python3 -c "import json; print(json.load(open('wind-out/latest.json'))['run'])")
+  mkdir -p "$OUT/sea/wind" && cp wind-out/latest.json "$OUT/sea/wind/" && cp -r "wind-out/$RUN" "$OUT/sea/wind/"
+  echo "World wind tiles: run $RUN, $(find "$OUT/sea/wind" -type f | wc -l) files, $(du -sh "$OUT/sea/wind" | cut -f1)"
+else
+  echo "No world wind tiles yet (world_wind.yml hasn't saved a set); Nornir Sea shows the map without them"
+fi
 echo "Nornir Sea $(grep -o "APP_VERSION = '[0-9.]*'" sea-app/index.html | grep -o '[0-9][0-9.]*')"
 if [ -n "${MAPBOX_TOKEN:-}" ] && [ -f "$OUT/sea/mapbox.js" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" "$OUT/sea/mapbox.js"; fi   # Nornir Sea's Mapbox maps
 
@@ -51,6 +59,10 @@ cat > "$OUT/_headers" <<'EOF'
   Cache-Control: no-cache
 /sea/forecast.json
   Cache-Control: no-cache
+/sea/wind/latest.json
+  Cache-Control: no-cache
+/sea/wind/20*
+  Cache-Control: public, max-age=604800, immutable
 /windfield/orders/index.json
   Cache-Control: no-cache
 EOF

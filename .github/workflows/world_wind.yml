@@ -1,9 +1,10 @@
-name: World wind forecast tiles (ECMWF 0.1 degree open data)
+name: Nornir Sea world wind (ECMWF open data tiles)
 
-# Four times a day, after each ECMWF run's 0.1 degree data is out (about 9.5 h after the run time), cut the
-# newest run's 10 m wind and gust into small tiles and publish them on this repository's GitHub Pages site
-# (nothing is committed, so the repository doesn't grow). Needs Pages turned on once:
-# Settings > Pages > Build and deployment > Source: GitHub Actions.
+# Four times a day, after each ECMWF run's 0.1 degree open data is out (about 9.5 h after the run time), cut the newest
+# run's 10 m wind and gust into small tiles for Nornir Sea's worldwide wind layer (shading, flow lines, arrows).
+# The tiles are kept in this repository's Actions cache (nothing is committed, so the repository doesn't grow) and the
+# Nornir website build (site.yml) puts the newest set at getnornir.com/sea/wind/. This job starts that build when it's done.
+# Data: ECMWF IFS open data, CC BY 4.0 (commercial use allowed with the credit shown in the app).
 
 on:
   schedule:
@@ -13,48 +14,44 @@ on:
       last_step:
         description: "Last forecast hour (144 = 6 days; 21 = quick test)"
         default: "144"
-      deploy:
-        description: "Publish to Pages"
+      publish:
+        description: "Publish (save the tiles and rebuild the website)"
         default: "true"
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  actions: write          # save the tiles to the cache, tidy old sets, start the website build
 
 concurrency:
   group: world-wind
   cancel-in-progress: false
 
 jobs:
-  build:
+  tiles:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - name: Tools
         run: pip install --quiet eccodes numpy scipy
       - name: Cut the newest run into tiles
-        env:
-          MAPBOX_TOKEN: ${{ vars.MAPBOX_TOKEN }}
+        id: cut
         run: |
-          python3 scripts/world_wind.py site/wind --last-step "${{ github.event.inputs.last_step || '144' }}"
-          echo "<!doctype html><title>Nornir wind tiles</title><p>Wind forecast tiles for Windfield. Data: ECMWF IFS open data, CC BY 4.0. See <a href='wind/latest.json'>wind/latest.json</a>." > site/index.html
-          cp -r studio site/studio          # Windfield Studio prototype page and finished models
-          # the public, site-locked Mapbox token lives in a repository variable, not in the code
-          if [ -n "$MAPBOX_TOKEN" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" site/studio/mapbox.js; fi
-          du -sh site; find site -name '*.bin' | wc -l
-      - uses: actions/upload-pages-artifact@v3
+          python3 scripts/world_wind.py wind-out --last-step "${{ github.event.inputs.last_step || '144' }}"
+          RUN=$(python3 -c "import json; print(json.load(open('wind-out/latest.json'))['run'])")
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          du -sh wind-out; find wind-out -name '*.bin' | wc -l
+      - name: Keep the tiles for the website build
+        if: github.event_name == 'schedule' || github.event.inputs.publish == 'true'
+        uses: actions/cache/save@v4
         with:
-          path: site
-
-  deploy:
-    needs: build
-    if: github.event_name == 'schedule' || github.event.inputs.deploy == 'true'
-    runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
-    steps:
-      - id: d
-        uses: actions/deploy-pages@v4
+          path: wind-out
+          key: sea-wind-${{ steps.cut.outputs.run }}-${{ github.run_id }}
+      - name: Drop older tile sets (keep the newest two) and rebuild the website
+        if: github.event_name == 'schedule' || github.event.inputs.publish == 'true'
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --key sea-wind- --sort created_at --order desc --limit 100 --json id -q '.[2:][].id' \
+            | while read -r id; do gh cache delete "$id" -R "$GITHUB_REPOSITORY" || true; done
+          gh workflow run site.yml -R "$GITHUB_REPOSITORY" --ref main

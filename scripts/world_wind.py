@@ -1,4 +1,4 @@
-"""Worldwide wind forecast tiles for Windfield, from ECMWF open data (IFS, 0.1 degree, CC BY 4.0).
+"""Worldwide wind forecast tiles for Nornir Sea, from ECMWF open data (IFS, 0.1 degree, CC BY 4.0).
 
 usage: python world_wind.py OUT_DIR [--run YYYYMMDDHH] [--last-step 144] [--fake]
 
