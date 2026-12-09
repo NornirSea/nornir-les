@@ -517,7 +517,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.24.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.24.2', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -648,7 +648,7 @@ async function switchVenue(key) {
   if (map) for (const id of ['windshade', 'windshade1']) { const src = map.getSource(id);
     if (src && D) src.setCoordinates([G2LL(0, 0), G2LL(nx, 0), G2LL(nx, ny), G2LL(0, ny)]);
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', D ? 'visible' : 'none'); }
-  if (D) setCase(S.cur, false); else { P = []; clearP(); }       // setCase seeds fresh particles for the new model
+  if (D) { setCase(S.cur, false); windLayersOn(); } else { P = []; clearP(); }       // setCase seeds fresh particles for the new model
   S.probe = null; S.pll = null;
   fitView(); renderHours(); if (S.sel >= 0 && FC.hours[S.sel]) selectHour(S.sel, false);
   paintField(); updateReadouts(); updLegend(); draw();
@@ -1773,6 +1773,13 @@ for (const b of document.querySelectorAll('.pills button')) {
   const inp = $(b.dataset.k), sync = () => b.setAttribute('aria-pressed', inp.checked); sync();
   b.onclick = () => { inp.checked = !inp.checked; store(pillKey(b.dataset.k), inp.checked); sync(); inp.onchange && inp.onchange(); };
 }
+// choosing a venue or one of your models switches its shading and flow lines on, so the model shows straight away
+function windLayersOn() {
+  for (const k of motionOK ? ['lColour', 'lFlow'] : ['lColour']) {
+    if ($(k).checked) continue;
+    $(k).checked = true; store(pillKey(k), true);
+    document.querySelector(`.pills [data-k="${k}"]`)?.setAttribute('aria-pressed', true); $(k).onchange && $(k).onchange(); }
+}
 $('tModel').value = TMODEL;
 const driftNote = () => { $('driftNote').hidden = TMODEL === 'tas'; };
 $('tModel').onchange = () => { TMODEL = $('tModel').value; store('tModel', TMODEL); driftNote(); TP = []; draw(); updateReadouts(); };
@@ -1969,6 +1976,7 @@ load().then(async () => {
   tabsInit(); setCase(S.cur, false); setKn(S.kn, false);
   for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
   if (!window.maplibregl) throw new Error('the map library did not load');
+  if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
   makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
   loadTas(); await getForecast(); selectHour(0, false); keepOffline();
 }).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
