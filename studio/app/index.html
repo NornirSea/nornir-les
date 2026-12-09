@@ -1422,7 +1422,7 @@ function mineTiles(pop = true) {
   const d = M.data, k = M.lvl, wkn = +$('wkn').value;
   const at = M.hover || M.probe, c = at ? cellAt(at.lng, at.lat) : null, ok = c !== null && d.R[k][c] !== 255;
   const r = ok ? d.R[k][c] / 100 : 0, dir = ok ? Math.round(d.D[k][c] * 360 / 256) % 360 : 0;
-  $('probe').hidden = !!(M.probe && !M.hover);   // the popup shows it; the strip is for hovering with a mouse
+  $('probe').hidden = true;                      // My models: no strip on the map; tapping shows the reading in a pop-up
   $('probe').innerHTML = !at ? 'Tap the map to read the wind there' : !ok ? 'Outside the model'
     : r * 100 < CALM ? `<b>${(r * wkn).toFixed(1)} kn</b> · nearly calm here (sheltered), direction varies`
     : `<b>${(r * wkn).toFixed(1)} kn</b> from ${dir}° · ${Math.round(r * 100)}% of the forecast${d.Wt[c] >= 50 ? ' · over water' : ''}`;
@@ -1576,9 +1576,9 @@ function refresh() {
   if (mine) {
     map.getSource('box').setData(M.order ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [boxRing(M.order.bbox)]}} : empty);
     map.getSource('domain').setData(empty); map.getSource('zone').setData(empty);
-    $('probe').hidden = false;
-    if (M.data) mineTiles(); else { windPopClose(); $('probe').textContent = 'Pick a model to show it on the map'; }
-  } else { windPopClose(); refreshNew(); }
+    $('probe').hidden = true;
+    if (M.data) mineTiles(); else windPopClose();
+  } else { windPopClose(); $('probe').hidden = false; refreshNew(); }     // New model: the strip guides drawing the area
   if (mine) handles();
   map.setLayoutProperty('field', 'visibility', mine && M.data && M.show.shade && field ? 'visible' : 'none');
   $('legWind').hidden = !(mine && M.data && (M.show.shade || M.show.flow));

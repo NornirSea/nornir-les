@@ -196,13 +196,12 @@ html.night body{background:#0a0000}
   .mapwrap{height:68dvh}
 }
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
-/* colour keys inside the Wind and Tide controls (phones and iPad portrait; on bigger screens they sit on the map) */
-.pkey{display:none;margin-top:12px;font:600 12px var(--num);color:var(--mute)}
-/* phones and iPad portrait: no zoom buttons (pinch to zoom), colour keys in the controls, boat details in the menu */
+/* colour keys sit inside the Wind and Tide controls, not on the map; no "tap the map" strip (the pop-up shows the reading) */
+.pkey{margin-top:12px;font:600 12px var(--num);color:var(--mute)}
+.legs,.probe{display:none!important}
+/* phones and iPad portrait: no zoom buttons (pinch to zoom), boat details in the menu */
 @media (max-width:900px){
   #zin,#zout{display:none}
-  .legs{display:none}
-  .pkey{display:block}
   #tabs [data-t=pBoat]{display:none}
   .drawer{width:min(88vw,360px)}
   .drawer #pBoat{display:block;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 18px 14px}
@@ -499,7 +498,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.21.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.22.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
