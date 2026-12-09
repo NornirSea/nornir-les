@@ -366,6 +366,19 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .fcGrab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
   #colM .hours{max-height:140px;transition:max-height .25s ease,margin .25s ease}
   #colM.folded .hours{max-height:0;margin-top:0;padding-bottom:0;overflow:hidden}
+  /* five narrow hour cards across the screen; the selected hour sits in the middle, wider and brighter, like a dial */
+  #colM .hours{gap:5px;padding-left:calc(50% - 40px);padding-right:calc(50% - 40px);scroll-snap-type:x mandatory;scrollbar-width:none}
+  #colM .hours::-webkit-scrollbar{display:none}
+  #colM .hr{flex:0 0 min(62px,calc((100vw - 138px) / 4));scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px 4px;border-left-width:4px;opacity:.82;text-align:center}
+  #colM .hr .t{font-size:13px;grid-row:auto}#colM .hr .t small{font-size:10px}
+  #colM .hr .d{justify-self:auto}#colM .hr .d svg{width:16px;height:16px}#colM .hr .d .dg{display:none}
+  #colM .hr .w{font-size:20px;margin:0}#colM .hr .w small{font-size:11px}
+  #colM .hr .m{margin:0;gap:0;font-size:10px;justify-content:center}#colM .hr .m .chip:not(.tide){display:none}#colM .hr .m .chip{padding:0 2px;white-space:nowrap;font-size:min(10px,calc((100vw - 138px) / 23))}
+  #colM .hr[aria-current=true]{flex-basis:80px;opacity:1;border-width:2px;border-left-width:6px;background:rgba(40,52,64,.92);box-shadow:0 0 0 1px var(--sig),0 0 12px rgba(0,0,0,.45)}
+  #colM .hr[aria-current=true] .t{font-size:15px;color:#fff}#colM .hr[aria-current=true] .w{font-size:26px}#colM .hr[aria-current=true] .d svg{width:19px;height:19px}
+  html.night #colM .hr[aria-current=true]{background-color:rgba(48,10,10,.95)!important;border-width:2px!important;border-left-width:6px!important}
+  html.night #colM .hr[aria-current=true] .t{color:var(--ink)}
+  #colM .hday{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:.06em;padding:0 1px;align-self:center}
   /* clear of the iPhone's status bar and notch along the top */
   .menuBtn,.inst,.instBtn{top:calc(22px + env(safe-area-inset-top))}            /* clear of the status bar's fade, not just the bar */
   .rail,.lpop{top:calc(var(--ibh,44px) + 36px + env(safe-area-inset-top))}
@@ -598,7 +611,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.31.2', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.32.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1928,7 +1941,7 @@ function renderHours() {
     return dayLbl + `<button class="hr" role="option" data-i="${i}" aria-current="${i === S.sel}" style="--c:${css(col(f.w))}">
       <span class="t">${fmt12(h.ms)}</span>
       <span class="w">${Math.round(f.w)}<small>/${Math.round(f.g ?? f.w)}</small></span>
-      <span class="d">${f.d != null ? arrowSvg(f.d, 'currentColor') + d3(f.d) : ''}</span>
+      <span class="d">${f.d != null ? arrowSvg(f.d, 'currentColor') + `<span class="dg">${d3(f.d)}</span>` : ''}</span>
       <span class="m">${shift >= 10 ? `<span class="chip shift">shift ${Math.round(shift)}°</span>` : ''}
         ${(TD || TT) && (!FCP || (FCP[1] < -39 && FCP[0] > 143 && FCP[0] < 149.5)) ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
         ${nc ? (nc[1] <= 22.5 ? `<span class="chip les">${caseLabel(nc[0])} model</span>` : `<span class="chip">no model</span>`) : ''}</span>
@@ -1944,7 +1957,8 @@ function selectHour(i, scroll) {
     `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is ${Math.round(nc[1])}° from the nearest model (${caseLabel(nc[0])}), so the map stays on ${caseLabel(S.cur)}.`) : '';
   $('selHour').innerHTML = selLabel(h.ms);
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
-  if (scroll) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  const dial = matchMedia('(max-width:600px)').matches;      // phones: the selected card always sits in the middle of the strip
+  if (scroll || dial) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: dial ? 'center' : 'nearest', behavior: scroll ? 'smooth' : 'auto' });
   fwUpdate(); tidePanel(); paintField(); updateReadouts();
 }
 function windFree(h, f) {                   // the Wind panel without a venue pack: the forecast for the hour
@@ -1957,7 +1971,13 @@ let playT = null;
 $('playBtn').onclick = () => { if (playT) { clearInterval(playT); playT = null; $('playBtn').textContent = '▶'; return; }
   $('playBtn').textContent = '❚❚'; playT = setInterval(() => selectHour((S.sel + 1) % FC.hours.length, true), 1300); };
 $('nowBtn').onclick = () => selectHour(0, true);
-$('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, false); });
+$('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, matchMedia('(max-width:600px)').matches); });
+// phones: swipe the strip like a dial; the card that settles in the middle becomes the selected hour
+{ let st = 0; const hs = $('hours');
+  hs.addEventListener('scroll', () => { if (!matchMedia('(max-width:600px)').matches) return; clearTimeout(st); st = setTimeout(() => {
+    const r = hs.getBoundingClientRect(), cx = r.left + r.width / 2; let best = null, bd = Infinity;
+    for (const b of hs.querySelectorAll('.hr')) { const q = b.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - cx); if (d < bd) { bd = d; best = b; } }
+    if (best && r.width && +best.dataset.i !== S.sel) selectHour(+best.dataset.i, true); }, 160); }, {passive: true}); }
 $('fcModel').innerHTML = FMODELS.map(m => `<option value="${m[0]}">${m[2]}</option>`).join('');
 $('fcModel').onchange = () => { S.model = $('fcModel').value; store('model', S.model); renderHours();
   let i = Math.max(0, S.sel); if ((FC.hours[i]?.[S.model] || {}).w == null) i = Math.max(0, FC.hours.findIndex(h => (h[S.model] || {}).w != null));
