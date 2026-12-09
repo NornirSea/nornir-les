@@ -346,7 +346,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     background:rgba(11,15,19,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
   #tabs button{min-height:46px;font-size:17px;color:var(--ink)}
   body:not(.sheet) #tabs button[aria-pressed=true]{background:none;box-shadow:none}   /* closed: neither button looks pressed */
-  .panels{position:fixed;left:8px;right:8px;bottom:calc(var(--tb) + 44px);z-index:25;
+  .panels{position:fixed;left:22px;right:22px;bottom:calc(var(--tb) + 44px);z-index:25;   /* same width as the Wind/Tide bar */
     max-height:calc(100dvh - 190px - env(safe-area-inset-bottom) - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
     padding:0 8px 8px;border-radius:16px;background:rgba(11,15,19,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     transform:translateY(calc(100% + 90px));transition:transform .28s ease;visibility:hidden}
@@ -643,7 +643,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.35.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.35.2', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
