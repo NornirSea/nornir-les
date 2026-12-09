@@ -517,7 +517,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.25.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.26.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -553,7 +553,8 @@ async function getPack(url, label) {      // pack file -> { M: its description, 
   const res = await fetch(url + '?v=' + APP_VERSION); if (!res.ok) throw new Error(label + ' did not load'); KEEP.push(url + '?v=' + APP_VERSION);
   const total = +res.headers.get('Content-Length') || 0, rd = res.body.getReader(), chunks = []; let got = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length;
-    $('loading').textContent = `LOADING ${label.toUpperCase()}… ${(got / 1e6).toFixed(1)} MB${total ? ' of ' + (total / 1e6).toFixed(1) : ''}`; }
+    const mb = `${(got / 1e6).toFixed(1)} MB${total ? ' of ' + (total / 1e6).toFixed(1) : ''}`, ld = $('loading');   // the start-up screen, or the Wind panel once the app is open
+    if (ld) ld.textContent = `LOADING ${label.toUpperCase()}… ${mb}`; else if ($('caseNote')) $('caseNote').textContent = `loading ${mb}`; }
   const M = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
   const zb = Uint8Array.from(atob(M.bin), c => c.charCodeAt(0));
   const raw = new Uint8Array(await new Response(new Blob([zb]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -611,6 +612,7 @@ async function loadWF(o) {
 }
 const VCACHE = new Map();                   // venues opened this session, ready to switch back to at once
 async function chooseVenue(key) {
+  if (key === 'forecast') { D = null; VENUE = null; return; }      // the worldwide forecast: no venue model
   const hit = VCACHE.get(key);
   if (hit) ({ D, C, nx, ny, N, dem, isW, paths, labels } = hit);
   else {
@@ -628,13 +630,14 @@ function applyVenue() {                     // the Wind panel and title for the 
   REF0 = REF0 || $('refLbl').innerHTML; CREDIT0 = CREDIT0 || $('brandCredit').innerHTML;
   $('cases').innerHTML = D ? D.cases.map(c => `<button data-c="${c.name}" aria-pressed="false">${caseLabel(c.name)}<small>${d3(c.dir_from)}°</small></button>`).join('') : '';
   for (const b of $('cases').children) b.onclick = () => setCase(b.dataset.c, true);
-  $('windVenue').hidden = false; $('windVenue').classList.toggle('locked', !D); $('windFree').hidden = false;
+  const fcOnly = store('venue') === 'forecast';
+  $('windVenue').hidden = fcOnly; $('windVenue').classList.toggle('locked', !D); $('windFree').hidden = false;
   const signedIn = typeof NA !== 'undefined' && NA.user();
-  $('venueLock').hidden = !!D;
+  $('venueLock').hidden = !!D || fcOnly;
   $('venueLockT').textContent = signedIn ? 'Your account doesn\'t include the Hobart reach wind model at the moment.' : 'Sign in or create a free account to use the Hobart reach wind model: free for 30 days, no card needed.';
   $('venueLockB').hidden = !!signedIn; $('venueLockB').onclick = () => openAcct();
   $('refLbl').innerHTML = D?.wf ? 'WIND SPEED <span>the model\'s inflow wind, 10 m</span>' : REF0;
-  $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : 'Sailing wind, tides and currents';
+  $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : fcOnly ? 'Worldwide forecast wind (ECMWF), tides and currents' : 'Sailing wind, tides and currents';
   $('brandCredit').innerHTML = D && !D.wf ? CREDIT0 : (D?.wf ? 'Wind: Windfield model (PALM over Copernicus DEM, ESA WorldCover). ' : '')
     + 'Currents: CSIRO TASSE Storm Bay model (CC BY 4.0); elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred"></span>.';
   for (const el of document.querySelectorAll('.mapcred')) el.textContent = MB.on ? 'Mapbox, OpenStreetMap, OpenSeaMap, Mapzen terrain' : 'OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain';
@@ -648,16 +651,18 @@ async function switchVenue(key) {
   if (map) for (const id of ['windshade', 'windshade1']) { const src = map.getSource(id);
     if (src && D) src.setCoordinates([G2LL(0, 0), G2LL(nx, 0), G2LL(nx, ny), G2LL(0, ny)]);
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', D ? 'visible' : 'none'); }
-  if (D) { setCase(S.cur, false); windLayersOn(); } else { P = []; clearP(); }       // setCase seeds fresh particles for the new model
+  if (D) { setCase(S.cur, false); windLayersOn(); } else { P = []; clearP(); if (key === 'forecast') windLayersOn(); }
+  FW.P = []; fwUpdate();       // setCase seeds fresh particles for the new model
   S.probe = null; S.pll = null;
-  fitView(); renderHours(); if (S.sel >= 0 && FC.hours[S.sel]) selectHour(S.sel, false);
+  if (key !== 'forecast') fitView();            // the worldwide forecast keeps the map where it is
+  renderHours(); if (S.sel >= 0 && FC.hours[S.sel]) selectHour(S.sel, false);
   paintField(); updateReadouts(); updLegend(); draw();
   sel.disabled = false;
 }
 function venueMenu() {                      // the Venue dropdown
   const hob = CAT.packs.find(p => p.kind === 'les'), cur = store('venue') || 'hobart', signed = typeof NA !== 'undefined' && NA.user();
   const o = (v, t, dis) => `<option value="${v}"${dis ? ' disabled' : ''}${v === cur ? ' selected' : ''}>${t}</option>`;
-  $('venueSel').innerHTML = `<optgroup label="Tuned venues">${o('hobart', `${hob ? 'Hobart reach (Derwent)' : 'Hobart'} · AUS`)}</optgroup>`
+  $('venueSel').innerHTML = `<optgroup label="Forecast">${o('forecast', 'Forecast · worldwide')}</optgroup><optgroup label="Tuned venues">${o('hobart', `${hob ? 'Hobart reach (Derwent)' : 'Hobart'} · AUS`)}</optgroup>`
     + `<optgroup label="Coming soon">${SOON.map(([n, c], i) => o('soon' + i, `${n} · ${c} · coming soon`, true)).join('')}</optgroup>`
     + `<optgroup label="My models (Windfield)">${!signed ? o('-', 'Sign in to see your Windfield models', true)
       : WF.mine.length ? WF.mine.map(m => o('wf:' + m.id, `${m.name} · ${m.runs.length} direction${m.runs.length > 1 ? 's' : ''}`)).join('')
@@ -678,7 +683,7 @@ async function load() {
   try { SAVEDFC = await (await fetch('forecast.json?v=' + APP_VERSION)).json(); } catch (e) { SAVEDFC = null; }
   await loadMyModels();
   const want = store('venue') || 'hobart';
-  await chooseVenue(want); if (!D && want !== 'hobart') await chooseVenue('hobart');
+  await chooseVenue(want); if (!D && want !== 'hobart' && want !== 'forecast') await chooseVenue('hobart');
   const sb = CAT.packs.find(p => p.kind === 'tides-detail' && allowed(p));
   if (sb) await loadSB(sb);
 }
@@ -1555,7 +1560,7 @@ function fwUpdate() {                    // after a move or a new time: fetch th
 function fwNote() {
   const el = $('fwNote'); if (!el) return;
   const other = !['ecmwf', 'ecmwf9'].includes(S.model);
-  el.hidden = !FW.meta;
+  el.hidden = !FW.meta || !!D;
   el.textContent = !FW.meta ? '' : FW.k < 0 ? 'Map wind: beyond the ECMWF map forecast (6 days).'
     : `Map shading and flow: ECMWF open data, ${(['ecmwf', 'ecmwf9'].includes(S.model) ? '' : `while the cards show ${fmName(S.model)}, `)}every 3 h.`;
 }
@@ -1569,7 +1574,7 @@ function fwView() {
 const inVenue = (lon, lat) => { if (!D) return false; const [gx, gy] = LL2G(lon, lat); if (gx < 0 || gy < 0 || gx >= nx || gy >= ny) return false;
   return !isNaN(C[S.cur].rel[(gy | 0) * nx + (gx | 0)]); };
 function fwDraw() {                      // shading and arrows on the field canvas (fx), under the tide layers
-  if (!FW.meta || FW.k < 0 || !W) return;
+  if (!FW.meta || FW.k < 0 || !W || D) return;                   // a venue model is shown on its own, never mixed with the worldwide forecast
   const shade = $('lColour').checked, arrows = $('lArrows').checked; if (!shade && !arrows) return;
   const V = fwView();
   if (shade) {
@@ -1593,7 +1598,7 @@ function fwDraw() {                      // shading and arrows on the field canv
   }
 }
 function fwFlow(faded) {                 // forecast flow lines, on the same canvas as the venue model's (skipping its area)
-  if (!FW.meta || FW.k < 0 || !W || !$('lFlow').checked) { FW.P = []; return; }
+  if (!FW.meta || FW.k < 0 || !W || !$('lFlow').checked || D) { FW.P = []; return; }
   if (!faded) { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
   const V = fwView(), want = Math.round(Math.min(1400, Math.max(250, W * H / 1300))), shaded = $('lColour').checked;
   const spawn = p => { for (let t = 0; t < 4; t++) { p.x = Math.random() * W; p.y = Math.random() * H; const [lo, la] = V.toLL(p.x, p.y); if (!inVenue(lo, la)) break; }
