@@ -358,12 +358,12 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   html.night .sbar{background:#0a0101}
   html.standalone .sbar{display:none}
 }
-@media (min-width:601px){.fcMod{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
+@media (min-width:601px){.fcMod,.fcDay{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
 /* Waves and Saved: phones only for now (placeholders until waves, tracks and waypoints arrive) */
 @media (min-width:601px){#tabs [data-t=pWaves],#tabs [data-t=pSaved],#pWaves,#pSaved{display:none!important}}
 .fcGrab{display:none}
 @media (max-width:600px){
-  #tabs{bottom:var(--tb);padding:2px}
+  #tabs{bottom:var(--tb);padding:2px;left:22px;right:22px}
   #tabs button{font-size:15px;min-height:34px;padding:4px 6px}
   /* the hour cards fold down to a slim bar: tap or swipe the handle in the middle */
   .fcGrab{display:flex;justify-content:center;align-items:center;width:100%;height:18px;margin:-6px 0 2px;padding:0;border:0;background:none;cursor:pointer}
@@ -388,7 +388,9 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colM.folded .hframe{display:none}
   #colM .card.fc{position:relative;padding:4px 8px 6px}
   #colM .fcGrab{position:absolute;top:0;left:50%;transform:translateX(-50%);width:76px;height:22px;margin:0;z-index:3}
-  #colM .fchead{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;min-height:15px}   /* the middle column keeps the handle clear of the words */
+  #colM .fchead{display:grid;grid-template-columns:1fr minmax(70px,auto) 1fr;column-gap:8px;align-items:center;min-height:15px;padding-top:7px}
+  .fcDay{grid-column:2;justify-self:center;font:700 11px var(--num);letter-spacing:.03em;color:var(--ink);white-space:nowrap}
+  #colM .fcGrab{align-items:flex-start;padding-top:3px}#colM .fcGrab i{height:4px;width:36px}   /* the middle column keeps the handle clear of the words */
   #colM .fchead .lbl{grid-column:1;justify-self:start}#colM .fcMod{grid-column:3;justify-self:end}
   #colM .fchead .lbl{flex:none;font-size:11px;white-space:nowrap}#colM .fcW{display:none}
   .fcMod{font:600 11px var(--num);letter-spacing:.04em;color:var(--mute);white-space:nowrap;text-transform:uppercase}
@@ -523,7 +525,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <button class="fcGrab" id="fcGrab" type="button" aria-label="Hide the hour cards" aria-expanded="true"><i></i></button>
       <div class="fchead">
         <div class="lbl" style="margin:0"><b style="font-weight:inherit"><span class="fcW">FORECAST · </span><i id="fcPlace" style="font-style:normal">HOBART</i></b></div>
-        <span class="fcMod" id="fcMod"></span>
+        <span class="fcDay" id="fcDay"></span><span class="fcMod" id="fcMod"></span>
       </div>
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
     </div>
@@ -583,6 +585,8 @@ const hourIn = (ms, tz) => +dtf(tz, { hour: 'numeric', hourCycle: 'h23' }).forma
 const fmt12 = ms => { const h = hourIn(ms, TZ); return `${h % 12 || 12}<small>${h < 12 ? 'am' : 'pm'}</small>`; };
 const fmtH = ms => dtf(TZ, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ms);
 const fmtD = ms => dtf(TZ, { weekday: 'short', day: 'numeric' }).format(ms);
+const fmtDay = ms => { const p = Object.fromEntries(dtf(TZ, { weekday: 'short', day: 'numeric', month: 'short' }).formatToParts(ms).map(x => [x.type, x.value]));
+  return `${p.weekday} ${p.day} ${p.month}`.replace(/\./g, ''); };          // Wed 27 Nov, in the forecast spot's time zone
 // the zone's usual short name (AEDT, AWST, NZDT, PST, CET...), else UTC+n
 function tzAb(tz, ms) {
   for (const l of ['en-AU', 'en-NZ', 'en-US', 'en-GB']) {
@@ -629,7 +633,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.33.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.34.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1975,7 +1979,7 @@ function selectHour(i, scroll) {
   if (nc && nc[1] <= 22.5 && nc[0] !== S.cur) setCase(nc[0], false);
   $('windNote').textContent = nc ? (nc[1] <= 22.5 ? `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is within ${Math.round(nc[1])}° of the ${caseLabel(nc[0])} model, so the map shows it.` :
     `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is ${Math.round(nc[1])}° from the nearest model (${caseLabel(nc[0])}), so the map stays on ${caseLabel(S.cur)}.`) : '';
-  $('selHour').innerHTML = selLabel(h.ms);
+  $('selHour').innerHTML = selLabel(h.ms); $('fcDay').textContent = fmtDay(h.ms);
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
   const dial = matchMedia('(max-width:600px)').matches;      // phones: the selected card always sits in the middle of the strip
   if (scroll || dial) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: dial ? 'center' : 'nearest', behavior: scroll ? 'smooth' : 'auto' });
@@ -1999,10 +2003,12 @@ function dialFx() {                          // card width (five across), and ea
   if (!DIALQ.matches) { for (const b of hs.querySelectorAll('.hr')) { b.style.transform = ''; b.style.opacity = ''; } return; }
   const cw = hs.clientWidth; if (!cw) return;
   const w = Math.floor((cw - 20) / 5); if (hs.style.getPropertyValue('--hw') !== w + 'px') hs.style.setProperty('--hw', w + 'px');
-  const mid = hs.scrollLeft + cw / 2; let h = 0;
+  const mid = hs.scrollLeft + cw / 2; let h = 0, near = null, nd = Infinity;
   for (const b of hs.querySelectorAll('.hr')) { const c = b.offsetLeft + b.offsetWidth / 2, k = Math.max(0, 1 - Math.abs(c - mid) / (w + 5));
+    if (Math.abs(c - mid) < nd) { nd = Math.abs(c - mid); near = b; }
     if (Math.abs(c - mid) > cw) { if (b.style.transform) { b.style.transform = ''; b.style.opacity = ''; } continue; }
     b.style.transform = k ? `scale(${(1 + DIALS * k).toFixed(3)})` : ''; b.style.opacity = (.75 + .25 * k).toFixed(2); h = h || b.offsetHeight; }
+  const nh = near && FC.hours[+near.dataset.i]; if (nh) $('fcDay').textContent = fmtDay(nh.ms);   // the date follows the dial as it turns
   if (h) Object.assign(fr.style, { width: Math.round(w * (1 + DIALS)) + 4 + 'px', height: Math.round(h * (1 + DIALS)) + 4 + 'px',
     left: Math.round(hs.offsetLeft + cw / 2 - (w * (1 + DIALS)) / 2) - 2 + 'px', top: Math.round(hs.offsetTop + 6 + h / 2 - (h * (1 + DIALS)) / 2) - 2 + 'px' });
 }
