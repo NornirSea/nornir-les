@@ -356,6 +356,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   html.night .sbar{background:#0a0101}
   html.standalone .sbar{display:none}
 }
+@media (min-width:601px){.hwrap{display:contents}.hframe,.hr .dy{display:none}}
 /* Waves and Saved: phones only for now (placeholders until waves, tracks and waypoints arrive) */
 @media (min-width:601px){#tabs [data-t=pWaves],#tabs [data-t=pSaved],#pWaves,#pSaved{display:none!important}}
 .fcGrab{display:none}
@@ -366,19 +367,22 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .fcGrab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
   #colM .hours{max-height:140px;transition:max-height .25s ease,margin .25s ease}
   #colM.folded .hours{max-height:0;margin-top:0;padding-bottom:0;overflow:hidden}
-  /* five narrow hour cards across the screen; the selected hour sits in the middle, wider and brighter, like a dial */
-  #colM .hours{gap:5px;padding-left:calc(50% - 40px);padding-right:calc(50% - 40px);scroll-snap-type:x mandatory;scrollbar-width:none}
+  /* five hour cards evenly across the strip, like a dial: an orange frame stays fixed in the middle and the cards slide under it;
+     the card under the frame grows and brightens as it arrives (JS sets the card width --hw and each card's scale) */
+  .hwrap{position:relative}
+  #colM .hours{--hw:62px;gap:5px;padding:6px calc(2 * var(--hw) + 10px);scroll-snap-type:x mandatory;scrollbar-width:none;position:relative}
   #colM .hours::-webkit-scrollbar{display:none}
-  #colM .hr{flex:0 0 min(62px,calc((100vw - 138px) / 4));scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px 4px;border-left-width:4px;opacity:.82;text-align:center}
+  #colM .hr{flex:0 0 var(--hw);scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px 4px;border-left-width:4px;opacity:.75;text-align:center;position:relative;will-change:transform}
+  #colM .hr[aria-current=true]{border-color:var(--line);border-left-color:var(--c);box-shadow:none}
+  html.night #colM .hr[aria-current=true]{border-color:var(--line)!important;border-left-color:var(--c)!important}
   #colM .hr .t{font-size:13px;grid-row:auto}#colM .hr .t small{font-size:10px}
+  #colM .hr .dy{position:absolute;top:0;left:0;right:0;font:700 8.5px/9px var(--num);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
   #colM .hr .d{justify-self:auto}#colM .hr .d svg{width:16px;height:16px}#colM .hr .d .dg{display:none}
   #colM .hr .w{font-size:20px;margin:0}#colM .hr .w small{font-size:11px}
-  #colM .hr .m{margin:0;gap:0;font-size:10px;justify-content:center}#colM .hr .m .chip:not(.tide){display:none}#colM .hr .m .chip{padding:0 2px;white-space:nowrap;font-size:min(10px,calc((100vw - 138px) / 23))}
-  #colM .hr[aria-current=true]{flex-basis:80px;opacity:1;border-width:2px;border-left-width:6px;background:rgba(40,52,64,.92);box-shadow:0 0 0 1px var(--sig),0 0 12px rgba(0,0,0,.45)}
-  #colM .hr[aria-current=true] .t{font-size:15px;color:#fff}#colM .hr[aria-current=true] .w{font-size:26px}#colM .hr[aria-current=true] .d svg{width:19px;height:19px}
-  html.night #colM .hr[aria-current=true]{background-color:rgba(48,10,10,.95)!important;border-width:2px!important;border-left-width:6px!important}
-  html.night #colM .hr[aria-current=true] .t{color:var(--ink)}
-  #colM .hday{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:.06em;padding:0 1px;align-self:center}
+  #colM .hr .m{margin:0;gap:0;font-size:10px;justify-content:center}#colM .hr .m .chip:not(.tide){display:none}#colM .hr .m .chip{padding:0 2px;white-space:nowrap;font-size:min(10px,calc(var(--hw) / 6.2))}
+  #colM .hday{display:none}
+  .hframe{display:block;position:absolute;pointer-events:none;border:2px solid var(--sig);border-radius:11px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 14px rgba(0,0,0,.35);z-index:2}
+  #colM.folded .hframe{display:none}
   /* clear of the iPhone's status bar and notch along the top */
   .menuBtn,.inst,.instBtn{top:calc(22px + env(safe-area-inset-top))}            /* clear of the status bar's fade, not just the bar */
   .rail,.lpop{top:calc(var(--ibh,44px) + 36px + env(safe-area-inset-top))}
@@ -507,7 +511,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div class="fchead">
         <div class="lbl" style="margin:0"><b style="font-weight:inherit">FORECAST · <i id="fcPlace" style="font-style:normal">HOBART</i></b></div>
       </div>
-      <div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div>
+      <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
     </div>
   </div>
   <div class="mapwrap" id="fig">
@@ -611,7 +615,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.32.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.32.1', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1938,7 +1942,7 @@ function renderHours() {
     const dayLbl = newDay && i ? `<div class="hday">${dd}</div>` : '';
     const shift = prev != null && f.d != null ? angd(f.d, prev) : 0; prev = f.d;
     const v = FCP ? vfcAt(h.ms) : f, nc = v.d != null ? nearestCase(v.d, v.w, h.ms) : null, eta = etaAt(h.ms), rising = etaAt(h.ms + 6e5) > eta;
-    return dayLbl + `<button class="hr" role="option" data-i="${i}" aria-current="${i === S.sel}" style="--c:${css(col(f.w))}">
+    return dayLbl + `<button class="hr" role="option" data-i="${i}" aria-current="${i === S.sel}" style="--c:${css(col(f.w))}">${newDay && i ? `<span class="dy">${dd.split(' ')[0]}</span>` : ''}
       <span class="t">${fmt12(h.ms)}</span>
       <span class="w">${Math.round(f.w)}<small>/${Math.round(f.g ?? f.w)}</small></span>
       <span class="d">${f.d != null ? arrowSvg(f.d, 'currentColor') + `<span class="dg">${d3(f.d)}</span>` : ''}</span>
@@ -1973,8 +1977,23 @@ $('playBtn').onclick = () => { if (playT) { clearInterval(playT); playT = null; 
 $('nowBtn').onclick = () => selectHour(0, true);
 $('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, matchMedia('(max-width:600px)').matches); });
 // phones: swipe the strip like a dial; the card that settles in the middle becomes the selected hour
-{ let st = 0; const hs = $('hours');
-  hs.addEventListener('scroll', () => { if (!matchMedia('(max-width:600px)').matches) return; clearTimeout(st); st = setTimeout(() => {
+const DIALQ = matchMedia('(max-width:600px)'), DIALS = .12;      // DIALS: how much bigger the card under the frame is
+function dialFx() {                          // card width (five across), and each card's size by how close it is to the middle
+  const hs = $('hours'), fr = $('hframe');
+  if (!DIALQ.matches) { for (const b of hs.querySelectorAll('.hr')) { b.style.transform = ''; b.style.opacity = ''; } return; }
+  const cw = hs.clientWidth; if (!cw) return;
+  const w = Math.floor((cw - 20) / 5); if (hs.style.getPropertyValue('--hw') !== w + 'px') hs.style.setProperty('--hw', w + 'px');
+  const mid = hs.scrollLeft + cw / 2; let h = 0;
+  for (const b of hs.querySelectorAll('.hr')) { const c = b.offsetLeft + b.offsetWidth / 2, k = Math.max(0, 1 - Math.abs(c - mid) / (w + 5));
+    if (Math.abs(c - mid) > cw) { if (b.style.transform) { b.style.transform = ''; b.style.opacity = ''; } continue; }
+    b.style.transform = k ? `scale(${(1 + DIALS * k).toFixed(3)})` : ''; b.style.opacity = (.75 + .25 * k).toFixed(2); h = h || b.offsetHeight; }
+  if (h) Object.assign(fr.style, { width: Math.round(w * (1 + DIALS)) + 4 + 'px', height: Math.round(h * (1 + DIALS)) + 4 + 'px',
+    left: Math.round(hs.offsetLeft + cw / 2 - (w * (1 + DIALS)) / 2) - 2 + 'px', top: Math.round(hs.offsetTop + 6 + h / 2 - (h * (1 + DIALS)) / 2) - 2 + 'px' });
+}
+{ let st = 0, raf = 0; const hs = $('hours');
+  addEventListener('resize', () => requestAnimationFrame(dialFx)); DIALQ.addEventListener('change', dialFx);
+  new MutationObserver(() => requestAnimationFrame(dialFx)).observe(hs, { childList: true });
+  hs.addEventListener('scroll', () => { if (!DIALQ.matches) return; if (!raf) raf = requestAnimationFrame(() => { raf = 0; dialFx(); }); clearTimeout(st); st = setTimeout(() => {
     const r = hs.getBoundingClientRect(), cx = r.left + r.width / 2; let best = null, bd = Infinity;
     for (const b of hs.querySelectorAll('.hr')) { const q = b.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - cx); if (d < bd) { bd = d; best = b; } }
     if (best && r.width && +best.dataset.i !== S.sel) selectHour(+best.dataset.i, true); }, 160); }, {passive: true}); }
@@ -2117,7 +2136,7 @@ setInterval(tick, 250); swLaps(); tick();
 // tabs (phone)
 // phones: the hour cards fold down to a slim bar (remembered); the handle sits in the middle of their top edge
 const fcFold = f => { $('colM').classList.toggle('folded', f); $('fcGrab').setAttribute('aria-expanded', !f);
-  $('fcGrab').setAttribute('aria-label', f ? 'Show the hour cards' : 'Hide the hour cards'); store('fcFold', f); setTimeout(mapPad, 280); };
+  $('fcGrab').setAttribute('aria-label', f ? 'Show the hour cards' : 'Hide the hour cards'); store('fcFold', f); setTimeout(() => { mapPad(); dialFx(); }, 280); };
 fcFold(!!store('fcFold'));
 $('fcGrab').onclick = () => fcFold(!$('colM').classList.contains('folded'));
 { let y0 = null;                                          // or swipe it down to fold, up to open
