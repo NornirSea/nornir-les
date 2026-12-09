@@ -305,6 +305,37 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colL{width:288px}
   #colM{position:fixed;left:308px;right:10px;bottom:10px;z-index:20}
 }
+/* phones: the map fills the screen, as in Windfield. The hour cards run along the bottom, see-through; under them the Wind
+   and Tide buttons slide that panel up over the map (tap again, tap the map, or swipe the handle down to close it) */
+.grab{display:none;position:sticky;top:0;z-index:2;justify-content:center;align-items:center;margin:0 -8px;padding:8px 0 6px;cursor:pointer;
+  background:linear-gradient(rgba(11,15,19,.7),rgba(11,15,19,0));border:0;width:calc(100% + 16px)}
+.grab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
+@media (max-width:600px){
+  body{overflow:hidden}
+  .app{display:block;height:100dvh;padding:0}
+  .mapwrap{position:fixed;inset:0;height:auto;min-height:0;border:0;border-radius:0}
+  #colM{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:20}
+  #colM .card{background:rgba(19,26,33,.55);border-color:rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:8px 10px}
+  #colM .fchead .lbl{font-size:11.5px}
+  #colM .hours{margin-top:6px;padding-bottom:2px}
+  #colM .hr{flex:0 0 128px;padding:5px 8px;background:rgba(24,33,42,.62);border-color:rgba(255,255,255,.1);border-left-color:var(--c)}
+  #colM .hr[aria-current=true]{border-color:var(--sig);border-left-color:var(--c)}
+  #colM .hr .w{font-size:22px}
+  #tabs{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;
+    background:rgba(11,15,19,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #tabs button{min-height:46px;font-size:17px;color:var(--ink)}
+  body:not(.sheet) #tabs button[aria-pressed=true]{background:none;box-shadow:none}   /* closed: neither button looks pressed */
+  .panels{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:25;
+    max-height:calc(100dvh - 190px - env(safe-area-inset-bottom) - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    padding:0 8px 8px;border-radius:16px;background:rgba(11,15,19,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    transform:translateY(calc(100% + 90px));transition:transform .28s ease;visibility:hidden}
+  body.sheet .panels{transform:none;visibility:visible}
+  .panels .card{background:rgba(19,26,33,.82);border-color:rgba(255,255,255,.1)}
+  .panels .grab{display:flex}
+  .maplibregl-ctrl-bottom-right{bottom:calc(var(--mb, 0px) + 4px)}
+  .mblogo{bottom:calc(var(--mb, 0px) + 8px)}
+}
+@media (max-width:600px) and (prefers-reduced-motion:reduce){.panels{transition:none}}
 </style>
 </head>
 <body>
@@ -348,6 +379,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div class="sub">Venue wind models, tides and currents for sailors, on the water and ahead of the race.</div></div>
     <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true">Wind</button><button data-t="pTide" aria-pressed="false">Tide</button><button data-t="pBoat" aria-pressed="false">Boat</button></div>
     <div class="panels">
+      <button class="grab" type="button" aria-label="Close"><i></i></button>
       <section class="card show" id="pWind">
         <div class="lbl">VENUE</div>
         <select id="venueSel" class="sel" aria-label="Wind model venue"></select>
@@ -521,7 +553,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.28.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.29.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1239,7 +1271,7 @@ function mapPad() {                           // the part of the map not covered
   if (getComputedStyle(fig).position === 'fixed') for (const el of [$('colL'), $('colM')]) {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
     if (r.top <= f.top + 20 && r.bottom >= f.bottom - 20) p.left = Math.max(p.left, Math.round(r.right - f.left));   // full-height column
-    else if (r.bottom >= f.bottom - 20) p.bottom = Math.max(p.bottom, Math.round(f.bottom - r.top)); }             // strip along the bottom
+    else if (r.bottom >= f.bottom - 90) p.bottom = Math.max(p.bottom, Math.round(f.bottom - r.top)); }             // strip along the bottom (on phones, above the Wind and Tide buttons)
   const ro = document.documentElement.style; ro.setProperty('--ml', p.left + 'px'); ro.setProperty('--mb', p.bottom + 'px');
   if (map) map.setPadding(p);
 }
@@ -1387,6 +1419,7 @@ function makeMap() {
       const nearGauge = Math.hypot((e.lngLat.lng - 147.3353) * Math.cos(42.886 * deg), e.lngLat.lat + 42.8858) * 111.2 < 3;
       if (nearGauge) setTideAt(null); else if (tasEta(e.lngLat.lng, e.lngLat.lat, S.t) != null) setTideAt(S.pll); }
     FCBOAT = false; setForecastAt(S.pll);
+    if (typeof sheet === 'function') sheet(false);
     draw(); updateReadouts(); });
   map.on('dragstart', () => { if (S.follow_gps) { S.follow_gps = false; $('locBtn').setAttribute('aria-pressed', false); } });
 }
@@ -2010,8 +2043,21 @@ $('swReset').onclick = () => { SW.t0 = null; SW.acc = 0; SW.laps = []; swSave();
 $('swLap').onclick = () => { const t = swNow(); if (!t) return; SW.laps.push(t); swSave(); swLaps(); };
 setInterval(tick, 250); swLaps(); tick();
 // tabs (phone)
-for (const b of $('tabs').children) b.onclick = () => { for (const x of $('tabs').children) x.setAttribute('aria-pressed', x === b);
-  for (const p of document.querySelectorAll('.panels>.card')) p.classList.toggle('show', p.id === b.dataset.t); };
+// phones: Wind and Tide sit at the bottom of the screen and slide their panel up over the map
+const PHONE = matchMedia('(max-width:600px)');
+const sheet = open => document.body.classList.toggle('sheet', !!open && PHONE.matches);
+for (const b of $('tabs').children) b.onclick = () => {
+  const same = b.getAttribute('aria-pressed') === 'true', open = document.body.classList.contains('sheet');
+  for (const x of $('tabs').children) x.setAttribute('aria-pressed', x === b);
+  for (const p of document.querySelectorAll('.panels>.card')) p.classList.toggle('show', p.id === b.dataset.t);
+  sheet(!(same && open)); };
+document.querySelectorAll('.panels .grab').forEach(g => {
+  g.onclick = () => sheet(false);
+  let y0 = null;                                          // or swipe the handle down
+  g.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, {passive: true});
+  g.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 40) sheet(false); y0 = null; }, {passive: true});
+});
+(PHONE.addEventListener ? PHONE.addEventListener('change', () => sheet(false)) : PHONE.addListener(() => sheet(false)));
 const TABBED = matchMedia('(max-width:600px), (min-width:901px) and (max-width:1279px)');
 function tabsInit() { const on = TABBED.matches; let cur = [...$('tabs').children].find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.t || 'pWind';
   if (cur === 'pBoat' && matchMedia('(max-width:900px)').matches) { cur = 'pWind'; for (const x of $('tabs').children) x.setAttribute('aria-pressed', x.dataset.t === cur); }
@@ -2042,8 +2088,8 @@ TABBED.addEventListener('change', tabsInit);
 })();
 for (const b of document.querySelectorAll('#drawer [data-p]')) b.addEventListener('click', () => {
   const t = [...$('tabs').children].find(x => x.dataset.t === b.dataset.p);
-  if (TABBED.matches && t) t.click();
-  $(b.dataset.p).scrollIntoView({behavior: 'smooth', block: 'start'});
+  if (TABBED.matches && t) { if (t.getAttribute('aria-pressed') === 'true' && document.body.classList.contains('sheet')) return; t.click(); }
+  if (!PHONE.matches) $(b.dataset.p).scrollIntoView({behavior: 'smooth', block: 'start'});
 });
 $('dLayers').onclick = () => { if ($('lpop').hidden) $('layersBtn').click(); };
 $('dNight').onclick = () => { setNight(!NIGHT); $('dNightS').textContent = NIGHT ? 'on' : 'off'; };
