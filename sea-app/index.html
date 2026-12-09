@@ -336,6 +336,21 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .mblogo{bottom:calc(var(--mb, 0px) + 8px)}
 }
 @media (max-width:600px) and (prefers-reduced-motion:reduce){.panels{transition:none}}
+/* Waves and Saved: phones only for now (placeholders until waves, tracks and waypoints arrive) */
+@media (min-width:601px){#tabs [data-t=pWaves],#tabs [data-t=pSaved],#pWaves,#pSaved{display:none!important}}
+.fcGrab{display:none}
+@media (max-width:600px){
+  #tabs button{font-size:16px}
+  /* the hour cards fold down to a slim bar: tap or swipe the handle in the middle */
+  .fcGrab{display:flex;justify-content:center;align-items:center;width:100%;height:18px;margin:-6px 0 2px;padding:0;border:0;background:none;cursor:pointer}
+  .fcGrab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
+  #colM .hours{max-height:140px;transition:max-height .25s ease,margin .25s ease}
+  #colM.folded .hours{max-height:0;margin-top:0;padding-bottom:0;overflow:hidden}
+  /* clear of the iPhone's status bar and notch along the top */
+  .menuBtn,.inst,.instBtn{top:calc(10px + env(safe-area-inset-top))}
+  .rail,.lpop{top:calc(var(--ibh,44px) + 24px + env(safe-area-inset-top))}
+  .lpop{max-height:calc(100% - var(--ibh,44px) - 34px - env(safe-area-inset-top) - var(--mb, 0px))}
+}
 </style>
 </head>
 <body>
@@ -377,7 +392,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     <div class="card brand"><div class="mark">NORNIR</div><h1>Nornir <span>Sea</span></h1>
       <button class="acctBtn out" id="acctBtn" type="button" aria-haspopup="dialog" aria-controls="acctDlg"><i aria-hidden="true">?</i><span>Sign in</span></button>
       <div class="sub">Venue wind models, tides and currents for sailors, on the water and ahead of the race.</div></div>
-    <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true">Wind</button><button data-t="pTide" aria-pressed="false">Tide</button><button data-t="pBoat" aria-pressed="false">Boat</button></div>
+    <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true">Wind</button><button data-t="pTide" aria-pressed="false">Tide</button><button data-t="pBoat" aria-pressed="false">Boat</button><button data-t="pWaves" aria-pressed="false">Waves</button><button data-t="pSaved" aria-pressed="false">Saved</button></div>
     <div class="panels">
       <button class="grab" type="button" aria-label="Close"><i></i></button>
       <section class="card show" id="pWind">
@@ -433,6 +448,14 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
         </details>
       </section>
+      <section class="card" id="pWaves">
+        <div class="lbl">WAVES</div>
+        <p class="note" style="margin-top:0">Wave forecasts are on the way: wave height, direction and period, worldwide, starting with ECMWF's wave model, then swell split from wind waves.</p>
+      </section>
+      <section class="card" id="pSaved">
+        <div class="lbl">SAVED</div>
+        <p class="note" style="margin-top:0">Your saved tracks and waypoints will show here.</p>
+      </section>
       <section class="card show" id="pBoat">
         <div class="lbl">BOAT</div>
         <div class="field"><span>Boat</span><input id="bName" value="Oceanis 300" aria-label="Boat name"></div>
@@ -447,6 +470,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   </div>
   <div class="col" id="colM">
     <div class="card fc">
+      <button class="fcGrab" id="fcGrab" type="button" aria-label="Hide the hour cards" aria-expanded="true"><i></i></button>
       <div class="fchead">
         <div class="lbl" style="margin:0"><b style="font-weight:inherit">FORECAST · <i id="fcPlace" style="font-style:normal">HOBART</i></b></div>
       </div>
@@ -553,7 +577,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.29.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.30.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2043,7 +2067,15 @@ $('swReset').onclick = () => { SW.t0 = null; SW.acc = 0; SW.laps = []; swSave();
 $('swLap').onclick = () => { const t = swNow(); if (!t) return; SW.laps.push(t); swSave(); swLaps(); };
 setInterval(tick, 250); swLaps(); tick();
 // tabs (phone)
-// phones: Wind and Tide sit at the bottom of the screen and slide their panel up over the map
+// phones: the hour cards fold down to a slim bar (remembered); the handle sits in the middle of their top edge
+const fcFold = f => { $('colM').classList.toggle('folded', f); $('fcGrab').setAttribute('aria-expanded', !f);
+  $('fcGrab').setAttribute('aria-label', f ? 'Show the hour cards' : 'Hide the hour cards'); store('fcFold', f); setTimeout(mapPad, 280); };
+fcFold(!!store('fcFold'));
+$('fcGrab').onclick = () => fcFold(!$('colM').classList.contains('folded'));
+{ let y0 = null;                                          // or swipe it down to fold, up to open
+  $('fcGrab').addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, {passive: true});
+  $('fcGrab').addEventListener('touchend', e => { if (y0 === null) return; const d = e.changedTouches[0].clientY - y0; if (Math.abs(d) > 30) { e.preventDefault(); fcFold(d > 0); } y0 = null; }); }
+// phones: Wind, Tide, Waves and Saved sit at the bottom of the screen and slide their panel up over the map
 const PHONE = matchMedia('(max-width:600px)');
 const sheet = open => document.body.classList.toggle('sheet', !!open && PHONE.matches);
 for (const b of $('tabs').children) b.onclick = () => {
@@ -2060,7 +2092,7 @@ document.querySelectorAll('.panels .grab').forEach(g => {
 (PHONE.addEventListener ? PHONE.addEventListener('change', () => sheet(false)) : PHONE.addListener(() => sheet(false)));
 const TABBED = matchMedia('(max-width:600px), (min-width:901px) and (max-width:1279px)');
 function tabsInit() { const on = TABBED.matches; let cur = [...$('tabs').children].find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.t || 'pWind';
-  if (cur === 'pBoat' && matchMedia('(max-width:900px)').matches) { cur = 'pWind'; for (const x of $('tabs').children) x.setAttribute('aria-pressed', x.dataset.t === cur); }
+  if ((cur === 'pBoat' && matchMedia('(max-width:900px)').matches) || (/pWaves|pSaved/.test(cur) && !matchMedia('(max-width:600px)').matches)) { cur = 'pWind'; for (const x of $('tabs').children) x.setAttribute('aria-pressed', x.dataset.t === cur); }
   for (const p of document.querySelectorAll('.panels>.card')) p.classList.toggle('show', !on || p.id === cur); }
 TABBED.addEventListener('change', tabsInit);
 
