@@ -325,7 +325,9 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   body{overflow:hidden}
   .app{display:block;height:100dvh;padding:0}
   .mapwrap{position:fixed;inset:0;height:auto;min-height:0;border:0;border-radius:0}
-  #colM{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:20}
+  /* --tb: the Wind/Tide/Waves/Saved bar sits low, partly into the home-bar area on iPhones; the hour cards and panels sit just above it */
+  :root{--tb:max(4px,calc(env(safe-area-inset-bottom) - 14px))}
+  #colM{position:fixed;left:8px;right:8px;bottom:calc(var(--tb) + 44px);z-index:20}
   #colM .card{background:rgba(19,26,33,.55);border-color:rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:8px 10px}
   #colM .fchead .lbl{font-size:11.5px}
   #colM .hours{margin-top:6px;padding-bottom:2px}
@@ -336,7 +338,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     background:rgba(11,15,19,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
   #tabs button{min-height:46px;font-size:17px;color:var(--ink)}
   body:not(.sheet) #tabs button[aria-pressed=true]{background:none;box-shadow:none}   /* closed: neither button looks pressed */
-  .panels{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:25;
+  .panels{position:fixed;left:8px;right:8px;bottom:calc(var(--tb) + 44px);z-index:25;
     max-height:calc(100dvh - 190px - env(safe-area-inset-bottom) - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
     padding:0 8px 8px;border-radius:16px;background:rgba(11,15,19,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     transform:translateY(calc(100% + 90px));transition:transform .28s ease;visibility:hidden}
@@ -356,12 +358,13 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   html.night .sbar{background:#0a0101}
   html.standalone .sbar{display:none}
 }
-@media (min-width:601px){.hwrap{display:contents}.hframe,.hr .dy{display:none}}
+@media (min-width:601px){.fcMod{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
 /* Waves and Saved: phones only for now (placeholders until waves, tracks and waypoints arrive) */
 @media (min-width:601px){#tabs [data-t=pWaves],#tabs [data-t=pSaved],#pWaves,#pSaved{display:none!important}}
 .fcGrab{display:none}
 @media (max-width:600px){
-  #tabs button{font-size:16px}
+  #tabs{bottom:var(--tb);padding:2px}
+  #tabs button{font-size:15px;min-height:34px;padding:4px 6px}
   /* the hour cards fold down to a slim bar: tap or swipe the handle in the middle */
   .fcGrab{display:flex;justify-content:center;align-items:center;width:100%;height:18px;margin:-6px 0 2px;padding:0;border:0;background:none;cursor:pointer}
   .fcGrab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
@@ -383,6 +386,16 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colM .hday{display:none}
   .hframe{display:block;position:absolute;pointer-events:none;border:2px solid var(--sig);border-radius:11px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 14px rgba(0,0,0,.35);z-index:2}
   #colM.folded .hframe{display:none}
+  #colM .card.fc{position:relative;padding:4px 8px 6px}
+  #colM .fcGrab{position:absolute;top:0;left:50%;transform:translateX(-50%);width:76px;height:22px;margin:0;z-index:3}
+  #colM .fchead{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;min-height:15px}   /* the middle column keeps the handle clear of the words */
+  #colM .fchead .lbl{grid-column:1;justify-self:start}#colM .fcMod{grid-column:3;justify-self:end}
+  #colM .fchead .lbl{flex:none;font-size:11px;white-space:nowrap}#colM .fcW{display:none}
+  .fcMod{font:600 11px var(--num);letter-spacing:.04em;color:var(--mute);white-space:nowrap;text-transform:uppercase}
+  #colM .hours{margin-top:4px;padding-top:6px;padding-bottom:6px}
+  #colM.folded{left:50%;right:auto;width:max-content;transform:translateX(-50%);max-width:calc(100% - 16px)}
+  #colM.folded .card.fc{padding:4px 12px;border-radius:14px}
+  #colM.folded .hwrap{display:none}
   /* clear of the iPhone's status bar and notch along the top */
   .menuBtn,.inst,.instBtn{top:calc(22px + env(safe-area-inset-top))}            /* clear of the status bar's fade, not just the bar */
   .rail,.lpop{top:calc(var(--ibh,44px) + 36px + env(safe-area-inset-top))}
@@ -509,7 +522,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     <div class="card fc">
       <button class="fcGrab" id="fcGrab" type="button" aria-label="Hide the hour cards" aria-expanded="true"><i></i></button>
       <div class="fchead">
-        <div class="lbl" style="margin:0"><b style="font-weight:inherit">FORECAST · <i id="fcPlace" style="font-style:normal">HOBART</i></b></div>
+        <div class="lbl" style="margin:0"><b style="font-weight:inherit"><span class="fcW">FORECAST · </span><i id="fcPlace" style="font-style:normal">HOBART</i></b></div>
+        <span class="fcMod" id="fcMod"></span>
       </div>
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
     </div>
@@ -615,7 +629,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.33.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.33.1', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1936,6 +1950,7 @@ function nearestCase(d, w, ms) {
   return best;
 }
 function renderHours() {
+  $('fcMod').textContent = fmName(S.model);
   let prev = null, day = '';
   $('hours').innerHTML = FC.hours.map((h, i) => {
     const f = h[S.model] || {}; if (f.w == null) return '';
