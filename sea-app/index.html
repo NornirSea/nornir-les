@@ -327,7 +327,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .mapwrap{position:fixed;inset:0;height:auto;min-height:0;border:0;border-radius:0}
   /* --tb: the Wind/Tide/Waves/Saved bar sits low, partly into the home-bar area on iPhones; the hour cards and panels sit just above it */
   :root{--tb:max(4px,calc(env(safe-area-inset-bottom) - 14px))}
-  #colM{position:fixed;left:8px;right:8px;bottom:calc(var(--tb) + 44px);z-index:20}
+  #colM{position:fixed;left:22px;right:22px;bottom:calc(var(--tb) + 44px);z-index:20}   /* same width as the Wind/Tide bar */
   #colM .card{background:rgba(19,26,33,.55);border-color:rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:8px 10px}
   #colM .fchead .lbl{font-size:11.5px}
   #colM .hours{margin-top:6px;padding-bottom:2px}
@@ -633,7 +633,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.34.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.34.2', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
