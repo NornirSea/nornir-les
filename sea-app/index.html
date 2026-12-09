@@ -354,7 +354,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="fcCtl">
           <div class="lbl"><b style="font-weight:inherit">FORECAST · <i id="fcPlace2" style="font-style:normal">HOBART</i></b></div>
           <div class="src" id="fcSrc" style="margin:-2px 0 6px">loading…</div>
-          <div class="src" id="fcWhere" hidden><span id="fcWhereT"></span> <button class="lnk" id="fcHome" type="button">Back to Hobart</button></div>
+          <div class="src" id="fcWhere" hidden><span id="fcWhereT"></span> <button class="lnk" id="fcHome" type="button">Follow my boat</button></div>
           <select id="fcModel" class="sel" aria-label="Forecast model"></select>
           <div class="play" style="margin-top:6px"><button class="btn" id="playBtn" aria-label="Play hour by hour">▶</button><div class="src" id="selHour" style="align-self:center;text-align:center;font:600 16px var(--num);color:var(--ink)"></div><button class="btn" id="nowBtn">Now</button></div>
         </div>
@@ -381,7 +381,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       </section>
       <section class="card show" id="pTide">
         <div class="lbl">TIDE · <b id="tidePlace" style="font-weight:inherit">SULLIVANS COVE</b> <span id="tideWhen"></span></div>
-        <div class="src" id="tideWhere" hidden><span id="tideWhereT"></span> <button class="lnk" id="tideHome" type="button">Back to Sullivans Cove</button></div>
+        <div class="src" id="tideWhere" hidden><span id="tideWhereT"></span></div>
         <div class="row" style="justify-content:space-between"><div class="big" id="tideH">–<small>m</small></div><div style="text-align:right"><div id="tideTrend" style="font:600 18px var(--num)"></div><div class="src" id="tideNext"></div></div></div>
         <svg id="tideCurve" viewBox="0 0 270 70" style="width:100%;height:70px;margin-top:6px" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
         <div class="src" style="margin-top:-2px;text-align:center">Drag the curve to change the time</div>
@@ -521,7 +521,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.27.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.28.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -536,7 +536,7 @@ let CAT = { packs: [], home: { lon: 147.345, lat: -42.886 } }, GRANTS = [], SAVE
 function allowed(p) {
   if (p.level === 'free') return true;
   const now = Date.now();
-  return GRANTS.some(g => (g.area === '*' || g.area === p.id) && (g.level === '*' || g.level === p.level) && (g.exact ? now <= g.exact : !g.until || now <= Date.parse(g.until + 'T23:59:59')));
+  return GRANTS.some(g => (g.area === '*' || g.area === p.id || (p.region && g.area === p.region)) && (g.level === '*' || g.level === p.level) && (g.exact ? now <= g.exact : !g.until || now <= Date.parse(g.until + 'T23:59:59')));
 }
 // grants from the Nornir account: the venue packs while the free 30 days (or a paid plan) last
 const ACC = { info: null, offline: false };
@@ -863,7 +863,7 @@ function drawTideGL(key) {               // -> canvas with the opaque speed colo
 // ---------- tide maths: u = c0 + sum(a cos wt + b sin wt), t in hours since the atlas epoch
 function harm(c, off, th) { let v = c[off]; for (let i = 0; i < TD.w.length; i++) { const x = TD.w[i] * th; v += c[off + 1 + 2*i] * Math.cos(x) + c[off + 2 + 2*i] * Math.sin(x); } return v; }
 const etaStation = ms => TD ? harm(TD.eta, 0, (ms - TD.epochMs) / 3.6e6) : 0;
-const etaAt = ms => (S.tideAt && tasEta(S.tideAt[0], S.tideAt[1], ms)) ?? etaStation(ms);
+const etaAt = ms => (S.tideAt && tasEta(S.tideAt[0], S.tideAt[1], ms)) ?? (TD ? etaStation(ms) : tasEta(CAT.home.lon, CAT.home.lat, ms) ?? 0);   // without the Storm Bay pack: the statewide model at Hobart
 function refWindUV() {               // reference wind (m/s), toward east/north, for the wind-driven current
   const fd = fcAt(S.sel)?.d, to = ((D ? C[S.cur].dir_from : fd ?? 0) + 180) * Math.PI / 180, s = S.kn * 0.5144; return [Math.sin(to) * s, Math.cos(to) * s];
 }
@@ -1693,13 +1693,12 @@ function updateReadouts() {
 // ---------- tide panel
 function setTideAt(ll) {                     // the tide panel follows the last spot tapped on the water (null: Sullivans Cove)
   S.tideAt = ll; const at = !!ll;
-  $('tidePlace').textContent = at ? `${Math.abs(ll[1]).toFixed(3)}°S ${ll[0].toFixed(3)}°E` : 'SULLIVANS COVE';
-  $('tideWhere').hidden = !at; $('tideWhereT').textContent = at ? 'Tide here from the statewide model (CSIRO AUSTEn, about 2 km cells).' : '';
+  $('tidePlace').textContent = at ? `${Math.abs(ll[1]).toFixed(3)}°S ${ll[0].toFixed(3)}°E` : TD ? 'SULLIVANS COVE' : 'HOBART';
+  $('tideWhere').hidden = !(at || !TD); $('tideWhereT').textContent = at || !TD ? 'Tide here from the statewide model (CSIRO AUSTEn, about 2 km cells).' : '';
   tidePanel(); renderHours(); for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === S.sel);
 }
-$('tideHome').onclick = () => setTideAt(null);
 function tidePanel() {
-  if (!TD) return;
+  if (!TD && !TT) return;
   const h = etaAt(S.t), h2 = etaAt(S.t + 6e5);
   $('tideH').innerHTML = `${h >= 0 ? '+' : ''}${h.toFixed(2)}<small>m</small>`;
   $('tideTrend').textContent = h2 > h ? 'Flooding ▲' : 'Ebbing ▼'; $('tideWhen').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`;
@@ -1797,12 +1796,11 @@ async function pointForecast(ll) {
 function fcLabel() {
   const ll = FCP, t = FCBOAT ? 'MY BOAT' : ll ? fmtLL(ll) : 'HOBART';
   $('fcPlace').textContent = t; $('fcPlace2').textContent = t;
-  const gpsOn = watch != null, show = !!ll || FCBOAT || gpsOn;
+  const gpsOn = watch != null, show = !!ll || FCBOAT;
   $('fcWhere').hidden = !show;
   $('fcWhereT').textContent = FCBOAT ? 'Forecast follows your boat, updated each time you move 5 km.' + (!ll ? ' Near Hobart: the Hobart forecast.' : '')
     : ll ? 'Forecast for the spot you tapped (nearest model grid point).' : '';
-  $('fcHome').textContent = gpsOn && !FCBOAT ? 'Follow my boat' : 'Back to Hobart';
-  $('fcHome').hidden = FCBOAT ? false : !ll && !gpsOn;
+  $('fcHome').hidden = !(gpsOn && !FCBOAT);           // only while tracking and looking somewhere else
   $('fcSrc').textContent = (FC.src || '') + (TZA ? ` · times in ${TZA}` : ''); fcFresh();
 }
 let FCT = 0;
@@ -1853,7 +1851,7 @@ function renderHours() {
       <span class="w">${Math.round(f.w)}<small>/${Math.round(f.g ?? f.w)}</small></span>
       <span class="d">${f.d != null ? arrowSvg(f.d, '#eef3f6') + d3(f.d) : ''}</span>
       <span class="m">${shift >= 10 ? `<span class="chip shift">shift ${Math.round(shift)}°</span>` : ''}
-        ${TD && (!FCP || (FCP[1] < -39 && FCP[0] > 143 && FCP[0] < 149.5)) ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
+        ${(TD || TT) && (!FCP || (FCP[1] < -39 && FCP[0] > 143 && FCP[0] < 149.5)) ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
         ${nc ? (nc[1] <= 22.5 ? `<span class="chip les">${caseLabel(nc[0])} model</span>` : `<span class="chip">no model</span>`) : ''}</span>
     </button>`; }).join('');
 }
@@ -1885,9 +1883,7 @@ $('fcModel').innerHTML = FMODELS.map(m => `<option value="${m[0]}">${m[2]}</opti
 $('fcModel').onchange = () => { S.model = $('fcModel').value; store('model', S.model); renderHours();
   let i = Math.max(0, S.sel); if ((FC.hours[i]?.[S.model] || {}).w == null) i = Math.max(0, FC.hours.findIndex(h => (h[S.model] || {}).w != null));
   selectHour(i, false); fwNote(); };
-$('fcHome').onclick = () => {
-  if (watch != null && !FCBOAT) { FCBOAT = true; BOATFC = null; fcLabel(); if (S.gps) boatForecast(S.gps.lon, S.gps.lat); return; }
-  FCBOAT = false; setForecastAt(null); };
+$('fcHome').onclick = () => { if (watch == null) return; FCBOAT = true; BOATFC = null; fcLabel(); if (S.gps) boatForecast(S.gps.lon, S.gps.lat); };
 // ---------- wind controls
 function setCase(name, user) { if (!D) return; S.cur = name; store('cur', name);
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
@@ -1916,6 +1912,13 @@ function windLayersOn() {
     if ($(k).checked) continue;
     $(k).checked = true; store(pillKey(k), true);
     document.querySelector(`.pills [data-k="${k}"]`)?.setAttribute('aria-pressed', true); $(k).onchange && $(k).onchange(); }
+}
+function tModelLock() {                          // the Storm Bay model comes with the Hobart reach venue (signed in, with access)
+  const o = $('tModel').querySelector('option[value=sb]'), ok = !!TD;
+  o.disabled = !ok; o.textContent = ok ? 'Storm Bay model (CSIRO, 150-450 m)' : 'Storm Bay model (CSIRO, 150-450 m) · with Hobart reach';
+  if (!ok && TMODEL === 'sb') TMODEL = 'tas';
+  $('tModel').value = TMODEL; driftNote();
+  if (!TD) setTideAt(S.tideAt || null);
 }
 $('tModel').value = TMODEL;
 const driftNote = () => { $('driftNote').hidden = TMODEL === 'tas'; };
@@ -2119,7 +2122,7 @@ load().then(async () => {
   if (!window.maplibregl) throw new Error('the map library did not load');
   if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
   makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
-  loadTas(); fwMeta(); await getForecast(); selectHour(0, false); keepOffline();
+  tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); await getForecast(); selectHour(0, false); keepOffline();
 }).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
 }
 </script>

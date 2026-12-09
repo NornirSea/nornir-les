@@ -43,7 +43,7 @@
   {
    "id": "storm-bay",
    "name": "South-east Tasmania tides (Storm Bay model)",
-   "level": "free",
+   "level": "venue",
    "kind": "tides-detail",
    "file": "packs/storm-bay/tides.json",
    "bytes": 1461597,
@@ -54,8 +54,9 @@
     -42.7237
    ],
    "tide_station": "Sullivans Cove",
-   "about": "Surface currents from a year of the CSIRO Storm Bay model (TASSE) over its whole area: the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays and out to the Tasman Peninsula. Cells 150 m in the rivers to 450 m offshore, plus the Hobart tide.",
-   "credit": "Currents: CSIRO TASSE Storm Bay model (CC BY 4.0)."
+   "about": "Surface currents from a year of the CSIRO Storm Bay model (TASSE) over its whole area: the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays and out to the Tasman Peninsula. Cells 150 m in the rivers to 450 m offshore, plus the Hobart tide. Comes with the Hobart reach venue.",
+   "credit": "Currents: CSIRO TASSE Storm Bay model (CC BY 4.0).",
+   "region": "hobart-reach"
   },
   {
    "id": "tasmania",
