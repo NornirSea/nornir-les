@@ -214,7 +214,7 @@ html.night body{background:#0a0000}
 #tideWhere{margin:-2px 0 4px}#tideWhere .lnk{background:none;border:0;color:var(--cur);text-decoration:underline;padding:0;cursor:pointer;font:inherit}
 #tideWhere[hidden]{display:none}
 #fcWhere{margin:-2px 0 6px}#fcWhere .lnk{background:none;border:0;color:var(--sig);text-decoration:underline;padding:0;cursor:pointer;font:inherit}
-#fcWhere[hidden]{display:none}
+#fcWhere[hidden],#fcHome[hidden]{display:none}
 .fcCtl{margin:12px 0 4px}
 /* the tapped spot in a pop-up on the map, as in Windfield */
 .maplibregl-popup.wpop{z-index:6}            /* above the wind and current layers drawn over the map */
@@ -466,14 +466,18 @@ const PTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W',
 const pt = d => PTS[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
 const d3 = d => String(Math.round(((d % 360) + 360) % 360)).padStart(3, '0');
 const angd = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
-const TZ = 'Australia/Hobart';
-const HH = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }), hobHour = ms => +HH.format(ms);
-const fmt12 = ms => { const h = +new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(ms); return `${h % 12 || 12}<small>${h < 12 ? 'am' : 'pm'}</small>`; };
-const fmtH = ms => new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(ms);
-const fmtD = ms => new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', day: 'numeric' }).format(ms);
+// times show in the forecast spot's own time zone (TZ follows the forecast; the venue and the saved forecast are Hobart time)
+const HOB = 'Australia/Hobart';
+let TZ = HOB, TZA = '';
+const DTF = {}, dtf = (tz, o) => { const k = tz + JSON.stringify(o); return DTF[k] || (DTF[k] = new Intl.DateTimeFormat('en-AU', { timeZone: tz, ...o })); };
+const hourIn = (ms, tz) => +dtf(tz, { hour: 'numeric', hourCycle: 'h23' }).format(ms) % 24, hobHour = ms => hourIn(ms, TZ);
+const fmt12 = ms => { const h = hourIn(ms, TZ); return `${h % 12 || 12}<small>${h < 12 ? 'am' : 'pm'}</small>`; };
+const fmtH = ms => dtf(TZ, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ms);
+const fmtD = ms => dtf(TZ, { weekday: 'short', day: 'numeric' }).format(ms);
+const selLabel = ms => `${fmtD(ms)} ${fmtH(ms)}${TZA ? ` <small style="font-size:12px;color:var(--mute)">${TZA}</small>` : ''}`;
 function hobartMs(local) {                     // 'YYYY-MM-DDTHH:MM' Hobart time -> epoch ms
   const guess = Date.parse(local + ':00Z');
-  const p = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(guess);
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: HOB, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(guess);
   const g = k => +p.find(x => x.type === k).value;
   const asLocal = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'));
   return guess - (asLocal - guess);
@@ -506,7 +510,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.23.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.24.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1364,7 +1368,7 @@ function makeMap() {
     if (isWater(e.point.x, e.point.y)) {        // the tide panel follows taps on the water: the Sullivans Cove gauge within 3 km of it, else the statewide model
       const nearGauge = Math.hypot((e.lngLat.lng - 147.3353) * Math.cos(42.886 * deg), e.lngLat.lat + 42.8858) * 111.2 < 3;
       if (nearGauge) setTideAt(null); else if (tasEta(e.lngLat.lng, e.lngLat.lat, S.t) != null) setTideAt(S.pll); }
-    setForecastAt(S.pll);
+    FCBOAT = false; setForecastAt(S.pll);
     draw(); updateReadouts(); });
   map.on('dragstart', () => { if (S.follow_gps) { S.follow_gps = false; $('locBtn').setAttribute('aria-pressed', false); } });
 }
@@ -1578,7 +1582,7 @@ let TDRAG = null;
 {
   const svg = $('tideCurve');
   let raf = 0, want = 0;
-  const go = () => { raf = 0; if (S.t === want) return; S.t = want; $('selHour').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`; tidePanel(); draw(); updateReadouts(); };
+  const go = () => { raf = 0; if (S.t === want) return; S.t = want; $('selHour').innerHTML = selLabel(S.t); tidePanel(); draw(); updateReadouts(); };
   const move = e => { if (!TDRAG) return; e.preventDefault();
     const dt = -(e.clientX - TDRAG.x) / Math.max(1, svg.getBoundingClientRect().width) * 24 * 3.6e6;
     want = Math.round(Math.max(TDRAG.lo, Math.min(TDRAG.hi, TDRAG.t + dt)) / 6e4) * 6e4; if (!raf) raf = requestAnimationFrame(go); };
@@ -1591,7 +1595,7 @@ let TDRAG = null;
     const t = S.t; let best = -1, bd = Infinity; FC.hours.forEach((h, i) => { const d = Math.abs(h.ms - t); if (d < bd) { bd = d; best = i; } });
     if (best >= 0 && best !== S.sel) { selectHour(best, true); S.t = t; }      // the wind shown is always the nearest card's
     else if (best >= 0) { for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === best); }
-    $('selHour').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`; tidePanel(); draw(); updateReadouts(); };
+    $('selHour').innerHTML = selLabel(S.t); tidePanel(); draw(); updateReadouts(); };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 }
 // ---------- forecast: Open-Meteo at the forecast point (the venue until you tap the map; anywhere in Australia and NZ).
@@ -1600,20 +1604,26 @@ const FMODELS = [['ecmwf', 'ecmwf_ifs025', 'ECMWF 25 km'], ['ecmwf9', 'ecmwf_ifs
   ['icon', 'icon_seamless', 'ICON (Germany)'], ['ukmo', 'ukmo_seamless', 'UK Met Office'], ['gem', 'gem_seamless', 'GEM (Canada)']];
 const fmName = k => (FMODELS.find(m => m[0] === k) || FMODELS[0])[2];
 if (!FMODELS.some(m => m[0] === S.model)) S.model = 'ecmwf';
-const AUNZ = (lon, lat) => lat > -56 && lat < -8 && lon > 108 && lon < 180;     // Australia, New Zealand and the seas around them
+const fmtLL = ll => `${Math.abs(ll[1]).toFixed(2)}°${ll[1] < 0 ? 'S' : 'N'} ${Math.abs(ll[0]).toFixed(2)}°${ll[0] < 0 ? 'W' : 'E'}`;
 let FC = { hours: [], src: '' }, VFC = FC, FCP = null;                          // FCP: tapped forecast point [lon, lat], null = the venue
 const FCACHE = new Map();
+let FCBOAT = false, BOATFC = null;                // FCBOAT: the forecast follows the boat while GPS is on; BOATFC: where it last moved to
+function boatForecast(lo, la) {
+  if (!FCBOAT) return;
+  if (BOATFC && Math.hypot((lo - BOATFC[0]) * Math.cos(la * deg), la - BOATFC[1]) * 111.2 < 5) return;   // moved less than 5 km
+  BOATFC = [lo, la]; setForecastAt([lo, la]);
+}
 const fcHome = () => [CAT.home.lon, CAT.home.lat];
 async function fetchForecast(lon, lat, venue) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
-    `&models=${FMODELS.map(m => m[1]).join(',')}&wind_speed_unit=kn&timezone=Australia%2FHobart&forecast_days=8`;
+    `&models=${FMODELS.map(m => m[1]).join(',')}&wind_speed_unit=kn&timezone=auto&timeformat=unixtime&forecast_days=8`;
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
   const res = await fetch(url, { signal: ctl.signal }), saved = res.headers.get('x-wf-saved'), j = await res.json(); clearTimeout(tm);
   if (j.error || !j.hourly) throw new Error(j.reason || 'no forecast');
   if (venue) KEEP.push(url);
   const h = j.hourly, g = (k, m) => h[`${k}_${m}`] || [];
-  return { src: saved ? `Saved ${fmtD(Date.parse(saved))} ${fmtH(Date.parse(saved))} · offline` : 'Live · Open-Meteo', live: !saved, at: saved ? Date.parse(saved) : Date.now(),
-    hours: h.time.map((t, i) => { const o = { ms: hobartMs(t) };
+  return { tz: j.timezone || HOB, tza: j.timezone_abbreviation || '', src: saved ? `Saved ${fmtD(Date.parse(saved))} ${fmtH(Date.parse(saved))} · offline` : 'Live · Open-Meteo', live: !saved, at: saved ? Date.parse(saved) : Date.now(),
+    hours: h.time.map((t, i) => { const o = { ms: typeof t === 'number' ? t * 1000 : hobartMs(t) };
       for (const [k, om] of FMODELS) o[k] = { w: g('wind_speed_10m', om)[i], g: g('wind_gusts_10m', om)[i], d: g('wind_direction_10m', om)[i] };
       return o; }) };
 }
@@ -1621,33 +1631,38 @@ function trimHours(F) {
   const now = Date.now() - 3.6e6, fut = F.hours.filter(h => h.ms >= now);
   if (!fut.length) F.src = 'Saved forecast has run out · connect to update';
   // hourly for the first 48 hours, then every 3 hours out to 7 days
-  F.hours = fut.filter(h => h.ms <= fut[0]?.ms + 48 * 3.6e6 || (h.ms <= Date.now() + 7 * 864e5 && hobHour(h.ms) % 3 === 0));
+  F.hours = fut.filter(h => h.ms <= fut[0]?.ms + 48 * 3.6e6 || (h.ms <= Date.now() + 7 * 864e5 && hourIn(h.ms, F.tz || HOB) % 3 === 0));
   return F;
 }
 async function getForecast() {
   try { VFC = trimHours(await fetchForecast(...fcHome(), true)); }
   catch (e) {
-    VFC = !SAVEDFC ? { src: 'Offline · no saved forecast', hours: [] } : trimHours({ src: `Saved ${SAVEDFC.issued} · offline`, live: false,
+    VFC = !SAVEDFC ? { src: 'Offline · no saved forecast', hours: [] } : trimHours({ tz: HOB, tza: '', src: `Saved ${SAVEDFC.issued} · offline`, live: false,
       at: hobartMs(SAVEDFC.issued.replace(' ', 'T')), hours: SAVEDFC.hours.map(h => ({ ms: hobartMs(h.t),
         ecmwf: { w: h.ecmwf[0], g: h.ecmwf[1], d: h.dir }, gfs: { w: h.gfs[0], g: h.gfs[1], d: h.dir } })) });
   }
   if (FCP) { try { FC = await pointForecast(FCP); } catch (e) { FC = VFC; FCP = null; } } else FC = VFC;
-  fcLabel(); fcFresh(); renderHours();
+  setTZ(); fcLabel(); fcFresh(); renderHours();
 }
+function setTZ() { TZ = FC.tz || HOB; TZA = FC.tza || ''; }
 async function pointForecast(ll) {
   const key = ll.map(v => v.toFixed(2)).join(','), c = FCACHE.get(key);
   if (c && Date.now() - c.at < FC_EVERY) return c;
   const F = trimHours(await fetchForecast(ll[0], ll[1], false)); FCACHE.set(key, F); return F;
 }
 function fcLabel() {
-  const ll = FCP, t = ll ? `${Math.abs(ll[1]).toFixed(2)}°S ${ll[0].toFixed(2)}°E` : (VENUE?.short || 'HOBART').toUpperCase();
+  const ll = FCP, t = FCBOAT ? 'MY BOAT' : ll ? fmtLL(ll) : 'HOBART';
   $('fcPlace').textContent = t; $('fcPlace2').textContent = t;
-  $('fcWhere').hidden = !ll; $('fcWhereT').textContent = ll ? 'Forecast for the spot you tapped (nearest model grid point).' : '';
-  $('fcSrc').textContent = FC.src || '';
+  const gpsOn = watch != null, show = !!ll || FCBOAT || gpsOn;
+  $('fcWhere').hidden = !show;
+  $('fcWhereT').textContent = FCBOAT ? 'Forecast follows your boat, updated each time you move 5 km.' + (!ll ? ' Near Hobart: the Hobart forecast.' : '')
+    : ll ? 'Forecast for the spot you tapped (nearest model grid point).' : '';
+  $('fcHome').textContent = gpsOn && !FCBOAT ? 'Follow my boat' : 'Back to Hobart';
+  $('fcHome').hidden = FCBOAT ? false : !ll && !gpsOn;
+  $('fcSrc').textContent = (FC.src || '') + (TZA ? ` · times in ${TZA}` : ''); fcFresh();
 }
 let FCT = 0;
-async function setForecastAt(ll) {                // the forecast follows taps anywhere in Australia and NZ; null = back to the venue
-  if (ll && !AUNZ(ll[0], ll[1])) return;
+async function setForecastAt(ll) {                // the forecast follows taps anywhere in the world (and the boat, see FCBOAT); null = the venue
   const keep = FC.hours[S.sel]?.ms, my = ++FCT;
   if (!ll) { FCP = null; FC = VFC; }
   else {
@@ -1659,7 +1674,7 @@ async function setForecastAt(ll) {                // the forecast follows taps a
       catch (e) { if (my !== FCT) return; $('fcSrc').textContent = 'No forecast here right now (offline?)'; return; }
     }
   }
-  fcLabel(); fcFresh(); renderHours();
+  setTZ(); fcLabel(); fcFresh(); renderHours();
   let i = keep != null ? FC.hours.findIndex(h => h.ms === keep) : -1;
   if (i < 0 && keep != null) { let bd = Infinity; FC.hours.forEach((h, k) => { const d = Math.abs(h.ms - keep); if (d < bd) { bd = d; i = k; } }); }
   selectHour(Math.max(0, i), false);
@@ -1672,7 +1687,7 @@ const caseLabel = n => /^WF\d/.test(n) ? pt(+n.slice(2)) : n === 'SE_SEABREEZE' 
 const fcAt = i => FC.hours[i]?.[S.model] || (FC.hours[i] ? {} : undefined);
 function nearestCase(d, w, ms) {
   if (!D) return null;
-  const hr = ms != null ? new Date(ms).getHours() : -1, light = w != null && w <= 12 && hr >= 11 && hr <= 18;
+  const hr = ms != null ? hourIn(ms, HOB) : -1, light = w != null && w <= 12 && hr >= 11 && hr <= 18;
   let best = null;
   for (const c of D.cases) {
     if (c.name === 'WNW_T' || (c.name === 'SE_SEABREEZE' && !light)) continue;
@@ -1706,7 +1721,7 @@ function selectHour(i, scroll) {
   if (nc && nc[1] <= 22.5 && nc[0] !== S.cur) setCase(nc[0], false);
   $('windNote').textContent = nc ? (nc[1] <= 22.5 ? `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is within ${Math.round(nc[1])}° of the ${caseLabel(nc[0])} model, so the map shows it.` :
     `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is ${Math.round(nc[1])}° from the nearest model (${caseLabel(nc[0])}), so the map stays on ${caseLabel(S.cur)}.`) : '';
-  $('selHour').textContent = `${fmtD(h.ms)} ${fmtH(h.ms)}`;
+  $('selHour').innerHTML = selLabel(h.ms);
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
   if (scroll) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   tidePanel(); paintField(); updateReadouts();
@@ -1726,7 +1741,9 @@ $('fcModel').innerHTML = FMODELS.map(m => `<option value="${m[0]}">${m[2]}</opti
 $('fcModel').onchange = () => { S.model = $('fcModel').value; store('model', S.model); renderHours();
   let i = Math.max(0, S.sel); if ((FC.hours[i]?.[S.model] || {}).w == null) i = Math.max(0, FC.hours.findIndex(h => (h[S.model] || {}).w != null));
   selectHour(i, false); };
-$('fcHome').onclick = () => setForecastAt(null);
+$('fcHome').onclick = () => {
+  if (watch != null && !FCBOAT) { FCBOAT = true; BOATFC = null; fcLabel(); if (S.gps) boatForecast(S.gps.lon, S.gps.lat); return; }
+  FCBOAT = false; setForecastAt(null); };
 // ---------- wind controls
 function setCase(name, user) { if (!D) return; S.cur = name; store('cur', name);
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
@@ -1788,11 +1805,11 @@ async function wakeOn() {
 }
 function wakeOff() { if (WL) WL.release().catch(() => {}); WL = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wakeOn(); });
-function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
+function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; FCBOAT = false; BOATFC = null; fcLabel(); GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
 function gpsStart() {
   if (!navigator.geolocation) { $('gpsNote').textContent = 'This browser has no GPS access.'; return; }
   $('gpsBtn').textContent = 'Starting…';
-  setTimeout(wakeOn, 0);
+  setTimeout(wakeOn, 0); FCBOAT = true; BOATFC = null;
   watch = navigator.geolocation.watchPosition(p => {
     const la = p.coords.latitude, lo = p.coords.longitude, [gx, gy] = D ? LL2G(lo, la) : [0, 0];
     let sog = p.coords.speed != null && !isNaN(p.coords.speed) ? p.coords.speed * 1.944 : null, cog = p.coords.heading != null && !isNaN(p.coords.heading) ? p.coords.heading : null;
@@ -1807,6 +1824,7 @@ function gpsStart() {
     S.gps = { gx, gy, lon: lo, lat: la, sog, cog };
     $('gpsBtn').textContent = 'On'; $('gpsBtn').classList.add('on');
     if (S.follow_gps) map.easeTo({ center: [lo, la], duration: 600 });
+    boatForecast(lo, la);
     wakeOn(); draw(); updateReadouts();
   }, err => { $('gpsNote').textContent = 'GPS unavailable here (' + err.message + '). It works when Nornir Sea is opened from getnornir.com/sea/ in your browser.'; gpsStop(); },
   { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
@@ -1910,7 +1928,7 @@ const FC_EVERY = 30 * 60e3, FC_OLD = 6 * 3.6e6;
 function fcFresh() {
   if (!FC.at) return;
   const age = Date.now() - FC.at, old = age > FC_OLD, h = Math.round(age / 3.6e6);
-  $('fcSrc').textContent = FC.src + (old && !/run out/.test(FC.src) ? ` · ${h} h old, connect to update` : FC.live ? ` · updated ${fmtH(FC.at)}` : '');
+  $('fcSrc').textContent = FC.src + (old && !/run out/.test(FC.src) ? ` · ${h} h old, connect to update` : FC.live ? ` · updated ${fmtH(FC.at)}` : '') + (TZA ? ` · times in ${TZA}` : '');
   $('fcSrc').title = `Forecast fetched ${fmtD(FC.at)} ${fmtH(FC.at)}`;
   $('fcSrc').classList.toggle('stale', old);
 }
