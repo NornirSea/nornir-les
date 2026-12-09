@@ -492,10 +492,10 @@ function hobartMs(local) {                     // 'YYYY-MM-DDTHH:MM' Hobart time
 }
 const arrowSvg = (deg, col) => `<svg viewBox="-10 -10 20 20" style="transform:rotate(${deg + 180}deg)"><path d="M0 -8 L5 6 L0 3 L-5 6Z" fill="${col}"/></svg>`;
 // the Nornir wind scale (knots), in the colours sailors read at a glance: violet calm -> blue 5 -> green 10 -> yellow 15 ->
-// orange 20 -> red 25 -> magenta 30 -> plum 40 -> grey 50. COLOURS_CB (Map style and layers > Colour-blind friendly colours)
+// orange 20 -> red 25 -> deep wine-red 30-45 (never purple, so it can't be mistaken for calm) -> grey 50. COLOURS_CB (Map style and layers > Colour-blind friendly colours)
 // runs dark blue -> light blue -> pale yellow -> orange -> dark red, with no red-green step, for colour-blind sailors.
 const COLOURS_STD = [[0,[120,70,190]],[5,[60,100,230]],[7.5,[40,160,190]],[10,[80,190,110]],[12.5,[160,210,70]],[15,[240,220,70]],[17.5,[250,180,50]],
-  [20,[245,130,40]],[22.5,[235,85,45]],[25,[215,40,50]],[30,[170,20,60]],[35,[125,15,75]],[40,[85,10,70]],[45,[50,10,45]],[50,[110,110,120]]];
+  [20,[245,130,40]],[22.5,[235,85,45]],[25,[215,40,50]],[30,[175,20,55]],[35,[130,12,45]],[40,[85,8,35]],[45,[48,6,22]],[50,[110,110,120]]];
 const COLOURS_CB = [[0,[35,40,110]],[5,[40,100,190]],[10,[110,175,225]],[15,[235,230,160]],[20,[245,170,70]],[25,[215,95,30]],[30,[160,45,20]],[40,[90,20,15]],[50,[110,110,120]]];
 let STOPS = store('cbColours') ? COLOURS_CB : COLOURS_STD;
 const KMAX = 50;
@@ -521,7 +521,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.27.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.27.1', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
