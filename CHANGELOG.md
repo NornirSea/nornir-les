@@ -9,6 +9,9 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.28.1 (9 Dec 2026) · commit 57b7e8e
+- Fix: wind above 30 kn is deep wine-red, darkening to near black, in the app, landing page, spot pages and pictures. In 0.28 it leaned purple, which could be mistaken for calm. Speed and size: no change.
+
 ### 0.28 (9 Dec 2026) · commit de2a4f2
 - **Nornir's own wind colours** in the app, on the landing page, on the spot pages and in the gallery pictures (re-made from the Hobart reach model). Each colour still means the same wind sailors are used to (violet calm, blue 5 kn, green 10, yellow 15, orange 20, red 25), in our own shades, with magenta to plum above 30 kn.
 - **Colour-blind friendly colours** in Map style and layers: dark blue through light blue and pale yellow to orange and dark red, with no red-green step. Remembered on the device.
