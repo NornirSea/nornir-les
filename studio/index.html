@@ -147,7 +147,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
 .worked b{color:var(--ink)}
 /* shared colour key for the gallery */
 .gkey{display:flex;align-items:center;gap:10px;margin-top:26px;font:600 13px var(--num);letter-spacing:.05em;color:var(--mute)}
-.gkey i{display:block;flex:0 1 260px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgb(143,39,194) 0%,rgb(49,61,245) 16.7%,rgb(70,123,143) 25%,rgb(107,194,82) 33.3%,rgb(151,205,67) 41.7%,rgb(221,219,88) 50%,rgb(228,175,60) 58.3%,rgb(239,142,73) 66.7%,rgb(236,80,40) 75%,rgb(234,51,36) 83.3%,rgb(184,38,25) 100%)}
+.gkey i{display:block;flex:0 1 260px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgb(120,70,190) 0.0%,rgb(60,100,230) 16.7%,rgb(40,160,190) 25.0%,rgb(80,190,110) 33.3%,rgb(160,210,70) 41.7%,rgb(240,220,70) 50.0%,rgb(250,180,50) 58.3%,rgb(245,130,40) 66.7%,rgb(235,85,45) 75.0%,rgb(215,40,50) 83.3%,rgb(170,20,60) 100.0%)}
 .js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}   /* hidden only once the page script is running */
 .js .reveal.in{opacity:1;transform:none}
 @media (max-width:960px){
@@ -315,8 +315,8 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const STOPS = [[0,[143,39,194]],[5,[49,61,245]],[7.5,[70,123,143]],[10,[107,194,82]],[12.5,[151,205,67]],[15,[221,219,88]],[17.5,[228,175,60]],
-  [20,[239,142,73]],[22.5,[236,80,40]],[25,[234,51,36]],[30,[184,38,25]],[35,[138,25,16]],[40,[92,13,7]],[45,[46,4,2]],[50,[100,100,100]]];
+const STOPS = [[0,[120,70,190]],[5,[60,100,230]],[7.5,[40,160,190]],[10,[80,190,110]],[12.5,[160,210,70]],[15,[240,220,70]],[17.5,[250,180,50]],
+  [20,[245,130,40]],[22.5,[235,85,45]],[25,[215,40,50]],[30,[170,20,60]],[35,[125,15,75]],[40,[85,10,70]],[45,[50,10,45]],[50,[110,110,120]]];
 const col = kn => { kn = Math.max(0, Math.min(50, kn)); for (let i = 1; i < STOPS.length; i++) if (kn <= STOPS[i][0]) { const [a, ca] = STOPS[i-1], [b, cb] = STOPS[i], t = (kn - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * t)); } return STOPS[STOPS.length-1][1]; };
 $('capkey').style.background = 'linear-gradient(90deg,' + STOPS.filter(s => s[0] <= 30).map(s => `rgb(${s[1]}) ${s[0] / 30 * 100}%`).join(',') + ')';
 

@@ -11,8 +11,8 @@ const R = 6371000, RAD = Math.PI / 180;
 const POINTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const dirName = d => { const k = Math.round(d / 22.5); return Math.abs(d - k * 22.5) < 0.6 ? POINTS[k % 16] : d + '°'; };
 const near = (a, b) => Math.abs(((a - b + 540) % 360) - 180) <= 1.5;
-const STOPS = [[0,[143,39,194]],[5,[49,61,245]],[7.5,[70,123,143]],[10,[107,194,82]],[12.5,[151,205,67]],[15,[221,219,88]],[17.5,[228,175,60]],
-  [20,[239,142,73]],[22.5,[236,80,40]],[25,[234,51,36]],[30,[184,38,25]],[35,[138,25,16]],[40,[92,13,7]],[45,[46,4,2]],[50,[100,100,100]]];
+const STOPS = [[0,[120,70,190]],[5,[60,100,230]],[7.5,[40,160,190]],[10,[80,190,110]],[12.5,[160,210,70]],[15,[240,220,70]],[17.5,[250,180,50]],
+  [20,[245,130,40]],[22.5,[235,85,45]],[25,[215,40,50]],[30,[170,20,60]],[35,[125,15,75]],[40,[85,10,70]],[45,[50,10,45]],[50,[110,110,120]]];
 const KMAX = 50, CALM = 15;
 const col = kn => { kn = Math.max(0, Math.min(KMAX, kn)); for (let i = 1; i < STOPS.length; i++) if (kn <= STOPS[i][0]) { const [a, ca] = STOPS[i-1], [b, cb] = STOPS[i], t = (kn - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * t)); } return STOPS[STOPS.length-1][1]; };
 $('ramp').style.background = 'linear-gradient(90deg,' + STOPS.map(s => `rgb(${s[1]}) ${s[0] / KMAX * 100}%`).join(',') + ')';

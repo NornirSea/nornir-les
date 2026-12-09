@@ -447,6 +447,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div hidden><input type="checkbox" id="lColour"><input type="checkbox" id="lFlow"><input type="checkbox" id="lArrows"><input type="checkbox" id="lTide"><input type="checkbox" id="lTFlow"><input type="checkbox" id="lTShade"><input type="checkbox" id="lDrift"></div>
       <label class="tog">Terrain shading<input type="checkbox" id="lShade" checked></label>
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
+      <label class="tog">Colour-blind friendly colours<input type="checkbox" id="lCB"></label>
       <label class="tog">Sea marks<input type="checkbox" id="lSea" checked></label>
     </div>
     <div class="probe" id="probe">Tap the map to read the wind and current there</div>
@@ -490,10 +491,13 @@ function hobartMs(local) {                     // 'YYYY-MM-DDTHH:MM' Hobart time
   return guess - (asLocal - guess);
 }
 const arrowSvg = (deg, col) => `<svg viewBox="-10 -10 20 20" style="transform:rotate(${deg + 180}deg)"><path d="M0 -8 L5 6 L0 3 L-5 6Z" fill="${col}"/></svg>`;
-// knots colour scale sampled from PredictWind's legend: purple calm -> blue 5 -> green 10 -> yellow 15 -> orange 20 -> red 25
-// -> dark red 30-40 -> near black 45 -> grey 50
-const STOPS = [[0,[143,39,194]],[5,[49,61,245]],[7.5,[70,123,143]],[10,[107,194,82]],[12.5,[151,205,67]],[15,[221,219,88]],[17.5,[228,175,60]],
-  [20,[239,142,73]],[22.5,[236,80,40]],[25,[234,51,36]],[30,[184,38,25]],[35,[138,25,16]],[40,[92,13,7]],[45,[46,4,2]],[50,[100,100,100]]];
+// the Nornir wind scale (knots), in the colours sailors read at a glance: violet calm -> blue 5 -> green 10 -> yellow 15 ->
+// orange 20 -> red 25 -> magenta 30 -> plum 40 -> grey 50. COLOURS_CB (Map style and layers > Colour-blind friendly colours)
+// runs dark blue -> light blue -> pale yellow -> orange -> dark red, with no red-green step, for colour-blind sailors.
+const COLOURS_STD = [[0,[120,70,190]],[5,[60,100,230]],[7.5,[40,160,190]],[10,[80,190,110]],[12.5,[160,210,70]],[15,[240,220,70]],[17.5,[250,180,50]],
+  [20,[245,130,40]],[22.5,[235,85,45]],[25,[215,40,50]],[30,[170,20,60]],[35,[125,15,75]],[40,[85,10,70]],[45,[50,10,45]],[50,[110,110,120]]];
+const COLOURS_CB = [[0,[35,40,110]],[5,[40,100,190]],[10,[110,175,225]],[15,[235,230,160]],[20,[245,170,70]],[25,[215,95,30]],[30,[160,45,20]],[40,[90,20,15]],[50,[110,110,120]]];
+let STOPS = store('cbColours') ? COLOURS_CB : COLOURS_STD;
 const KMAX = 50;
 const col = kn => { kn = Math.max(0, Math.min(KMAX, kn)); for (let i = 1; i < STOPS.length; i++) if (kn <= STOPS[i][0]) { const [a, ca] = STOPS[i-1], [b, cb] = STOPS[i], t = (kn - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * t)); } return STOPS[STOPS.length-1][1]; };
 const css = c => `rgb(${c.join(',')})`;
@@ -517,7 +521,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.26.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.27.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1062,7 +1066,7 @@ let NIGHT = !!store('night');
 const mapStyle = () => NIGHT ? 'dark' : styleName;            // night always uses the dark map
 const darkMap = () => NIGHT || styleName === 'dark' || styleName === 'satellite';
 // colour lookup every 0.1 kn, so the finer shading is quick to paint
-const LUT = new Uint8Array((KMAX * 10 + 1) * 3); for (let k = 0; k <= KMAX * 10; k++) LUT.set(col(k / 10), k * 3);
+const LUT = new Uint8Array((KMAX * 10 + 1) * 3), fillLUT = () => { for (let k = 0; k <= KMAX * 10; k++) LUT.set(col(k / 10), k * 3); }; fillLUT();
 const UP = 3;                          // shading painted 3x finer than the 50 m model cells, blending speeds between cells
 let FINE = { cur: null };              // blended speed ratio and alpha at 3x, worked out once per model
 function fineField(c) {
@@ -1920,6 +1924,10 @@ driftNote(); updLegend();
 // ---------- map buttons
 $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut(); $('fitBtn').onclick = fitView;
 $('lCont').checked = !!store('contours');
+$('lCB').checked = !!store('cbColours');
+$('lCB').onchange = () => { store('cbColours', $('lCB').checked); STOPS = $('lCB').checked ? COLOURS_CB : COLOURS_STD; fillLUT();
+  updLegend(); renderHours(); for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === S.sel);
+  clearP(); paintField(); updateReadouts(); };
 $('lCont').onchange = () => { store('contours', $('lCont').checked); if (map?.getLayer('cont')) map.setLayoutProperty('cont', 'visibility', $('lCont').checked ? 'visible' : 'none'); };
 $('lShade').onchange = () => { for (const l of map.getStyle().layers) if (l.type === 'hillshade') map.setLayoutProperty(l.id, 'visibility', $('lShade').checked ? 'visible' : 'none'); };
 function sizeInstBtn() {                       // the instruments button is as tall as the tiles it opens

@@ -29,7 +29,7 @@ Things deliberately left out of the GitHub prototype, to do when Studio moves to
   and results move to private storage handed out to signed-in customers.
 - **Compute:** AWS Batch on spot machines to start (no cost when idle), a dedicated server (for example Hetzner) once
   orders are steady. First measure PALM on 48-64 cores with the Hobart, Sheffield and Patagonia cases.
-- Replace the wind colour scale (PredictWind-derived) before going commercial.
+- Done (9 Dec 2026): both apps use their own Nornir wind colour scale, with a colour-blind option.
 
 
 ## Capacity and model size (decided 6 Dec 2026)
