@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.27 (9 Dec 2026) · commit ab78462
+- **No info strip on the map under My models** (the "Tap the map to read the wind there" box in the bottom left). Tapping the map still shows the wind in a pop-up. While drawing a new area the strip stays, because it shows the box size and the next step.
+- The map credits (the ⓘ) stay: Mapbox and OpenStreetMap require them on the map.
+- Speed: no change. Size: no change worth noting.
+
 ### 0.26.1 (9 Dec 2026) · commit dfba3ed
 - **Fix: contours could freeze the page.** 0.26's background-thread drawing of contour lines froze Chrome on an older Intel iMac, so contours are drawn on the page again. Lines stay every 50 m with every 100 m darker, and all-sea tiles are skipped. Speed as in 0.25; size −0.002 MB.
 
