@@ -643,7 +643,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.35.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.35.1', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1843,7 +1843,7 @@ function tidePanel() {
 // wind graph: speed (solid) and gusts (dashed) for the forecast spot and model, 12 h either side of the selected time,
 // drawn like the tide curve; values between forecast hours are joined in straight lines
 function fcLerp(t, k) {                      // forecast wind (k: 'w' or 'g') at time t, in knots, or null
-  const hs = FC.hours; if (!hs.length) return null;
+  const hs = FC.all || FC.hours; if (!hs.length) return null;
   let i = hs.findIndex(h => h.ms >= t); if (i < 0) return null; if (i === 0) return hs[0].ms === t ? hs[0][S.model]?.[k] ?? null : null;
   const a = hs[i - 1], b = hs[i], va = a[S.model]?.[k], vb = b[S.model]?.[k]; if (va == null || vb == null) return null;
   return va + (vb - va) * (t - a.ms) / (b.ms - a.ms);
@@ -1876,7 +1876,7 @@ for (const [svg, needTide] of [[$('tideCurve'), true], [$('windCurve'), false]])
     const dt = -(e.clientX - TDRAG.x) / Math.max(1, svg.getBoundingClientRect().width) * 24 * 3.6e6;
     want = Math.round(Math.max(TDRAG.lo, Math.min(TDRAG.hi, TDRAG.t + dt)) / 6e4) * 6e4; if (!raf) raf = requestAnimationFrame(go); };
   svg.style.touchAction = 'none'; svg.style.cursor = 'grab';
-  svg.addEventListener('pointerdown', e => { if (needTide && !TD) return;
+  svg.addEventListener('pointerdown', e => { if (needTide && !TD && !TT) return;      // the statewide tide slides too, not just the Derwent gauge
     const hs = FC.hours, lo = hs.length ? hs[0].ms : Date.now() - 3.6e6, hi = Date.now() + 7 * 864e5;      // up to 7 days ahead
     TDRAG = { x: e.clientX, t: S.t, lo, hi }; svg.setPointerCapture(e.pointerId); svg.style.cursor = 'grabbing'; });
   svg.addEventListener('pointermove', move);
@@ -1920,6 +1920,7 @@ function trimHours(F) {                      // the two hours before now, the cu
   const now = Date.now(), c = F.hours.findLastIndex(h => h.ms <= now);
   if (!F.hours.some(h => h.ms >= now - 3.6e6)) { F.src = 'Saved forecast has run out · connect to update'; F.hours = []; return F; }
   const cur = F.hours[Math.max(0, c)].ms, keep = F.hours.slice(Math.max(0, c - 2));
+  F.all = F.hours.filter(h => h.ms >= now - 14 * 3.6e6);       // the wind graph also draws the 12 hours before now
   F.hours = keep.filter(h => h.ms <= cur + 48 * 3.6e6 || (h.ms <= now + 7 * 864e5 && hourIn(h.ms, F.tz || HOB) % 3 === 0));
   return F;
 }
