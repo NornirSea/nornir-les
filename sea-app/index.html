@@ -684,7 +684,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.39.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.39.2', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1505,8 +1505,9 @@ function addCoast() {
   const wl = map.getStyle().layers.find(l => l['source-layer'] === 'water' && l.source); if (!wl || map.getLayer('coast') || styleName === 'satellite') return;
   const firstSym = map.getStyle().layers.find(l => l.type === 'symbol');
   map.addLayer({ id: 'coast', type: 'line', source: wl.source, 'source-layer': 'water',
-    paint: { 'line-color': NIGHT ? '#ff7a66' : darkMap() ? '#d7dee4' : '#1f2b35', 'line-opacity': .9,
-             'line-width': ['interpolate', ['linear'], ['zoom'], 8, .35, 11, .7, 14, 1.2, 17, 1.8] } }, firstSym?.id);
+    // a strong coastline in the map itself; the forecast shading over it is part see-through, so the coast shows through it at every zoom
+    paint: { 'line-color': NIGHT ? '#ff7a66' : darkMap() ? '#e6ecf0' : '#0b1218', 'line-opacity': 1,
+             'line-width': ['interpolate', ['linear'], ['zoom'], 0, 1.6, 6, 2.4, 9, 2.2, 12, 1.5, 15, 1.7, 17, 2] } }, firstSym?.id);
 }
 // night map: dark style with the water coloured red
 function redWater() {
@@ -1752,10 +1753,9 @@ function fwDraw() {                      // shading and arrows on the field canv
     for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
       const [lon, lat] = V.toLL((i + .5) * g, (j + .5) * g), w = fwAt(lon, lat); if (!w || inVenue(lon, lat)) continue;
       const k = Math.min(top, Math.round(Math.hypot(w[0], w[1]) * 19.44)) * 3, o = (j * cw + i) * 4;
-      d[o] = LUT[k]; d[o + 1] = LUT[k + 1]; d[o + 2] = LUT[k + 2]; d[o + 3] = isWater((i + .5) * g, (j + .5) * g) ? 200 : 95; }   // lighter over land, so the land shows through
+      d[o] = LUT[k]; d[o + 1] = LUT[k + 1]; d[o + 2] = LUT[k + 2]; d[o + 3] = isWater((i + .5) * g, (j + .5) * g) ? 168 : 80; }   // part see-through (more so over land), so the map's coastline shows through
     FW.cx.putImageData(img, 0, 0);
     fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.imageSmoothingEnabled = true; fx.drawImage(FW.cv, 0, 0, cw * g, ch * g); fx.restore();
-    fwCoast();
   }
   if (arrows) {
     const st = 64; fx.lineWidth = 1.6; fx.strokeStyle = shade || darkMap() ? 'rgba(255,255,255,.9)' : 'rgba(20,33,43,.8)';
@@ -1766,19 +1766,6 @@ function fwDraw() {                      // shading and arrows on the field canv
       fx.beginPath(); fx.moveTo(x - Math.cos(a) * L / 2, y - Math.sin(a) * L / 2); fx.lineTo(ex, ey);
       fx.moveTo(ex - Math.cos(a - .5) * 5, ey - Math.sin(a - .5) * 5); fx.lineTo(ex, ey); fx.lineTo(ex - Math.cos(a + .5) * 5, ey - Math.sin(a + .5) * 5); fx.stroke(); }
   }
-}
-// the coastline drawn over the forecast shading: a dark line along the land side of every water edge, traced from the same
-// water mask the arrows use (not the map's water shapes, whose tile edges would show as lines); worked out once per view
-const CE = document.createElement('canvas'), cex = CE.getContext('2d'); let CEkey = '';
-function fwCoast() {
-  waterAt(); if (!WLA || !WLw) return;
-  if (CEkey !== WLkey) { CEkey = WLkey;
-    const w = WLw, h = Math.floor(WLA.length / 4 / w), A = WLA; CE.width = w; CE.height = h;
-    const img = cex.createImageData(w, h), d = img.data, wet = i => A[i * 4 + 3] > 100;
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x;
-      if (!wet(i) && (wet(i - 1) || wet(i + 1) || wet(i - w) || wet(i + w))) { const o = i * 4; d[o] = 14; d[o + 1] = 20; d[o + 2] = 26; d[o + 3] = 235; } }
-    cex.putImageData(img, 0, 0); }
-  fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.imageSmoothingEnabled = true; fx.drawImage(CE, 0, 0, CE.width * 2, CE.height * 2); fx.restore();
 }
 function fwFlow(faded) {                 // forecast flow lines, on the same canvas as the venue model's (skipping its area)
   if (!FW.meta || FW.k < 0 || !W || !$('lFlow').checked || D) { FW.P = []; return; }
