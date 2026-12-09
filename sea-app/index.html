@@ -119,7 +119,18 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .loading{position:absolute;inset:0;display:grid;place-items:center;font:600 18px var(--num);color:var(--mute);letter-spacing:.04em}
 .tabs{display:none}
 /* night: panels and controls through a red filter (bright enough to read); the map itself switches to a dark style with red water */
-html.night #colL,html.night #colM,html.night .drawer,html.night .menuBtn,html.night .instBtn,html.night .inst,html.night .rail,html.night .lpop,html.night .probe,html.night .legs,html.night .loading,html.night .maplibregl-ctrl-attrib{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(1.08)}
+/* night: every panel, card and button turns red on near-black (no white light), by colour rather than a filter, so the wind
+   colours on the hour cards, the keys and the map stay true; the map itself switches to a dark style with red water */
+html.night{--bg:#060000;--panel:#140404;--panel2:#1c0606;--line:#3e1010;--ink:#ff6a55;--mute:#a8473b;--sig:#ff3b22;--cur:#ff8a6a;--good:#e0705a}
+html.night body{color:var(--ink)}
+html.night .rail button,html.night .menuBtn,html.night .instBtn,html.night .tile,html.night .lpop,html.night #tabs,html.night .panels,html.night .drawer,
+html.night #colL .card,html.night #colM .card,html.night .panels .card,html.night .seg,html.night .sel,html.night input,html.night .btn,html.night .acctDlg{border-color:var(--line)!important}
+html.night .rail button,html.night .menuBtn,html.night .instBtn,html.night .tile,html.night .lpop,html.night #tabs,html.night .panels{background-color:rgba(10,0,0,.72)!important}
+html.night #colL .card,html.night #colM .card,html.night .panels .card{background-color:rgba(20,4,4,.82)!important}
+html.night #colM .hr{background-color:rgba(28,6,6,.78)!important;border-color:var(--line)!important;border-left-color:var(--c)!important}
+html.night #colM .hr[aria-current=true]{border-color:var(--sig)!important;border-left-color:var(--c)!important}
+html.night .grab i,html.night .fcGrab i{background:var(--mute)!important}
+html.night .loading,html.night .maplibregl-ctrl-attrib{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(1.08)}
 html.night body{background:#0a0000}
 @media (max-width:900px){
   body{overflow:auto}
@@ -347,9 +358,9 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colM .hours{max-height:140px;transition:max-height .25s ease,margin .25s ease}
   #colM.folded .hours{max-height:0;margin-top:0;padding-bottom:0;overflow:hidden}
   /* clear of the iPhone's status bar and notch along the top */
-  .menuBtn,.inst,.instBtn{top:calc(10px + env(safe-area-inset-top))}
-  .rail,.lpop{top:calc(var(--ibh,44px) + 24px + env(safe-area-inset-top))}
-  .lpop{max-height:calc(100% - var(--ibh,44px) - 34px - env(safe-area-inset-top) - var(--mb, 0px))}
+  .menuBtn,.inst,.instBtn{top:calc(22px + env(safe-area-inset-top))}            /* clear of the status bar's fade, not just the bar */
+  .rail,.lpop{top:calc(var(--ibh,44px) + 36px + env(safe-area-inset-top))}
+  .lpop{max-height:calc(100% - var(--ibh,44px) - 46px - env(safe-area-inset-top) - var(--mb, 0px))}
 }
 </style>
 </head>
@@ -362,7 +373,6 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     <button class="ditem" data-go data-p="pTide"><svg viewBox="0 0 24 24"><path d="M2 12c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1M2 17c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1"/></svg>Tide</button>
     <button class="ditem" data-go id="dAcct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Account</button>
     <hr>
-    <button class="ditem" data-go id="dLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg>Map style &amp; layers</button>
     <button class="ditem" data-go id="dNight"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Night mode<small id="dNightS">off</small></button>
   </nav>
   <div id="dBoat"></div>
@@ -577,7 +587,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.30.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.31.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1295,7 +1305,7 @@ function mapPad() {                           // the part of the map not covered
   if (getComputedStyle(fig).position === 'fixed') for (const el of [$('colL'), $('colM')]) {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
     if (r.top <= f.top + 20 && r.bottom >= f.bottom - 20) p.left = Math.max(p.left, Math.round(r.right - f.left));   // full-height column
-    else if (r.bottom >= f.bottom - 90) p.bottom = Math.max(p.bottom, Math.round(f.bottom - r.top)); }             // strip along the bottom (on phones, above the Wind and Tide buttons)
+    else if (r.bottom >= f.bottom - 150) p.bottom = Math.max(p.bottom, Math.round(f.bottom - r.top)); }             // strip along the bottom (on phones, above the Wind and Tide buttons)
   const ro = document.documentElement.style; ro.setProperty('--ml', p.left + 'px'); ro.setProperty('--mb', p.bottom + 'px');
   if (map) map.setPadding(p);
 }
@@ -1769,9 +1779,9 @@ function tidePanel() {
   $('tideNext').textContent = nxt ? `${nxt[0]} ${fmtH(nxt[1])} · ${nxt[2] >= 0 ? '+' : ''}${nxt[2].toFixed(2)} m` : '';
   const mn = Math.min(...ys) - .05, mx = Math.max(...ys) + .05, X = i => i / (n - 1) * 270, Y = v => 62 - (v - mn) / (mx - mn) * 54;
   const nowX = (S.t - t0) / span * 270;
-  $('tideCurve').innerHTML = `<path d="M0 ${Y(0)}H270" stroke="#24303b"/><path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="#46d3f5" stroke-width="2"/>`
-    + ext.map(([k, i]) => `<text x="${X(i)}" y="${k === 'High' ? Y(ys[i]) - 3 : Y(ys[i]) + 11}" fill="#8b9aa7" font-size="9" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))}</text>`).join('')
-    + `<path d="M${nowX} 2V66" stroke="#ff6a1a" stroke-width="2"/><circle cx="${nowX}" cy="${Y(h)}" r="4.5" fill="#ff6a1a" stroke="#0b0f13" stroke-width="1.5"/>`;
+  $('tideCurve').innerHTML = `<path d="M0 ${Y(0)}H270" style="stroke:var(--line)"/><path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" style="stroke:var(--cur)" stroke-width="2"/>`
+    + ext.map(([k, i]) => `<text x="${X(i)}" y="${k === 'High' ? Y(ys[i]) - 3 : Y(ys[i]) + 11}" style="fill:var(--mute)" font-size="9" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))}</text>`).join('')
+    + `<path d="M${nowX} 2V66" style="stroke:var(--sig)" stroke-width="2"/><circle cx="${nowX}" cy="${Y(h)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>`;
 }
 // drag along the tide curve to set the time (to the minute): the curve holds still while you drag, the map, the tide
 // readings and the current follow, and the hour card nearest the time you let go is selected
@@ -1906,7 +1916,7 @@ function renderHours() {
     return dayLbl + `<button class="hr" role="option" data-i="${i}" aria-current="${i === S.sel}" style="--c:${css(col(f.w))}">
       <span class="t">${fmt12(h.ms)}</span>
       <span class="w">${Math.round(f.w)}<small>/${Math.round(f.g ?? f.w)}</small></span>
-      <span class="d">${f.d != null ? arrowSvg(f.d, '#eef3f6') + d3(f.d) : ''}</span>
+      <span class="d">${f.d != null ? arrowSvg(f.d, 'currentColor') + d3(f.d) : ''}</span>
       <span class="m">${shift >= 10 ? `<span class="chip shift">shift ${Math.round(shift)}°</span>` : ''}
         ${(TD || TT) && (!FCP || (FCP[1] < -39 && FCP[0] > 143 && FCP[0] < 149.5)) ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
         ${nc ? (nc[1] <= 22.5 ? `<span class="chip les">${caseLabel(nc[0])} model</span>` : `<span class="chip">no model</span>`) : ''}</span>
@@ -2123,7 +2133,6 @@ for (const b of document.querySelectorAll('#drawer [data-p]')) b.addEventListene
   if (TABBED.matches && t) { if (t.getAttribute('aria-pressed') === 'true' && document.body.classList.contains('sheet')) return; t.click(); }
   if (!PHONE.matches) $(b.dataset.p).scrollIntoView({behavior: 'smooth', block: 'start'});
 });
-$('dLayers').onclick = () => { if ($('lpop').hidden) $('layersBtn').click(); };
 $('dNight').onclick = () => { setNight(!NIGHT); $('dNightS').textContent = NIGHT ? 'on' : 'off'; };
 $('dNightS').textContent = NIGHT ? 'on' : 'off';
 // ---------- Nornir account: sign in, create an account, sign out (the app reloads so the right packs load)
