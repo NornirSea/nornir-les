@@ -71,8 +71,11 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 /* timeline */
 .fc{display:flex;flex-direction:column;min-height:0;flex:1}
 .fchead{display:flex;flex-direction:column;gap:8px}
-.play{display:grid;grid-template-columns:44px 1fr 56px;gap:6px}
+.play{display:grid;grid-template-columns:56px 1fr 56px;gap:6px}.play::before{content:''}
 .play .btn{padding:0}
+.wfRead{display:flex;align-items:baseline;gap:10px;font:600 14px var(--num);color:var(--mute)}.wfRead b{font:700 22px var(--num);color:var(--ink)}.wfRead b small{font-size:13px;color:var(--mute);margin-left:1px}
+.wfRead #wfDir{margin-left:auto;color:var(--ink);white-space:nowrap}.wfRead span{white-space:nowrap}
+.wkey i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:3px}.wkey.g i{border-top:2px dashed var(--mute)}
 .src{font-size:12px;color:var(--mute)}
 .hours{display:flex;flex-direction:column;gap:6px;overflow:auto;flex:1;margin-top:10px;padding-right:2px;scroll-snap-type:y proximity;scrollbar-width:thin}
 .hr{scroll-snap-align:start;display:grid;grid-template-columns:44px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;
@@ -107,7 +110,12 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px);overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
 .lpop .tog{min-height:38px}
 .seg.pills{grid-auto-flow:column}.seg.pills button{min-height:38px;font-size:15px}
-.sel{width:100%;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px var(--sans,inherit);padding:0 10px}
+.sel{width:100%;min-height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.1);color:var(--ink);font:600 16px var(--num);letter-spacing:.03em;padding:0 38px 0 13px;
+  -webkit-appearance:none;appearance:none;cursor:pointer;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b9aa7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center/12px 8px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);transition:border-color .15s}
+.sel:hover{border-color:rgba(255,255,255,.22)}.sel:focus-visible{outline:none;border-color:var(--sig);box-shadow:0 0 0 2px rgba(255,106,26,.25)}
+.sel option{background:var(--panel);color:var(--ink)}
+html.night .sel{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a8473b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .leg[hidden]{display:none}
 #cases{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}#cases button{white-space:nowrap;padding:0 2px}
 .rail button[aria-expanded=true]{border-color:var(--sig)}.rail button[aria-expanded=true] svg{stroke:var(--sig)}
@@ -455,12 +463,14 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
           <div class="src" id="fcSrc" style="margin:-2px 0 6px">loading…</div>
           <div class="src" id="fcWhere" hidden><span id="fcWhereT"></span> <button class="lnk" id="fcHome" type="button">Follow my boat</button></div>
           <select id="fcModel" class="sel" aria-label="Forecast model"></select>
-          <div class="play" style="margin-top:6px"><button class="btn" id="playBtn" aria-label="Play hour by hour">▶</button><div class="src" id="selHour" style="align-self:center;text-align:center;font:600 16px var(--num);color:var(--ink)"></div><button class="btn" id="nowBtn">Now</button></div>
+          <div class="play" style="margin-top:6px"><div class="src" id="selHour" style="align-self:center;text-align:center;font:600 16px var(--num);color:var(--ink)"></div><button class="btn" id="nowBtn">Now</button></div>
         </div>
         <div class="venueLock" id="venueLock" hidden><p class="note" id="venueLockT"></p><button class="btn on" id="venueLockB" type="button">Sign in</button></div>
         <div id="windFree" hidden style="margin-top:12px">
-          <div class="lbl">WIND · FORECAST <span id="wfWhen"></span></div>
-          <div class="row"><div class="big" id="wfKn">–<small>kn</small></div><div style="text-align:right"><div id="wfDir" style="font:600 18px var(--num)"></div><div class="src" id="wfGust"></div></div></div>
+          <div class="lbl">WIND <span id="wfWhen"></span></div>
+          <div class="wfRead"><b id="wfKn">–<small>kn</small></b><span id="wfGust"></span><span id="wfDir"></span></div>
+          <svg id="windCurve" viewBox="0 0 270 80" style="width:100%;height:auto;margin-top:4px" aria-label="Wind speed and gusts, 12 hours either side of the selected time: drag the graph left or right to change the time"></svg>
+          <div class="src" style="margin-top:-2px;text-align:center"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> · drag the graph to change the time</div>
         </div>
         <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
         <div class="seg pills" id="windPills"><button data-k="lFlow">Flow</button><button data-k="lArrows">Arrows</button><button data-k="lColour">Shade</button></div>
@@ -482,7 +492,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="lbl">TIDE · <b id="tidePlace" style="font-weight:inherit">SULLIVANS COVE</b> <span id="tideWhen"></span></div>
         <div class="src" id="tideWhere" hidden><span id="tideWhereT"></span></div>
         <div class="row" style="justify-content:space-between"><div class="big" id="tideH">–<small>m</small></div><div style="text-align:right"><div id="tideTrend" style="font:600 18px var(--num)"></div><div class="src" id="tideNext"></div></div></div>
-        <svg id="tideCurve" viewBox="0 0 270 70" style="width:100%;height:70px;margin-top:6px" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
+        <svg id="tideCurve" viewBox="0 0 270 70" style="width:100%;height:auto;margin-top:6px" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
         <div class="src" style="margin-top:-2px;text-align:center">Drag the curve to change the time</div>
         <div class="lbl" style="margin-top:12px">CURRENT MODEL</div>
         <select id="tModel" class="sel" aria-label="Tidal current model">
@@ -633,7 +643,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.34.2', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.35.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1830,21 +1840,43 @@ function tidePanel() {
     + ext.map(([k, i]) => `<text x="${X(i)}" y="${k === 'High' ? Y(ys[i]) - 3 : Y(ys[i]) + 11}" style="fill:var(--mute)" font-size="9" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))}</text>`).join('')
     + `<path d="M${nowX} 2V66" style="stroke:var(--sig)" stroke-width="2"/><circle cx="${nowX}" cy="${Y(h)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>`;
 }
+// wind graph: speed (solid) and gusts (dashed) for the forecast spot and model, 12 h either side of the selected time,
+// drawn like the tide curve; values between forecast hours are joined in straight lines
+function fcLerp(t, k) {                      // forecast wind (k: 'w' or 'g') at time t, in knots, or null
+  const hs = FC.hours; if (!hs.length) return null;
+  let i = hs.findIndex(h => h.ms >= t); if (i < 0) return null; if (i === 0) return hs[0].ms === t ? hs[0][S.model]?.[k] ?? null : null;
+  const a = hs[i - 1], b = hs[i], va = a[S.model]?.[k], vb = b[S.model]?.[k]; if (va == null || vb == null) return null;
+  return va + (vb - va) * (t - a.ms) / (b.ms - a.ms);
+}
+function windCurve() {
+  const svg = $('windCurve'); if (!svg || $('windFree').hidden) return;
+  const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 97, W = [], G = [];
+  for (let i = 0; i < n; i++) { const t = t0 + span * i / (n - 1); W.push(fcLerp(t, 'w')); G.push(fcLerp(t, 'g') ?? W[i]); }
+  const top = Math.max(10, ...G.filter(v => v != null)) * 1.12, X = i => i / (n - 1) * 270, Y = v => 72 - v / top * 66;
+  const path = A => { let d = '', pen = false; A.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; }); return d; };
+  const grid = []; for (let k = 10; k < top; k += top > 45 ? 20 : 10) grid.push(`<path d="M0 ${Y(k).toFixed(1)}H270" style="stroke:var(--line)" stroke-dasharray="2 3"/><text x="2" y="${Math.max(8, Y(k) - 2).toFixed(1)}" style="fill:var(--mute)" font-size="8" font-family="Barlow Condensed">${k}</text>`);
+  // day marks at midnight in the forecast spot's time zone
+  const days = []; for (let i = 1; i < n; i++) { const t = t0 + span * i / (n - 1), p = t - span / (n - 1); if (hourIn(t, TZ) < hourIn(p, TZ)) days.push(`<path d="M${X(i).toFixed(1)} 4V72" style="stroke:var(--line)"/><text x="${(X(i) + 3).toFixed(1)}" y="10" style="fill:var(--mute)" font-size="8" font-family="Barlow Condensed">${fmtD(t)}</text>`); }
+  const nowX = (S.t - t0) / span * 270, w = fcLerp(S.t, 'w');
+  svg.innerHTML = grid.join('') + days.join('') + `<path d="M0 72H270" style="stroke:var(--line)"/>`
+    + `<path d="${path(G)}" fill="none" style="stroke:var(--mute)" stroke-width="1.5" stroke-dasharray="4 3"/>`
+    + `<path d="${path(W)}" fill="none" style="stroke:var(--ink)" stroke-width="2"/>`
+    + `<path d="M${nowX} 2V76" style="stroke:var(--sig)" stroke-width="2"/>` + (w != null ? `<circle cx="${nowX}" cy="${Y(w)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>` : '');
+}
 // drag along the tide curve to set the time (to the minute): the curve holds still while you drag, the map, the tide
 // readings and the current follow, and the hour card nearest the time you let go is selected
 // drag the tide curve to change the time: the orange time line stays in the middle and the curve slides under it
 // (drag left to go later, right to go earlier, like scrolling a chart), to the minute, within the forecast's hours.
 // When you let go, the hour card nearest the time is selected.
 let TDRAG = null;
-{
-  const svg = $('tideCurve');
+for (const [svg, needTide] of [[$('tideCurve'), true], [$('windCurve'), false]]) {      // the wind graph slides the same way, over the same days
   let raf = 0, want = 0;
-  const go = () => { raf = 0; if (S.t === want) return; S.t = want; $('selHour').innerHTML = selLabel(S.t); fwUpdate(); tidePanel(); draw(); updateReadouts(); };
+  const go = () => { raf = 0; if (S.t === want) return; S.t = want; $('selHour').innerHTML = selLabel(S.t); fwUpdate(); tidePanel(); windCurve(); draw(); updateReadouts(); };
   const move = e => { if (!TDRAG) return; e.preventDefault();
     const dt = -(e.clientX - TDRAG.x) / Math.max(1, svg.getBoundingClientRect().width) * 24 * 3.6e6;
     want = Math.round(Math.max(TDRAG.lo, Math.min(TDRAG.hi, TDRAG.t + dt)) / 6e4) * 6e4; if (!raf) raf = requestAnimationFrame(go); };
   svg.style.touchAction = 'none'; svg.style.cursor = 'grab';
-  svg.addEventListener('pointerdown', e => { if (!TD) return; if (playT) $('playBtn').click();
+  svg.addEventListener('pointerdown', e => { if (needTide && !TD) return;
     const hs = FC.hours, lo = hs.length ? hs[0].ms : Date.now() - 3.6e6, hi = Date.now() + 7 * 864e5;      // up to 7 days ahead
     TDRAG = { x: e.clientX, t: S.t, lo, hi }; svg.setPointerCapture(e.pointerId); svg.style.cursor = 'grabbing'; });
   svg.addEventListener('pointermove', move);
@@ -1852,7 +1884,7 @@ let TDRAG = null;
     const t = S.t; let best = -1, bd = Infinity; FC.hours.forEach((h, i) => { const d = Math.abs(h.ms - t); if (d < bd) { bd = d; best = i; } });
     if (best >= 0 && best !== S.sel) { selectHour(best, true); S.t = t; }      // the wind shown is always the nearest card's
     else if (best >= 0) { for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === best); }
-    $('selHour').innerHTML = selLabel(S.t); fwUpdate(); tidePanel(); draw(); updateReadouts(); };
+    $('selHour').innerHTML = selLabel(S.t); fwUpdate(); tidePanel(); windCurve(); draw(); updateReadouts(); };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 }
 // ---------- forecast: Open-Meteo at the forecast point (the venue until you tap the map; anywhere in Australia and NZ).
@@ -1985,15 +2017,14 @@ function selectHour(i, scroll) {
   if (scroll || dial) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: dial ? 'center' : 'nearest', behavior: scroll ? 'smooth' : 'auto' });
   fwUpdate(); tidePanel(); paintField(); updateReadouts();
 }
-function windFree(h, f) {                   // the Wind panel without a venue pack: the forecast for the hour
+function windFree(h, f) {                   // the Wind panel: the forecast for the hour, and the wind graph around it
   $('wfWhen').textContent = `${fmtD(h.ms)} ${fmtH(h.ms)}`;
   $('wfKn').innerHTML = f.w != null ? `${Math.round(f.w)}<small>kn</small>` : '–<small>kn</small>';
-  $('wfDir').innerHTML = f.d != null ? `from ${d3(f.d)}° ${pt(f.d)}` : '';
-  $('wfGust').textContent = f.g != null ? `gusts ${Math.round(f.g)} kn · ${fmName(S.model)}` : f.w != null ? fmName(S.model) : `${fmName(S.model)}: no forecast for this hour`;
+  $('wfDir').innerHTML = f.d != null ? `${d3(f.d)}° ${pt(f.d)}` : '';
+  $('wfGust').textContent = f.g != null ? `gusts ${Math.round(f.g)} kn` : f.w != null ? '' : `${fmName(S.model)}: no forecast for this hour`;
+  windCurve();
 }
-let playT = null;
-$('playBtn').onclick = () => { if (playT) { clearInterval(playT); playT = null; $('playBtn').textContent = '▶'; return; }
-  $('playBtn').textContent = '❚❚'; playT = setInterval(() => selectHour((S.sel + 1) % FC.hours.length, true), 1300); };
+
 $('nowBtn').onclick = () => selectHour(nowIdx(), true);
 $('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, matchMedia('(max-width:600px)').matches); });
 // phones: swipe the strip like a dial; the card that settles in the middle becomes the selected hour
