@@ -650,7 +650,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.37.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.37.1', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1933,10 +1933,10 @@ async function fetchForecast(lon, lat, venue) {
       for (const [k, om] of FMODELS) o[k] = { w: g('wind_speed_10m', om)[i], g: g('wind_gusts_10m', om)[i], d: g('wind_direction_10m', om)[i] };
       return o; }) };
 }
-function trimHours(F) {                      // the two hours before now, the current hour, then hourly for 48 hours and every 3 hours out to 7 days
+function trimHours(F) {                      // the four hours before now (so a tablet's nine-card dial is full on both sides), the current hour, then hourly for 48 hours and every 3 hours out to 7 days
   const now = Date.now(), c = F.hours.findLastIndex(h => h.ms <= now);
   if (!F.hours.some(h => h.ms >= now - 3.6e6)) { F.src = 'Saved forecast has run out · connect to update'; F.hours = []; return F; }
-  const cur = F.hours[Math.max(0, c)].ms, keep = F.hours.slice(Math.max(0, c - 2));
+  const cur = F.hours[Math.max(0, c)].ms, keep = F.hours.slice(Math.max(0, c - 4));
   F.all = F.hours.filter(h => h.ms >= now - 14 * 3.6e6);       // the wind graph also draws the 12 hours before now
   F.hours = keep.filter(h => h.ms <= cur + 48 * 3.6e6 || (h.ms <= now + 7 * 864e5 && hourIn(h.ms, F.tz || HOB) % 3 === 0));
   return F;
