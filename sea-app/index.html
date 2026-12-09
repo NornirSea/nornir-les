@@ -366,7 +366,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   html.night .sbar{background:#0a0101}
   html.standalone .sbar{display:none}
 }
-@media (min-width:601px) and (orientation:landscape), (min-width:1101px){.fcMod,.fcDay{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
+@media (min-width:601px) and (max-width:900px) and (orientation:landscape), (min-width:1280px){.fcMod,.fcDay{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
 @media (min-width:601px) and (max-width:1100px) and (orientation:portrait){
   /* tablets held upright: graphs keep a set height (wider drawing, not bigger), the sliding panel covers at most 62% of the screen */
   #windCurve{height:110px!important}#tideCurve{height:96px!important}
@@ -378,6 +378,13 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 @media (max-width:600px), (max-width:1100px) and (orientation:portrait){
   #tabs{bottom:var(--tb);padding:2px;left:22px;right:22px}
   #tabs button{font-size:15px;min-height:34px;padding:4px 6px}
+  /* clear of the iPhone's status bar and notch along the top */
+  .menuBtn,.inst,.instBtn{top:calc(22px + env(safe-area-inset-top))}            /* clear of the status bar's fade, not just the bar */
+  .rail,.lpop{top:calc(var(--ibh,44px) + 36px + env(safe-area-inset-top))}
+  .lpop{max-height:calc(100% - var(--ibh,44px) - 46px - env(safe-area-inset-top) - var(--mb, 0px))}
+}
+/* the hour-card dial, its header and the fold: phones, upright tablets and tablets held sideways */
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (min-width:901px) and (max-width:1279px) and (orientation:landscape){
   /* the hour cards fold down to a slim bar: tap or swipe the handle in the middle */
   .fcGrab{display:flex;justify-content:center;align-items:center;width:100%;height:18px;margin:-6px 0 2px;padding:0;border:0;background:none;cursor:pointer}
   .fcGrab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
@@ -411,15 +418,30 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colM.folded{left:50%;right:auto;width:max-content;transform:translateX(-50%);max-width:calc(100% - 16px)}
   #colM.folded .card.fc{padding:4px 12px;border-radius:14px}
   #colM.folded .hwrap{display:none}
-  /* clear of the iPhone's status bar and notch along the top */
-  .menuBtn,.inst,.instBtn{top:calc(22px + env(safe-area-inset-top))}            /* clear of the status bar's fade, not just the bar */
-  .rail,.lpop{top:calc(var(--ibh,44px) + 36px + env(safe-area-inset-top))}
-  .lpop{max-height:calc(100% - var(--ibh,44px) - 46px - env(safe-area-inset-top) - var(--mb, 0px))}
 }
+/* tablets held sideways: no zoom buttons (pinch), the controls slide out from a tab on the left; the hour cards along the bottom
+   move over beside them, re-centring on the selected hour as they go */
+.ltab{display:none}
+@media (min-width:901px) and (max-width:1279px) and (orientation:landscape){
+  #zin,#zout{display:none}
+  #colL{transition:transform .3s ease}
+  body:not(.lopen) #colL{transform:translateX(calc(-100% - 14px))}
+  #colM{transition:left .3s ease}
+  body:not(.lopen) #colM:not(.folded){left:10px}
+  .ltab{display:flex;align-items:center;justify-content:center;position:fixed;top:50%;left:0;transform:translateY(-50%);z-index:21;width:26px;height:76px;padding:0;
+    border:1px solid rgba(255,255,255,.14);border-left:0;border-radius:0 14px 14px 0;background:rgba(11,15,19,.72);color:var(--ink);cursor:pointer;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:left .3s ease}
+  body.lopen .ltab{left:298px}
+  .ltab svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s ease}
+  body.lopen .ltab svg{transform:rotate(180deg)}
+  html.night .ltab{background:rgba(10,0,0,.8)}
+}
+@media (prefers-reduced-motion:reduce){#colL,#colM,.ltab,.ltab svg{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="sbar" aria-hidden="true"></div>
+<button class="ltab" id="lTab" type="button" aria-label="Show the controls" aria-expanded="false" aria-controls="colL"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Menu">
   <div id="dBrand"></div>
@@ -587,7 +609,9 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 {
 const $ = id => document.getElementById(id);
 // the phone-style layout (map fills the screen, hour cards and Wind/Tide/Waves/Saved along the bottom): phones and tablets held upright
-const SHEETQ = '(max-width:600px), (max-width:1100px) and (orientation:portrait)', DRAWERQ = '(max-width:900px), (max-width:1100px) and (orientation:portrait)';
+var DIALQ;
+const SHEETQ = '(max-width:600px), (max-width:1100px) and (orientation:portrait)', TABLETL = '(min-width:901px) and (max-width:1279px) and (orientation:landscape)', DRAWERQ = '(max-width:900px), (max-width:1100px) and (orientation:portrait)';
+DIALQ = matchMedia(SHEETQ + ', ' + TABLETL);      // where the hour cards work as a dial
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('standalone');   // opened from the Home Screen
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wf.' + k)); localStorage.setItem('wf.' + k, JSON.stringify(v)); } catch (e) { return null; } };
 const PTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
@@ -650,7 +674,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.37.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.38.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1933,10 +1957,10 @@ async function fetchForecast(lon, lat, venue) {
       for (const [k, om] of FMODELS) o[k] = { w: g('wind_speed_10m', om)[i], g: g('wind_gusts_10m', om)[i], d: g('wind_direction_10m', om)[i] };
       return o; }) };
 }
-function trimHours(F) {                      // the four hours before now (so a tablet's nine-card dial is full on both sides), the current hour, then hourly for 48 hours and every 3 hours out to 7 days
+function trimHours(F) {                      // the six hours before now (so a tablet's dial is full on both sides), the current hour, then hourly for 48 hours and every 3 hours out to 7 days
   const now = Date.now(), c = F.hours.findLastIndex(h => h.ms <= now);
   if (!F.hours.some(h => h.ms >= now - 3.6e6)) { F.src = 'Saved forecast has run out · connect to update'; F.hours = []; return F; }
-  const cur = F.hours[Math.max(0, c)].ms, keep = F.hours.slice(Math.max(0, c - 4));
+  const cur = F.hours[Math.max(0, c)].ms, keep = F.hours.slice(Math.max(0, c - 6));
   F.all = F.hours.filter(h => h.ms >= now - 14 * 3.6e6);       // the wind graph also draws the 12 hours before now
   F.hours = keep.filter(h => h.ms <= cur + 48 * 3.6e6 || (h.ms <= now + 7 * 864e5 && hourIn(h.ms, F.tz || HOB) % 3 === 0));
   return F;
@@ -2031,7 +2055,7 @@ function selectHour(i, scroll) {
     `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is ${Math.round(nc[1])}° from the nearest model (${caseLabel(nc[0])}), so the map stays on ${caseLabel(S.cur)}.`) : '';
   $('selHour').innerHTML = selLabel(h.ms); $('fcDay').textContent = fmtDay(h.ms);
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
-  const dial = matchMedia(SHEETQ).matches;      // phones: the selected card always sits in the middle of the strip
+  const dial = DIALQ.matches;      // phones: the selected card always sits in the middle of the strip
   if (scroll || dial) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: dial ? 'center' : 'nearest', behavior: scroll ? 'smooth' : 'auto' });
   fwUpdate(); tidePanel(); paintField(); updateReadouts();
 }
@@ -2044,14 +2068,14 @@ function windFree(h, f) {                   // the Wind panel: the forecast for 
 }
 
 $('nowBtn').onclick = () => selectHour(nowIdx(), true);
-$('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, matchMedia(SHEETQ).matches); });
+$('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, DIALQ.matches); });
 // phones: swipe the strip like a dial; the card that settles in the middle becomes the selected hour
-const DIALQ = matchMedia(SHEETQ), DIALS = .12;      // DIALS: how much bigger the card under the frame is
+const DIALS = .12;      // DIALS: how much bigger the card under the frame is
 function dialFx() {                          // card width (five across), and each card's size by how close it is to the middle
   const hs = $('hours'), fr = $('hframe');
   if (!DIALQ.matches) { for (const b of hs.querySelectorAll('.hr')) { b.style.transform = ''; b.style.opacity = ''; } return; }
   const cw = hs.clientWidth; if (!cw) return;
-  const nc = cw >= 560 ? 9 : 5, w = Math.min(96, Math.floor((cw - (nc - 1) * 5) / nc));      // five cards across a phone, nine across a tablet
+  const w = cw >= 560 ? Math.min(100, Math.floor((cw - 40) / 9)) : Math.floor((cw - 20) / 5);   // five cards across a phone, nine (or more, on a wide strip) on a tablet
   const pad = Math.floor((cw - w) / 2) + 'px';
   if (hs.style.getPropertyValue('--hw') !== w + 'px' || hs.style.getPropertyValue('--hpad') !== pad) { hs.style.setProperty('--hw', w + 'px'); hs.style.setProperty('--hpad', pad);
     const sel = hs.querySelector('.hr[aria-current=true]'); if (sel) hs.scrollLeft = sel.offsetLeft + sel.offsetWidth / 2 - cw / 2; }
@@ -2065,7 +2089,9 @@ function dialFx() {                          // card width (five across), and ea
     left: Math.round(hs.offsetLeft + cw / 2 - (w * (1 + DIALS)) / 2) - 2 + 'px', top: Math.round(hs.offsetTop + 6 + h / 2 - (h * (1 + DIALS)) / 2) - 2 + 'px' });
 }
 { let st = 0, raf = 0; const hs = $('hours');
-  addEventListener('resize', () => requestAnimationFrame(dialFx)); DIALQ.addEventListener('change', dialFx);
+  addEventListener('resize', () => requestAnimationFrame(dialFx));
+  if (window.ResizeObserver) new ResizeObserver(() => dialFx()).observe(hs);     // the strip changing width (the side menu sliding out): re-centre as it goes
+  DIALQ.addEventListener('change', dialFx);
   new MutationObserver(() => requestAnimationFrame(dialFx)).observe(hs, { childList: true });
   hs.addEventListener('scroll', () => { if (!DIALQ.matches) return; if (!raf) raf = requestAnimationFrame(() => { raf = 0; dialFx(); }); clearTimeout(st); st = setTimeout(() => {
     const r = hs.getBoundingClientRect(), cx = r.left + r.width / 2; let best = null, bd = Infinity;
@@ -2265,6 +2291,10 @@ for (const b of document.querySelectorAll('#drawer [data-p]')) b.addEventListene
   if (TABBED.matches && t) { if (t.getAttribute('aria-pressed') === 'true' && document.body.classList.contains('sheet')) return; t.click(); }
   if (!PHONE.matches) $(b.dataset.p).scrollIntoView({behavior: 'smooth', block: 'start'});
 });
+// tablets held sideways: the tab on the left slides the controls in and out (remembered)
+{ const setL = open => { document.body.classList.toggle('lopen', open); $('lTab').setAttribute('aria-expanded', open);
+    $('lTab').setAttribute('aria-label', open ? 'Hide the controls' : 'Show the controls'); store('lopen', open); setTimeout(mapPad, 320); };
+  $('lTab').onclick = () => setL(!document.body.classList.contains('lopen')); setL(!!store('lopen')); }
 $('dNight').onclick = () => { setNight(!NIGHT); $('dNightS').textContent = NIGHT ? 'on' : 'off'; };
 $('dNightS').textContent = NIGHT ? 'on' : 'off';
 // ---------- Nornir account: sign in, create an account, sign out (the app reloads so the right packs load)
