@@ -598,7 +598,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.31.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.31.2', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1278,8 +1278,8 @@ function draw() {
   if (S.pll) { const q = map.project(S.pll), X = q.x, Y = q.y; sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 2.5;
     sx.beginPath(); sx.arc(X, Y, 9, 0, 7); sx.moveTo(X - 15, Y); sx.lineTo(X - 5, Y); sx.moveTo(X + 5, Y); sx.lineTo(X + 15, Y); sx.moveTo(X, Y - 15); sx.lineTo(X, Y - 5); sx.moveTo(X, Y + 5); sx.lineTo(X, Y + 15); sx.stroke(); }
   if (S.gps) { const p = map.project([S.gps.lon, S.gps.lat]), X = p.x, Y = p.y, a = ((S.gps.cog ?? 0) - 90 - map.getBearing()) * deg;
-    sx.fillStyle = '#ff6a1a'; sx.strokeStyle = '#fff'; sx.lineWidth = 2; sx.beginPath();
-    sx.moveTo(X + Math.cos(a) * 13, Y + Math.sin(a) * 13); sx.lineTo(X + Math.cos(a + 2.5) * 9, Y + Math.sin(a + 2.5) * 9); sx.lineTo(X + Math.cos(a - 2.5) * 9, Y + Math.sin(a - 2.5) * 9); sx.closePath(); sx.fill(); sx.stroke(); }
+    sx.fillStyle = '#ff6a1a'; sx.strokeStyle = '#fff'; sx.lineWidth = 2.5; sx.beginPath();
+    sx.moveTo(X + Math.cos(a) * 18, Y + Math.sin(a) * 18); sx.lineTo(X + Math.cos(a + 2.5) * 12, Y + Math.sin(a + 2.5) * 12); sx.lineTo(X + Math.cos(a - 2.5) * 12, Y + Math.sin(a - 2.5) * 12); sx.closePath(); sx.fill(); sx.stroke(); }
 }
 // current arrows, on the top layer and pinned to fixed points on the map (they move with it when you pan);
 // styled like the Derwent wind page: white outline, coloured by speed, shorter when the current is weak
@@ -1459,7 +1459,8 @@ function makeMap() {
   let wmT = 0;
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; if ($('lTide').checked || $('lTShade').checked || $('lTFlow').checked) draw(); }, 150); });
-  map.on('click', e => { S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
+  map.on('click', e => { if (MENUTAP) { MENUTAP = false; sheet(false); return; }   // a tap that closes a menu only closes it; tap again for the wind and current box
+    S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
     if (isWater(e.point.x, e.point.y)) {        // the tide panel follows taps on the water: the Sullivans Cove gauge within 3 km of it, else the statewide model
       const nearGauge = Math.hypot((e.lngLat.lng - 147.3353) * Math.cos(42.886 * deg), e.lngLat.lat + 42.8858) * 111.2 < 3;
       if (nearGauge) setTideAt(null); else if (tasEta(e.lngLat.lng, e.lngLat.lat, S.t) != null) setTideAt(S.pll); }
@@ -2021,6 +2022,9 @@ document.fonts?.ready.then(sizeInstBtn);                        // tile height s
 function setInst(open) { $('inst').hidden = !open; $('instBtn').setAttribute('aria-expanded', open); store('inst', open); mapPad(); }
 $('instBtn').onclick = () => setInst($('inst').hidden);
 setInst(!!store('inst'));
+// note whether a menu was open when the finger went down (before the menu shuts itself), so the map can tell a closing tap from a real one
+let MENUTAP = false;
+document.addEventListener('pointerdown', e => { MENUTAP = !!e.target.closest('#map') && (!$('lpop').hidden || document.body.classList.contains('sheet') || $('drawer').classList.contains('open')); }, true);
 $('layersBtn').onclick = e => { e.stopPropagation(); const open = $('lpop').hidden; $('lpop').hidden = !open; $('layersBtn').setAttribute('aria-expanded', open); };
 document.addEventListener('pointerdown', e => { if (!$('lpop').hidden && !e.target.closest('#lpop,#layersBtn')) { $('lpop').hidden = true; $('layersBtn').setAttribute('aria-expanded', false); } });
 $('lSea').onchange = () => { if (map.getLayer('seamark')) map.setLayoutProperty('seamark', 'visibility', $('lSea').checked ? 'visible' : 'none'); };
@@ -2059,14 +2063,17 @@ function gpsStart() {
     else { cog = cog ?? k.cog ?? null; sog = sog ?? k.sog ?? null; }            // not moved far enough yet: keep the last worked-out values
     S.gps = { gx, gy, lon: lo, lat: la, sog, cog };
     $('gpsBtn').textContent = 'On'; $('gpsBtn').classList.add('on');
-    if (S.follow_gps) map.easeTo({ center: [lo, la], duration: 600 });
+    if (S.follow_gps) followBoat(600);
     boatForecast(lo, la);
     wakeOn(); draw(); updateReadouts();
   }, err => { $('gpsNote').textContent = 'GPS unavailable here (' + err.message + '). It works when Nornir Sea is opened from getnornir.com/sea/ in your browser.'; gpsStop(); },
   { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
 $('gpsBtn').onclick = () => watch == null ? gpsStart() : gpsStop();
-$('locBtn').onclick = () => { if (watch == null) gpsStart(); S.follow_gps = !S.follow_gps; $('locBtn').setAttribute('aria-pressed', S.follow_gps); };
+// tracking keeps the boat in the middle of the screen itself (beside the panel column on wide screens), not shifted up by the cards or left by the buttons
+function followBoat(ms) { if (!S.gps || !map) return; const p = map.getPadding();
+  map.easeTo({ center: [S.gps.lon, S.gps.lat], offset: [p.left ? 0 : ((p.right || 0) - (p.left || 0)) / 2, ((p.bottom || 0) - (p.top || 0)) / 2], duration: ms }); }
+$('locBtn').onclick = () => { if (watch == null) gpsStart(); S.follow_gps = !S.follow_gps; $('locBtn').setAttribute('aria-pressed', S.follow_gps); if (S.follow_gps) followBoat(500); };
 // boat
 $('bName').value = store('bName') || 'Oceanis 300'; $('bDraft').value = store('bDraft') || '';
 $('bName').onchange = () => store('bName', $('bName').value); $('bDraft').onchange = () => store('bDraft', $('bDraft').value);
