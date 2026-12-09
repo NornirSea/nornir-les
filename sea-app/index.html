@@ -81,6 +81,16 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .hr{scroll-snap-align:start;display:grid;grid-template-columns:44px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;
   background:var(--panel2);border:1px solid var(--line);border-left:5px solid var(--c,#345);border-radius:10px;padding:7px 9px;cursor:pointer;text-align:left}
 .hr[aria-current=true]{border-color:var(--sig);border-left-color:var(--c);box-shadow:0 0 0 1px var(--sig)}
+/* the wind colour fills the card as a wash (strongest at the top), as well as the bar down its left side */
+.hr{position:relative;isolation:isolate;border-left-width:7px}
+.hr::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--c),var(--c) 30%,transparent);opacity:.34}
+/* Now: back to the current hour, from the hour-card header; orange when you've moved away from it */
+.fcR{display:inline-flex;align-items:center;gap:7px}
+.fchead{flex-direction:row;align-items:center;gap:8px}.fchead .lbl{flex:1}
+.fcNow{font:700 11px var(--num);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:none;border:1px solid rgba(255,255,255,.18);border-radius:10px;
+  min-height:20px;padding:1px 9px;cursor:pointer;line-height:1}
+.fcNow.away{color:#fff;background:var(--sig);border-color:var(--sig)}
+html.night .fcNow.away{color:#0a0101}
 .hr .t{font:700 20px var(--num);grid-row:span 2;white-space:nowrap}.hr .t small{font:600 11px var(--num);margin-left:1px;color:var(--mute)}
 .hr .w{font:700 24px/1 var(--num);font-variant-numeric:tabular-nums}
 .hr .w small{font-size:14px;color:var(--mute);font-weight:600}
@@ -395,7 +405,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .hwrap{position:relative}
   #colM .hours{--hw:62px;gap:5px;padding:6px var(--hpad,134px);scroll-snap-type:x mandatory;scrollbar-width:none;position:relative}
   #colM .hours::-webkit-scrollbar{display:none}
-  #colM .hr{flex:0 0 var(--hw);scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px 4px;border-left-width:4px;opacity:.75;text-align:center;position:relative;will-change:transform}
+  #colM .hr{flex:0 0 var(--hw);scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px 4px;border-left-width:6px;opacity:.75;text-align:center;position:relative;will-change:transform}
   #colM .hr[aria-current=true]{border-color:var(--line);border-left-color:var(--c);box-shadow:none}
   html.night #colM .hr[aria-current=true]{border-color:var(--line)!important;border-left-color:var(--c)!important}
   #colM .hr .t{font-size:13px;grid-row:auto}#colM .hr .t small{font-size:10px}
@@ -408,11 +418,11 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colM.folded .hframe{display:none}
   #colM .card.fc{position:relative;padding:4px 8px 6px}
   #colM .fcGrab{position:absolute;top:0;left:50%;transform:translateX(-50%);width:76px;height:22px;margin:0;z-index:3}
-  #colM .fchead{display:grid;grid-template-columns:1fr minmax(70px,auto) 1fr;column-gap:8px;align-items:center;min-height:15px;padding-top:7px}
+  #colM .fchead{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,auto) minmax(0,1fr);column-gap:8px;align-items:center;min-height:15px;padding-top:7px}
   .fcDay{grid-column:2;justify-self:center;font:700 11px var(--num);letter-spacing:.03em;color:var(--ink);white-space:nowrap}
   #colM .fcGrab{align-items:flex-start;padding-top:3px}#colM .fcGrab i{height:4px;width:36px}   /* the middle column keeps the handle clear of the words */
-  #colM .fchead .lbl{grid-column:1;justify-self:start}#colM .fcMod{grid-column:3;justify-self:end}
-  #colM .fchead .lbl{flex:none;font-size:11px;white-space:nowrap}#colM .fcW{display:none}
+  #colM .fchead .lbl{grid-column:1;justify-self:start}#colM .fcR{grid-column:3;justify-self:end}
+  #colM .fchead .lbl{flex:none;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#colM .fcW{display:none}
   .fcMod{font:600 11px var(--num);letter-spacing:.04em;color:var(--mute);white-space:nowrap;text-transform:uppercase}
   #colM .hours{margin-top:4px;padding-top:6px;padding-bottom:6px}
   #colM.folded{left:50%;right:auto;width:max-content;transform:translateX(-50%);max-width:calc(100% - 16px)}
@@ -562,7 +572,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <button class="fcGrab" id="fcGrab" type="button" aria-label="Hide the hour cards" aria-expanded="true"><i></i></button>
       <div class="fchead">
         <div class="lbl" style="margin:0"><b style="font-weight:inherit"><span class="fcW">FORECAST · </span><i id="fcPlace" style="font-style:normal">HOBART</i></b></div>
-        <span class="fcDay" id="fcDay"></span><span class="fcMod" id="fcMod"></span>
+        <span class="fcDay" id="fcDay"></span><span class="fcR"><button class="fcNow" id="fcNow" type="button" aria-label="Back to the current hour">Now</button><span class="fcMod" id="fcMod"></span></span>
       </div>
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
     </div>
@@ -674,7 +684,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.38.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.39.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2028,7 +2038,7 @@ function nearestCase(d, w, ms) {
   return best;
 }
 function renderHours() {
-  $('fcMod').textContent = fmName(S.model);
+  $('fcMod').textContent = { ecmwf: 'ECMWF 25', ecmwf9: 'ECMWF 9', gfs: 'GFS', icon: 'ICON', ukmo: 'UKMO', gem: 'GEM' }[S.model] || fmName(S.model);   // short, to fit the slim header
   let prev = null, day = '';
   $('hours').innerHTML = FC.hours.map((h, i) => {
     const f = h[S.model] || {}; if (f.w == null) return '';
@@ -2055,6 +2065,7 @@ function selectHour(i, scroll) {
     `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is ${Math.round(nc[1])}° from the nearest model (${caseLabel(nc[0])}), so the map stays on ${caseLabel(S.cur)}.`) : '';
   $('selHour').innerHTML = selLabel(h.ms); $('fcDay').textContent = fmtDay(h.ms);
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
+  $('fcNow').classList.toggle('away', i !== nowIdx());
   const dial = DIALQ.matches;      // phones: the selected card always sits in the middle of the strip
   if (scroll || dial) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: dial ? 'center' : 'nearest', behavior: scroll ? 'smooth' : 'auto' });
   fwUpdate(); tidePanel(); paintField(); updateReadouts();
@@ -2068,6 +2079,7 @@ function windFree(h, f) {                   // the Wind panel: the forecast for 
 }
 
 $('nowBtn').onclick = () => selectHour(nowIdx(), true);
+$('fcNow').onclick = e => { e.stopPropagation(); selectHour(nowIdx(), true); };
 $('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, DIALQ.matches); });
 // phones: swipe the strip like a dial; the card that settles in the middle becomes the selected hour
 const DIALS = .12;      // DIALS: how much bigger the card under the frame is
