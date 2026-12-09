@@ -153,14 +153,14 @@ html.night body{background:#0a0000}
   .inst{grid-template-columns:repeat(6,minmax(0,1fr))}
   .panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   #pBoat{grid-column:1/3}
-  .fchead{flex-direction:row;align-items:center}.fchead .lbl{flex:1}#models{width:170px}.play{width:220px}
+  .fchead{flex-direction:row;align-items:center}.fchead .lbl{flex:1}
 }
 /* iPad landscape: controls on the left, map fills the rest, hour strip under the map */
 @media (min-width:901px) and (max-width:1279px){
   .app{grid-template-columns:288px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   #colL{grid-row:1/3}.mapwrap{grid-column:2;grid-row:1}#colM{grid-column:2;grid-row:2}
   .fc{padding:10px 12px}
-  .fchead{flex-direction:row;align-items:center;gap:10px}.fchead .lbl{flex:1;margin:0}#models{width:170px}.play{width:220px}
+  .fchead{flex-direction:row;align-items:center;gap:10px}.fchead .lbl{flex:1;margin:0}
   .hours{margin-top:8px;flex:none}
   .tabs{display:grid}
   .panels>.card{display:none}.panels>.card.show{display:block}
@@ -213,6 +213,9 @@ html.night body{background:#0a0000}
 
 #tideWhere{margin:-2px 0 4px}#tideWhere .lnk{background:none;border:0;color:var(--cur);text-decoration:underline;padding:0;cursor:pointer;font:inherit}
 #tideWhere[hidden]{display:none}
+#fcWhere{margin:-2px 0 6px}#fcWhere .lnk{background:none;border:0;color:var(--sig);text-decoration:underline;padding:0;cursor:pointer;font:inherit}
+#fcWhere[hidden]{display:none}
+.fcCtl{margin:12px 0 4px}
 /* the tapped spot in a pop-up on the map, as in Windfield */
 .maplibregl-popup.wpop{z-index:6}            /* above the wind and current layers drawn over the map */
 .wpop .maplibregl-popup-content{background:rgba(11,15,19,.94);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;backdrop-filter:blur(6px)}
@@ -348,6 +351,13 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <section class="card show" id="pWind">
         <div class="lbl">VENUE</div>
         <select id="venueSel" class="sel" aria-label="Wind model venue"></select>
+        <div class="fcCtl">
+          <div class="lbl"><b style="font-weight:inherit">FORECAST · <i id="fcPlace2" style="font-style:normal">HOBART</i></b></div>
+          <div class="src" id="fcSrc" style="margin:-2px 0 6px">loading…</div>
+          <div class="src" id="fcWhere" hidden><span id="fcWhereT"></span> <button class="lnk" id="fcHome" type="button">Back to Hobart</button></div>
+          <select id="fcModel" class="sel" aria-label="Forecast model"></select>
+          <div class="play" style="margin-top:6px"><button class="btn" id="playBtn" aria-label="Play hour by hour">▶</button><div class="src" id="selHour" style="align-self:center;text-align:center;font:600 16px var(--num);color:var(--ink)"></div><button class="btn" id="nowBtn">Now</button></div>
+        </div>
         <div class="venueLock" id="venueLock" hidden><p class="note" id="venueLockT"></p><button class="btn on" id="venueLockB" type="button">Sign in</button></div>
         <div id="windFree" hidden style="margin-top:12px">
           <div class="lbl">WIND · FORECAST <span id="wfWhen"></span></div>
@@ -406,9 +416,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <div class="col" id="colM">
     <div class="card fc">
       <div class="fchead">
-        <div class="lbl" style="margin:0">FORECAST · HOBART <span class="src" id="fcSrc">loading…</span></div>
-        <div class="seg" id="models"><button data-m="ecmwf" aria-pressed="true">ECMWF</button><button data-m="gfs" aria-pressed="false">GFS</button></div>
-        <div class="play"><button class="btn" id="playBtn" aria-label="Play hour by hour">▶</button><div class="src" id="selHour" style="align-self:center;text-align:center;font:600 16px var(--num);color:var(--ink)"></div><button class="btn" id="nowBtn">Now</button></div>
+        <div class="lbl" style="margin:0"><b style="font-weight:inherit">FORECAST · <i id="fcPlace" style="font-style:normal">HOBART</i></b></div>
       </div>
       <div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div>
     </div>
@@ -498,7 +506,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.22.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.23.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -609,7 +617,7 @@ function applyVenue() {                     // the Wind panel and title for the 
   REF0 = REF0 || $('refLbl').innerHTML; CREDIT0 = CREDIT0 || $('brandCredit').innerHTML;
   $('cases').innerHTML = D ? D.cases.map(c => `<button data-c="${c.name}" aria-pressed="false">${caseLabel(c.name)}<small>${d3(c.dir_from)}°</small></button>`).join('') : '';
   for (const b of $('cases').children) b.onclick = () => setCase(b.dataset.c, true);
-  $('windVenue').hidden = false; $('windVenue').classList.toggle('locked', !D); $('windFree').hidden = !!D;
+  $('windVenue').hidden = false; $('windVenue').classList.toggle('locked', !D); $('windFree').hidden = false;
   const signedIn = typeof NA !== 'undefined' && NA.user();
   $('venueLock').hidden = !!D;
   $('venueLockT').textContent = signedIn ? 'Your account doesn\'t include the Hobart reach wind model at the moment.' : 'Sign in or create a free account to use the Hobart reach wind model: free for 30 days, no card needed.';
@@ -1356,6 +1364,7 @@ function makeMap() {
     if (isWater(e.point.x, e.point.y)) {        // the tide panel follows taps on the water: the Sullivans Cove gauge within 3 km of it, else the statewide model
       const nearGauge = Math.hypot((e.lngLat.lng - 147.3353) * Math.cos(42.886 * deg), e.lngLat.lat + 42.8858) * 111.2 < 3;
       if (nearGauge) setTideAt(null); else if (tasEta(e.lngLat.lng, e.lngLat.lat, S.t) != null) setTideAt(S.pll); }
+    setForecastAt(S.pll);
     draw(); updateReadouts(); });
   map.on('dragstart', () => { if (S.follow_gps) { S.follow_gps = false; $('locBtn').setAttribute('aria-pressed', false); } });
 }
@@ -1585,31 +1594,82 @@ let TDRAG = null;
     $('selHour').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`; tidePanel(); draw(); updateReadouts(); };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 }
-// ---------- forecast
-let FC = { hours: [], src: '' };
-async function getForecast() {
-  try {
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude=-42.886&longitude=147.345&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=ecmwf_ifs025,gfs_seamless&wind_speed_unit=kn&timezone=Australia%2FHobart&forecast_days=8';
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
-    const res = await fetch(url, { signal: ctl.signal }), saved = res.headers.get('x-wf-saved'), j = await res.json(); clearTimeout(tm); KEEP.push(url);
-    const h = j.hourly, g = (k, m) => h[`${k}_${m}`] || [];
-    FC = { src: saved ? `Saved ${fmtD(Date.parse(saved))} ${fmtH(Date.parse(saved))} · offline` : 'Live · Open-Meteo', live: !saved, at: saved ? Date.parse(saved) : Date.now(), hours: h.time.map((t, i) => ({ ms: hobartMs(t),
-      ecmwf: { w: g('wind_speed_10m', 'ecmwf_ifs025')[i], g: g('wind_gusts_10m', 'ecmwf_ifs025')[i], d: g('wind_direction_10m', 'ecmwf_ifs025')[i] },
-      gfs: { w: g('wind_speed_10m', 'gfs_seamless')[i], g: g('wind_gusts_10m', 'gfs_seamless')[i], d: g('wind_direction_10m', 'gfs_seamless')[i] } })) };
-  } catch (e) {
-    if (!SAVEDFC) { FC = { src: 'Offline · no saved forecast', hours: [] }; $('fcSrc').textContent = FC.src; renderHours(); return; }
-    FC = { src: `Saved ${SAVEDFC.issued} · offline`, live: false, at: hobartMs(SAVEDFC.issued.replace(' ', 'T')), hours: SAVEDFC.hours.map(h => ({ ms: hobartMs(h.t),
-      ecmwf: { w: h.ecmwf[0], g: h.ecmwf[1], d: h.dir }, gfs: { w: h.gfs[0], g: h.gfs[1], d: h.dir } })) };
-  }
-  const now = Date.now() - 3.6e6, fut = FC.hours.filter(h => h.ms >= now);
-  if (!fut.length) FC.src = 'Saved forecast has run out · connect to update';
-  // hourly for the first 48 hours, then every 3 hours out to 7 days
-  FC.hours = fut.filter(h => h.ms <= fut[0]?.ms + 48 * 3.6e6 || (h.ms <= Date.now() + 7 * 864e5 && hobHour(h.ms) % 3 === 0));
-  $('fcSrc').textContent = FC.src; fcFresh(); renderHours();
+// ---------- forecast: Open-Meteo at the forecast point (the venue until you tap the map; anywhere in Australia and NZ).
+// The venue's own forecast (VFC) always drives the venue wind model; the hour cards and the Wind panel show the tapped point.
+const FMODELS = [['ecmwf', 'ecmwf_ifs025', 'ECMWF 25 km'], ['ecmwf9', 'ecmwf_ifs', 'ECMWF 9 km'], ['gfs', 'gfs_seamless', 'GFS (USA)'],
+  ['icon', 'icon_seamless', 'ICON (Germany)'], ['ukmo', 'ukmo_seamless', 'UK Met Office'], ['gem', 'gem_seamless', 'GEM (Canada)']];
+const fmName = k => (FMODELS.find(m => m[0] === k) || FMODELS[0])[2];
+if (!FMODELS.some(m => m[0] === S.model)) S.model = 'ecmwf';
+const AUNZ = (lon, lat) => lat > -56 && lat < -8 && lon > 108 && lon < 180;     // Australia, New Zealand and the seas around them
+let FC = { hours: [], src: '' }, VFC = FC, FCP = null;                          // FCP: tapped forecast point [lon, lat], null = the venue
+const FCACHE = new Map();
+const fcHome = () => [CAT.home.lon, CAT.home.lat];
+async function fetchForecast(lon, lat, venue) {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
+    `&models=${FMODELS.map(m => m[1]).join(',')}&wind_speed_unit=kn&timezone=Australia%2FHobart&forecast_days=8`;
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+  const res = await fetch(url, { signal: ctl.signal }), saved = res.headers.get('x-wf-saved'), j = await res.json(); clearTimeout(tm);
+  if (j.error || !j.hourly) throw new Error(j.reason || 'no forecast');
+  if (venue) KEEP.push(url);
+  const h = j.hourly, g = (k, m) => h[`${k}_${m}`] || [];
+  return { src: saved ? `Saved ${fmtD(Date.parse(saved))} ${fmtH(Date.parse(saved))} · offline` : 'Live · Open-Meteo', live: !saved, at: saved ? Date.parse(saved) : Date.now(),
+    hours: h.time.map((t, i) => { const o = { ms: hobartMs(t) };
+      for (const [k, om] of FMODELS) o[k] = { w: g('wind_speed_10m', om)[i], g: g('wind_gusts_10m', om)[i], d: g('wind_direction_10m', om)[i] };
+      return o; }) };
 }
+function trimHours(F) {
+  const now = Date.now() - 3.6e6, fut = F.hours.filter(h => h.ms >= now);
+  if (!fut.length) F.src = 'Saved forecast has run out · connect to update';
+  // hourly for the first 48 hours, then every 3 hours out to 7 days
+  F.hours = fut.filter(h => h.ms <= fut[0]?.ms + 48 * 3.6e6 || (h.ms <= Date.now() + 7 * 864e5 && hobHour(h.ms) % 3 === 0));
+  return F;
+}
+async function getForecast() {
+  try { VFC = trimHours(await fetchForecast(...fcHome(), true)); }
+  catch (e) {
+    VFC = !SAVEDFC ? { src: 'Offline · no saved forecast', hours: [] } : trimHours({ src: `Saved ${SAVEDFC.issued} · offline`, live: false,
+      at: hobartMs(SAVEDFC.issued.replace(' ', 'T')), hours: SAVEDFC.hours.map(h => ({ ms: hobartMs(h.t),
+        ecmwf: { w: h.ecmwf[0], g: h.ecmwf[1], d: h.dir }, gfs: { w: h.gfs[0], g: h.gfs[1], d: h.dir } })) });
+  }
+  if (FCP) { try { FC = await pointForecast(FCP); } catch (e) { FC = VFC; FCP = null; } } else FC = VFC;
+  fcLabel(); fcFresh(); renderHours();
+}
+async function pointForecast(ll) {
+  const key = ll.map(v => v.toFixed(2)).join(','), c = FCACHE.get(key);
+  if (c && Date.now() - c.at < FC_EVERY) return c;
+  const F = trimHours(await fetchForecast(ll[0], ll[1], false)); FCACHE.set(key, F); return F;
+}
+function fcLabel() {
+  const ll = FCP, t = ll ? `${Math.abs(ll[1]).toFixed(2)}°S ${ll[0].toFixed(2)}°E` : (VENUE?.short || 'HOBART').toUpperCase();
+  $('fcPlace').textContent = t; $('fcPlace2').textContent = t;
+  $('fcWhere').hidden = !ll; $('fcWhereT').textContent = ll ? 'Forecast for the spot you tapped (nearest model grid point).' : '';
+  $('fcSrc').textContent = FC.src || '';
+}
+let FCT = 0;
+async function setForecastAt(ll) {                // the forecast follows taps anywhere in Australia and NZ; null = back to the venue
+  if (ll && !AUNZ(ll[0], ll[1])) return;
+  const keep = FC.hours[S.sel]?.ms, my = ++FCT;
+  if (!ll) { FCP = null; FC = VFC; }
+  else {
+    const near = Math.hypot((ll[0] - CAT.home.lon) * Math.cos(ll[1] * deg), ll[1] - CAT.home.lat) * 111.2 < 5;   // within 5 km of the venue point
+    if (near) { FCP = null; FC = VFC; }
+    else {
+      $('fcSrc').textContent = 'loading…';
+      try { const F = await pointForecast(ll); if (my !== FCT) return; FCP = ll; FC = F; }
+      catch (e) { if (my !== FCT) return; $('fcSrc').textContent = 'No forecast here right now (offline?)'; return; }
+    }
+  }
+  fcLabel(); fcFresh(); renderHours();
+  let i = keep != null ? FC.hours.findIndex(h => h.ms === keep) : -1;
+  if (i < 0 && keep != null) { let bd = Infinity; FC.hours.forEach((h, k) => { const d = Math.abs(h.ms - keep); if (d < bd) { bd = d; i = k; } }); }
+  selectHour(Math.max(0, i), false);
+}
+// the venue forecast for the same hour (drives the venue's wind model)
+const vfcAt = ms => { const h = VFC.hours.find(x => x.ms === ms) || VFC.hours.reduce((b, x) => !b || Math.abs(x.ms - ms) < Math.abs(b.ms - ms) ? x : b, null);
+  return h && h[S.model] && h[S.model].w != null ? h[S.model] : (h?.ecmwf || {}); };
 // variants are never picked automatically, except the sea-breeze model on light afternoons (11:00-18:00, 12 kn or less)
 const caseLabel = n => /^WF\d/.test(n) ? pt(+n.slice(2)) : n === 'SE_SEABREEZE' ? 'SE breeze' : /_(S|P|N)$/.test(n) ? n.slice(0, -2) : n.replace('_T', '+T');
-const fcAt = i => FC.hours[i]?.[S.model];
+const fcAt = i => FC.hours[i]?.[S.model] || (FC.hours[i] ? {} : undefined);
 function nearestCase(d, w, ms) {
   if (!D) return null;
   const hr = ms != null ? new Date(ms).getHours() : -1, light = w != null && w <= 12 && hr >= 11 && hr <= 18;
@@ -1624,28 +1684,28 @@ function nearestCase(d, w, ms) {
 function renderHours() {
   let prev = null, day = '';
   $('hours').innerHTML = FC.hours.map((h, i) => {
-    const f = h[S.model]; if (f.w == null) return '';
+    const f = h[S.model] || {}; if (f.w == null) return '';
     const dd = fmtD(h.ms), newDay = dd !== day; day = dd;                // a date label above the first card of each day
     const dayLbl = newDay && i ? `<div class="hday">${dd}</div>` : '';
     const shift = prev != null && f.d != null ? angd(f.d, prev) : 0; prev = f.d;
-    const nc = f.d != null ? nearestCase(f.d, f.w, h.ms) : null, eta = etaAt(h.ms), rising = etaAt(h.ms + 6e5) > eta;
+    const v = FCP ? vfcAt(h.ms) : f, nc = v.d != null ? nearestCase(v.d, v.w, h.ms) : null, eta = etaAt(h.ms), rising = etaAt(h.ms + 6e5) > eta;
     return dayLbl + `<button class="hr" role="option" data-i="${i}" aria-current="${i === S.sel}" style="--c:${css(col(f.w))}">
       <span class="t">${fmt12(h.ms)}</span>
       <span class="w">${Math.round(f.w)}<small>/${Math.round(f.g ?? f.w)}</small></span>
       <span class="d">${f.d != null ? arrowSvg(f.d, '#eef3f6') + d3(f.d) : ''}</span>
       <span class="m">${shift >= 10 ? `<span class="chip shift">shift ${Math.round(shift)}°</span>` : ''}
-        ${TD ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
+        ${TD && (!FCP || (FCP[1] < -39 && FCP[0] > 143 && FCP[0] < 149.5)) ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
         ${nc ? (nc[1] <= 22.5 ? `<span class="chip les">${caseLabel(nc[0])} model</span>` : `<span class="chip">no model</span>`) : ''}</span>
     </button>`; }).join('');
 }
 function selectHour(i, scroll) {
-  const h = FC.hours[i]; if (!h) return; S.sel = i; S.t = h.ms; const f = h[S.model];
-  if ((S.follow || !D) && f.w != null) setKn(Math.round(f.w), false);
-  if (!D) windFree(h, f);
-  const nc = f.d != null ? nearestCase(f.d, f.w, h.ms) : null;
+  const h = FC.hours[i]; if (!h) return; S.sel = i; S.t = h.ms; const f = h[S.model] || {}, v = FCP ? vfcAt(h.ms) : f;   // v: the venue's forecast
+  if (D ? (S.follow && v.w != null) : f.w != null) setKn(Math.round(D ? v.w : f.w), false);
+  windFree(h, f);
+  const nc = v.d != null ? nearestCase(v.d, v.w, h.ms) : null;
   if (nc && nc[1] <= 22.5 && nc[0] !== S.cur) setCase(nc[0], false);
-  $('windNote').textContent = nc ? (nc[1] <= 22.5 ? `${fmtH(h.ms)}: forecast ${d3(f.d)}° is within ${Math.round(nc[1])}° of the ${caseLabel(nc[0])} model, so the map shows it.` :
-    `${fmtH(h.ms)}: forecast ${d3(f.d)}° is ${Math.round(nc[1])}° from the nearest model (${caseLabel(nc[0])}), so the map stays on ${caseLabel(S.cur)}.`) : '';
+  $('windNote').textContent = nc ? (nc[1] <= 22.5 ? `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is within ${Math.round(nc[1])}° of the ${caseLabel(nc[0])} model, so the map shows it.` :
+    `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is ${Math.round(nc[1])}° from the nearest model (${caseLabel(nc[0])}), so the map stays on ${caseLabel(S.cur)}.`) : '';
   $('selHour').textContent = `${fmtD(h.ms)} ${fmtH(h.ms)}`;
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
   if (scroll) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
@@ -1655,15 +1715,18 @@ function windFree(h, f) {                   // the Wind panel without a venue pa
   $('wfWhen').textContent = `${fmtD(h.ms)} ${fmtH(h.ms)}`;
   $('wfKn').innerHTML = f.w != null ? `${Math.round(f.w)}<small>kn</small>` : '–<small>kn</small>';
   $('wfDir').innerHTML = f.d != null ? `from ${d3(f.d)}° ${pt(f.d)}` : '';
-  $('wfGust').textContent = f.g != null ? `gusts ${Math.round(f.g)} kn · ${S.model === 'gfs' ? 'GFS' : 'ECMWF'}` : '';
+  $('wfGust').textContent = f.g != null ? `gusts ${Math.round(f.g)} kn · ${fmName(S.model)}` : f.w != null ? fmName(S.model) : `${fmName(S.model)}: no forecast for this hour`;
 }
 let playT = null;
 $('playBtn').onclick = () => { if (playT) { clearInterval(playT); playT = null; $('playBtn').textContent = '▶'; return; }
   $('playBtn').textContent = '❚❚'; playT = setInterval(() => selectHour((S.sel + 1) % FC.hours.length, true), 1300); };
 $('nowBtn').onclick = () => selectHour(0, true);
 $('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, false); });
-for (const b of $('models').children) b.onclick = () => { S.model = b.dataset.m; store('model', S.model);
-  for (const x of $('models').children) x.setAttribute('aria-pressed', x === b); renderHours(); selectHour(Math.max(0, S.sel), false); };
+$('fcModel').innerHTML = FMODELS.map(m => `<option value="${m[0]}">${m[2]}</option>`).join('');
+$('fcModel').onchange = () => { S.model = $('fcModel').value; store('model', S.model); renderHours();
+  let i = Math.max(0, S.sel); if ((FC.hours[i]?.[S.model] || {}).w == null) i = Math.max(0, FC.hours.findIndex(h => (h[S.model] || {}).w != null));
+  selectHour(i, false); };
+$('fcHome').onclick = () => setForecastAt(null);
 // ---------- wind controls
 function setCase(name, user) { if (!D) return; S.cur = name; store('cur', name);
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
@@ -1877,7 +1940,7 @@ load().then(async () => {
     const g = GRANTS.find(g => (g.area === '*' || g.area === p.id) && (g.level === '*' || g.level === p.level));
     return `${p.name}: ${allowed(p) ? (g?.until ? 'included until ' + fmtUntil(g.until) : 'included') : g?.until ? 'access ended ' + fmtUntil(g.until) : NA.user() || PROFILE ? 'not in this plan' : 'free for 30 days when you create an account'}`; }).join('<br>')
     + (ACC.offline ? '<br><span style="opacity:.75">Offline: using the access this device last saw.</span>' : '');
-  for (const x of $('models').children) x.setAttribute('aria-pressed', x.dataset.m === S.model);
+  $('fcModel').value = S.model;
   tabsInit(); setCase(S.cur, false); setKn(S.kn, false);
   for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
   if (!window.maplibregl) throw new Error('the map library did not load');
