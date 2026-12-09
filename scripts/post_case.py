@@ -60,6 +60,79 @@ def mask_number(path):
     return int(m.group(1)) if m else None
 
 
+def gust_stats(path, u10, block_s=600.0):
+    """Gust map from 2-s snapshots of u, v on one level: per cell, the mean over 10-min blocks of
+    (highest ~4-s gust / block mean speed), the turbulence intensity (std / mean) and the mean speed / inflow."""
+    nc = open_nc(path)
+    U, V = arr(nc.variables["u"]), arr(nc.variables["v"])
+    t = arr(nc.variables["time"]) if "time" in nc.variables else np.arange(U.shape[0]) * 2.0
+    nc.close()
+    while U.ndim < 4:
+        U, V = U[None], V[None]
+    S = np.hypot(U[:, 0], V[:, 0])                                     # (time, y, x)
+    dt = float(np.median(np.diff(t))) if len(t) > 1 else 2.0
+    nb = max(1, int(round(block_s / dt)))
+    g = (S[1:] + S[:-1]) / 2                                            # ~4-s gust from 2-s samples, as at the sensors
+    gfs = []
+    for b0 in range(0, len(g) - nb // 2, nb):                           # blocks at least half full
+        seg, sg = S[b0:b0 + nb + 1], g[b0:b0 + nb]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            gfs.append(np.nanmax(sg, 0) / np.nanmean(seg, 0))
+    mean = np.nanmean(S, 0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        gf = np.nanmean(gfs, 0); ti = np.nanstd(S, 0) / mean
+    return dict(gust_factor=gf.astype(np.float32), turbulence=ti.astype(np.float32),
+                speed_ratio=(mean / u10).astype(np.float32), samples=int(S.shape[0]), dt=dt, blocks=len(gfs))
+
+
+def gust_maps(info, build, job, out, res, u10):
+    """Gust maps for both grids of a nested case run with gust_map (masks listed in case.json)."""
+    gm = (info.get("vertical") or {}).get("gust_masks")
+    if not gm:
+        return
+    fr = info["frame"]
+    panels = []
+    for lab, nest, mnum, wfile, dom in (("root", "", gm["root"], "water.npy", info["root"]),
+                                        ("child", "N02", gm["child"], "water_N02.npy", info["child"])):
+        fs = [f for f in mask_files(job, av=False, nest=nest) if mask_number(f) == mnum]
+        if not fs:
+            res["notes"].append(f"no gust output for the {lab} grid (mask {mnum})")
+            continue
+        st = gust_stats(fs[0], u10)
+        water = np.load(os.path.join(build, wfile)).astype(np.float32)
+        name = "gust_root.npz" if lab == "root" else "gust.npz"
+        np.savez_compressed(os.path.join(out, name), water=water, dx=dom["dx"], frame=json.dumps(fr),
+                            height=dom["dz"] / 2, **{k: v for k, v in st.items() if isinstance(v, np.ndarray)})
+        wm = (water > 0.5) & np.isfinite(st["gust_factor"])
+        q = lambda a, p: float(np.nanpercentile(a[wm], p)) if wm.any() else None
+        summ = dict(grid=lab, dx=dom["dx"], height_m=dom["dz"] / 2, samples=st["samples"], dt_s=st["dt"], blocks=st["blocks"],
+                    water_gust_factor_p10=q(st["gust_factor"], 10), water_gust_factor_median=q(st["gust_factor"], 50),
+                    water_gust_factor_p90=q(st["gust_factor"], 90), water_turbulence_median=q(st["turbulence"], 50))
+        res.setdefault("gust_maps", []).append(summ)
+        print(f"gust map, {lab} grid ({dom['dx']:.0f} m, {dom['dz'] / 2:.0f} m up): {st['samples']} samples every {st['dt']:.1f} s, "
+              f"{st['blocks']} blocks; over water gust factor 10-50-90% {summ['water_gust_factor_p10']:.2f} "
+              f"{summ['water_gust_factor_median']:.2f} {summ['water_gust_factor_p90']:.2f}")
+        ext = (dom["x0"], dom["x0"] + dom["L"], dom["y0"], dom["y0"] + dom["W"]) if lab == "child" else (0, fr["L"], 0, fr["W"])
+        panels.append((lab, dom["dx"], st["gust_factor"], water, ext))
+    try:
+        import matplotlib; matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        fig, axs = plt.subplots(1, len(panels), figsize=(8 * len(panels), 7), squeeze=False)
+        for ax, (lab, dx, gf, water, ext) in zip(axs[0], panels):
+            e = [v / 1000 for v in ext]
+            im = ax.imshow(gf, origin="lower", cmap="magma_r", extent=e, vmin=1.1, vmax=2.0)
+            ax.contour(np.linspace(e[0], e[1], water.shape[1]), np.linspace(e[2], e[3], water.shape[0]),
+                       water, levels=[0.5], colors="c", linewidths=0.6)
+            for s in info["sensors"]:
+                ax.plot(s["X"] / 1000, s["Y"] / 1000, "g^")
+            ax.set_xlim(e[0], e[1]); ax.set_ylim(e[2], e[3])
+            ax.set_title(f"{info['case']} gust factor, {dx:.0f} m grid - wind blows left to right")
+            plt.colorbar(im, ax=ax, label="gust / mean speed (10-min blocks)", shrink=0.8)
+        fig.savefig(os.path.join(out, "gust_map.png"), dpi=100, bbox_inches="tight")
+    except Exception as ex:
+        res["notes"].append(f"gust image skipped: {ex}")
+
+
 def main():
     build, job, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
@@ -179,6 +252,11 @@ def main():
             nc.close()
         else:
             res["notes"].append("no root map output")
+    if nested:
+        try:
+            gust_maps(info, build, job, out, res, u10)
+        except Exception as ex:
+            res["notes"].append(f"gust maps failed: {ex}"); print("gust maps failed:", ex)
     json.dump(res, open(os.path.join(out, "results.json"), "w"), indent=1)
     print(f"\n{info['case']} - wind from {info['direction']} deg; speeds relative to the inflow wind at 10 m")
     print(f"{'sensor':22s}{'height':>7s}{'speed':>7s}{'dir':>6s}{'gust':>6s}   by level (z: ratio/dir)")

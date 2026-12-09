@@ -492,6 +492,16 @@ def nz16(n):
     return int(math.ceil(n / 16.0)) * 16
 
 
+def gust_mask(m, d, skip):
+    """Masked output for a gust map: u and v on the first level above the surface over the whole grid, every 2 s."""
+    return [f"    ! mask {m}: gust map (first level above the surface, every 2 s)",
+            f"    data_output_masks({m},:) = 'u', 'v',",
+            f"    mask_x_loop({m},:) = {d.dx / 2:.1f}, {d.L - d.dx / 2:.1f}, {d.dx:.1f},",
+            f"    mask_y_loop({m},:) = {d.dx / 2:.1f}, {d.W - d.dx / 2:.1f}, {d.dx:.1f},",
+            f"    mask_k_over_surface({m},:) = 1,",
+            f"    dt_domask({m}) = 2.0, skip_time_domask({m}) = {skip:.1f},"]
+
+
 def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
     # child: uniform grid to well above its terrain
     nzc = nz16((sc["zt_max"] + 500.0) / child.dz)
@@ -558,6 +568,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          f"    mask_y_loop(1,:) = {root.dx / 2:.1f}, {root.W - root.dx / 2:.1f}, {root.dx:.1f},",
          "    mask_k_over_surface(1,:) = 1, 2,",
          f"    dt_domask(1) = 300.0, skip_time_domask(1) = {skip:.1f},",
+         *(gust_mask(2, root, skip) if c.get("gust_map") else []),
          "/"]
     open(os.path.join(outdir, f"{run}_p3d"), "w").write("\n".join(R) + "\n")
     if c.get("stg"):     # synthetic turbulence at the outer model's inflow edge (PALM allows it in the outer model only)
@@ -592,6 +603,10 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
               f"    mask_k_over_surface({m},:) = " + ", ".join(str(k) for k in s["ks"]) + ",",
               f"    dt_domask({m}) = 2.0, skip_time_domask({m}) = {skip:.1f},"]
         s["mask"] = m
+    gust = None
+    if c.get("gust_map"):                      # the wind 1 level above the surface, every 2 s, over the whole grid
+        C += gust_mask(m + 1, child, skip)
+        gust = dict(root=2, child=m + 1)
     C.append("/")
     open(os.path.join(outdir, f"{run}_p3d_N02"), "w").write("\n".join(C) + "\n")
     turn = None
@@ -600,7 +615,8 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
                     upper_from=(c["direction"] - ek["turn"]) % 360)
         print(f"  turning with height: upper wind {ek['G']:.1f} m/s from {turn['upper_from']:.1f} deg; "
               f"10 m wind from {c['direction']} deg ({ek['turn']:+.1f} deg)")
-    return dict(nz_root=nzr, nz_child=nzc, child_top=child_top, root_stretch_start=start, root_top=z, turning=turn)
+    return dict(nz_root=nzr, nz_child=nzc, child_top=child_top, root_stretch_start=start, root_top=z, turning=turn,
+                gust_masks=gust)
 
 
 # ------------------------------------------------------------------ main
