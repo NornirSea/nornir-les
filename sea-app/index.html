@@ -75,7 +75,7 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .play .btn{padding:0}
 .wfRead{display:flex;align-items:baseline;gap:10px;font:600 14px var(--num);color:var(--mute)}.wfRead b{font:700 22px var(--num);color:var(--ink)}.wfRead b small{font-size:13px;color:var(--mute);margin-left:1px}
 .wfRead #wfDir{margin-left:auto;color:var(--ink);white-space:nowrap}.wfRead span{white-space:nowrap}
-.wkey i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:3px}.wkey.g i{border-top:2px dashed var(--mute)}
+.wkey i{display:inline-block;width:14px;height:0;border-top:2px solid var(--mute);vertical-align:middle;margin-right:3px}.wkey.g i{border-top:2px dashed var(--mute)}
 .src{font-size:12px;color:var(--mute)}
 .hours{display:flex;flex-direction:column;gap:6px;overflow:auto;flex:1;margin-top:10px;padding-right:2px;scroll-snap-type:y proximity;scrollbar-width:thin}
 .hr{scroll-snap-align:start;display:grid;grid-template-columns:44px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;
@@ -643,7 +643,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.35.2', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.36.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1858,9 +1858,14 @@ function windCurve() {
   // day marks at midnight in the forecast spot's time zone
   const days = []; for (let i = 1; i < n; i++) { const t = t0 + span * i / (n - 1), p = t - span / (n - 1); if (hourIn(t, TZ) < hourIn(p, TZ)) days.push(`<path d="M${X(i).toFixed(1)} 4V72" style="stroke:var(--line)"/><text x="${(X(i) + 3).toFixed(1)}" y="10" style="fill:var(--mute)" font-size="8" font-family="Barlow Condensed">${fmtD(t)}</text>`); }
   const nowX = (S.t - t0) / span * 270, w = fcLerp(S.t, 'w');
-  svg.innerHTML = grid.join('') + days.join('') + `<path d="M0 72H270" style="stroke:var(--line)"/>`
-    + `<path d="${path(G)}" fill="none" style="stroke:var(--mute)" stroke-width="1.5" stroke-dasharray="4 3"/>`
-    + `<path d="${path(W)}" fill="none" style="stroke:var(--ink)" stroke-width="2"/>`
+  // both lines take the wind-speed colours (the same scale as the map and hour cards) along their length; a faint wash under the wind
+  const grad = (id, A) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="270" y2="0">`
+    + A.map((v, i) => v == null || i % 2 ? '' : `<stop offset="${(i / (n - 1)).toFixed(3)}" stop-color="${css(col(v))}"/>`).join('') + '</linearGradient>';
+  const fillW = (() => { const k = W.map((v, i) => v == null ? -1 : i).filter(i => i >= 0); return k.length > 1 ? `${path(W)}L${X(k[k.length - 1]).toFixed(1)} 72L${X(k[0]).toFixed(1)} 72Z` : ''; })();
+  svg.innerHTML = `<defs>${grad('wcW', W)}${grad('wcG', G)}</defs>` + grid.join('') + days.join('') + `<path d="M0 72H270" style="stroke:var(--line)"/>`
+    + (fillW ? `<path d="${fillW}" fill="url(#wcW)" opacity=".16"/>` : '')
+    + `<path d="${path(G)}" fill="none" stroke="url(#wcG)" stroke-width="1.6" stroke-dasharray="4 3"/>`
+    + `<path d="${path(W)}" fill="none" stroke="url(#wcW)" stroke-width="2.4"/>`
     + `<path d="M${nowX} 2V76" style="stroke:var(--sig)" stroke-width="2"/>` + (w != null ? `<circle cx="${nowX}" cy="${Y(w)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>` : '');
 }
 // drag along the tide curve to set the time (to the minute): the curve holds still while you drag, the map, the tide
