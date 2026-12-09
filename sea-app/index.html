@@ -347,6 +347,15 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .mblogo{bottom:calc(var(--mb, 0px) + 8px)}
 }
 @media (max-width:600px) and (prefers-reduced-motion:reduce){.panels{transition:none}}
+/* phones in Safari: a solid strip in the app's colour behind the status bar. iOS 26 Safari otherwise lays its own gradient
+   and blur over the top of any full-screen page; a fixed bar at the top makes it use that bar's solid colour instead.
+   Not needed when the app is opened from the Home Screen. */
+.sbar{display:none}
+@media (max-width:600px){
+  .sbar{display:block;position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0d1218;z-index:40;pointer-events:none}
+  html.night .sbar{background:#0a0101}
+  html.standalone .sbar{display:none}
+}
 /* Waves and Saved: phones only for now (placeholders until waves, tracks and waypoints arrive) */
 @media (min-width:601px){#tabs [data-t=pWaves],#tabs [data-t=pSaved],#pWaves,#pSaved{display:none!important}}
 .fcGrab{display:none}
@@ -365,6 +374,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 </style>
 </head>
 <body>
+<div class="sbar" aria-hidden="true"></div>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Menu">
   <div id="dBrand"></div>
@@ -528,6 +538,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 <script>
 {
 const $ = id => document.getElementById(id);
+if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('standalone');   // opened from the Home Screen
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wf.' + k)); localStorage.setItem('wf.' + k, JSON.stringify(v)); } catch (e) { return null; } };
 const PTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const pt = d => PTS[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
@@ -587,7 +598,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.31.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.31.1', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
