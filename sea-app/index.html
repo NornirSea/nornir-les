@@ -474,7 +474,14 @@ const hourIn = (ms, tz) => +dtf(tz, { hour: 'numeric', hourCycle: 'h23' }).forma
 const fmt12 = ms => { const h = hourIn(ms, TZ); return `${h % 12 || 12}<small>${h < 12 ? 'am' : 'pm'}</small>`; };
 const fmtH = ms => dtf(TZ, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ms);
 const fmtD = ms => dtf(TZ, { weekday: 'short', day: 'numeric' }).format(ms);
-const selLabel = ms => `${fmtD(ms)} ${fmtH(ms)}${TZA ? ` <small style="font-size:12px;color:var(--mute)">${TZA}</small>` : ''}`;
+// the zone's usual short name (AEDT, AWST, NZDT, PST, CET...), else UTC+n
+function tzAb(tz, ms) {
+  for (const l of ['en-AU', 'en-NZ', 'en-US', 'en-GB']) {
+    const v = new Intl.DateTimeFormat(l, { timeZone: tz, timeZoneName: 'short' }).formatToParts(ms).find(x => x.type === 'timeZoneName')?.value;
+    if (v && !/^(GMT|UTC)/.test(v)) return v; }
+  return (new Intl.DateTimeFormat('en-AU', { timeZone: tz, timeZoneName: 'short' }).formatToParts(ms).find(x => x.type === 'timeZoneName')?.value || '').replace('GMT', 'UTC');
+}
+const selLabel = ms => `${fmtD(ms)} ${fmtH(ms)}${TZA ? ` <small style="font-size:12px;color:var(--mute)">${tzAb(TZ, ms)}</small>` : ''}`;
 function hobartMs(local) {                     // 'YYYY-MM-DDTHH:MM' Hobart time -> epoch ms
   const guess = Date.parse(local + ':00Z');
   const p = new Intl.DateTimeFormat('en-US', { timeZone: HOB, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(guess);
@@ -510,7 +517,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.24.0', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.24.1', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1644,7 +1651,7 @@ async function getForecast() {
   if (FCP) { try { FC = await pointForecast(FCP); } catch (e) { FC = VFC; FCP = null; } } else FC = VFC;
   setTZ(); fcLabel(); fcFresh(); renderHours();
 }
-function setTZ() { TZ = FC.tz || HOB; TZA = FC.tza || ''; }
+function setTZ() { TZ = FC.tz || HOB; TZA = FC.tz ? tzAb(TZ, Date.now()) : ''; }
 async function pointForecast(ll) {
   const key = ll.map(v => v.toFixed(2)).join(','), c = FCACHE.get(key);
   if (c && Date.now() - c.at < FC_EVERY) return c;
