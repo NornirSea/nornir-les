@@ -363,20 +363,20 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
           <div class="lbl">WIND · FORECAST <span id="wfWhen"></span></div>
           <div class="row"><div class="big" id="wfKn">–<small>kn</small></div><div style="text-align:right"><div id="wfDir" style="font:600 18px var(--num)"></div><div class="src" id="wfGust"></div></div></div>
         </div>
+        <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
+        <div class="seg pills" id="windPills"><button data-k="lFlow">Flow</button><button data-k="lArrows">Arrows</button><button data-k="lColour">Shade</button></div>
+        <div class="pkey"><div>Wind, knots</div><div class="ramp" id="kramp"></div><div class="ticks" id="kticks"></div></div>
+        <p class="src" id="fwNote" style="margin:6px 0 0" hidden></p>
         <div id="windVenue" style="margin-top:12px">
         <div class="lbl">MODELLED WIND <span id="caseNote"></span></div>
         <div class="seg" id="cases"></div>
         <div class="lbl" style="margin-top:14px" id="refLbl">REFERENCE WIND <span>mid-river, Sandy Bay–Bellerive</span></div>
         <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Reference wind in knots"></div>
         <label class="tog">Speed follows forecast<input type="checkbox" id="follow"></label>
-        <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
-        <div class="seg pills" id="windPills"><button data-k="lFlow">Flow</button><button data-k="lArrows">Arrows</button><button data-k="lColour">Shade</button></div>
-        <div class="pkey"><div>Wind, knots</div><div class="ramp" id="kramp"></div><div class="ticks" id="kticks"></div></div>
-
         <p class="note" id="windNote"></p>
         </div>
         <details class="info" id="modelInfo"><summary>Model info</summary>
-<p class="note" id="brandSub" style="color:var(--ink)">Hobart reach · large-eddy simulation over LiDAR terrain</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Currents: CSIRO TASSE Storm Bay model; elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS). Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
+<p class="note" id="brandSub" style="color:var(--ink)">Hobart reach · large-eddy simulation over LiDAR terrain</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Currents: CSIRO TASSE Storm Bay model; elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
         </details>
       </section>
       <section class="card show" id="pTide">
@@ -517,7 +517,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.24.2', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.25.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -636,7 +636,7 @@ function applyVenue() {                     // the Wind panel and title for the 
   $('refLbl').innerHTML = D?.wf ? 'WIND SPEED <span>the model\'s inflow wind, 10 m</span>' : REF0;
   $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : 'Sailing wind, tides and currents';
   $('brandCredit').innerHTML = D && !D.wf ? CREDIT0 : (D?.wf ? 'Wind: Windfield model (PALM over Copernicus DEM, ESA WorldCover). ' : '')
-    + 'Currents: CSIRO TASSE Storm Bay model (CC BY 4.0); elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS). Map: <span class="mapcred"></span>.';
+    + 'Currents: CSIRO TASSE Storm Bay model (CC BY 4.0); elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred"></span>.';
   for (const el of document.querySelectorAll('.mapcred')) el.textContent = MB.on ? 'Mapbox, OpenStreetMap, OpenSeaMap, Mapzen terrain' : 'OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain';
   venueMenu();
 }
@@ -1149,6 +1149,7 @@ function draw() {
   fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
   fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = C[S.cur];
+  fwDraw();
   if (D && $('lArrows').checked) {
     const step = Math.max(2, Math.round(46 / sc)); fx.lineWidth = 1.6; fx.strokeStyle = darkMap() ? 'rgba(255,255,255,.85)' : 'rgba(20,33,43,.8)';
     for (let y = step >> 1; y < ny; y += step) for (let x = step >> 1; x < nx; x += step) { const g = y * nx + x; if (isNaN(c.rel[g])) continue;
@@ -1367,7 +1368,8 @@ function makeMap() {
   map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
-  map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); });     // tide lines are tied to the map, so they just move with it
+  map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; });
+  map.on('moveend', fwUpdate);     // tide lines are tied to the map, so they just move with it
   let wmT = 0;
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; if ($('lTide').checked || $('lTShade').checked || $('lTFlow').checked) draw(); }, 150); });
@@ -1464,7 +1466,8 @@ function tideFlow(dt) {
 const respawn = p => { const v = C[S.cur].valid, g = v[(Math.random() * v.length) | 0]; p.x = g % nx + Math.random(); p.y = ((g / nx) | 0) + Math.random(); p.age = (Math.random() * 30) | 0; };
 const seed = () => { P = Array.from({ length: 5000 }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
 function step() {
-  if ($('lFlow').checked && W && P.length && map) {
+  const venueFlow = $('lFlow').checked && W && P.length && map;
+  if (venueFlow) {
     px.setTransform(dpr, 0, 0, dpr, 0, 0);
     px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over';
     const c = C[S.cur], sp = 0.012 * S.kn * Math.max(.35, Math.min(2.5, 3 / gScale())), onW = new Path2D(), onL = new Path2D();
@@ -1480,8 +1483,133 @@ function step() {
     if (byCol) { px.lineWidth = 2.2; for (const b in bins) { px.strokeStyle = css(col(b * 1.25)); px.stroke(bins[b]); } }
     else { px.lineWidth = 1.3; px.strokeStyle = 'rgba(255,255,255,.9)'; px.stroke(onW); px.stroke(onL); }
   }
+  fwFlow(venueFlow);
   const now = performance.now(); tideFlow(Math.min(.05, (now - (step.last || now)) / 1000)); step.last = now;
   requestAnimationFrame(step);
+}
+// ---------- worldwide forecast wind: ECMWF open data tiles at wind/ (scripts/world_wind.py in nornir-les, published by the
+// website build). 0.5 degree for the world, 0.1 degree over Australia/NZ (and the Northwest Passage) from zoom 6. Every 3 h out
+// to 6 days; the map shows the step nearest the selected time. Drawn under the venue model, which covers its own area.
+const FW = { meta: null, tiles: new Map(), k: -1, P: [], ok: typeof DecompressionStream !== 'undefined', l2: new Set(),
+  cv: document.createElement('canvas'), t0: 0 };
+FW.cx = FW.cv.getContext('2d');
+async function fwMeta() {
+  if (!FW.ok) return;
+  try { const r = await fetch('wind/latest.json'); if (!r.ok) return; const m = await r.json();
+    if (FW.meta?.run !== m.run) { FW.tiles.clear(); FW.P = []; }
+    FW.meta = m; FW.l2 = new Set(m.levels.L2.tiles); fwUpdate(); } catch (e) {}
+}
+const fwLevels = () => map && map.getZoom() >= 6 ? ['L2', 'L1'] : ['L1'];
+function fwStepOf(ms) { const m = FW.meta; if (!m) return -1;
+  const h = (ms - m.base_ms) / 3.6e6; let best = -1, bd = 1e9; m.steps.forEach((s, i) => { const d = Math.abs(s - h); if (d < bd) { bd = d; best = i; } });
+  return bd <= 3 ? best : -1; }
+async function fwLoad(lv, day, tx, ty) {
+  const key = `${lv}/${day}/${tx}_${ty}`; if (FW.tiles.has(key)) return;
+  const t = { ready: false, uv: [] }; FW.tiles.set(key, t);
+  try {
+    const r = await fetch(`wind/${FW.meta.run}/${key}.bin`); if (!r.ok) throw 0;
+    const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const n = FW.meta.levels[lv].n;
+    for (let o = 0; o < b.length; o += n) { let acc = 0; for (let i = 0; i < n; i++) { acc = (acc + b[o + i]) & 255; b[o + i] = acc; } }   // rows were stored as differences
+    Object.assign(t, { b, n, ready: true });
+    if (FW.tiles.size > 220) FW.tiles.delete(FW.tiles.keys().next().value);
+    clearTimeout(FW.t0); FW.t0 = setTimeout(() => { draw(); }, 60);
+  } catch (e) { t.failed = true; }
+}
+function fwTileUV(t, h) {                // u, v (m/s, toward east / north) and gust for one hour of a tile, worked out once
+  if (t.uv[h]) return t.uv[h];
+  const n2 = t.n * t.n, o = h * 3 * n2, b = t.b, u = new Float32Array(n2), v = new Float32Array(n2), g = new Float32Array(n2);
+  for (let i = 0; i < n2; i++) { const sp = b[o + i] * .25, fr = b[o + n2 + i] * 1.40625 * deg;
+    u[i] = -sp * Math.sin(fr); v[i] = -sp * Math.cos(fr); g[i] = b[o + 2 * n2 + i] * .25; }
+  return t.uv[h] = { u, v, g };
+}
+function fwAt(lon, lat) {                // -> [u, v] m/s and gust (m/s) at a point for the selected step, or null
+  const m = FW.meta; if (!m || FW.k < 0 || lat > 90 || lat < -90) return null;
+  lon = ((lon + 180) % 360 + 360) % 360 - 180;
+  const day = Math.floor(FW.k / m.chunk), h = FW.k % m.chunk;
+  for (const lv of fwLevels()) {
+    const L = m.levels[lv], T = L.tile, tx = Math.floor((lon + 180) / T), ty = Math.min(180 / T - 1, Math.floor((90 - lat) / T));
+    if (lv === 'L2' && !FW.l2.has(tx + '_' + ty)) continue;
+    const t = FW.tiles.get(`${lv}/${day}/${tx}_${ty}`); if (!t || !t.ready) continue;
+    const q = fwTileUV(t, h), n = t.n, fx = (lon - (-180 + tx * T)) / L.res, fy = ((90 - ty * T) - lat) / L.res;
+    const i = Math.min(n - 2, Math.max(0, Math.floor(fx))), j = Math.min(n - 2, Math.max(0, Math.floor(fy))), a = fx - i, c = fy - j;
+    const k0 = j * n + i, k1 = k0 + 1, k2 = k0 + n, k3 = k2 + 1, w0 = (1 - a) * (1 - c), w1 = a * (1 - c), w2 = (1 - a) * c, w3 = a * c;
+    return [q.u[k0] * w0 + q.u[k1] * w1 + q.u[k2] * w2 + q.u[k3] * w3, q.v[k0] * w0 + q.v[k1] * w1 + q.v[k2] * w2 + q.v[k3] * w3,
+      q.g[k0] * w0 + q.g[k1] * w1 + q.g[k2] * w2 + q.g[k3] * w3];
+  }
+  return null;
+}
+function fwUpdate() {                    // after a move or a new time: fetch the tiles the view needs, then redraw
+  const m = FW.meta; if (!m || !map) { fwNote(); return; }
+  const k = fwStepOf(S.t); if (k !== FW.k) { FW.k = k; draw(); }
+  fwNote(); if (k < 0) return;
+  const day = Math.floor(k / m.chunk), b = map.getBounds(), w = b.getWest(), e = b.getEast(), sN = Math.min(89.9, b.getNorth()), sS = Math.max(-89.9, b.getSouth());
+  for (const lv of fwLevels()) { const L = m.levels[lv], T = L.tile, nxT = 360 / T, list = [];
+    const x0 = Math.floor((w + 180) / T), x1 = Math.floor((e + 180) / T), y0 = Math.floor((90 - sN) / T), y1 = Math.min(180 / T - 1, Math.floor((90 - sS) / T));
+    for (let ty = y0; ty <= y1; ty++) for (let x = x0; x <= Math.min(x1, x0 + nxT - 1); x++) { const tx = ((x % nxT) + nxT) % nxT;
+      if (lv === 'L2' && !FW.l2.has(tx + '_' + ty)) continue; list.push([tx, ty]); }
+    if (lv === 'L2' && list.length > 40) continue;            // too far out for the detail tiles
+    for (const [tx, ty] of list) fwLoad(lv, day, tx, ty);
+  }
+}
+function fwNote() {
+  const el = $('fwNote'); if (!el) return;
+  const other = !['ecmwf', 'ecmwf9'].includes(S.model);
+  el.hidden = !FW.meta;
+  el.textContent = !FW.meta ? '' : FW.k < 0 ? 'Map wind: beyond the ECMWF map forecast (6 days).'
+    : `Map shading and flow: ECMWF open data, ${(['ecmwf', 'ecmwf9'].includes(S.model) ? '' : `while the cards show ${fmName(S.model)}, `)}every 3 h.`;
+}
+// screen <-> lon/lat for a flat, north-up map (no tilt or turn), worked out once per frame
+function fwView() {
+  const a = maplibregl.MercatorCoordinate.fromLngLat(map.unproject([0, 0])), c = maplibregl.MercatorCoordinate.fromLngLat(map.unproject([W, H]));
+  const lonL = map.unproject([0, 0]).lng, lonR = lonL + (c.x - a.x) * 360;
+  return { a, c, lonL, lonR, toLL: (x, y) => { const my = a.y + (c.y - a.y) * y / H; return [lonL + (lonR - lonL) * x / W, 360 / Math.PI * Math.atan(Math.exp(Math.PI * (1 - 2 * my))) - 90]; },
+    toXY: (lon, lat) => { const s = Math.sin(lat * deg), my = .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); return [(lon - lonL) / (lonR - lonL) * W, (my - a.y) / (c.y - a.y) * H]; } };
+}
+const inVenue = (lon, lat) => { if (!D) return false; const [gx, gy] = LL2G(lon, lat); if (gx < 0 || gy < 0 || gx >= nx || gy >= ny) return false;
+  return !isNaN(C[S.cur].rel[(gy | 0) * nx + (gx | 0)]); };
+function fwDraw() {                      // shading and arrows on the field canvas (fx), under the tide layers
+  if (!FW.meta || FW.k < 0 || !W) return;
+  const shade = $('lColour').checked, arrows = $('lArrows').checked; if (!shade && !arrows) return;
+  const V = fwView();
+  if (shade) {
+    const g = 8, cw = Math.ceil(W / g), ch = Math.ceil(H / g); FW.cv.width = cw; FW.cv.height = ch;
+    const img = FW.cx.createImageData(cw, ch), d = img.data, top = KMAX * 10, al = darkMap() ? 150 : 120;
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+      const [lon, lat] = V.toLL((i + .5) * g, (j + .5) * g), w = fwAt(lon, lat); if (!w || inVenue(lon, lat)) continue;
+      const k = Math.min(top, Math.round(Math.hypot(w[0], w[1]) * 19.44)) * 3, o = (j * cw + i) * 4;
+      d[o] = LUT[k]; d[o + 1] = LUT[k + 1]; d[o + 2] = LUT[k + 2]; d[o + 3] = al; }
+    FW.cx.putImageData(img, 0, 0);
+    fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.imageSmoothingEnabled = true; fx.drawImage(FW.cv, 0, 0, cw * g, ch * g); fx.restore();
+  }
+  if (arrows) {
+    const st = 64; fx.lineWidth = 1.6; fx.strokeStyle = shade || darkMap() ? 'rgba(255,255,255,.9)' : 'rgba(20,33,43,.8)';
+    for (let y = st / 2; y < H; y += st) for (let x = st / 2; x < W; x += st) {
+      const [lon, lat] = V.toLL(x, y), w = fwAt(lon, lat); if (!w || inVenue(lon, lat)) continue;
+      const kn = Math.hypot(w[0], w[1]) * 1.944, a = Math.atan2(-w[1], w[0]), L = 10 + Math.min(16, kn * .5);
+      const ex = x + Math.cos(a) * L / 2, ey = y + Math.sin(a) * L / 2;
+      fx.beginPath(); fx.moveTo(x - Math.cos(a) * L / 2, y - Math.sin(a) * L / 2); fx.lineTo(ex, ey);
+      fx.moveTo(ex - Math.cos(a - .5) * 5, ey - Math.sin(a - .5) * 5); fx.lineTo(ex, ey); fx.lineTo(ex - Math.cos(a + .5) * 5, ey - Math.sin(a + .5) * 5); fx.stroke(); }
+  }
+}
+function fwFlow(faded) {                 // forecast flow lines, on the same canvas as the venue model's (skipping its area)
+  if (!FW.meta || FW.k < 0 || !W || !$('lFlow').checked) { FW.P = []; return; }
+  if (!faded) { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
+  const V = fwView(), want = Math.round(Math.min(1400, Math.max(250, W * H / 1300))), shaded = $('lColour').checked;
+  const spawn = p => { for (let t = 0; t < 4; t++) { p.x = Math.random() * W; p.y = Math.random() * H; const [lo, la] = V.toLL(p.x, p.y); if (!inVenue(lo, la)) break; }
+    [p.lon, p.lat] = V.toLL(p.x, p.y); p.age = (Math.random() * 60) | 0; };
+  while (FW.P.length < want) { const p = {}; spawn(p); FW.P.push(p); } if (FW.P.length > want) FW.P.length = want;
+  const one = new Path2D(), bins = shaded ? null : {};
+  for (const p of FW.P) {
+    const w = fwAt(p.lon, p.lat); if (!w || p.age++ > 80 || inVenue(p.lon, p.lat)) { spawn(p); continue; }
+    const [x0, y0] = V.toXY(p.lon, p.lat); if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5) { spawn(p); continue; }
+    const kn = Math.hypot(w[0], w[1]) * 1.944, sp = .04 * kn + .2, s = Math.hypot(w[0], w[1]) || 1;
+    const x1 = x0 + w[0] / s * sp, y1 = y0 - w[1] / s * sp; [p.lon, p.lat] = V.toLL(x1, y1);
+    const path = bins ? (bins[Math.round(Math.min(KMAX, kn) / 1.25)] ||= new Path2D()) : one; path.moveTo(x0, y0); path.lineTo(x1, y1);
+  }
+  px.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (bins) { px.lineWidth = 2; for (const b in bins) { px.strokeStyle = css(col(b * 1.25)); px.stroke(bins[b]); } }
+  else { px.lineWidth = 1.2; px.strokeStyle = 'rgba(255,255,255,.85)'; px.stroke(one); }
 }
 // ---------- readouts
 function sample(gx, gy) {
@@ -1589,7 +1717,7 @@ let TDRAG = null;
 {
   const svg = $('tideCurve');
   let raf = 0, want = 0;
-  const go = () => { raf = 0; if (S.t === want) return; S.t = want; $('selHour').innerHTML = selLabel(S.t); tidePanel(); draw(); updateReadouts(); };
+  const go = () => { raf = 0; if (S.t === want) return; S.t = want; $('selHour').innerHTML = selLabel(S.t); fwUpdate(); tidePanel(); draw(); updateReadouts(); };
   const move = e => { if (!TDRAG) return; e.preventDefault();
     const dt = -(e.clientX - TDRAG.x) / Math.max(1, svg.getBoundingClientRect().width) * 24 * 3.6e6;
     want = Math.round(Math.max(TDRAG.lo, Math.min(TDRAG.hi, TDRAG.t + dt)) / 6e4) * 6e4; if (!raf) raf = requestAnimationFrame(go); };
@@ -1602,7 +1730,7 @@ let TDRAG = null;
     const t = S.t; let best = -1, bd = Infinity; FC.hours.forEach((h, i) => { const d = Math.abs(h.ms - t); if (d < bd) { bd = d; best = i; } });
     if (best >= 0 && best !== S.sel) { selectHour(best, true); S.t = t; }      // the wind shown is always the nearest card's
     else if (best >= 0) { for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === best); }
-    $('selHour').innerHTML = selLabel(S.t); tidePanel(); draw(); updateReadouts(); };
+    $('selHour').innerHTML = selLabel(S.t); fwUpdate(); tidePanel(); draw(); updateReadouts(); };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 }
 // ---------- forecast: Open-Meteo at the forecast point (the venue until you tap the map; anywhere in Australia and NZ).
@@ -1731,7 +1859,7 @@ function selectHour(i, scroll) {
   $('selHour').innerHTML = selLabel(h.ms);
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
   if (scroll) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-  tidePanel(); paintField(); updateReadouts();
+  fwUpdate(); tidePanel(); paintField(); updateReadouts();
 }
 function windFree(h, f) {                   // the Wind panel without a venue pack: the forecast for the hour
   $('wfWhen').textContent = `${fmtD(h.ms)} ${fmtH(h.ms)}`;
@@ -1747,7 +1875,7 @@ $('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); i
 $('fcModel').innerHTML = FMODELS.map(m => `<option value="${m[0]}">${m[2]}</option>`).join('');
 $('fcModel').onchange = () => { S.model = $('fcModel').value; store('model', S.model); renderHours();
   let i = Math.max(0, S.sel); if ((FC.hours[i]?.[S.model] || {}).w == null) i = Math.max(0, FC.hours.findIndex(h => (h[S.model] || {}).w != null));
-  selectHour(i, false); };
+  selectHour(i, false); fwNote(); };
 $('fcHome').onclick = () => {
   if (watch != null && !FCBOAT) { FCBOAT = true; BOATFC = null; fcLabel(); if (S.gps) boatForecast(S.gps.lon, S.gps.lat); return; }
   FCBOAT = false; setForecastAt(null); };
@@ -1949,7 +2077,7 @@ function fcFresh() {
 async function refreshForecast() {
   if (document.visibilityState !== 'visible' || !FC.at || Date.now() - FC.at < FC_EVERY) return fcFresh();
   const keep = FC.hours[S.sel]?.ms;
-  await getForecast();
+  await getForecast(); fwMeta();
   const i = keep != null ? FC.hours.findIndex(h => h.ms === keep) : -1;
   selectHour(i >= 0 ? i : 0, false);
 }
@@ -1978,7 +2106,7 @@ load().then(async () => {
   if (!window.maplibregl) throw new Error('the map library did not load');
   if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
   makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
-  loadTas(); await getForecast(); selectHour(0, false); keepOffline();
+  loadTas(); fwMeta(); await getForecast(); selectHour(0, false); keepOffline();
 }).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
 }
 </script>
