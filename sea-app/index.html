@@ -615,7 +615,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.32.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.33.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1855,7 +1855,7 @@ function boatForecast(lo, la) {
 const fcHome = () => [CAT.home.lon, CAT.home.lat];
 async function fetchForecast(lon, lat, venue) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
-    `&models=${FMODELS.map(m => m[1]).join(',')}&wind_speed_unit=kn&timezone=auto&timeformat=unixtime&forecast_days=8`;
+    `&models=${FMODELS.map(m => m[1]).join(',')}&wind_speed_unit=kn&timezone=auto&timeformat=unixtime&forecast_days=8&past_days=1`;   // past_days: yesterday too, so the two hours before now are there just after midnight
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
   const res = await fetch(url, { signal: ctl.signal }), saved = res.headers.get('x-wf-saved'), j = await res.json(); clearTimeout(tm);
   if (j.error || !j.hourly) throw new Error(j.reason || 'no forecast');
@@ -1866,13 +1866,14 @@ async function fetchForecast(lon, lat, venue) {
       for (const [k, om] of FMODELS) o[k] = { w: g('wind_speed_10m', om)[i], g: g('wind_gusts_10m', om)[i], d: g('wind_direction_10m', om)[i] };
       return o; }) };
 }
-function trimHours(F) {
-  const now = Date.now() - 3.6e6, fut = F.hours.filter(h => h.ms >= now);
-  if (!fut.length) F.src = 'Saved forecast has run out · connect to update';
-  // hourly for the first 48 hours, then every 3 hours out to 7 days
-  F.hours = fut.filter(h => h.ms <= fut[0]?.ms + 48 * 3.6e6 || (h.ms <= Date.now() + 7 * 864e5 && hourIn(h.ms, F.tz || HOB) % 3 === 0));
+function trimHours(F) {                      // the two hours before now, the current hour, then hourly for 48 hours and every 3 hours out to 7 days
+  const now = Date.now(), c = F.hours.findLastIndex(h => h.ms <= now);
+  if (!F.hours.some(h => h.ms >= now - 3.6e6)) { F.src = 'Saved forecast has run out · connect to update'; F.hours = []; return F; }
+  const cur = F.hours[Math.max(0, c)].ms, keep = F.hours.slice(Math.max(0, c - 2));
+  F.hours = keep.filter(h => h.ms <= cur + 48 * 3.6e6 || (h.ms <= now + 7 * 864e5 && hourIn(h.ms, F.tz || HOB) % 3 === 0));
   return F;
 }
+const nowIdx = () => Math.max(0, FC.hours.findLastIndex(h => h.ms <= Date.now()));   // the card for the current hour (two past hours sit before it)
 async function getForecast() {
   try { VFC = trimHours(await fetchForecast(...fcHome(), true)); }
   catch (e) {
@@ -1974,7 +1975,7 @@ function windFree(h, f) {                   // the Wind panel without a venue pa
 let playT = null;
 $('playBtn').onclick = () => { if (playT) { clearInterval(playT); playT = null; $('playBtn').textContent = '▶'; return; }
   $('playBtn').textContent = '❚❚'; playT = setInterval(() => selectHour((S.sel + 1) % FC.hours.length, true), 1300); };
-$('nowBtn').onclick = () => selectHour(0, true);
+$('nowBtn').onclick = () => selectHour(nowIdx(), true);
 $('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, matchMedia('(max-width:600px)').matches); });
 // phones: swipe the strip like a dial; the card that settles in the middle becomes the selected hour
 const DIALQ = matchMedia('(max-width:600px)'), DIALS = .12;      // DIALS: how much bigger the card under the frame is
@@ -2266,7 +2267,7 @@ load().then(async () => {
   if (!window.maplibregl) throw new Error('the map library did not load');
   if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
   makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
-  tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); await getForecast(); selectHour(0, false); keepOffline();
+  tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); await getForecast(); selectHour(nowIdx(), false); keepOffline();
 }).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
 }
 </script>
