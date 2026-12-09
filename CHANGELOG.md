@@ -9,6 +9,11 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **Tighter time limit so runs can't hit GitHub's 6-hour cap:** each direction must be estimated at 3 hours or less (was 4), and the run re-checks with the real terrain before starting; if it would be too slow it drops to a coarser grid, or stops before using any model time.
 - No change to app speed or download size.
 
+### 0.28 (9 Dec 2026) · commit de2a4f2
+- **Nornir's own wind colours** in the app, on the landing page, on the spot pages and in the gallery pictures (re-made from the Hobart reach model). Each colour still means the same wind sailors are used to (violet calm, blue 5 kn, green 10, yellow 15, orange 20, red 25), in our own shades, with magenta to plum above 30 kn.
+- **Colour-blind friendly colours** in Map style and layers: dark blue through light blue and pale yellow to orange and dark red, with no red-green step. Remembered on the device.
+- Speed and size: no change worth noting (the pictures are about the same size as before).
+
 ### 0.27 (9 Dec 2026) · commit ab78462
 - **No info strip on the map under My models** (the "Tap the map to read the wind there" box in the bottom left). Tapping the map still shows the wind in a pop-up. While drawing a new area the strip stays, because it shows the box size and the next step.
 - The map credits (the ⓘ) stay: Mapbox and OpenStreetMap require them on the map.
