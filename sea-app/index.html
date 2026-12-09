@@ -86,10 +86,20 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .hr::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--c),var(--c) 30%,transparent);opacity:.34}
 /* Now: back to the current hour, from the hour-card header; orange when you've moved away from it */
 .fcR{display:inline-flex;align-items:center;gap:7px}
-.fchead{flex-direction:row;align-items:center;gap:8px}.fchead .lbl{flex:1}
+.fchead{flex-direction:row;align-items:center;gap:8px}.fcL{flex:1;display:flex;align-items:center;gap:7px;min-width:0}.fchead .lbl{min-width:0}
 .fcNow{font:700 11px var(--num);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:none;border:1px solid rgba(255,255,255,.18);border-radius:10px;
   min-height:20px;padding:1px 9px;cursor:pointer;line-height:1}
 .fcNow.away{color:#fff;background:var(--sig);border-color:var(--sig)}
+/* Cards / Graph switch on the hour-card header, and the strip's graph (wind, gusts and tide; drag to change the time) */
+.fcView{display:inline-flex;align-items:center;gap:4px;font:700 11px var(--num);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:none;
+  border:1px solid rgba(255,255,255,.18);border-radius:10px;min-height:20px;padding:1px 8px;cursor:pointer;line-height:1}
+.fcView svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fcView[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.sgraph svg{display:block;width:100%;height:104px;margin-top:4px}
+.skey{text-align:center;margin-top:0}
+.wkey.t i{border-top:2px solid var(--cur)}
+#colM.graph .hwrap,#colM.graph .hours{display:none!important}
+#colM.folded .sgraph{display:none}
 html.night .fcNow.away{color:#0a0101}
 .hr .t{font:700 20px var(--num);grid-row:span 2;white-space:nowrap}.hr .t small{font:600 11px var(--num);margin-left:1px;color:var(--mute)}
 .hr .w{font:700 24px/1 var(--num);font-variant-numeric:tabular-nums}
@@ -421,7 +431,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colM .fchead{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,auto) minmax(0,1fr);column-gap:8px;align-items:center;min-height:15px;padding-top:7px}
   .fcDay{grid-column:2;justify-self:center;font:700 11px var(--num);letter-spacing:.03em;color:var(--ink);white-space:nowrap}
   #colM .fcGrab{align-items:flex-start;padding-top:3px}#colM .fcGrab i{height:4px;width:36px}   /* the middle column keeps the handle clear of the words */
-  #colM .fchead .lbl{grid-column:1;justify-self:start}#colM .fcR{grid-column:3;justify-self:end}
+  #colM .fcL{grid-column:1;justify-self:start;min-width:0;max-width:100%}
+  #colM .fcView span{display:none}#colM .fcView{padding:1px 6px}       /* just the icon on the slim header */#colM .fcR{grid-column:3;justify-self:end}
   #colM .fchead .lbl{flex:none;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#colM .fcW{display:none}
   .fcMod{font:600 11px var(--num);letter-spacing:.04em;color:var(--mute);white-space:nowrap;text-transform:uppercase}
   #colM .hours{margin-top:4px;padding-top:6px;padding-bottom:6px}
@@ -571,10 +582,12 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     <div class="card fc">
       <button class="fcGrab" id="fcGrab" type="button" aria-label="Hide the hour cards" aria-expanded="true"><i></i></button>
       <div class="fchead">
-        <div class="lbl" style="margin:0"><b style="font-weight:inherit"><span class="fcW">FORECAST · </span><i id="fcPlace" style="font-style:normal">HOBART</i></b></div>
+        <span class="fcL"><button class="fcView" id="fcView" type="button" aria-pressed="false" aria-label="Show the hours as a graph"><svg viewBox="0 0 16 16"><path d="M1 12l4-5 3 3 6-7"/></svg><span>Graph</span></button><div class="lbl" style="margin:0"><b style="font-weight:inherit"><span class="fcW">FORECAST · </span><i id="fcPlace" style="font-style:normal">HOBART</i></b></div></span>
         <span class="fcDay" id="fcDay"></span><span class="fcR"><button class="fcNow" id="fcNow" type="button" aria-label="Back to the current hour">Now</button><span class="fcMod" id="fcMod"></span></span>
       </div>
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
+      <div class="sgraph" id="sgraph" hidden><svg id="stripCurve" viewBox="0 0 270 80" aria-label="Wind, gusts and tide, 12 hours either side of the selected time: drag left or right to change the time"></svg>
+        <div class="src skey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> <span class="wkey t"><i></i>tide</span></div></div>
     </div>
   </div>
   <div class="mapwrap" id="fig">
@@ -684,7 +697,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.39.3', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.40.0', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1895,8 +1908,12 @@ function fcLerp(t, k) {                      // forecast wind (k: 'w' or 'g') at
   const a = hs[i - 1], b = hs[i], va = a[S.model]?.[k], vb = b[S.model]?.[k]; if (va == null || vb == null) return null;
   return va + (vb - va) * (t - a.ms) / (b.ms - a.ms);
 }
-function windCurve() {
-  const svg = $('windCurve'); if (!svg || $('windFree').hidden) return; const VW = curveVW(svg, 80);
+function windCurve() {                      // the Wind panel's graph, and the hour strip's graph (with the tide) when it's showing
+  if (!$('windFree').hidden) windGraph($('windCurve'), 'wc', false);
+  if (FCVIEW === 'graph' && !$('colM').classList.contains('folded')) windGraph($('stripCurve'), 'sc', true);
+}
+function windGraph(svg, id, withTide) {
+  if (!svg) return; const VW = curveVW(svg, 80);
   const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 97, W = [], G = [];
   for (let i = 0; i < n; i++) { const t = t0 + span * i / (n - 1); W.push(fcLerp(t, 'w')); G.push(fcLerp(t, 'g') ?? W[i]); }
   const top = Math.max(10, ...G.filter(v => v != null)) * 1.12, X = i => i / (n - 1) * VW, Y = v => 72 - v / top * 66;
@@ -1906,14 +1923,34 @@ function windCurve() {
   const days = []; for (let i = 1; i < n; i++) { const t = t0 + span * i / (n - 1), p = t - span / (n - 1); if (hourIn(t, TZ) < hourIn(p, TZ)) days.push(`<path d="M${X(i).toFixed(1)} 4V72" style="stroke:var(--line)"/><text x="${(X(i) + 3).toFixed(1)}" y="10" style="fill:var(--mute)" font-size="8" font-family="Barlow Condensed">${fmtD(t)}</text>`); }
   const nowX = (S.t - t0) / span * VW, w = fcLerp(S.t, 'w');
   // both lines take the wind-speed colours (the same scale as the map and hour cards) along their length; a faint wash under the wind
-  const grad = (id, A) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${VW}" y2="0">`
+  const grad = (gid, A) => `<linearGradient id="${id + gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${VW}" y2="0">`
     + A.map((v, i) => v == null || i % 2 ? '' : `<stop offset="${(i / (n - 1)).toFixed(3)}" stop-color="${css(col(v))}"/>`).join('') + '</linearGradient>';
   const fillW = (() => { const k = W.map((v, i) => v == null ? -1 : i).filter(i => i >= 0); return k.length > 1 ? `${path(W)}L${X(k[k.length - 1]).toFixed(1)} 72L${X(k[0]).toFixed(1)} 72Z` : ''; })();
-  svg.innerHTML = `<defs>${grad('wcW', W)}${grad('wcG', G)}</defs>` + grid.join('') + days.join('') + `<path d="M0 72H${VW}" style="stroke:var(--line)"/>`
-    + (fillW ? `<path d="${fillW}" fill="url(#wcW)" opacity=".16"/>` : '')
-    + `<path d="${path(G)}" fill="none" stroke="url(#wcG)" stroke-width="1.6" stroke-dasharray="4 3"/>`
-    + `<path d="${path(W)}" fill="none" stroke="url(#wcW)" stroke-width="2.4"/>`
+  svg.innerHTML = `<defs>${grad('W', W)}${grad('G', G)}</defs>` + grid.join('') + days.join('') + `<path d="M0 72H${VW}" style="stroke:var(--line)"/>`
+    + (fillW ? `<path d="${fillW}" fill="url(#${id}W)" opacity=".16"/>` : '')
+    + `<path d="${path(G)}" fill="none" stroke="url(#${id}G)" stroke-width="1.6" stroke-dasharray="4 3"/>`
+    + `<path d="${path(W)}" fill="none" stroke="url(#${id}W)" stroke-width="2.4"/>`
+    + (withTide ? tideLine(t0, span, n, X) + stripRead(nowX, VW) : '')
     + `<path d="M${nowX} 2V76" style="stroke:var(--sig)" stroke-width="2"/>` + (w != null ? `<circle cx="${nowX}" cy="${Y(w)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>` : '');
+}
+// the reading at the time line on the hour strip's graph: time, wind/gust and tide
+function stripRead(x, VW) {
+  const w = fcLerp(S.t, 'w'), g = fcLerp(S.t, 'g'), tide = TD || TT ? etaAt(S.t) : null;
+  const txt = `${fmtH(S.t)}${w != null ? ` · ${Math.round(w)}${g != null ? '/' + Math.round(g) : ''} kn` : ''}${tide != null ? ` · ${tide >= 0 ? '+' : ''}${tide.toFixed(1)} m` : ''}`;
+  const right = x < VW * .62;
+  return `<text x="${(right ? x + 5 : x - 5).toFixed(1)}" y="10" text-anchor="${right ? 'start' : 'end'}" style="fill:var(--ink)" font-size="10" font-weight="700" font-family="Barlow Condensed">${txt}</text>`;
+}
+// the tide on the hour strip's graph: its own scale (heights at the right edge), a blue line behind the wind, high and low times
+function tideLine(t0, span, n, X) {
+  if (!TD && !TT) return '';
+  const ys = []; for (let i = 0; i < n; i++) ys.push(etaAt(t0 + span * i / (n - 1)));
+  const mn = Math.min(...ys), mx = Math.max(...ys), r = Math.max(.2, mx - mn), Y = v => 70 - (v - mn) / r * 46, VW = X(n - 1);
+  const f = v => `${v >= 0 ? '+' : ''}${v.toFixed(1)} m`;
+  let out = `<path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" style="stroke:var(--cur)" stroke-width="1.8" opacity=".9"/>`;
+  for (let i = 1; i < n - 1; i++) { const hi = ys[i] > ys[i - 1] && ys[i] >= ys[i + 1], lo = ys[i] < ys[i - 1] && ys[i] <= ys[i + 1];
+    if (hi || lo) out += `<text x="${X(i).toFixed(1)}" y="${(hi ? Y(ys[i]) - 3 : Y(ys[i]) + 9).toFixed(1)}" style="fill:var(--cur)" font-size="8" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))}</text>`; }
+  return out + `<text x="${VW - 2}" y="${(Y(mx) + 3).toFixed(1)}" style="fill:var(--cur)" font-size="8" text-anchor="end" font-family="Barlow Condensed">${f(mx)}</text>`
+    + `<text x="${VW - 2}" y="${(Y(mn) - 2).toFixed(1)}" style="fill:var(--cur)" font-size="8" text-anchor="end" font-family="Barlow Condensed">${f(mn)}</text>`;
 }
 // drag along the tide curve to set the time (to the minute): the curve holds still while you drag, the map, the tide
 // readings and the current follow, and the hour card nearest the time you let go is selected
@@ -1921,7 +1958,7 @@ function windCurve() {
 // (drag left to go later, right to go earlier, like scrolling a chart), to the minute, within the forecast's hours.
 // When you let go, the hour card nearest the time is selected.
 let TDRAG = null;
-for (const [svg, needTide] of [[$('tideCurve'), true], [$('windCurve'), false]]) {      // the wind graph slides the same way, over the same days
+for (const [svg, needTide] of [[$('tideCurve'), true], [$('windCurve'), false], [$('stripCurve'), false]]) {      // the wind graph slides the same way, over the same days
   let raf = 0, want = 0;
   const go = () => { raf = 0; if (S.t === want) return; S.t = want; $('selHour').innerHTML = selLabel(S.t); fwUpdate(); tidePanel(); windCurve(); draw(); updateReadouts(); };
   const move = e => { if (!TDRAG) return; e.preventDefault();
@@ -2080,6 +2117,18 @@ function windFree(h, f) {                   // the Wind panel: the forecast for 
 }
 
 $('nowBtn').onclick = () => selectHour(nowIdx(), true);
+let FCVIEW = store('fcView') === 'graph' ? 'graph' : 'cards';
+function setFcView(v) {
+  FCVIEW = v; store('fcView', v); const g = v === 'graph';
+  $('colM').classList.toggle('graph', g); $('sgraph').hidden = !g;
+  $('fcView').setAttribute('aria-pressed', g); $('fcView').querySelector('span').textContent = g ? 'Cards' : 'Graph';
+  $('fcView').setAttribute('aria-label', g ? 'Show the hours as cards' : 'Show the hours as a graph');
+  $('fcView').querySelector('svg').innerHTML = g ? '<rect x="1.5" y="3" width="4" height="10" rx="1"/><rect x="6" y="3" width="4" height="10" rx="1"/><rect x="10.5" y="3" width="4" height="10" rx="1"/>' : '<path d="M1 12l4-5 3 3 6-7"/>';
+  if (g) windCurve(); else requestAnimationFrame(() => { dialFx(); if (FC.hours[S.sel]) selectHour(S.sel, false); });
+  setTimeout(mapPad, 50);
+}
+$('fcView').onclick = e => { e.stopPropagation(); setFcView(FCVIEW === 'graph' ? 'cards' : 'graph'); };
+setFcView(FCVIEW);
 $('fcNow').onclick = e => { e.stopPropagation(); selectHour(nowIdx(), true); };
 $('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, DIALQ.matches); });
 // phones: swipe the strip like a dial; the card that settles in the middle becomes the selected hour
@@ -2250,7 +2299,7 @@ setInterval(tick, 250); swLaps(); tick();
 // tabs (phone)
 // phones: the hour cards fold down to a slim bar (remembered); the handle sits in the middle of their top edge
 const fcFold = f => { $('colM').classList.toggle('folded', f); $('fcGrab').setAttribute('aria-expanded', !f);
-  $('fcGrab').setAttribute('aria-label', f ? 'Show the hour cards' : 'Hide the hour cards'); store('fcFold', f); setTimeout(() => { mapPad(); dialFx(); }, 280); };
+  $('fcGrab').setAttribute('aria-label', f ? 'Show the hour cards' : 'Hide the hour cards'); store('fcFold', f); setTimeout(() => { mapPad(); dialFx(); windCurve(); }, 280); };
 fcFold(!!store('fcFold'));
 $('fcGrab').onclick = () => fcFold(!$('colM').classList.contains('folded'));
 { let y0 = null;                                          // or swipe it down to fold, up to open
