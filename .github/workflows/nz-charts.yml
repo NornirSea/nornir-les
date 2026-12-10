@@ -32,12 +32,14 @@ jobs:
           python3 - <<'EOF'
           import re
           s = open('caps.xml', encoding='utf-8').read()
+          fts = re.findall(r'<(?:\w+:)?FeatureType\b[^>]*>(.*?)</(?:\w+:)?FeatureType>', s, re.S)
+          print(len(fts), 'layers in all'); print(fts[0][:600] if fts else s[:1500])
           n = 0
-          for ft in re.findall(r'<(?:wfs:)?FeatureType>(.*?)</(?:wfs:)?FeatureType>', s, re.S):
-              name = re.search(r'<(?:wfs:)?Name>(.*?)</', ft); title = re.search(r'<(?:wfs:)?Title>(.*?)</', ft)
+          for ft in fts:
+              name = re.search(r'<(?:\w+:)?Name>(.*?)</', ft); title = re.search(r'<(?:\w+:)?Title>(.*?)</', ft)
               t = title.group(1) if title else ''
-              if 'Hydro' in t:
-                  n += 1; print(name.group(1), '|', t)
+              if 'hydro' in t.lower():
+                  n += 1; print('LAYER', name.group(1) if name else '?', '|', t)
           print(n, 'hydrographic layers')
           EOF
       - name: Build chart tiles
