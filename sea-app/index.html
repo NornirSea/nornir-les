@@ -697,7 +697,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.40.1', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.40.2', APP_DATE = '9 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1817,7 +1817,13 @@ function seaPop() {                            // wind, current and tide at the 
   if (q && q.kn != null) html = `<div class="wk">${q.kn.toFixed(1)}<small>kn</small></div><div class="wd">from ${dir3(q.dir)}° ${pt(q.dir)}</div>`
     + row(D.wf ? 'OF INFLOW WIND' : 'OF REFERENCE', `${Math.round(q.rel * 100)}%`);
   else if (q || D) html = `<div class="wd" style="margin-top:0">Outside the ${D.wf ? 'Windfield' : 'venue'} model</div>`;
-  else if (f && f.w != null) html = `<div class="wk">${Math.round(f.w)}<small>kn</small></div><div class="wd">from ${dir3(f.d)}° ${pt(f.d)}</div>` + row('WIND', 'Hobart forecast');
+  else {
+    // the tapped spot's own wind: from the hour cards when they're for this spot (tapping moves them here); when the cards follow
+    // the boat instead, from the worldwide map wind (ECMWF) at the spot
+    const m = FCBOAT && fwAt(S.pll[0], S.pll[1]), w = m ? { w: Math.hypot(m[0], m[1]) * 1.944, d: (Math.atan2(-m[0], -m[1]) * 180 / Math.PI + 360) % 360, g: m[2] * 1.944 } : f;
+    if (w && w.w != null) html = `<div class="wk">${Math.round(w.w)}<small>kn</small></div><div class="wd">from ${dir3(w.d)}° ${pt(w.d)}</div>`
+      + (w.g != null ? row('GUSTS', `${Math.round(w.g)} kn`) : '') + row('FORECAST', m ? 'ECMWF (map)' : fmName(S.model));
+  }
   if (cur) { const kt = Math.hypot(...cur.uv) * 1.944, set = (Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360;
     html += row('CURRENT', `${kt.toFixed(2)} kn to ${dir3(set)}°`); }
   if (eta != null) html += row('TIDE', `${eta >= 0 ? '+' : ''}${eta.toFixed(2)} m ${up ? '▲' : '▼'}`);
