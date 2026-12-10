@@ -421,8 +421,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 }
 /* tablets and computers: no sign-in box in the Wind panel (the Sign in button on the name card does that job) */
 @media (min-width:601px){#venueLock{display:none!important}}
-/* Waves and Saved: phones and upright tablets only for now (placeholders until waves, tracks and waypoints arrive) */
-@media (min-width:601px) and (orientation:landscape), (min-width:1101px){#tabs [data-t=pWaves],#tabs [data-t=pSaved],#pWaves,#pSaved{display:none!important}}
+/* Waves and Saved: phones, tablets and computers (not phones held sideways) for now (placeholders until waves, tracks and waypoints arrive) */
+@media (min-width:601px) and (max-width:900px) and (orientation:landscape), (min-width:1101px) and (orientation:portrait){#tabs [data-t=pWaves],#tabs [data-t=pSaved],#pWaves,#pSaved{display:none!important}}
 .fcGrab{display:none}
 @media (max-width:600px), (max-width:1100px) and (orientation:portrait){
   #tabs{bottom:var(--tb);padding:2px;left:22px;right:22px}
@@ -748,7 +748,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.45.0', APP_DATE = '10 Dec 2026';
+const APP_VERSION = '1.46.0', APP_DATE = '10 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2428,7 +2428,7 @@ document.querySelectorAll('.panels .grab').forEach(g => {
   panels.addEventListener('touchend', end, {passive: true}); panels.addEventListener('touchcancel', end, {passive: true}); }
 const TABBED = matchMedia(SHEETQ + ', ' + TABLETL);
 function tabsInit() { const on = TABBED.matches; let cur = [...$('tabs').children].find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.t || 'pWind';
-  if ((cur === 'pBoat' && (matchMedia(DRAWERQ).matches || matchMedia(TABLETL).matches)) || (/pWaves|pSaved/.test(cur) && !matchMedia(SHEETQ).matches)) { cur = 'pWind'; for (const x of $('tabs').children) x.setAttribute('aria-pressed', x.dataset.t === cur); }
+  if ((cur === 'pBoat' && (matchMedia(DRAWERQ).matches || matchMedia(TABLETL).matches)) || (/pWaves|pSaved/.test(cur) && !matchMedia(SHEETQ).matches && !matchMedia(TABLETL).matches)) { cur = 'pWind'; for (const x of $('tabs').children) x.setAttribute('aria-pressed', x.dataset.t === cur); }
   for (const p of document.querySelectorAll('.panels>.card')) p.classList.toggle('show', !on || p.id === cur); }
 TABBED.addEventListener('change', tabsInit);
 
