@@ -262,6 +262,12 @@ html.night body{background:#0a0000}
   .drawer #pBoat{display:block;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 18px 14px}
   .drawer #pBoat .field .row{flex-wrap:wrap;justify-content:flex-end}
 }
+.swPop{position:fixed;z-index:30;width:230px;padding:12px;border-radius:14px;background:rgba(19,26,33,.94);border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 8px 28px rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.swPop[hidden]{display:none}
+.swBig{font:700 40px/1 var(--num);text-align:center;color:var(--ink);margin:2px 0 10px;font-variant-numeric:tabular-nums}
+.swBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.swBtns .btn{min-height:42px}
+html.night .swPop{background:rgba(20,4,4,.95)!important;border-color:var(--line)!important}
 .laps{list-style:none;margin:6px 0 0;padding:0;max-height:150px;overflow:auto;border-top:1px solid var(--line)}.laps[hidden]{display:none}
 .laps li{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:5px 2px;border-bottom:1px solid var(--line);font:600 14px var(--num);align-items:baseline}
 .laps li b{font:700 17px var(--num)}.laps li small{color:var(--mute);font-size:12px}
@@ -591,8 +597,6 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="field"><span>Boat</span><input id="bName" value="Oceanis 300" aria-label="Boat name"></div>
         <div class="field"><span>Draft (m)</span><input id="bDraft" inputmode="decimal" placeholder="1.6" aria-label="Draft in metres"></div>
         <div class="field"><span>GPS position</span><button class="btn" id="gpsBtn">Off</button></div>
-        <div class="field"><span>Timer <b id="swShow" style="font:700 18px var(--num);color:var(--ink);margin-left:6px">0:00</b></span><span class="row" style="gap:6px"><button class="btn" id="swGo">Start</button><button class="btn" id="swReset">Reset</button><button class="btn" id="swLap">Lap</button></span></div>
-        <ol class="laps" id="laps" hidden></ol>
         <p class="note" id="planNote"></p>
         <p class="note" id="gpsNote">While GPS tracking is on, the screen stays on. Speed and course come from this device's GPS. Boat instruments (heading, boat speed, apparent wind) need a WiFi gateway on the boat.</p>
       </section>
@@ -619,7 +623,13 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div class="tile"><b>COG</b><span id="iCog">–</span></div>
       <div class="tile cur"><b>SET / DRIFT</b><span id="iSet">–</span></div>
       <div class="tile cur rel"><b id="iRelL">TIDE vs COG</b><span id="iRel">–</span></div>
-      <div class="tile start" id="iStartT" role="button" aria-label="Timer: tap to start or stop"><b>TIMER</b><span id="iStart">0:00</span></div>
+      <div class="tile start" id="iStartT" role="button" tabindex="0" aria-label="Timer: tap for the timer controls" aria-expanded="false" aria-controls="swPop"><b>TIMER</b><span id="iStart">0:00</span></div>
+    </div>
+    <!-- the timer's controls: only here, opened from the timer tile -->
+    <div class="swPop" id="swPop" hidden>
+      <div class="swBig" id="swShow">0:00</div>
+      <div class="swBtns"><button class="btn" id="swGo">Start</button><button class="btn" id="swLap">Lap</button><button class="btn" id="swReset">Reset</button></div>
+      <ol class="laps" id="laps" hidden></ol>
     </div>
     <div class="rail">
       <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -720,7 +730,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.43.4', APP_DATE = '10 Dec 2026';
+const APP_VERSION = '1.44.0', APP_DATE = '10 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2260,7 +2270,7 @@ $('instBtn').onclick = () => setInst($('inst').hidden);
 setInst(!!store('inst'));
 // note whether a menu was open when the finger went down (before the menu shuts itself), so the map can tell a closing tap from a real one
 let MENUTAP = false;
-document.addEventListener('pointerdown', e => { MENUTAP = !!e.target.closest('#map') && (!$('lpop').hidden || document.body.classList.contains('sheet') || $('drawer').classList.contains('open')); }, true);
+document.addEventListener('pointerdown', e => { MENUTAP = !!e.target.closest('#map') && (!$('lpop').hidden || !$('swPop').hidden || document.body.classList.contains('sheet') || $('drawer').classList.contains('open')); }, true);
 $('layersBtn').onclick = e => { e.stopPropagation(); const open = $('lpop').hidden; $('lpop').hidden = !open; $('layersBtn').setAttribute('aria-expanded', open); };
 document.addEventListener('pointerdown', e => { if (!$('lpop').hidden && !e.target.closest('#lpop,#layersBtn')) { $('lpop').hidden = true; $('layersBtn').setAttribute('aria-expanded', false); } });
 $('lSea').onchange = () => { if (map.getLayer('seamark')) map.setLayoutProperty('seamark', 'visibility', $('lSea').checked ? 'visible' : 'none'); };
@@ -2331,7 +2341,17 @@ function tgRamp(gl) {                     // the current colours, as a strip the
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramp);
 }
 function swGo() { if (SW.t0 == null) SW.t0 = Date.now(); else { SW.acc += Date.now() - SW.t0; SW.t0 = null; } swSave(); tick(); }
-$('swGo').onclick = swGo; $('iStartT').onclick = swGo;
+$('swGo').onclick = swGo;
+// the timer tile opens its controls just below it (and closes them again); a tap anywhere else closes them too
+function swPop(open) { const p = $('swPop'), t = $('iStartT');
+  if (open) { const r = t.getBoundingClientRect(); p.hidden = false; const w = p.offsetWidth;
+    p.style.top = Math.round(r.bottom + 8) + 'px'; p.style.left = Math.round(Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2))) + 'px'; }
+  else p.hidden = true;
+  t.setAttribute('aria-expanded', open); }
+$('iStartT').onclick = () => swPop($('swPop').hidden);
+$('iStartT').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); swPop($('swPop').hidden); } };
+document.addEventListener('pointerdown', e => { if (!$('swPop').hidden && !e.target.closest('#swPop,#iStartT')) swPop(false); }, true);
+addEventListener('resize', () => { if (!$('swPop').hidden) swPop(true); });
 $('swReset').onclick = () => { SW.t0 = null; SW.acc = 0; SW.laps = []; swSave(); swLaps(); tick(); };
 $('swLap').onclick = () => { const t = swNow(); if (!t) return; SW.laps.push(t); swSave(); swLaps(); };
 setInterval(tick, 250); swLaps(); tick();
