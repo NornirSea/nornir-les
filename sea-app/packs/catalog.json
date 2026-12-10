@@ -16,14 +16,14 @@
    "level": "venue",
    "kind": "les",
    "file": "packs/hobart-reach/les.json",
-   "bytes": 3906756,
+   "bytes": 3903727,
    "bbox": [
     147.121,
     -42.9903,
     147.5051,
     -42.7583
    ],
-   "made": "2026-12-05 05:01",
+   "made": "2026-12-10 20:57",
    "cases": [
     "N_S",
     "NNW_S",
@@ -38,7 +38,17 @@
     "SE_SEABREEZE"
    ],
    "about": "Large-eddy wind models over LiDAR terrain and buildings, one per wind direction, tuned against local sensors.",
-   "credit": "Wind: PALM model over Geoscience Australia LiDAR (CC BY 4.0) and theLIST buildings (CC BY 3.0 AU)."
+   "credit": "Wind: PALM model over Geoscience Australia LiDAR (CC BY 4.0) and theLIST buildings (CC BY 3.0 AU).",
+   "heights": {
+    "10": {
+     "file": "packs/hobart-reach/les.json",
+     "bytes": 3903727
+    },
+    "50": {
+     "file": "packs/hobart-reach/les-50.json",
+     "bytes": 3264477
+    }
+   }
   },
   {
    "id": "storm-bay",

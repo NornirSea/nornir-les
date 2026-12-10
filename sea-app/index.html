@@ -142,6 +142,9 @@ html.night .fcNow.away{color:#0a0101}
 .probe b{font:700 20px var(--num)}
 .lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px);overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
 .lpop .tog{min-height:38px}
+.mcTitle{font:700 13px var(--num);letter-spacing:.12em;color:var(--sig);border-top:1px solid var(--line);padding-top:12px;margin-bottom:8px}
+.seg button:disabled{opacity:.35;cursor:default}
+#dirv{white-space:nowrap;flex:none;min-width:118px}#dirv small{margin-left:2px}#cases[hidden]{display:none}
 .seg.pills{grid-auto-flow:column}.seg.pills button{min-height:38px;font-size:15px}
 .sel{width:100%;min-height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.1);color:var(--ink);font:600 16px var(--num);letter-spacing:.03em;padding:0 38px 0 13px;
   -webkit-appearance:none;appearance:none;cursor:pointer;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b9aa7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center/12px 8px;
@@ -583,12 +586,18 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="pkey"><div>Wind, knots</div><div class="ramp" id="kramp"></div><div class="ticks" id="kticks"></div></div>
         <p class="src" id="fwNote" style="margin:6px 0 0" hidden></p>
         <div id="windVenue" style="margin-top:12px">
-        <div class="lbl">MODELLED WIND <span id="caseNote"></span></div>
-        <div class="seg" id="cases"></div>
+        <div class="mcTitle">MANUAL CONTROLS</div>
+        <div class="lbl">HEIGHT <span>above the water or ground</span></div>
+        <div class="seg pills" id="hts"><button data-h="10" type="button">10 m</button><button data-h="50" type="button">50 m</button><button data-h="100" type="button">100 m</button></div>
+        <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
+        <div class="lbl" style="margin-top:14px">WIND DIRECTION <span id="caseNote"></span></div>
+        <div class="row"><div class="big" id="dirv">–</div><input type="range" id="mdir" min="0" max="359" step="1" value="292" aria-label="Wind direction in degrees (where the wind comes from)"></div>
+        <label class="tog">Direction follows forecast<input type="checkbox" id="dirFollow"></label>
         <div class="lbl" style="margin-top:14px" id="refLbl">REFERENCE WIND <span>mid-river, Sandy Bay–Bellerive</span></div>
         <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Reference wind in knots"></div>
         <label class="tog">Speed follows forecast<input type="checkbox" id="follow"></label>
         <p class="note" id="windNote"></p>
+        <div class="seg" id="cases" hidden></div>
         </div>
         <details class="info" id="modelInfo"><summary>Model info</summary>
 <p class="note" id="brandSub" style="color:var(--ink)">Hobart reach · large-eddy simulation over LiDAR terrain</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Currents: CSIRO TASSE Storm Bay model; elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
@@ -759,10 +768,11 @@ function updLegend() {                // wind key when wind is shaded or its str
 
 let D, nx, ny, N, dem, isW, C = {}, shade, paths, labels, TD;
 const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('model') || 'ecmwf', follow: !!store('follow'),
+  h: [10, 50, 100].includes(+store('height')) ? +store('height') : 10, dirFollow: store('dirFollow') !== false, mdir: +(store('mdir') ?? 292),
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.47.0', APP_DATE = '10 Dec 2026';
+const APP_VERSION = '1.48.0', APP_DATE = '10 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -834,41 +844,147 @@ async function loadWF(o) {
   for (const { d } of runs) for (const c of d.corners) { const [e, n] = EN(c); e0 = Math.min(e0, e); e1 = Math.max(e1, e); n0 = Math.min(n0, n); n1 = Math.max(n1, n); }
   let res = Math.min(...runs.map(x => x.d.dx)); while ((e1 - e0) / res * (n1 - n0) / res > 700 * 700) res *= 1.25;
   nx = Math.ceil((e1 - e0) / res); ny = Math.ceil((n1 - n0) / res); N = nx * ny;
-  isW = new Uint8Array(N); dem = new Uint16Array(N); C = {}; const cases = [];
-  for (const { r, d } of runs) {
-    const R = b64u8(d.ratio[0]), Dd = b64u8(d.dir[0]), Wt = b64u8(d.water), [TL, TR, , BL] = d.corners.map(EN);
-    const ex = [(TR[0] - TL[0]) / d.nx, (TR[1] - TL[1]) / d.nx], ey = [(BL[0] - TL[0]) / d.ny, (BL[1] - TL[1]) / d.ny], det = ex[0] * ey[1] - ex[1] * ey[0];
-    const rel = new Float32Array(N).fill(NaN), ue = new Float32Array(N), vn = new Float32Array(N), valid = [];
-    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
-      const de = e0 + (x + .5) * res - TL[0], dn = n1 - (y + .5) * res - TL[1];
-      const i = Math.floor((de * ey[1] - dn * ey[0]) / det), j = Math.floor((ex[0] * dn - ex[1] * de) / det);
-      if (i < 0 || j < 0 || i >= d.nx || j >= d.ny) continue;
-      const q = j * d.nx + i, g = y * nx + x; if (Wt[q] >= 50) isW[g] = 1;
-      if (R[q] === 255) continue; const v = R[q] / 100, a = Dd[q] / 256 * 2 * Math.PI;
-      rel[g] = v; ue[g] = -Math.sin(a) * v; vn[g] = -Math.cos(a) * v; valid.push(g);
-    }
-    const name = 'WF' + Math.round(r.direction), c = { name, label: `${pt(r.direction)} (${d3(r.direction)}°)`, dir_from: r.direction };
-    cases.push(c); C[name] = { ...c, rel, ue, vn, valid };
-  }
-  cases.sort((a, b) => a.dir_from - b.dir_from);
-  D = { nx, ny, res, E0: e0, N1: n1, lat0, lon0, ref: [((e0 + e1) / 2), ((n0 + n1) / 2)], landHigh: false, cases, lines: [], wf: o };
-  if (!C[S.cur]) S.cur = cases[0].name;
+  isW = new Uint8Array(N); dem = new Uint16Array(N);
+  D = { nx, ny, res, E0: e0, N1: n1, lat0, lon0, ref: [((e0 + e1) / 2), ((n0 + n1) / 2)], landHigh: false, cases: [], lines: [], wf: o,
+    wfRuns: runs.map(({ r, d }) => ({ r, d, EN })), wfTop: Math.min(...runs.map(x => Math.max(...(x.d.heights || [10])))) };
+  C = wfCases(10);
+  D.cases = Object.values(C).map(({ name, label, dir_from }) => ({ name, label, dir_from })).sort((a, b) => a.dir_from - b.dir_from);
+  if (!C[S.cur]) S.cur = D.cases[0].name;
   paths = { minor: new Path2D(), index: new Path2D() }; labels = [];
 }
 const VCACHE = new Map();                   // venues opened this session, ready to switch back to at once
+// a Windfield model's directions at one height: each comes on its own grid, turned to face its wind, with levels at
+// (k + 0.5) x its layer depth (eg 10, 30, 50 m or 20, 60, 100 m). Between levels: log-height interpolation; below the lowest
+// (10 m from a 20 m level): the surface law, roughness 0.2 mm over water and 10 cm over land.
+function wfCases(h) {
+  const out = {};
+  for (const { r, d, EN } of D.wfRuns) {
+    const hs = d.heights || [10], Rs = d.ratio.map(b64u8), Ds = d.dir.map(b64u8), Wt = b64u8(d.water), [TL, TR, , BL] = d.corners.map(EN);
+    let k0 = 0, k1 = 0, w = 0; const low = h <= hs[0], top = hs.length - 1;
+    if (!low) { if (h >= hs[top]) k0 = k1 = top; else { k0 = hs.findIndex((z, i) => z <= h && h < hs[i + 1]); k1 = k0 + 1; w = Math.log(h / hs[k0]) / Math.log(hs[k1] / hs[k0]); } }
+    const fW = low ? Math.log(h / 2e-4) / Math.log(hs[0] / 2e-4) : 1, fL = low ? Math.log(h / 0.1) / Math.log(hs[0] / 0.1) : 1;
+    const ex = [(TR[0] - TL[0]) / d.nx, (TR[1] - TL[1]) / d.nx], ey = [(BL[0] - TL[0]) / d.ny, (BL[1] - TL[1]) / d.ny], det = ex[0] * ey[1] - ex[1] * ey[0];
+    const rel = new Float32Array(N).fill(NaN), ue = new Float32Array(N), vn = new Float32Array(N), valid = [], A = 2 * Math.PI / 256;
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      const de = D.E0 + (x + .5) * D.res - TL[0], dn = D.N1 - (y + .5) * D.res - TL[1];
+      const i = Math.floor((de * ey[1] - dn * ey[0]) / det), j = Math.floor((ex[0] * dn - ex[1] * de) / det);
+      if (i < 0 || j < 0 || i >= d.nx || j >= d.ny) continue;
+      const q = j * d.nx + i, g = y * nx + x, wat = Wt[q] >= 50; if (wat) isW[g] = 1;
+      if (Rs[k0][q] === 255 || Rs[k1][q] === 255) continue;
+      let v, sx, sy;
+      if (k0 === k1) { const a = Ds[k0][q] * A; v = Rs[k0][q] / 100 * (low ? (wat ? fW : fL) : 1); sx = Math.sin(a); sy = Math.cos(a); }
+      else { const s0 = Rs[k0][q] / 100, s1 = Rs[k1][q] / 100, a0 = Ds[k0][q] * A, a1 = Ds[k1][q] * A;
+        sx = (1 - w) * s0 * Math.sin(a0) + w * s1 * Math.sin(a1); sy = (1 - w) * s0 * Math.cos(a0) + w * s1 * Math.cos(a1);
+        const m = Math.hypot(sx, sy) || 1; sx /= m; sy /= m; v = (1 - w) * s0 + w * s1; }
+      rel[g] = v; ue[g] = -sx * v; vn[g] = -sy * v; valid.push(g);
+    }
+    const name = 'WF' + Math.round(r.direction);
+    out[name] = { name, label: `${pt(r.direction)} (${d3(r.direction)}°)`, dir_from: r.direction, rel, ue, vn, valid };
+  }
+  return out;
+}
+// ---------- heights (10, 50 and 100 m) and the wind direction set by hand
+let CH = { h: 10 };                         // the venue's models at each height loaded so far ({ h: the height shown, 10: {...}, 50: {...} })
+function heightsHere() {
+  if (!D) return [];
+  if (D.wf) return [10, 50, 100].filter(h => h === 10 || h <= D.wfTop + 0.1);
+  const pk = CAT.packs.find(p => p.kind === 'les'); return pk?.heights ? Object.keys(pk.heights).map(Number) : [10];
+}
+const HT = () => (D && CH.h) || 10;
+async function lesHeight(h) {               // the Hobart reach models at another height: their own file, downloaded when first chosen
+  const pk = CAT.packs.find(p => p.kind === 'les'), f = pk?.heights?.[h]?.file; if (!f) return null;
+  const { part } = await getPack(f, `${h} m wind`), out = {};
+  for (const c of D.cases) out[c.name] = lesCase(c, part(c.name + '_sp', Uint8Array), part(c.name + '_dr', Uint8Array));
+  return out;
+}
+async function setHeight(h, user) {
+  if (user) { S.h = h; store('height', h); }
+  if (!D) { htUI(); return; }
+  const eh = heightsHere().includes(S.h) ? S.h : 10, d0 = D;
+  if (!CH[eh]) { $('htNote').hidden = true;
+    let got = null; try { got = D.wf ? wfCases(eh) : await lesHeight(eh); } catch (e) { console.warn(e); }
+    if (D !== d0) return;                   // the venue changed while it loaded
+    if (!got) { htUI(`The ${eh} m models didn't load${navigator.onLine ? '' : ' (offline)'}. Showing ${HT()} m.`); return; }
+    CH[eh] = got; }
+  if (CH.h !== eh || !C[S.cur]) { const was = S.cur; CH.h = eh; C = { ...CH[eh] }; FINE = { cur: null };
+    if (/^MIX/.test(was) || !C[was]) { S.cur = ''; driveDir(lastV.v, lastV.ms, false); if (!S.cur) S.cur = C[was] ? was : D.cases[0].name; }
+    if (user) { seed(); clearP(); paintField(); updateReadouts(); draw(); driveDir(lastV.v, lastV.ms, false); } }
+  htUI();
+}
+function htUI(msg) {
+  const hs = heightsHere(), eh = HT();
+  for (const b of $('hts').children) { const h = +b.dataset.h; b.disabled = !!D && !hs.includes(h); b.setAttribute('aria-pressed', h === eh); }
+  const miss = [50, 100].filter(h => !hs.includes(h));
+  $('htNote').textContent = msg || (!D ? '' : (S.h !== eh ? `${S.h} m isn't in this model, so the map shows ${eh} m. ` : '')
+    + (miss.length ? (D.wf ? `This model doesn't go up to ${miss.join(' or ')} m.` : '100 m comes with the new south-east Tasmania models.') : ''));
+  $('htNote').hidden = !$('htNote').textContent;
+}
+for (const b of $('hts').children) b.onclick = () => { if (!b.disabled) setHeight(+b.dataset.h, true); };
+// the models either side of a direction, blended by how close each is; a direction within 0.5° of a model uses it as it is.
+// Variants (turning with height, sea breeze) are left out. Where the models either side are more than 47° apart, the
+// nearest within 22.5° is used, or none.
+function dirCase(d) {
+  const cs = D.cases.filter(c => c.name !== 'WNW_T' && c.name !== 'SE_SEABREEZE' && C[c.name]);
+  if (!cs.length) return null;
+  let best = null, lo = null, hi = null;
+  for (const c of cs) { const a = angd(d, c.dir_from), cw = (c.dir_from - d + 720) % 360, ccw = (d - c.dir_from + 720) % 360;
+    if (!best || a < best[1]) best = [c, a]; if (!hi || cw < hi[1]) hi = [c, cw]; if (!lo || ccw < lo[1]) lo = [c, ccw]; }
+  if (best[1] < 0.5) return best[0].name;
+  const gap = lo[1] + hi[1];
+  if (lo[0] !== hi[0] && gap <= 47) return mixCase(lo[0].name, hi[0].name, hi[1] / gap, d);
+  return best[1] <= 22.5 ? best[0].name : null;
+}
+function mixCase(a, b, wa, d) {
+  const key = 'MIX' + Math.round(d) % 360;
+  if (C[key]) return key;
+  for (const k in C) if (/^MIX/.test(k) && k !== S.cur) delete C[k];
+  const A = C[a], B = C[b], wb = 1 - wa, rel = new Float32Array(N).fill(NaN), ue = new Float32Array(N), vn = new Float32Array(N), valid = [];
+  for (let g = 0; g < N; g++) {
+    const ra = A.rel[g], rb = B.rel[g], ia = ra === ra, ib = rb === rb; if (!ia && !ib) continue;
+    let r, x, y;
+    if (ia && ib) { r = wa * ra + wb * rb; x = wa * A.ue[g] + wb * B.ue[g]; y = wa * A.vn[g] + wb * B.vn[g]; const m = Math.hypot(x, y) || 1; x = x / m * r; y = y / m * r; }
+    else if (ia) { r = ra; x = A.ue[g]; y = A.vn[g]; } else { r = rb; x = B.ue[g]; y = B.vn[g]; }
+    rel[g] = r; ue[g] = x; vn[g] = y; valid.push(g);
+  }
+  C[key] = { name: `${caseLabel(a)}–${caseLabel(b)} blend`, label: `${d3(d)}°, between the ${caseLabel(a)} and ${caseLabel(b)} models`, dir_from: Math.round(d) % 360, rel, ue, vn, valid, mix: [a, b] };
+  return key;
+}
+// which model the map shows: the forecast direction (when the direction follows it) or the slider
+let lastV = { v: null, ms: null };
+function driveDir(v, ms, user) {
+  if (!D) return;
+  if (v !== null || ms !== null) lastV = { v, ms };
+  const follow = S.dirFollow && v && v.d != null, d = follow ? v.d : S.mdir;
+  let k = null;
+  if (follow) { const nc = nearestCase(v.d, v.w, ms); if (nc && nc[0] === 'SE_SEABREEZE' && nc[1] <= 22.5) k = 'SE_SEABREEZE'; }
+  k = k || dirCase(d);
+  if (k && k !== S.cur) setCase(k, user, user);
+  $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}<small>° ${pt(d)}</small>`;
+  const what = k ? (C[k].mix ? `a blend of the ${caseLabel(C[k].mix[0])} and ${caseLabel(C[k].mix[1])} models` : `the ${caseLabel(k)} model`) : '';
+  $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: ${FCP ? 'the venue ' : ''}forecast` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HT()} m.`
+    : `No model within 22.5° of ${d3(d)}°, so the map stays on ${caseLabel(S.cur)}.`;
+}
+{ let raf = 0;
+  $('mdir').addEventListener('input', () => { S.mdir = +$('mdir').value; store('mdir', S.mdir);
+    if (S.dirFollow) { S.dirFollow = false; store('dirFollow', false); $('dirFollow').checked = false; }
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; driveDir(null, null, true); }); }); }
+$('dirFollow').checked = S.dirFollow;
+$('dirFollow').onchange = () => { S.dirFollow = $('dirFollow').checked; store('dirFollow', S.dirFollow);
+  if (S.dirFollow) selectHour(Math.max(0, S.sel), false); else { S.mdir = +$('mdir').value; store('mdir', S.mdir); driveDir(null, null, true); } };
 async function chooseVenue(key) {
   if (key === 'forecast') { D = null; VENUE = null; return; }      // the worldwide forecast: no venue model
   const hit = VCACHE.get(key);
-  if (hit) ({ D, C, nx, ny, N, dem, isW, paths, labels } = hit);
+  if (hit) ({ D, C, nx, ny, N, dem, isW, paths, labels, CH } = hit);
   else {
     D = null;
     const m = /^wf:/.test(key) && WF.mine.find(x => 'wf:' + x.id === key);
     if (m) { try { await loadWF(m); } catch (e) { console.warn('Windfield model not loaded', e); D = null; } }
     else if (!/^wf:/.test(key)) { const pk = CAT.packs.find(p => p.kind === 'les' && allowed(p)); if (pk) await loadLES(pk); }
-    if (D) VCACHE.set(key, { D, C, nx, ny, N, dem, isW, paths, labels });
+    if (D) { CH = { h: 10, 10: C }; VCACHE.set(key, { D, C, nx, ny, N, dem, isW, paths, labels, CH }); }
   }
   VENUE = D ? (D.wf ? { wf: D.wf, name: D.wf.name } : CAT.packs.find(p => p.kind === 'les')) : null;
   if (D && !C[S.cur]) S.cur = D.cases[0].name;
+  if (D) await setHeight(S.h, false); else htUI();
 }
 let REF0 = '', CREDIT0 = '';
 function applyVenue() {                     // the Wind panel and title for the venue now loaded
@@ -958,16 +1074,16 @@ async function load() {
   const sb = CAT.packs.find(p => p.kind === 'tides-detail' && allowed(p));
   if (sb) await loadSB(sb);
 }
+function lesCase(c, sp, dr) {
+  const rel = new Float32Array(N).fill(NaN), ue = new Float32Array(N), vn = new Float32Array(N), valid = [];
+  for (let g = 0; g < N; g++) { if (sp[g] === 255) continue; const r = sp[g] / 100, a = dr[g] / 256 * 2 * Math.PI;
+    rel[g] = r; ue[g] = -Math.sin(a) * r; vn[g] = -Math.cos(a) * r; valid.push(g); }
+  return { ...c, rel, ue, vn, valid };
+}
 async function loadLES(pk) {
   const { M, part } = await getPack(pk.file, pk.name);
   C = {}; D = M; nx = D.nx; ny = D.ny; N = nx * ny; dem = part('dem', Uint16Array); isW = part('water', Uint8Array);
-  for (const c of D.cases) {
-    const sp = part(c.name + '_sp', Uint8Array), dr = part(c.name + '_dr', Uint8Array);
-    const rel = new Float32Array(N).fill(NaN), ue = new Float32Array(N), vn = new Float32Array(N), valid = [];
-    for (let g = 0; g < N; g++) { if (sp[g] === 255) continue; const r = sp[g] / 100, a = dr[g] / 256 * 2 * Math.PI;
-      rel[g] = r; ue[g] = -Math.sin(a) * r; vn[g] = -Math.cos(a) * r; valid.push(g); }
-    C[c.name] = { ...c, rel, ue, vn, valid };
-  }
+  for (const c of D.cases) C[c.name] = lesCase(c, part(c.name + '_sp', Uint8Array), part(c.name + '_dr', Uint8Array));
   if (!C[S.cur]) S.cur = D.cases[0].name;
   const CT = part('contours', Int16Array); paths = { minor: new Path2D(), index: new Path2D() }; labels = [];
   for (const [s, n, lev] of D.lines) { const p = lev % 250 === 0 ? paths.index : paths.minor;
@@ -1923,7 +2039,7 @@ function seaPop() {                            // wind, current and tide at the 
     html += row('CURRENT', `${kt.toFixed(2)} kn to ${dir3(set)}°`); }
   if (eta != null) html += row('TIDE', `${eta >= 0 ? '+' : ''}${eta.toFixed(2)} m ${up ? '▲' : '▼'}`);
   if (q) html += row('SURFACE', q.water ? 'water' : 'land');
-  if (D) html += row('MODEL', `${caseLabel(S.cur)} ${d3(C[S.cur].dir_from)}° · ${D.wf ? D.wf.name : 'Hobart reach'}`);
+  if (D) html += row('MODEL', `${caseLabel(S.cur)} ${d3(C[S.cur].dir_from)}° · ${HT()} m · ${D.wf ? D.wf.name : 'Hobart reach'}`);
   if (!html) html = '<div class="wd" style="margin:0">No wind or current data here</div>';
   if (!WPOP.pop) {
     WPOP.pop = new maplibregl.Popup({ className: 'wpop', maxWidth: '250px', focusAfterOpen: false, offset: 8, closeOnClick: false });   // a tap elsewhere moves the box there; its × closes it
@@ -1965,7 +2081,7 @@ function updateReadouts() {
   $('iSog').innerHTML = S.gps && S.gps.sog != null ? `${S.gps.sog.toFixed(1)}<small>kn</small>` : '–';
   $('iCog').innerHTML = S.gps && S.gps.cog != null ? `${d3(S.gps.cog)}<small>°</small>` : '–';
   if (S.probe) { const q = sample(S.probe[0] + .5, S.probe[1] + .5);
-    if (q) { const where = q.water ? 'on the water, 10 m' : D.wf ? 'over land, 10 m above ground' : `over land ${Math.round(q.elev)} m up, ${D.landHigh ? 50 : 10} m above ground`;
+    if (q) { const where = q.water ? `on the water, ${HT()} m` : D.wf ? `over land, ${HT()} m above ground` : `over land ${Math.round(q.elev)} m up, ${D.landHigh ? Math.max(50, HT()) : HT()} m above ground`;
       const cur = q.cur ? ` · ${q.curSrc === 'tas' ? 'tidal current (statewide model)' : 'current'} ${(Math.hypot(...q.cur) * 1.944).toFixed(2)} kn to ${d3((Math.atan2(q.cur[0], q.cur[1]) * 180 / Math.PI + 360) % 360)}°` : '';
       $('probe').innerHTML = q.kn != null ? `<b>${q.kn.toFixed(1)} kn</b> from ${d3(q.dir)}° ${pt(q.dir)} · ${Math.round(q.rel * 100)}% of ${D.wf ? 'the inflow wind' : 'reference'}<br><span style="color:var(--mute)">${where}${cur}</span>`
         : `Outside the ${C[S.cur].name} wind model${cur}`; } else $('probe').textContent = 'No wind or current data here'; }
@@ -2164,7 +2280,7 @@ async function setForecastAt(ll) {                // the forecast follows taps a
 const vfcAt = ms => { const h = VFC.hours.find(x => x.ms === ms) || VFC.hours.reduce((b, x) => !b || Math.abs(x.ms - ms) < Math.abs(b.ms - ms) ? x : b, null);
   return h && h[S.model] && h[S.model].w != null ? h[S.model] : (h?.ecmwf || {}); };
 // variants are never picked automatically, except the sea-breeze model on light afternoons (11:00-18:00, 12 kn or less)
-const caseLabel = n => /^WF\d/.test(n) ? pt(+n.slice(2)) : n === 'SE_SEABREEZE' ? 'SE breeze' : /_(S|P|N)$/.test(n) ? n.slice(0, -2) : n.replace('_T', '+T');
+const caseLabel = n => /^MIX/.test(n) ? (C[n]?.name || 'blend') : /^WF\d/.test(n) ? pt(+n.slice(2)) : n === 'SE_SEABREEZE' ? 'SE breeze' : /_(S|P|N)$/.test(n) ? n.slice(0, -2) : n.replace('_T', '+T');
 const fcAt = i => FC.hours[i]?.[S.model] || (FC.hours[i] ? {} : undefined);
 function nearestCase(d, w, ms) {
   if (!D) return null;
@@ -2199,10 +2315,7 @@ function selectHour(i, scroll) {
   const h = FC.hours[i]; if (!h) return; S.sel = i; S.t = h.ms; const f = h[S.model] || {}, v = FCP ? vfcAt(h.ms) : f;   // v: the venue's forecast
   if (D ? (S.follow && v.w != null) : f.w != null) setKn(Math.round(D ? v.w : f.w), false);
   windFree(h, f);
-  const nc = v.d != null ? nearestCase(v.d, v.w, h.ms) : null;
-  if (nc && nc[1] <= 22.5 && nc[0] !== S.cur) setCase(nc[0], false);
-  $('windNote').textContent = nc ? (nc[1] <= 22.5 ? `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is within ${Math.round(nc[1])}° of the ${caseLabel(nc[0])} model, so the map shows it.` :
-    `${fmtH(h.ms)}: ${FCP ? 'the venue ' : ''}forecast ${d3(v.d)}° is ${Math.round(nc[1])}° from the nearest model (${caseLabel(nc[0])}), so the map stays on ${caseLabel(S.cur)}.`) : '';
+  driveDir(v, h.ms, false);
   $('selHour').innerHTML = selLabel(h.ms); $('fcDay').textContent = fmtDay(h.ms);
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
   $('fcNow').classList.toggle('away', i !== nowIdx());
@@ -2267,9 +2380,9 @@ $('fcModel').onchange = () => { S.model = $('fcModel').value; store('model', S.m
   selectHour(i, false); fwNote(); };
 $('fcHome').onclick = () => { if (watch == null) return; FCBOAT = true; BOATFC = null; fcLabel(); if (S.gps) boatForecast(S.gps.lon, S.gps.lat); };
 // ---------- wind controls
-function setCase(name, user) { if (!D) return; S.cur = name; store('cur', name);
+function setCase(name, user, keepFlow) { if (!D || !C[name]) return; S.cur = name; if (!/^MIX/.test(name)) store('cur', name);
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
-  $('caseNote').textContent = `from ${d3(C[name].dir_from)}°`; seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
+  $('caseNote').textContent = C[name].mix ? '· blend' : `· ${caseLabel(name)} model`; if (!keepFlow) seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
   if (user) { paintField(); updateReadouts(); } }
 function setKn(v, repaint = true) { S.kn = v; store('kn', v); $('ref').value = v; $('refv').innerHTML = `${v}<small>kn</small>`; if (repaint) { paintField(); updateReadouts(); } }
 $('ref').addEventListener('input', () => { setKn(+$('ref').value); });
@@ -2284,7 +2397,7 @@ $('lFlow').onchange = () => { clearP(); updLegend(); }; $('lTFlow').onchange = (
 const PILLS = { lFlow: motionOK, lArrows: false, lColour: true, lTide: true, lTFlow: false, lTShade: false, lDrift: true };
 const pillKey = k => k === 'lTShade' ? 'L2_lTShade' : 'L_' + k;    // tide shade starts off again once
 for (const k in PILLS) { const v = store(pillKey(k)); $(k).checked = v == null ? PILLS[k] : !!v; }
-for (const b of document.querySelectorAll('.pills button')) {
+for (const b of document.querySelectorAll('.pills button[data-k]')) {
   const inp = $(b.dataset.k), sync = () => b.setAttribute('aria-pressed', inp.checked); sync();
   b.onclick = () => { inp.checked = !inp.checked; store(pillKey(b.dataset.k), inp.checked); sync(); inp.onchange && inp.onchange(); };
 }
