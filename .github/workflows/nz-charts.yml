@@ -49,6 +49,13 @@ jobs:
           path: /home/runner/nzc
           key: nzc-linz-${{ github.run_id }}
           restore-keys: nzc-linz-
+      - name: Check the website serves chart files in pieces
+        if: inputs.mode == 'check'
+        run: |
+          for f in nz.json nz.pmtiles nz-1.pmtiles; do
+            echo "== $f (bytes 0-126)"; curl -sS -o /tmp/part -D - -r 0-126 -H 'Origin: https://getnornir.com' "https://getnornir.com/sea/charts/$f" | grep -iE '^HTTP|content-(length|range|type|encoding)|accept-ranges|cf-cache|etag|cache-control'; echo "body bytes: $(stat -c %s /tmp/part)"
+          done
+          echo "== second request, middle of the file"; curl -sS -o /tmp/part -D - -r 1000000-1000999 "https://getnornir.com/sea/charts/nz-1.pmtiles" | grep -iE '^HTTP|content-(length|range)|cf-cache'; echo "body bytes: $(stat -c %s /tmp/part)"
       - name: Build chart tiles
         if: inputs.mode == 'build'
         env:
