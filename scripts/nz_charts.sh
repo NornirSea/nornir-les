@@ -2,7 +2,7 @@
 # NZ chart tiles for Nornir Sea, from the LINZ Data Service chart vector data (official NZ ENCs converted by LINZ,
 # CC BY 4.0, not for navigation). Each chart scale band becomes its own tile layer starting at its own zoom, so the
 # app can draw coarse under fine: where a detailed chart exists it covers the general one.
-# Needs LINZ_API_KEY, GDAL (ogr2ogr) and tippecanoe. Writes sea-app/charts/: nz.pmtiles (zooms 3-10), nz-N.pmtiles (11-12, by region) and nz.json listing them.
+# Needs LINZ_API_KEY, GDAL (ogr2ogr) and tippecanoe. Writes sea-app/charts/: z{zoom}/{x}-{y}.bin bundles of tiles and nz.json listing them (see nz_charts_bundle.py).
 set -euo pipefail
 : "${LINZ_API_KEY:?set LINZ_API_KEY}"
 WFS="WFS:https://data.linz.govt.nz/services;key=${LINZ_API_KEY}/wfs"
@@ -52,7 +52,7 @@ KEEP=(-y DRVAL1 -y DRVAL2 -y drval1 -y drval2 -y VALDCO -y valdco -y DEPTH -y de
 tippecanoe -o "$W/nz.pmtiles" --force -Z3 -z12 --no-feature-limit --no-tile-size-limit \
   --detect-shared-borders --simplification=4 --read-parallel --quiet "${KEEP[@]}" "${LAYERS[@]}"
 SIZE=$(stat -c %s "$W/nz.pmtiles"); echo "all zooms in one file: $((SIZE / 1048576)) MB"
-# the website takes files up to 25 MiB: zooms 3-10 in nz.pmtiles, zooms 11-12 in regional pieces, listed in nz.json
-rm -f "$OUT"/nz*.pmtiles "$OUT"/nz.json
-python3 "$HERE/nz_charts_split.py" "$W/nz.pmtiles" "$OUT" --low-max 10 --limit-mb 23
-ls -l "$OUT"; du -sh "$OUT"
+# the website sends whole files only (no byte ranges), so the tiles go out as ~1000 small bundles, listed in nz.json
+rm -rf "$OUT"
+python3 "$HERE/nz_charts_bundle.py" "$OUT" "$W/nz.pmtiles" --group 4
+du -sh "$OUT"; find "$OUT" -type f | wc -l
