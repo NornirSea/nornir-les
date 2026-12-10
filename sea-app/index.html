@@ -90,6 +90,10 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .fcNow{font:700 11px var(--num);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:none;border:1px solid rgba(255,255,255,.18);border-radius:10px;
   min-height:20px;padding:1px 9px;cursor:pointer;line-height:1}
 .fcNow.away{color:#fff;background:var(--sig);border-color:var(--sig)}
+/* a panel arriving from a swipe slides in from the side it came from */
+@keyframes swInL{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}@keyframes swInR{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
+.card.swL{animation:swInL .22s ease-out}.card.swR{animation:swInR .22s ease-out}
+@media (prefers-reduced-motion:reduce){.card.swL,.card.swR{animation:none}}
 /* Cards / Graph switch on the hour-card header, and the strip's graph (wind, gusts and tide; drag to change the time) */
 .fcView{display:inline-flex;align-items:center;gap:4px;font:700 11px var(--num);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:none;
   border:1px solid rgba(255,255,255,.18);border-radius:10px;min-height:20px;padding:1px 8px;cursor:pointer;line-height:1}
@@ -679,7 +683,10 @@ const col = kn => { kn = Math.max(0, Math.min(KMAX, kn)); for (let i = 1; i < ST
 const css = c => `rgb(${c.join(',')})`;
 // current colour scale (knots): clear when slack, teal -> blue -> violet when running hard
 // current colour scale (knots), as on the Derwent wind page: blue slack -> green 0.5 -> yellow 0.75 -> orange 1 -> red 1.5 -> purple 2.5
-const TSTOPS = [[0,[49,130,189]],[0.25,[107,174,214]],[0.5,[116,196,118]],[0.75,[255,235,59]],[1.0,[253,141,60]],[1.5,[227,26,28]],[2.5,[128,0,96]]];
+const TSTOPS_STD = [[0,[49,130,189]],[0.25,[107,174,214]],[0.5,[116,196,118]],[0.75,[255,235,59]],[1.0,[253,141,60]],[1.5,[227,26,28]],[2.5,[128,0,96]]];
+// colour-blind friendly currents: the same blue -> pale yellow -> orange -> brown family as the colour-blind wind colours (no red-green)
+const TSTOPS_CB = [[0,[40,100,190]],[0.25,[110,175,225]],[0.5,[190,215,215]],[0.75,[235,230,160]],[1.0,[245,170,70]],[1.5,[215,95,30]],[2.5,[115,35,15]]];
+let TSTOPS = store('cbColours') ? TSTOPS_CB : TSTOPS_STD;
 const tcol = kt => { kt = Math.max(0, kt); for (let i = 1; i < TSTOPS.length; i++) if (kt <= TSTOPS[i][0]) { const [a, ca] = TSTOPS[i-1], [b, cb] = TSTOPS[i], t = (kt - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * t)); } return TSTOPS[TSTOPS.length-1][1]; };
 function updLegend() {                // wind key when wind is shaded or its streaks are coloured; current key when currents are shaded
   $('legWind').hidden = !D || !($('lColour').checked || $('lFlow').checked); $('legTide').hidden = !$('lTShade').checked;
@@ -697,7 +704,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.40.2', APP_DATE = '9 Dec 2026';
+const APP_VERSION = '1.41.0', APP_DATE = '10 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -990,10 +997,9 @@ function tideGL() {
     gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision mediump float; uniform sampler2D r; varying float v, a;' +
       'void main(){ gl_FragColor = vec4(texture2D(r, vec2(clamp(v / 3., 0., 1.) * (255. / 256.) + .5 / 256., .5)).rgb * a, a); }'));
     gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw gl.getProgramInfoLog(pr);
-    const ramp = new Uint8Array(256 * 4); for (let i = 0; i < 256; i++) { const q = tcol(i / 255 * 3); ramp.set([q[0], q[1], q[2], 255], i * 4); }
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramp);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); tgRamp(gl);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    TG = { c, gl, pr, ap: gl.getAttribLocation(pr, 'p'), ak: gl.getAttribLocation(pr, 'k'), af: gl.getAttribLocation(pr, 'f'), uf: gl.getUniformLocation(pr, 'uf'), uk: gl.getUniformLocation(pr, 'uk'), uo: gl.getUniformLocation(pr, 'uo'), ur: gl.getUniformLocation(pr, 'ur'),
+    TG = { c, gl, pr, tex, ap: gl.getAttribLocation(pr, 'p'), ak: gl.getAttribLocation(pr, 'k'), af: gl.getAttribLocation(pr, 'f'), uf: gl.getUniformLocation(pr, 'uf'), uk: gl.getUniformLocation(pr, 'uk'), uo: gl.getUniformLocation(pr, 'uo'), ur: gl.getUniformLocation(pr, 'ur'),
            a: document.createElement('canvas'), b: document.createElement('canvas') };
   } catch (e) { console.warn('tide shading: no WebGL, using the simple version', e); TG = false; }
   return TG;
@@ -2214,9 +2220,10 @@ driftNote(); updLegend();
 $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut(); $('fitBtn').onclick = fitView;
 $('lCont').checked = !!store('contours');
 $('lCB').checked = !!store('cbColours');
-$('lCB').onchange = () => { store('cbColours', $('lCB').checked); STOPS = $('lCB').checked ? COLOURS_CB : COLOURS_STD; fillLUT();
+$('lCB').onchange = () => { store('cbColours', $('lCB').checked); STOPS = $('lCB').checked ? COLOURS_CB : COLOURS_STD; TSTOPS = $('lCB').checked ? TSTOPS_CB : TSTOPS_STD; fillLUT();
+  if (TG && TG.gl) { TG.gl.bindTexture(TG.gl.TEXTURE_2D, TG.tex); tgRamp(TG.gl); }
   updLegend(); renderHours(); for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === S.sel);
-  clearP(); paintField(); updateReadouts(); };
+  clearP(); paintField(); updateReadouts(); draw(); };
 $('lCont').onchange = () => { store('contours', $('lCont').checked); if (map?.getLayer('cont')) map.setLayoutProperty('cont', 'visibility', $('lCont').checked ? 'visible' : 'none'); };
 $('lShade').onchange = () => { for (const l of map.getStyle().layers) if (l.type === 'hillshade') map.setLayoutProperty(l.id, 'visibility', $('lShade').checked ? 'visible' : 'none'); };
 function sizeInstBtn() {                       // the instruments button is as tall as the tiles it opens
@@ -2297,6 +2304,10 @@ function swLaps() { const L = SW.laps; $('laps').hidden = !L.length;
 function tick() { const t = swNow(), run = SW.t0 != null;
   $('iStart').textContent = swFmt(t); $('swShow').textContent = swFmt(t); $('iStartT').classList.toggle('live', run);
   $('swGo').textContent = run ? 'Stop' : t ? 'Resume' : 'Start'; $('swGo').classList.toggle('on', run); }
+function tgRamp(gl) {                     // the current colours, as a strip the WebGL tide shading looks up (redone when the colours change)
+  const ramp = new Uint8Array(256 * 4); for (let i = 0; i < 256; i++) { const q = tcol(i / 255 * 3); ramp.set([q[0], q[1], q[2], 255], i * 4); }
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramp);
+}
 function swGo() { if (SW.t0 == null) SW.t0 = Date.now(); else { SW.acc += Date.now() - SW.t0; SW.t0 = null; } swSave(); tick(); }
 $('swGo').onclick = swGo; $('iStartT').onclick = swGo;
 $('swReset').onclick = () => { SW.t0 = null; SW.acc = 0; SW.laps = []; swSave(); swLaps(); tick(); };
@@ -2326,6 +2337,18 @@ document.querySelectorAll('.panels .grab').forEach(g => {
   g.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 40) sheet(false); y0 = null; }, {passive: true});
 });
 (PHONE.addEventListener ? PHONE.addEventListener('change', () => sheet(false)) : PHONE.addListener(() => sheet(false)));
+// phones: swipe a panel left or right to move to the next tab (Wind -> Tide -> Waves -> Saved). Graphs, sliders, menus and
+// the hour strip keep their own swipes: a swipe that starts on one of them never changes tab
+{ let x0 = null, y0 = 0;
+  const panels = document.querySelector('.panels');
+  panels.addEventListener('touchstart', e => { x0 = null;
+    if (!PHONE.matches || e.touches.length !== 1 || e.target.closest('svg,input,select,textarea,button.btn,.hours,.lpop,[data-noswipe]')) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive: true});
+  panels.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const tabs = [...$('tabs').children].filter(b => b.offsetParent), i = tabs.findIndex(b => b.getAttribute('aria-pressed') === 'true'), j = i + (dx < 0 ? 1 : -1);
+    if (i < 0 || j < 0 || j >= tabs.length) return;
+    tabs[j].click(); const c = $(tabs[j].dataset.t); c.classList.remove('swL', 'swR'); void c.offsetWidth; c.classList.add(dx < 0 ? 'swL' : 'swR'); }, {passive: true}); }
 const TABBED = matchMedia(SHEETQ + ', (min-width:901px) and (max-width:1279px) and (orientation:landscape)');
 function tabsInit() { const on = TABBED.matches; let cur = [...$('tabs').children].find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.t || 'pWind';
   if ((cur === 'pBoat' && matchMedia(DRAWERQ).matches) || (/pWaves|pSaved/.test(cur) && !matchMedia(SHEETQ).matches)) { cur = 'pWind'; for (const x of $('tabs').children) x.setAttribute('aria-pressed', x.dataset.t === cur); }
