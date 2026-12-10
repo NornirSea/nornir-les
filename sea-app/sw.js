@@ -2,7 +2,7 @@
 // Keeps the app, its packs, the last live forecast and the map tiles you have looked at, so the app still works
 // when the signal drops. Esri satellite imagery is never stored (its terms don't allow offline copies).
 // Mapbox maps (getnornir.com) are kept on this device only, for at most 30 days, as Mapbox's terms allow.
-const VERSION = '1.48.0';                    // keep in step with APP_VERSION in index.html
+const VERSION = '1.49.0';                    // keep in step with APP_VERSION in index.html
 const APP = 'wf-app-' + VERSION;            // the app itself: replaced with each version
 const DATA = 'wf-data';                     // packs and forecasts: kept across versions (pack URLs carry ?v=)
 const MAP = 'wf-map';                       // basemap, sea marks and terrain tiles you have viewed
@@ -11,7 +11,8 @@ const WIND = 'wf-wind';                     // worldwide wind forecast tiles you
 const WIND_MAX = 600;
 
 const SHELL = ['./', 'index.html', 'maplibre-gl.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'nornir-auth.js', 'mapbox.js',
-  'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js'];
+  'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js',
+  'https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
@@ -100,6 +101,7 @@ self.addEventListener('fetch', e => {
     else e.respondWith(cacheFirst(req, MAP, MAP_MAX));
     return;
   }
+  if (/\.pmtiles$/.test(u.pathname)) return;                          // chart tiles: read in pieces (range requests), straight from the network
   if (u.origin === self.location.origin) {
     // Windfield model files (one per wind direction), versioned by publish time: kept once downloaded
     if (/\/windfield\/orders\/[^/]+\/\d+\.json$/.test(u.pathname) && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, DATA)); return; }

@@ -689,6 +689,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
       <label class="tog">Colour-blind friendly colours<input type="checkbox" id="lCB"></label>
       <label class="tog">Sea marks<input type="checkbox" id="lSea" checked></label>
+      <label class="tog">Charts (New Zealand)<input type="checkbox" id="lChart" checked></label>
+      <p class="src" style="margin:2px 0 0">From LINZ chart data. Not for navigation.</p>
     </div>
     <div class="probe" id="probe">Tap the map to read the wind and current there</div>
     <div class="legs"><div class="leg" id="legTide" hidden><div>Current, knots</div><div class="ramp" id="tramp"></div><div class="ticks" id="tticks"></div></div>
@@ -697,6 +699,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js"></script>
 <script src="nornir-auth.js"></script>
 <script src="mapbox.js"></script>
 <script>
@@ -772,7 +775,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.48.0', APP_DATE = '10 Dec 2026';
+const APP_VERSION = '1.49.0', APP_DATE = '11 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1708,6 +1711,56 @@ function addSeamarks() {
     attribution: '<a href="https://www.openseamap.org">OpenSeaMap</a>' });
   if (!map.getLayer('seamark')) map.addLayer({ id: 'seamark', type: 'raster', source: 'seamark', minzoom: 9, layout: { visibility: $('lSea').checked ? 'visible' : 'none' } });
 }
+// ---------- NZ charts: LINZ chart data (from the official NZ ENCs, CC BY 4.0), as vector tiles in one PMTiles file.
+// Each chart scale band is its own tile layer, starting at its own zoom; drawn coarse first, so where a detailed
+// chart exists it covers the general one. Depth shading under the wind, contours, soundings and hazards over it.
+// Not for navigation: LINZ's copy is updated every 6 months, less often than Notices to Mariners.
+const CHART_IDX = new URL('charts/nz.json', location.href).href;       // nz.pmtiles (zooms 3-10) and regional pieces (11-12)
+const CB = ['b0', 'b1', 'b2', 'b3', 'b4'], CBZ = [3, 7, 9, 11, 13];               // bands, coarse to fine, and the zoom each starts at
+const num = k => ['to-number', ['coalesce', ['get', k], ['get', k.toUpperCase()]], -999];
+let CHARTS = null;                                                                  // the list of chart files, once fetched
+function chartColours() {
+  return NIGHT ? { dry: '#3a2a14', d2: '#6e1a10', d5: '#5c140c', d10: '#4c100a', d20: '#3f0d08', deep: '#330a06', line: '#a8463a', snd: '#ff9a8a', haz: '#ffd166' }
+    : darkMap() ? { dry: '#3b4a34', d2: '#1f5a86', d5: '#1a4b70', d10: '#163f5f', d20: '#123450', deep: '#0e2a42', line: '#5f8fb8', snd: '#cfe3f5', haz: '#ff6fae' }
+    : { dry: '#c7d6a3', d2: '#7fb6e3', d5: '#9ccaee', d10: '#bcdcf4', d20: '#d6eaf8', deep: '#eef6fc', line: '#4f86b5', snd: '#1d3b57', haz: '#c4006b' };
+}
+async function addCharts() {
+  if (!window.pmtiles || !$('lChart').checked) return;
+  if (!makeMap.pm) { maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile); makeMap.pm = 1; }
+  if (!CHARTS) { try { CHARTS = await (await fetch(CHART_IDX)).json(); } catch (e) { console.warn('charts', e); return; } }
+  if (!map.getStyle() || map.getLayer('nzc_dep_b0_0')) return;
+  const files = [CHARTS.low, ...CHARTS.high];
+  files.forEach((f, k) => { if (!map.getSource('nzc' + k)) map.addSource('nzc' + k, { type: 'vector', url: 'pmtiles://' + new URL(f.file, CHART_IDX).href,
+    attribution: k ? undefined : 'Charts: <a href="https://data.linz.govt.nz">LINZ</a> CC BY 4.0 (not for navigation)' }); });
+  const L = map.getStyle().layers, wi = L.findIndex(l => l['source-layer'] === 'water' && l.type === 'fill'),
+    under = (wi >= 0 ? L[wi + 1] : L.find(l => l.type === 'symbol'))?.id, top = L.find(l => l.type === 'symbol')?.id;
+  const c = chartColours(), vis = 'visible', font = MB.on ? ['DIN Pro Regular', 'Arial Unicode MS Regular'] : ['Noto Sans Regular'];
+  const d1 = num('drval1'), halo = darkMap() ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.8)';
+  // one copy of each layer per file, limited to that file's zooms (files never share a tile)
+  const each = (lo, hi, fn) => files.forEach((f, k) => { const a = Math.max(lo, f.minzoom), b = Math.min(hi, k ? 24 : f.maxzoom + 1); if (a < b) fn('nzc' + k, k, a, b); });
+  CB.forEach((b, i) => each(CBZ[i], 24, (src, k, minzoom, maxzoom) =>
+    map.addLayer({ id: `nzc_dep_${b}_${k}`, type: 'fill', source: src, 'source-layer': 'dep_' + b, minzoom, maxzoom, layout: { visibility: vis },
+      paint: { 'fill-color': ['step', d1, c.dry, 0, c.d2, 2, c.d5, 5, c.d10, 10, c.d20, 20, c.deep], 'fill-antialias': false } }, under)));
+  CB.forEach((b, i) => {      // contours from one band at a time (its own zooms); soundings from every band, finer ones placed first
+    const end = i < CB.length - 1 ? CBZ[i + 1] : 24;
+    each(CBZ[i], end, (src, k, minzoom, maxzoom) => map.addLayer({ id: `nzc_cnt_${b}_${k}`, type: 'line', source: src, 'source-layer': 'cnt_' + b, minzoom, maxzoom, layout: { visibility: vis },
+      paint: { 'line-color': c.line, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .4, 12, .8, 16, 1.2], 'line-opacity': .9 } }, top));
+    each(Math.max(CBZ[i], 10), 24, (src, k, minzoom, maxzoom) => map.addLayer({ id: `nzc_snd_${b}_${k}`, type: 'symbol', source: src, 'source-layer': 'snd_' + b, minzoom, maxzoom, layout: { visibility: vis,
+      'text-field': ['let', 'd', ['coalesce', num('depth'), num('valsou')], ['case', ['<', ['abs', ['var', 'd']], 21], ['number-format', ['var', 'd'], { 'max-fraction-digits': 1 }], ['number-format', ['var', 'd'], { 'max-fraction-digits': 0 }]]],
+      'text-font': font, 'text-size': 10.5, 'text-padding': 1 }, paint: { 'text-color': c.snd, 'text-halo-color': halo, 'text-halo-width': 1 } }, top));
+  });
+  CB.forEach((b, i) => {      // hazards: every band, never hidden by other labels
+    for (const [kind, t, z] of [['rck', ['case', ['in', num('watlev'), ['literal', [4, 5]]], '*', '+'], 11], ['wrk', 'Wk', 11], ['obs', 'Obstn', 12]]) {
+      if (b === 'b0' && kind === 'wrk') continue;
+      each(Math.max(CBZ[i], z), 24, (src, k, minzoom, maxzoom) => map.addLayer({ id: `nzc_${kind}_${b}_${k}`, type: 'symbol', source: src, 'source-layer': `${kind}_${b}`, minzoom, maxzoom,
+        layout: { visibility: vis, 'text-field': t, 'text-font': font, 'text-size': kind === 'rck' ? 15 : 11, 'text-allow-overlap': true, 'text-ignore-placement': true },
+        paint: { 'text-color': c.haz, 'text-halo-color': halo, 'text-halo-width': 1.2 } }, top));
+    }
+  });
+}
+function chartVis() { const v = $('lChart').checked ? 'visible' : 'none'; store('L_lChart', $('lChart').checked);
+  if (!map.getLayer('nzc_dep_b0_0') && $('lChart').checked) { addCharts(); return; }
+  for (const l of map.getStyle().layers) if (l.id.startsWith('nzc_')) map.setLayoutProperty(l.id, 'visibility', v); }
 function setStyle(name) {
   styleName = STYLES[name] ? name : 'positron'; store('style2', styleName);
   for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.s === styleName);
@@ -1762,7 +1815,7 @@ function makeMap() {
     a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); };
   map.once('load', attrib); map.once('idle', attrib);
   map.touchZoomRotate.disableRotation();
-  map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); });
+  map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
   map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; });
@@ -2444,6 +2497,8 @@ let MENUTAP = false;
 document.addEventListener('pointerdown', e => { MENUTAP = !!e.target.closest('#map') && (!$('lpop').hidden || !$('swPop').hidden || document.body.classList.contains('sheet') || $('drawer').classList.contains('open')); }, true);
 $('layersBtn').onclick = e => { e.stopPropagation(); const open = $('lpop').hidden; $('lpop').hidden = !open; $('layersBtn').setAttribute('aria-expanded', open); };
 document.addEventListener('pointerdown', e => { if (!$('lpop').hidden && !e.target.closest('#lpop,#layersBtn')) { $('lpop').hidden = true; $('layersBtn').setAttribute('aria-expanded', false); } });
+{ const v = store('L_lChart'); if (v != null) $('lChart').checked = !!v; }
+$('lChart').onchange = () => map && chartVis();
 $('lSea').onchange = () => { if (map.getLayer('seamark')) map.setLayoutProperty('seamark', 'visibility', $('lSea').checked ? 'visible' : 'none'); };
 // night mode
 function setNight(on) {
