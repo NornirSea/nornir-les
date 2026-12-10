@@ -89,6 +89,8 @@ const NA = (() => {
       keep(j);
       return h.get('type') || 'signin';
     },
+    // a current access token, for Nornir's own server functions (payments), which check it with Supabase
+    async bearer() { return token(); },
     // database: rows of the signed-in person only (the rules in supabase/schema.sql see to that)
     async db(path, {method = 'GET', body, prefer} = {}) {
       const t = await token(); if (!t) throw new AuthError('Please sign in first.');

@@ -3,6 +3,10 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
+## Studio prototype 0.4 (10 Dec 2026) · commit PENDING
+- **Card payments for one-off Windfield models (Stripe), built and switched off.** With pay mode on (`/studio/app/?pay`), a signed-in customer presses *Pay A$N and run model* (or *Pay A$N* to add a direction), pays on Stripe's own card page, and the run starts once Stripe confirms payment. The server works out the price itself, so it can't be changed in the browser; if the amount paid doesn't match, the order is held for checking. Nothing changes for anyone until the Stripe and Supabase keys are added (see PAYMENTS_SETUP.md); until then the page says payments aren't set up yet. Prices are still placeholders.
+- No change to app speed; download size up by about 0.005 MB.
+
 ## Studio prototype 0.3 (5 Dec 2026) · commit 65d14d0
 - **Run starts the model straight from the page.** Connect GitHub once per device with a fine-grained access token that can only start runs in nornir-les (Actions: read and write); it is kept in that browser only. Without a token, Run still falls back to the pre-filled GitHub issue.
 - **Live progress under My models:** each run shows how many directions are done and what it is doing (reading terrain, running the model, making maps, publishing), with recent failures in red and a link to the details. The list refreshes every 30 seconds, and finished models appear by themselves a few minutes after publishing.

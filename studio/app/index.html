@@ -449,7 +449,13 @@ const STAFF = (() => {
     return q !== null || localStorage.getItem('wfs_staff') === 'true' || !!localStorage.getItem('wfs_ghtoken');
   } catch (e) { return q !== null && q !== 'off'; }
 })();
-const PRICE_TAG = STAFF ? 'STAFF RUN<br>NO CHARGE' : 'ORDERING OPENS<br>IN JANUARY';
+// Paying by card (Stripe Checkout) is switched on per device with ?pay (and off with ?pay=off) while it's being tested; it
+// becomes the normal way to order when ordering opens. Staff with a GitHub token still run at no charge.
+const PAY = (() => { const u = new URLSearchParams(location.search), q = u.get('pay') ?? (u.has('paid') || u.has('unpaid') ? '' : null);   // back from Stripe counts too
+  try { if (q === 'off') { localStorage.setItem('wfs_pay', 'false'); return false; } if (q !== null) localStorage.setItem('wfs_pay', 'true');
+    return q !== null || localStorage.getItem('wfs_pay') === 'true'; } catch (e) { return q !== null && q !== 'off'; } })();
+const PAYING = () => PAY && !(STAFF && GH.ok);     // this order goes through Stripe (staff with a working GitHub token still run free)
+const PRICE_TAG = PAY ? 'INCL. GST<br>PAY BY CARD' : STAFF ? 'STAFF RUN<br>NO CHARGE' : 'ORDERING OPENS<br>IN JANUARY';
 const CLOSED_NOTE = 'Ordering opens in January. Until then you can draw any area to see its price, and explore the free Sydney to Hobart race models on the spot pages (Windfield home, then See the free race models).';
 const GRID_NOTE = {200: 'Big areas and the broad pattern: valleys, headlands, wind shadows of ranges. Fast and cheap.',
                    100: 'Bays, harbours and farms: the main bends and wind shadows.',
@@ -828,10 +834,12 @@ function refreshNew() {
     (alt ? `Choose ${alt} m in step 3, or draw a smaller area.` : 'Draw a smaller area.') : '';
   map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
   $('orderJson').textContent = JSON.stringify(currentOrder());
-  $('run').disabled = !STAFF || !(N.ok && $('ack').checked);
-  $('run').textContent = !STAFF ? 'ORDERING OPENS IN JANUARY' : !NA.user() ? 'SIGN IN TO RUN' : (N.ok ? 'RUN MODEL (NO CHARGE)' : 'RUN MODEL') + (GH.ok ? '' : ' (VIA GITHUB ISSUE)');
+  $('run').disabled = !(STAFF || PAY) || !(N.ok && $('ack').checked);
+  $('run').textContent = !(STAFF || PAY) ? 'ORDERING OPENS IN JANUARY' : !NA.user() ? (PAYING() ? 'SIGN IN TO ORDER' : 'SIGN IN TO RUN')
+    : PAYING() ? (N.ok && N.total ? `PAY A$${N.total} AND RUN MODEL` : 'PAY AND RUN MODEL')
+    : (N.ok ? 'RUN MODEL (NO CHARGE)' : 'RUN MODEL') + (GH.ok ? '' : ' (VIA GITHUB ISSUE)');
   $('st1').classList.toggle('done', !!N.bbox && !errs.length); $('st2').classList.toggle('done', dl.length > 0); $('st3').classList.toggle('done', N.ok);
-  $('runNote').textContent = !STAFF ? CLOSED_NOTE : N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
+  $('runNote').textContent = !(STAFF || PAY) ? CLOSED_NOTE : N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
   if (HD.drag !== null && km) $('probe').innerHTML = `<b>${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km</b>`;
   else if (N.confirm && N.bbox && PHONE.matches) $('probe').innerHTML = 'Drag the corners to adjust, then tap <b style="font:inherit;color:var(--good)">Use this area</b>';
   else $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
@@ -998,7 +1006,7 @@ NA.fromLink().then(type => {
 }).catch(e => openAcct('in', '', '') || ($('aErr').textContent = e.message, $('aErr').hidden = false));
 
 $('run').onclick = async () => {
-  if (!STAFF) return;                                  // public ordering opens in January
+  if (!STAFF && !PAY) return;                          // public ordering opens in January
   if (!NA.user()) { openAcct('in', 'Sign in or create an account to place your order. Your area and choices stay as they are.'); return; }
   const o = currentOrder();
   // a default name that is unique (date, time and the area's centre), so two unnamed orders never share a name
@@ -1008,9 +1016,10 @@ $('run').onclick = async () => {
   $('run').disabled = true; $('runNote').textContent = 'Saving your order…';
   try {
     const [row] = await NA.db('windfield_orders', {method: 'POST', prefer: 'return=representation',
-      body: {name: o.name, bbox: o.bbox, directions: o.directions, dx: o.dx, price_aud: N.total ?? null}});
+      body: {name: o.name, bbox: o.bbox, directions: o.directions, dx: o.dx, price_aud: N.total ?? null, ...(PAYING() ? {status: 'unpaid'} : {})}});
     o.ref = row.id; MY.refs.add(row.id);
   } catch (e) { $('runNote').dataset.sent = 'Could not save the order: ' + e.message; refresh(); return; }
+  if (PAYING()) { await payFor(o.ref); return; }       // to Stripe's payment page; the run starts once the payment is through
   if (GH.ok) {
     const tag = `${o.name} · ${o.ref.slice(0, 4)}`;
     $('runNote').textContent = 'Starting…';
@@ -1178,15 +1187,32 @@ function buyQuote(o, d) {            // price for one more direction at the mode
   for (const dx of S.DXS.filter(x => x >= runDx(o))) { const l = planOne(o.bbox, d, dx); if (l) return {dx, l, price: Math.round(PRICE.base + PRICE.perHour * l.hours)}; }
   return null;
 }
+// a paid order: off to Stripe Checkout (the server prices the order again from its area, grid and directions)
+async function payFor(id, note = 'runNote') {
+  $(note).textContent = 'Opening the secure payment page…';
+  try {
+    const r = await fetch('/api/windfield/checkout', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + await NA.bearer()},
+      body: JSON.stringify({order_id: id})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.url) throw new Error(j.error || 'payment service ' + r.status);
+    location.href = j.url;
+  } catch (e) { $(note).textContent = 'Could not open the payment page: ' + e.message + ' Your order is saved; try again shortly.'; if (note === 'runNote') { $('run').disabled = false; } }
+}
+// back from Stripe: paid, or left the payment page without paying
+{ const q = new URLSearchParams(location.search), paid = q.get('paid'), un = q.get('unpaid');
+  if (paid || un) { history.replaceState(null, '', location.pathname);
+    setTimeout(() => { $('runNote').textContent = $('runNote').dataset.sent = paid ? 'Payment received, thank you. Your model run starts in a minute or two: follow it under My models. A receipt is on its way by email.'
+      : 'Payment not completed, so nothing was charged. Your area is still drawn: press Pay when you\'re ready.'; }, 0); } }
 async function buyDirection(o, d) {
   const q = buyQuote(o, d); if (!q) return;
   if (!NA.user()) { renderList(); openAcct('in', 'Sign in to add a direction to this model.'); return; }
   const name = nameOf(o), order = {v: 1, name, bbox: o.bbox, directions: [d], dx: q.dx, add_to: o.id};
   try {
     const [row] = await NA.db('windfield_orders', {method: 'POST', prefer: 'return=representation',
-      body: {name, bbox: o.bbox, directions: [d], dx: q.dx, add_to: o.id, price_aud: q.price}});
+      body: {name, bbox: o.bbox, directions: [d], dx: q.dx, add_to: o.id, price_aud: q.price, ...(PAYING() ? {status: 'unpaid'} : {})}});
     order.ref = row.id; MY.refs.add(row.id);
   } catch (e) { $('renNote').textContent = 'Could not save the order: ' + e.message; renderList(); return; }
+  if (PAYING()) { await payFor(order.ref, 'renNote'); return; }
   const tag = `${name} +${dirName(d)} · ${order.ref.slice(0, 4)}`;
   try {
     const r = await gh(`/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
@@ -1237,8 +1263,8 @@ function renderList() {
       box = !q ? `<div class="ibox"><b class="t">Add ${nm} wind</b>This area is too big for a ${nm} model at any resolution.<div class="row2"><button class="btn" data-x>Close</button></div></div>`
         : `<div class="ibox"><b class="t">Add ${nm} wind to this model</b>Same area, ${q.dx} m resolution${q.dx !== dx ? ` (${dx} m is too big for this direction)` : ''}. About ${q.l.hours.toFixed(1)} h to run.` +
           `<div class="price" style="margin-top:6px"><div class="big">A$${q.price}</div><div style="text-align:right;font:600 13px var(--num);color:var(--good)">${PRICE_TAG}</div></div>` +
-          `<div class="row2"><button class="btn go" data-pay ${GH.ok ? '' : 'disabled'}>${STAFF ? 'Add (no charge)' : `A$${q.price}`}</button><button class="btn" data-x>Cancel</button></div>` +
-          (GH.ok ? '' : `<p class="note">${STAFF ? 'Connect GitHub (New model tab) to add directions.' : 'Adding directions opens in January.'}</p>`) + `</div>`;
+          `<div class="row2"><button class="btn go" data-pay ${GH.ok || PAYING() ? '' : 'disabled'}>${PAYING() ? `Pay A$${q.price}` : STAFF ? 'Add (no charge)' : `A$${q.price}`}</button><button class="btn" data-x>Cancel</button></div>` +
+          (GH.ok || PAYING() ? '' : `<p class="note">${STAFF ? 'Connect GitHub (New model tab) to add directions.' : 'Adding directions opens in January.'}</p>`) + `</div>`;
     }
     if (BOX.del === o.id) box = `<div class="ibox warn"><b class="t">Delete "${esc(nameOf(o))}" for good?</b>This removes the model and all its wind maps, on every device. ` +
       `<b style="color:var(--bad)">It can't be undone</b>: to get it back you would have to buy and run it again.` +
@@ -1268,7 +1294,7 @@ function renderList() {
     if (!q) { out.textContent = `This area is too big for a ${dirName(d)} model at any resolution.`; return; }
     BOX.buy.d = d;
     out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · about ${q.l.hours.toFixed(1)} h · <span style="color:var(--good)">${STAFF ? 'staff run, no charge' : 'ordering opens in January'}</span>`;
-    pay.textContent = STAFF ? 'Add (no charge)' : `A$${q.price}`; pay.disabled = !GH.ok;
+    pay.textContent = PAYING() ? `Pay A$${q.price}` : STAFF ? 'Add (no charge)' : `A$${q.price}`; pay.disabled = !(GH.ok || PAYING());
   };
   if ($('cbIn')) { $('cbIn').oninput = cbLive; cbLive(); $('cbIn').closest('.ibox').querySelectorAll('button').forEach(b => b.onpointerdown = e => e.preventDefault()); }
   L.querySelectorAll('.ibox').forEach(b => b.onclick = ev => ev.stopPropagation());
