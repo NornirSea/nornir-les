@@ -712,7 +712,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.43.0', APP_DATE = '10 Dec 2026';
+const APP_VERSION = '1.43.1', APP_DATE = '10 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1321,10 +1321,11 @@ function waterPath() {
   if (!fs.length) return null;
   const M = maplibregl.MercatorCoordinate, a0 = M.fromLngLat(map.getCenter()), ax = a0.x, ay = a0.y, polys = [];
   const ring = (r, P) => { for (let i = 0; i < r.length; i++) { const m = M.fromLngLat(r[i]), x = (m.x - ax) * WSC, y = (m.y - ay) * WSC; i ? P.lineTo(x, y) : P.moveTo(x, y); } P.closePath(); };
-  for (const f of fs) { const g = f.geometry, P = new Path2D();
-    if (g.type === 'Polygon') g.coordinates.forEach(r => ring(r, P));
-    else if (g.type === 'MultiPolygon') g.coordinates.forEach(pl => pl.forEach(r => ring(r, P))); else continue;
-    polys.push(P); }
+  // one path per polygon (its outline and its islands), so polygons that overlap add up instead of cancelling each other out
+  // (a multi-part feature painted as one even-odd path left holes in open water: grey patches under the forecast shading)
+  const poly = pl => { const P = new Path2D(); pl.forEach(r => ring(r, P)); polys.push(P); };
+  for (const f of fs) { const g = f.geometry;
+    if (g.type === 'Polygon') poly(g.coordinates); else if (g.type === 'MultiPolygon') g.coordinates.forEach(poly); }
   WPkey = key; return (WP = { polys, ax, ay });
 }
 function fillWater(ctx, s) {               // paint the water (opaque) into ctx at s device px per CSS px
@@ -1572,7 +1573,7 @@ function makeMap() {
   map.on('moveend', fwUpdate);     // tide lines are tied to the map, so they just move with it
   let wmT = 0;
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
-    clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; if ($('lTide').checked || $('lTShade').checked || $('lTFlow').checked) draw(); }, 150); });
+    clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; draw(); }, 150); });   // more of the map's water arrived: redraw (the forecast shading uses it too)
   map.on('click', e => { if (MENUTAP) { MENUTAP = false; sheet(false); return; }   // a tap that closes a menu only closes it; tap again for the wind and current box
     S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
     if (isWater(e.point.x, e.point.y)) {        // the tide panel follows taps on the water: the Sullivans Cove gauge within 3 km of it, else the statewide model
