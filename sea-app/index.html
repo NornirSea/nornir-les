@@ -293,6 +293,16 @@ html.night .swPop{background:rgba(20,4,4,.95)!important;border-color:var(--line)
 
 /* venue dropdown, and the wind controls greyed out until a venue's model is unlocked */
 #venueSel optgroup{color:var(--mute)}#venueSel option{color:var(--ink)}#venueSel option:disabled{color:#5d6b77}
+.vpick{position:relative}.vpBtn{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vlist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;max-height:min(60vh,420px);overflow:auto;padding:4px 0;border-radius:12px;
+  background:var(--panel);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.vlist[hidden]{display:none}
+.vgrp{padding:8px 12px 3px;font:700 11px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.vrow{display:flex;align-items:center;gap:6px;padding:0 8px 0 0}.vrow.on{background:rgba(255,106,26,.12)}
+.vopt{flex:1;min-width:0;min-height:40px;padding:6px 12px;text-align:left;border:0;background:none;color:var(--ink);font:600 15px var(--num);letter-spacing:.02em;cursor:pointer}
+.vopt:hover:not(:disabled){background:var(--panel2)}.vopt:disabled{color:#5d6b77;cursor:default}
+.vbuy{flex:none;min-height:28px;padding:0 12px;border-radius:14px;border:1px solid var(--sig);background:var(--sig);color:#fff;font:700 12px var(--num);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+html.night .vbuy{color:#0a0101}html.night .vlist{background:#140404!important;border-color:var(--line)!important}
 .venueLock{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
 .venueLock .note{margin:0 0 8px}.venueLock[hidden]{display:none}
 #windVenue.locked{opacity:.42;pointer-events:none;user-select:none}
@@ -547,7 +557,11 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <button class="grab" type="button" aria-label="Close"><i></i></button>
       <section class="card show" id="pWind">
         <div class="lbl">SELECT MODEL</div>
-        <select id="venueSel" class="sel" aria-label="Select model"></select>
+        <select id="venueSel" class="sel" aria-label="Select model" hidden></select>
+        <!-- the model picker: a list (not the phone's own picker) so venues you don't have can carry a Buy button -->
+        <div class="vpick"><button class="sel vpBtn" id="venuePick" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="venueList"></button>
+          <div class="vlist" id="venueList" role="listbox" aria-label="Select model" hidden></div></div>
+        <p class="src" id="vpNote" role="status" style="margin:6px 0 0" hidden></p>
         <div class="fcCtl">
           <div class="lbl" style="margin-top:12px">SELECT FORECAST<i id="fcPlace2" hidden></i></div>
           <select id="fcModel" class="sel" aria-label="Select forecast"></select>
@@ -748,7 +762,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.46.0', APP_DATE = '10 Dec 2026';
+const APP_VERSION = '1.47.0', APP_DATE = '10 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -888,8 +902,33 @@ async function switchVenue(key) {
   if (key !== 'forecast') fitView();            // the worldwide forecast keeps the map where it is
   renderHours(); if (S.sel >= 0 && FC.hours[S.sel]) selectHour(S.sel, false);
   paintField(); updateReadouts(); updLegend(); draw();
-  sel.disabled = false;
+  sel.disabled = false; vpRender();
 }
+// the model picker's list, built from the (hidden) select: group headings, the models, and Buy beside tuned venues the account doesn't have
+function vpRender() {
+  const sel = $('venueSel'), cur = sel.value, hob = CAT.packs.find(p => p.kind === 'les'), esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  $('venuePick').textContent = sel.selectedOptions[0]?.textContent || 'Select model';
+  let h = '';
+  for (const g of sel.querySelectorAll('optgroup')) { h += `<div class="vgrp">${esc(g.label)}</div>`;
+    for (const o of g.querySelectorAll('option')) {
+      const buy = o.value === 'hobart' && hob && !allowed(hob);
+      h += `<div class="vrow${o.value === cur ? ' on' : ''}"><button class="vopt" type="button" role="option" data-v="${o.value}"${o.disabled ? ' disabled' : ''} aria-selected="${o.value === cur}">${esc(o.textContent)}</button>`
+        + (buy ? `<button class="vbuy" type="button" data-buy="${o.value}">Buy</button>` : '') + '</div>'; } }
+  $('venueList').innerHTML = h;
+}
+function vpOpen(open) { $('venueList').hidden = !open; $('venuePick').setAttribute('aria-expanded', open);
+  if (open) $('venueList').querySelector('.vrow.on')?.scrollIntoView({ block: 'nearest' }); }
+$('venuePick').onclick = () => vpOpen($('venueList').hidden);
+$('venueList').addEventListener('click', e => {
+  const b = e.target.closest('.vbuy');
+  if (b) { vpOpen(false);
+    // payments aren't switched on yet: signing up gives the free 30 days; signed-in accounts are told buying opens soon
+    if (typeof NA !== 'undefined' && NA.user()) { $('vpNote').textContent = 'Buying tuned venues opens soon.'; $('vpNote').hidden = false; setTimeout(() => { $('vpNote').hidden = true; }, 6000); } else openAcct();
+    return; }
+  const o = e.target.closest('.vopt'); if (!o || o.disabled) return;
+  vpOpen(false); if (o.dataset.v !== $('venueSel').value) { $('venueSel').value = o.dataset.v; vpRender(); switchVenue(o.dataset.v); } });
+document.addEventListener('pointerdown', e => { if (!$('venueList').hidden && !e.target.closest('.vpick')) vpOpen(false); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('venueList').hidden) { vpOpen(false); $('venuePick').focus(); } });
 function venueMenu() {                      // the Venue dropdown
   const hob = CAT.packs.find(p => p.kind === 'les'), cur = store('venue') || 'hobart', signed = typeof NA !== 'undefined' && NA.user();
   const o = (v, t, dis) => `<option value="${v}"${dis ? ' disabled' : ''}${v === cur ? ' selected' : ''}>${t}</option>`;
@@ -900,6 +939,7 @@ function venueMenu() {                      // the Venue dropdown
       : o('-', WF.error ? 'Could not load your Windfield models' : 'No finished Windfield models yet', true)}</optgroup>`;
   if (!/^wf:/.test(cur) || WF.mine.some(m => 'wf:' + m.id === cur)) $('venueSel').value = D?.wf ? 'wf:' + D.wf.id : cur; else $('venueSel').value = 'hobart';
   $('venueSel').onchange = () => switchVenue($('venueSel').value);
+  vpRender();
 }
 async function load() {
   KEEP.push('packs/catalog.json?v=' + APP_VERSION, 'access.json?v=' + APP_VERSION, 'forecast.json?v=' + APP_VERSION);
