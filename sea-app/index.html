@@ -73,7 +73,7 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .fchead{display:flex;flex-direction:column;gap:8px}
 .play{display:grid;grid-template-columns:56px 1fr 56px;gap:6px}.play::before{content:''}
 .play .btn{padding:0}
-.wfTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.wfTop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin-top:10px}
 .wfRead{display:flex;align-items:center;gap:9px;min-width:0}.wfRead b{font:700 30px/1 var(--num);color:var(--ink)}.wfRead b small{font-size:14px;color:var(--mute);margin-left:2px}
 .wfSub{display:flex;flex-direction:column;font:600 13px/1.25 var(--num);color:var(--mute);white-space:nowrap}.wfSub #wfDir{color:var(--ink)}
 .wfWhen{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font:600 15px var(--num);color:var(--ink);white-space:nowrap;text-align:right}
@@ -181,7 +181,7 @@ html.night body{background:#0a0000}
   .leg{width:150px}
 }
 /* hour cards as a sideways strip (phone, iPad) */
-@media (max-width:1279px){
+@media (max-width:1279px), (min-width:901px) and (orientation:landscape){
   .hours{flex-direction:row;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding-bottom:6px}
   .hr{flex:0 0 150px;grid-template-columns:1fr auto;grid-template-rows:auto auto auto}
   .hr .t{grid-area:1/1;grid-row:auto;font-size:17px}.hr .d{grid-area:1/2}.hr .w{grid-area:2/1/3/3;margin-top:2px}.hr .m{grid-area:3/1/4/3}
@@ -202,7 +202,7 @@ html.night body{background:#0a0000}
   .fchead{flex-direction:row;align-items:center}.fchead .lbl{flex:1}
 }
 /* iPad landscape: controls on the left, map fills the rest, hour strip under the map */
-@media (min-width:901px) and (max-width:1279px) and (orientation:landscape){
+@media (min-width:901px) and (orientation:landscape){
   .app{grid-template-columns:288px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   #colL{grid-row:1/3}.mapwrap{grid-column:2;grid-row:1}#colM{grid-column:2;grid-row:2}
   .fc{padding:10px 12px}
@@ -346,11 +346,11 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .tile.rel .ang{display:none}.tile.rel span svg{width:16px;height:16px;margin-right:2px}.tile.rel span em{font-size:11.5px;margin-left:3px}
   .tile.cur span{font-size:19px}
 }
-@media (min-width:1280px){
+@media (min-width:1280px) and (orientation:portrait){
   #colM{position:fixed;left:320px;top:10px;bottom:10px;width:236px;z-index:20}
 }
-/* iPad landscape: the hour strip floats along the bottom, beside the controls */
-@media (min-width:901px) and (max-width:1279px) and (orientation:landscape){
+/* tablets held sideways and computers: the hour strip floats along the bottom, beside the controls */
+@media (min-width:901px) and (orientation:landscape){
   #colL{width:288px}
   #colM{position:fixed;left:308px;right:10px;bottom:10px;z-index:20}
 }
@@ -397,7 +397,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   html.night .sbar{background:#0a0101}
   html.standalone .sbar{display:none}
 }
-@media (min-width:601px) and (max-width:900px) and (orientation:landscape), (min-width:1280px){.fcMod,.fcDay{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
+@media (min-width:601px) and (max-width:900px) and (orientation:landscape), (min-width:1280px) and (orientation:portrait){.fcMod,.fcDay{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
 @media (min-width:601px) and (max-width:1100px) and (orientation:portrait){
   /* tablets held upright: graphs keep a set height (wider drawing, not bigger), the sliding panel covers at most 62% of the screen */
   #windCurve{height:110px!important}#tideCurve{height:96px!important}
@@ -417,7 +417,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .lpop{max-height:calc(100% - var(--ibh,44px) - 46px - env(safe-area-inset-top) - var(--mb, 0px))}
 }
 /* the hour-card dial, its header and the fold: phones, upright tablets and tablets held sideways */
-@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (min-width:901px) and (max-width:1279px) and (orientation:landscape){
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (min-width:901px) and (orientation:landscape){
   /* the hour cards fold down to a slim bar: tap or swipe the handle in the middle */
   .fcGrab{display:flex;justify-content:center;align-items:center;width:100%;height:18px;margin:-6px 0 2px;padding:0;border:0;background:none;cursor:pointer}
   .fcGrab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
@@ -456,7 +456,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 /* tablets held sideways: no zoom buttons (pinch), the controls slide out from a tab on the left; the hour cards along the bottom
    move over beside them, re-centring on the selected hour as they go */
 .ltab{display:none}
-@media (min-width:901px) and (max-width:1279px) and (orientation:landscape){
+@media (min-width:901px) and (orientation:landscape){
   #zin,#zout{display:none}
   #colL{transition:transform .3s ease}
   body:not(.lopen) #colL{transform:translateX(calc(-100% - 14px))}
@@ -645,7 +645,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 const $ = id => document.getElementById(id);
 // the phone-style layout (map fills the screen, hour cards and Wind/Tide/Waves/Saved along the bottom): phones and tablets held upright
 var DIALQ;
-const SHEETQ = '(max-width:600px), (max-width:1100px) and (orientation:portrait)', TABLETL = '(min-width:901px) and (max-width:1279px) and (orientation:landscape)', DRAWERQ = '(max-width:900px), (max-width:1100px) and (orientation:portrait)';
+const SHEETQ = '(max-width:600px), (max-width:1100px) and (orientation:portrait)', TABLETL = '(min-width:901px) and (orientation:landscape)', DRAWERQ = '(max-width:900px), (max-width:1100px) and (orientation:portrait)';
 DIALQ = matchMedia(SHEETQ + ', ' + TABLETL);      // where the hour cards work as a dial
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('standalone');   // opened from the Home Screen
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wf.' + k)); localStorage.setItem('wf.' + k, JSON.stringify(v)); } catch (e) { return null; } };
@@ -712,7 +712,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.42.1', APP_DATE = '10 Dec 2026';
+const APP_VERSION = '1.43.0', APP_DATE = '10 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2025,10 +2025,10 @@ async function fetchForecast(lon, lat, venue) {
       for (const [k, om] of FMODELS) o[k] = { w: g('wind_speed_10m', om)[i], g: g('wind_gusts_10m', om)[i], d: g('wind_direction_10m', om)[i] };
       return o; }) };
 }
-function trimHours(F) {                      // the six hours before now (so a tablet's dial is full on both sides), the current hour, then hourly for 48 hours and every 3 hours out to 7 days
+function trimHours(F) {                      // the eight hours before now (so a wide dial is full on both sides), the current hour, then hourly for 48 hours and every 3 hours out to 7 days
   const now = Date.now(), c = F.hours.findLastIndex(h => h.ms <= now);
   if (!F.hours.some(h => h.ms >= now - 3.6e6)) { F.src = 'Saved forecast has run out · connect to update'; F.hours = []; return F; }
-  const cur = F.hours[Math.max(0, c)].ms, keep = F.hours.slice(Math.max(0, c - 6));
+  const cur = F.hours[Math.max(0, c)].ms, keep = F.hours.slice(Math.max(0, c - 8));
   F.all = F.hours.filter(h => h.ms >= now - 14 * 3.6e6);       // the wind graph also draws the 12 hours before now
   F.hours = keep.filter(h => h.ms <= cur + 48 * 3.6e6 || (h.ms <= now + 7 * 864e5 && hourIn(h.ms, F.tz || HOB) % 3 === 0));
   return F;
@@ -2375,7 +2375,7 @@ document.querySelectorAll('.panels .grab').forEach(g => {
     else { G.cur.style.transform = ''; if (G.nb) G.nb.style.transform = `translateX(${G.dx < 0 ? W : -W}px)`; }
     setTimeout(() => { clear(G.cur, G.nb); if (go) G.tabs[G.j].click(); }, 250); };
   panels.addEventListener('touchend', end, {passive: true}); panels.addEventListener('touchcancel', end, {passive: true}); }
-const TABBED = matchMedia(SHEETQ + ', (min-width:901px) and (max-width:1279px) and (orientation:landscape)');
+const TABBED = matchMedia(SHEETQ + ', ' + TABLETL);
 function tabsInit() { const on = TABBED.matches; let cur = [...$('tabs').children].find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.t || 'pWind';
   if ((cur === 'pBoat' && matchMedia(DRAWERQ).matches) || (/pWaves|pSaved/.test(cur) && !matchMedia(SHEETQ).matches)) { cur = 'pWind'; for (const x of $('tabs').children) x.setAttribute('aria-pressed', x.dataset.t === cur); }
   for (const p of document.querySelectorAll('.panels>.card')) p.classList.toggle('show', !on || p.id === cur); }
