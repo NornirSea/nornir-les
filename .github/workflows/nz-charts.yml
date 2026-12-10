@@ -59,12 +59,6 @@ jobs:
           git clone -q --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe && make -s -C /tmp/tippecanoe -j4 && sudo make -s -C /tmp/tippecanoe install
           ogr2ogr --version; tippecanoe --version
           bash scripts/nz_charts.sh
-      - uses: actions/upload-artifact@v4
-        if: inputs.mode == 'build'
-        with:
-          name: nz-charts
-          path: charts-out/
-          retention-days: 7
       - name: Commit the tiles
         if: inputs.mode == 'build'
         run: |
