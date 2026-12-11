@@ -1,0 +1,20 @@
+name: AWS link check
+on: workflow_dispatch
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::562732751698:role/nornir-les-github
+          aws-region: ap-southeast-2
+      - name: Who am I, bucket, quotas, spot price
+        run: |
+          aws sts get-caller-identity --query Arn --output text
+          echo ok > t.txt && aws s3 cp t.txt s3://nornir-les-results-562732751698/check/t.txt && aws s3 ls s3://nornir-les-results-562732751698/check/
+          aws ec2 describe-instance-type-offerings --location-type region --filters Name=instance-type,Values=c6a.16xlarge,c7a.16xlarge,hpc7a.96xlarge --query 'InstanceTypeOfferings[].InstanceType' --output text
+          aws ec2 describe-spot-price-history --instance-types c6a.16xlarge c7a.16xlarge --product-descriptions "Linux/UNIX" --start-time $(date -u +%FT%TZ) --query 'SpotPriceHistory[].[InstanceType,AvailabilityZone,SpotPrice]' --output text
