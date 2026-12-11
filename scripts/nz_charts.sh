@@ -2,7 +2,7 @@
 # NZ chart tiles for Nornir Sea, from the LINZ Data Service chart vector data (official NZ ENCs converted by LINZ,
 # CC BY 4.0, not for navigation). Each chart scale band becomes its own tile layer starting at its own zoom, so the
 # app can draw coarse under fine: where a detailed chart exists it covers the general one.
-# Needs LINZ_API_KEY, GDAL (ogr2ogr) and tippecanoe. Writes sea-app/charts/: z{zoom}/{x}-{y}.bin bundles of tiles and nz.json listing them (see nz_charts_bundle.py).
+# Needs LINZ_API_KEY, GDAL (ogr2ogr), tippecanoe and Python with shapely. Writes sea-app/charts/: z{zoom}/{x}-{y}.bin bundles of tiles and nz.json listing them (see nz_charts_bundle.py).
 set -euo pipefail
 : "${LINZ_API_KEY:?set LINZ_API_KEY}"
 WFS="WFS:https://data.linz.govt.nz/services;key=${LINZ_API_KEY}/wfs"
@@ -48,10 +48,24 @@ while read -r band z ids; do
   done
 done <<< "$BANDS"
 
-KEEP=(-y DRVAL1 -y DRVAL2 -y drval1 -y drval2 -y VALDCO -y valdco -y DEPTH -y depth -y VALSOU -y valsou -y WATLEV -y watlev
-      -y CATWRK -y catwrk -y CATOBS -y catobs -y QUASOU -y quasou)
+# OpenStreetMap water (the coastline Mapbox's maps are drawn from; ODbL, credited on the map), for NZ waters
+OSMZ="$W/water-polygons-split-4326.zip"
+[ -s "$OSMZ" ] || curl -fsSL --retry 4 -o "$OSMZ" https://osmdata.openstreetmap.de/download/water-polygons-split-4326.zip
+rm -rf "$W/osm" && mkdir -p "$W/osm" && unzip -q -o "$OSMZ" -d "$W/osm"
+SHP=$(find "$W/osm" -name '*.shp' | head -1)
+rm -f "$W/water.geojsons"
+ogr2ogr -f GeoJSONSeq -lco RS=NO "$W/water.geojsons" "$SHP" -spat 165 -53 180 -28
+ogr2ogr -f GeoJSONSeq -lco RS=NO -append "$W/water.geojsons" "$SHP" -spat -180 -45 -175 -42
+echo "OSM water pieces for NZ: $(wc -l < "$W/water.geojsons")"; rm -rf "$W/osm"
+
+# one chart per zoom range, fitted to the OSM coastline (see nz_charts_merge.py)
+rm -rf "$W/merged"
+python3 "$HERE/nz_charts_merge.py" "$W" "$W/water.geojsons" "$W/merged"
+
+KEEP=(-y drval1 -y drval2 -y gap -y valdco -y depth -y valsou -y watlev -y kind -y catwrk -y catobs)
 tippecanoe -o "$W/nz.pmtiles" --force -Z3 -z12 --no-feature-limit --no-tile-size-limit \
-  --detect-shared-borders --simplification=4 --read-parallel --quiet "${KEEP[@]}" "${LAYERS[@]}"
+  --detect-shared-borders --simplification=4 --read-parallel --quiet "${KEEP[@]}" \
+  -L dep:"$W/merged/dep.geojsons" -L cnt:"$W/merged/cnt.geojsons" -L snd:"$W/merged/snd.geojsons" -L haz:"$W/merged/haz.geojsons"
 SIZE=$(stat -c %s "$W/nz.pmtiles"); echo "all zooms in one file: $((SIZE / 1048576)) MB"
 # the website sends whole files only (no byte ranges), so the tiles go out as ~1000 small bundles, listed in nz.json
 rm -rf "$OUT"
