@@ -774,7 +774,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.50.1', APP_DATE = '11 Dec 2026';
+const APP_VERSION = '1.51.0', APP_DATE = '11 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1759,14 +1759,23 @@ async function addCharts() {
     under = (wi >= 0 ? L[wi + 1] : L.find(l => l.type === 'symbol'))?.id, top = L.find(l => l.type === 'symbol')?.id;
   const c = chartColours(), font = MB.on ? ['DIN Pro Regular', 'Arial Unicode MS Regular'] : ['Noto Sans Regular'];
   const d1 = num('drval1'), halo = darkMap() ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.8)';
-  // each depth area its own colour, and each chart's depth lines drawn straight over its own areas: a more detailed
-  // chart's areas then cover the general chart's areas and lines, so lines never double up
+  // each chart scale draws its own water (a colour per depth area), its own land, its depth lines and its coastline,
+  // in that order, coarse to fine: the chart's water and land always meet, and a more detailed chart covers the
+  // general one, lines included. Chart land takes the map's own land colour, so it blends into the land beyond the
+  // chart; the map's hill shading, roads and labels still draw over it. Not on satellite (it would hide the imagery).
+  const land = L.find(l => l.type === 'background')?.paint?.['background-color'] || (darkMap() ? '#11161b' : '#e9edf0'), sat = styleName === 'satellite';
   CB.forEach((b, i) => {
     map.addLayer({ id: 'nzc_dep_' + b, type: 'fill', source: 'nzc', 'source-layer': 'dep_' + b, minzoom: CBZ[i],
       paint: { 'fill-color': ['step', d1, c.dry, ...DEPTHS.flatMap((d, k) => [d, c.a[k]])], 'fill-antialias': false } }, under);
+    if (!sat) map.addLayer({ id: 'nzc_lnd_' + b, type: 'fill', source: 'nzc', 'source-layer': 'lnd_' + b, minzoom: CBZ[i],
+      paint: { 'fill-color': land, 'fill-antialias': false } }, under);
     map.addLayer({ id: 'nzc_cnl_' + b, type: 'line', source: 'nzc', 'source-layer': 'cnt_' + b, minzoom: CBZ[i],
       paint: { 'line-color': c.line, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .5, 12, .9, 16, 1.4], 'line-opacity': .85 } }, under);
+    map.addLayer({ id: 'nzc_cst_' + b, type: 'line', source: 'nzc', 'source-layer': 'cst_' + b, minzoom: CBZ[i],
+      paint: { 'line-color': NIGHT ? '#ff7a66' : darkMap() ? '#e6ecf0' : '#0b1218', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 1.2, 16, 1.5] } }, under);
   });
+  // the map's own coastline goes under the charts, so where a chart covers it only the chart's coastline shows
+  if (map.getLayer('coast')) map.moveLayer('coast', 'nzc_dep_b0');
   CB.forEach((b, i) => {      // depth line labels and soundings from every band, finer ones placed first (no doubles)
     map.addLayer({ id: 'nzc_cnt_' + b, type: 'symbol', source: 'nzc', 'source-layer': 'cnt_' + b, minzoom: Math.max(CBZ[i], 10), layout: {
       'symbol-placement': 'line', 'symbol-spacing': 260, 'text-field': ['number-format', num('valdco'), { 'max-fraction-digits': 1 }], 'text-font': font, 'text-size': 10,
