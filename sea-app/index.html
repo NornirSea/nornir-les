@@ -774,7 +774,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.52.0', APP_DATE = '11 Dec 2026';
+const APP_VERSION = '1.52.1', APP_DATE = '11 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1742,8 +1742,8 @@ maplibregl.addProtocol('nzc', async params => {
 const DEPTHS = [0, 2, 5, 10, 20, 30, 50];                                           // area colour steps (m, chart datum)
 function chartColours() {
   return NIGHT ? { dry: '#4a3a12', a: ['#7a1c10', '#661810', '#53140d', '#43100b', '#360d09', '#2c0b07', '#240906'], line: '#c0574a', snd: '#ff9a8a', haz: '#ffd166' }
-    : darkMap() ? { dry: '#4b5c33', a: ['#2f74b0', '#285f92', '#214f7a', '#1b4266', '#173856', '#132f48', '#10273c'], line: '#7fb0dc', snd: '#d6e8f7', haz: '#ff6fae' }
-    : { dry: '#c2d59a', a: ['#5ea4e0', '#86bbea', '#a9cff2', '#c7e0f7', '#dcecfa', '#ebf4fc', '#ffffff'], line: '#3f78a8', snd: '#1d3b57', haz: '#c4006b' };
+    : darkMap() ? { dry: '#5f7d3a', a: ['#2f74b0', '#285f92', '#214f7a', '#1b4266', '#173856', '#132f48', '#10273c'], line: '#7fb0dc', snd: '#d6e8f7', haz: '#ff6fae' }
+    : { dry: '#86a85a', a: ['#5ea4e0', '#86bbea', '#a9cff2', '#c7e0f7', '#dcecfa', '#ebf4fc', '#ffffff'], line: '#3f78a8', snd: '#1d3b57', haz: '#c4006b' };
 }
 async function addCharts() {
   if (!$('lChart').checked || typeof DecompressionStream === 'undefined') return;
