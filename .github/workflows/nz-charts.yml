@@ -60,6 +60,17 @@ jobs:
             echo "== $f (bytes 0-126)"; curl -sS -o /tmp/part -D - -r 0-126 -H 'Origin: https://getnornir.com' "https://getnornir.com/sea/charts/$f" | grep -iE '^HTTP|content-(length|range|type|encoding)|accept-ranges|cf-cache|etag|cache-control'; echo "body bytes: $(stat -c %s /tmp/part)"
           done
           echo "== second request, middle of the file"; curl -sS -o /tmp/part -D - -r 1000000-1000999 "https://getnornir.com/sea/charts/nz-1.pmtiles" | grep -iE '^HTTP|content-(length|range)|cf-cache'; echo "body bytes: $(stat -c %s /tmp/part)"
+      - name: List the Mapbox base map layers (order, type, data layer)
+        if: inputs.mode == 'style'
+        run: |
+          T=$(curl -fsS https://getnornir.com/sea/mapbox.js | grep -o "pk\.[A-Za-z0-9._-]*" | head -1)
+          for id in cmxbj2xl100og01sv3v9g1vue cmxbj4em400ag01r6hcr72qt3; do
+            echo "== style $id"
+            curl -fsS -H "Referer: https://getnornir.com/sea/" "https://api.mapbox.com/styles/v1/nornir/$id?access_token=$T" -o style.json
+            python3 -c "
+          import json; s=json.load(open('style.json'))
+          for i,l in enumerate(s['layers']): print(i, l['id'], l['type'], l.get('source-layer',''), (l.get('paint') or {}).get('fill-opacity',''))"
+          done
       - name: Build chart tiles
         if: inputs.mode == 'build'
         env:
