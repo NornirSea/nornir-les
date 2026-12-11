@@ -78,7 +78,7 @@ def gust_stats(path, u10, block_s=600.0):
         return np.hypot(U[:, 0], V[:, 0]).astype(np.float32)          # (time, y, x)
     s1 = s2 = cnt = gsum = gcnt = None
     blocks, last = 0, 0
-    for b0 in range(0, nt - 1 - nb // 2, nb):                          # blocks at least half full
+    for b0 in range(0, max(1, nt - 1 - nb // 2), nb):                  # blocks at least half full (at least one block)
         S = speed(b0, min(nt, b0 + nb + 1))
         g = (S[1:] + S[:-1]) / 2                                       # ~4-s gust from 2-s samples, as at the sensors
         with np.errstate(invalid="ignore", divide="ignore"):
