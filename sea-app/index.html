@@ -774,7 +774,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.52.1', APP_DATE = '11 Dec 2026';
+const APP_VERSION = '1.52.2', APP_DATE = '11 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -925,6 +925,9 @@ for (const b of $('hts').children) b.onclick = () => { if (!b.disabled) setHeigh
 // the models either side of a direction, blended by how close each is; a direction within 0.5° of a model uses it as it is.
 // Variants (turning with height, sea breeze) are left out. Where the models either side are more than 47° apart, the
 // nearest within 22.5° is used, or none.
+// Blending is off for now: each model has its own detailed (50 m) area, turned to face its wind, so a blend of two
+// shows both areas' edges as overlapping rectangles. Until models share one grid, the map shows the nearest model.
+const BLEND = false;
 function dirCase(d) {
   const cs = D.cases.filter(c => c.name !== 'WNW_T' && c.name !== 'SE_SEABREEZE' && C[c.name]);
   if (!cs.length) return null;
@@ -933,7 +936,7 @@ function dirCase(d) {
     if (!best || a < best[1]) best = [c, a]; if (!hi || cw < hi[1]) hi = [c, cw]; if (!lo || ccw < lo[1]) lo = [c, ccw]; }
   if (best[1] < 0.5) return best[0].name;
   const gap = lo[1] + hi[1];
-  if (lo[0] !== hi[0] && gap <= 47) return mixCase(lo[0].name, hi[0].name, hi[1] / gap, d);
+  if (BLEND && lo[0] !== hi[0] && gap <= 47) return mixCase(lo[0].name, hi[0].name, hi[1] / gap, d);
   return best[1] <= 22.5 ? best[0].name : null;
 }
 function mixCase(a, b, wa, d) {
