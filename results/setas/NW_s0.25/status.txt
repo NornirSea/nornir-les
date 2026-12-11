@@ -1,0 +1,7 @@
+2026-12-11T05:16:32Z machine up: 32 vCPUs, 61 GB memory, 286G disk free
+2026-12-11T05:16:33Z building PALM (AMD_EPYC_7R13_Processor)
+2026-12-11T05:25:21Z PALM built and cached
+2026-12-11T05:25:23Z inputs ready: setas_nw_s25 (4.0M)
+2026-12-11T05:25:23Z PALM started on 32 processes, limit 90 min
+2026-12-11T05:40:30Z PALM finished in 15 min
+2026-12-11T05:40:40Z DONE: PALM 15 min; results and outputs saved (216M of output, gust frames not kept)

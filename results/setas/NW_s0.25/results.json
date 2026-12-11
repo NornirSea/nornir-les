@@ -1,0 +1,144 @@
+{
+ "case": "setas/NW",
+ "direction": 315.0,
+ "u10_inflow": 8.0,
+ "sensors": [
+  {
+   "id": 612,
+   "name": "Newtown Beacon",
+   "height": 6,
+   "speed_ratio": 0.7429258508539149,
+   "direction": 331.37573797799064,
+   "gust_factor": 1.159340791328282,
+   "levels": [
+    {
+     "z": 20.0,
+     "speed_ratio": 0.8381557789448049,
+     "direction": 331.37573797799064,
+     "gust_factor": 1.159340791328282,
+     "samples": 289
+    },
+    {
+     "z": 60.0,
+     "speed_ratio": 0.9849329544982286,
+     "direction": 330.6496785145394,
+     "gust_factor": 1.1097525607263137,
+     "samples": 289
+    }
+   ]
+  },
+  {
+   "id": 602,
+   "name": "Port Tower",
+   "height": 25,
+   "speed_ratio": 0.3098032195932383,
+   "direction": 332.04142688231286,
+   "gust_factor": 1.2250533840284623,
+   "levels": [
+    {
+     "z": 20.0,
+     "speed_ratio": 0.26554683610789637,
+     "direction": 332.04142688231286,
+     "gust_factor": 1.2250533840284623,
+     "samples": 289
+    },
+    {
+     "z": 60.0,
+     "speed_ratio": 0.4834362013288616,
+     "direction": 332.3585552687139,
+     "gust_factor": 1.1867445633905562,
+     "samples": 289
+    }
+   ]
+  },
+  {
+   "id": 607,
+   "name": "Tasman Bridge South",
+   "height": 50,
+   "speed_ratio": 0.9674770588719526,
+   "direction": 334.1315988613278,
+   "gust_factor": 1.3258550226416486,
+   "levels": [
+    {
+     "z": 20.0,
+     "speed_ratio": 0.8627020660592275,
+     "direction": 336.5531016995957,
+     "gust_factor": 1.357497502924791,
+     "samples": 289
+    },
+    {
+     "z": 60.0,
+     "speed_ratio": 0.988324961331491,
+     "direction": 334.1315988613278,
+     "gust_factor": 1.3258550226416486,
+     "samples": 289
+    },
+    {
+     "z": 100.0,
+     "speed_ratio": 1.2476139047158956,
+     "direction": 332.24054962294866,
+     "gust_factor": 1.2382065743433022,
+     "samples": 289
+    }
+   ]
+  },
+  {
+   "id": 601,
+   "name": "Tasman Bridge North",
+   "height": 50,
+   "speed_ratio": 1.0199285769370638,
+   "direction": 334.9051949246377,
+   "gust_factor": 1.322512275697829,
+   "levels": [
+    {
+     "z": 20.0,
+     "speed_ratio": 0.8190632729871539,
+     "direction": 337.47821661568133,
+     "gust_factor": 1.3484339037443078,
+     "samples": 289
+    },
+    {
+     "z": 60.0,
+     "speed_ratio": 1.0598963225969296,
+     "direction": 334.9051949246377,
+     "gust_factor": 1.322512275697829,
+     "samples": 289
+    },
+    {
+     "z": 100.0,
+     "speed_ratio": 1.2431006012250931,
+     "direction": 332.7380812716603,
+     "gust_factor": 1.2658635102479279,
+     "samples": 289
+    }
+   ]
+  },
+  {
+   "id": 613,
+   "name": "John Garrow",
+   "height": 6,
+   "speed_ratio": 0.9208815095710194,
+   "direction": 328.2269992913125,
+   "gust_factor": 1.0319371267676467,
+   "levels": [
+    {
+     "z": 20.0,
+     "speed_ratio": 1.0389221994135949,
+     "direction": 328.2269992913125,
+     "gust_factor": 1.0319371267676467,
+     "samples": 289
+    },
+    {
+     "z": 60.0,
+     "speed_ratio": 1.1595767832811392,
+     "direction": 326.84939927660986,
+     "gust_factor": 1.0305435763230004,
+     "samples": 289
+    }
+   ]
+  }
+ ],
+ "notes": [
+  "gust maps failed: unsupported operand type(s) for /: 'NoneType' and 'NoneType'"
+ ]
+}
