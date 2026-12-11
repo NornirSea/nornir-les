@@ -79,7 +79,9 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: repo:NornirSea/nornir-les:ref:refs/heads/main
+                token.actions.githubusercontent.com:sub:
+                  - repo:NornirSea/nornir-les:ref:refs/heads/main
+                  - repo:NornirSea@362472227/nornir-les@1480257367:ref:refs/heads/main
       Policies:
         - PolicyName: run-machines
           PolicyDocument:
