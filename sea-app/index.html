@@ -774,7 +774,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.50.0', APP_DATE = '11 Dec 2026';
+const APP_VERSION = '1.50.1', APP_DATE = '11 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1753,7 +1753,9 @@ async function addCharts() {
   if (!map.getStyle() || map.getLayer('nzc_dep_b0')) return;
   if (!map.getSource('nzc')) map.addSource('nzc', { type: 'vector', tiles: ['nzc://{z}/{x}/{y}'], minzoom: CHARTS.minzoom, maxzoom: CHARTS.maxzoom,
     attribution: 'Charts: <a href="https://data.linz.govt.nz">LINZ</a> CC BY 4.0 (not for navigation)' });
-  const L = map.getStyle().layers, wi = L.findIndex(l => l['source-layer'] === 'water' && l.type === 'fill'),
+  // charts go just above the map's own water: after its LAST water or sea-depth fill (the Mapbox styles draw a water
+  // shadow, the water and a depth tint in turn, and any of them would hide the charts), below land, roads and labels
+  const L = map.getStyle().layers, wi = L.reduce((k, l, i) => ['water', 'depth'].includes(l['source-layer']) && l.type === 'fill' && l.id !== 'satwater' ? i : k, -1),
     under = (wi >= 0 ? L[wi + 1] : L.find(l => l.type === 'symbol'))?.id, top = L.find(l => l.type === 'symbol')?.id;
   const c = chartColours(), font = MB.on ? ['DIN Pro Regular', 'Arial Unicode MS Regular'] : ['Noto Sans Regular'];
   const d1 = num('drval1'), halo = darkMap() ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.8)';

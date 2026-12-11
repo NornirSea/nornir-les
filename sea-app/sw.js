@@ -2,7 +2,7 @@
 // Keeps the app, its packs, the last live forecast and the map tiles you have looked at, so the app still works
 // when the signal drops. Esri satellite imagery is never stored (its terms don't allow offline copies).
 // Mapbox maps (getnornir.com) are kept on this device only, for at most 30 days, as Mapbox's terms allow.
-const VERSION = '1.50.0';                    // keep in step with APP_VERSION in index.html
+const VERSION = '1.50.1';                    // keep in step with APP_VERSION in index.html
 const APP = 'wf-app-' + VERSION;            // the app itself: replaced with each version
 const DATA = 'wf-data';                     // packs and forecasts: kept across versions (pack URLs carry ?v=)
 const MAP = 'wf-map';                       // basemap, sea marks and terrain tiles you have viewed
