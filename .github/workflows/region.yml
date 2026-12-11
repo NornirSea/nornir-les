@@ -1,0 +1,116 @@
+name: Regional LES - test on GitHub
+
+# Builds one direction of a regional run and, for a shrunken test (scale < 1), runs it here on GitHub.
+# Full-size runs go to AWS (les_aws.yml); scale 1 here only builds and checks the inputs.
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: "Region in cases.json 'regional'"
+        default: "setas"
+      direction:
+        description: "Direction key (N, NNE ... NNW)"
+        default: "NW"
+      scale:
+        description: "Circle size factor (1 = full size: build only; e.g. 0.15 = small test run here)"
+        default: "0.15"
+      end:
+        description: "Model seconds to run (blank = the region's end_time)"
+        default: "1500"
+
+permissions:
+  contents: read
+
+jobs:
+  region:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      REGION: ${{ github.event.inputs.region }}
+      DIR: ${{ github.event.inputs.direction }}
+      SCALE: ${{ github.event.inputs.scale }}
+      END: ${{ github.event.inputs.end }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran g++ make cmake coreutils libopenmpi-dev openmpi-bin \
+            libnetcdff-dev netcdf-bin libfftw3-dev python3-pip python3-venv flex bison
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python packages
+        run: pip install --quiet numpy scipy rasterio netCDF4 matplotlib requests affine
+
+      - name: Restore LIST LiDAR heights
+        uses: actions/cache/restore@v4
+        with:
+          path: data/list_chm_hobart.tif
+          key: list-chm-hobart-v1
+
+      - name: Build model inputs
+        run: |
+          [ -f data/list_chm_hobart.tif ] || { echo "LIST LiDAR heights missing - run the 'Prepare data' workflow first"; exit 1; }
+          EXTRA=""; [ -n "$END" ] && EXTRA="--end $END"
+          /usr/bin/time -v python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $EXTRA 2> time.txt
+          grep -E "Maximum resident|Elapsed" time.txt
+          ls -la build; du -sh build
+
+      - name: Restore PALM build
+        if: github.event.inputs.scale != '1'
+        id: palm
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/palm_src
+            ~/palm
+            ~/.palm
+            ~/venv
+          key: palm-v25.10.1-noble-openmpi-v1
+
+      - name: Build PALM (if not cached)
+        if: github.event.inputs.scale != '1' && steps.palm.outputs.cache-hit != 'true'
+        run: bash scripts/build_palm.sh
+
+      - name: Run PALM
+        if: github.event.inputs.scale != '1'
+        timeout-minutes: 240
+        run: PALM_CASE_LIMIT=13000 bash scripts/run_case.sh build
+
+      - name: Results
+        if: github.event.inputs.scale != '1'
+        run: |
+          RUN=$(python -c "import json; print(json.load(open('build/case.json'))['run'])")
+          python scripts/post_case.py build "$HOME/palm/JOBS/$RUN" out/results
+          ls -la "$HOME/palm/JOBS/$RUN/OUTPUT"
+          python - <<'EOF'
+          import glob, json, os
+          from netCDF4 import Dataset
+          info = json.load(open("build/case.json"))
+          edge = info["vertical"].get("edge_masks") or {}
+          run = info["run"]
+          for face, m in edge.items():
+              fs = [f for f in glob.glob(os.path.expanduser(f"~/palm/JOBS/{run}/OUTPUT/*masked*")) if f"M{m:02d}" in f]
+              if not fs:
+                  print(f"edge {face}: no file"); continue
+              nc = Dataset(fs[0]); print(f"edge {face} ({os.path.basename(fs[0])}):", {k: nc.variables[k].shape for k in nc.variables}); nc.close()
+          EOF
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          cp -r build out/ 2>/dev/null || true
+          cp ~/palmrun_*.log out/ 2>/dev/null || true
+          cp -r ~/palm/JOBS/*/MONITORING out/ 2>/dev/null || true
+          rm -f out/build/*_static
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: region-${{ github.event.inputs.direction }}-${{ github.event.inputs.scale }}
+          path: out

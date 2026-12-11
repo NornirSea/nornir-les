@@ -76,18 +76,16 @@ def z0_layer(base, frame, synthetic, layers):
     from rasterio.windows import from_bounds
     dst_crs = CRS.from_proj4(bs.eqc_crs(frame.lat0, frame.lon0))
     lon1, lat1, lon2, lat2 = transform_bounds(dst_crs, "EPSG:4326", base.xmin, base.ymin, base.xmax, base.ymax)
-    url = "/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_S45E147_Map.tif"
-    with rasterio.open(url) as ds:
-        win = from_bounds(lon1, lat1, lon2, lat2, ds.transform).round_offsets().round_lengths()
-        lc = ds.read(1, window=win)
-        lut = np.full(256, Z0[30], np.float32)
-        for k, v in Z0.items():
-            lut[k] = v
-        lnz_src = np.log(lut[lc])
-        out = np.full((base.ny, base.nx), np.nan, np.float32)
-        reproject(lnz_src, out, src_transform=ds.window_transform(win), src_crs=ds.crs, src_nodata=np.nan,
+    lut = np.full(256, Z0[30], np.float32)
+    for k, v in Z0.items():
+        lut[k] = v
+    out = np.full((base.ny, base.nx), np.nan, np.float32)
+    for url, lc, tr, crs in bs.worldcover_tiles(lon1, lat1, lon2, lat2, base.res):
+        o = np.full((base.ny, base.nx), np.nan, np.float32)
+        reproject(np.log(lut[lc]), o, src_transform=tr, src_crs=crs, src_nodata=np.nan,
                   dst_transform=from_origin(base.xmin, base.ymax, base.res, base.res), dst_crs=dst_crs,
                   dst_nodata=np.nan, resampling=Resampling.average)
+        ok = np.isfinite(o); out[ok] = o[ok]
     return np.where(np.isfinite(out), out, math.log(Z0[30]))
 
 

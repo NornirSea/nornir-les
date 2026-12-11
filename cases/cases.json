@@ -1126,5 +1126,470 @@
    "gust_map": true,
    "note": "gust test: the WNW model with the 10 m wind saved every 2 s over both grids (100 m outer, 50 m Hobart) for a gust map"
   }
+ },
+ "regional": {
+  "setas": {
+   "note": "south-east Tasmania at 100 m: one grid over a circle, 16 directions, edges of a 50 m box over the racing water saved for a later 50 m run",
+   "centre": [
+    -43.08,
+    147.55
+   ],
+   "radius": 68000.0,
+   "dx": 100.0,
+   "dz": 40.0,
+   "base_res": 25.0,
+   "block_cells": 64,
+   "end_time": 9000.0,
+   "skip_time": 5400.0,
+   "gust_window": 1800.0,
+   "inflow_profile": {
+    "u10": 8.0,
+    "z0": 0.05,
+    "cap_height": 600.0
+   },
+   "edge_box": {
+    "centre": [
+     -42.877,
+     147.348
+    ],
+    "size": 16000.0,
+    "top": 1600.0,
+    "dt": 10.0,
+    "note": "50 m box over the Hobart reach racing water, the 12.8 km Hobart grid plus margin"
+   },
+   "directions": {
+    "N": {
+     "direction": 0.0,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       754.0,
+       1.55,
+       -6.0
+      ],
+      [
+       1462.0,
+       2.3,
+       -21.0
+      ],
+      [
+       3000.0,
+       2.37,
+       -33.0
+      ]
+     ],
+     "stable": {
+      "pt_surface": 289.45,
+      "gradient": 0.22,
+      "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+     },
+     "source": "tuned: as the live Hobart model N_S"
+    },
+    "NNE": {
+     "direction": 22.5,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       780.0,
+       1.28,
+       -10.0
+      ],
+      [
+       1491.0,
+       1.63,
+       -27.0
+      ],
+      [
+       3000.0,
+       1.27,
+       -38.0
+      ]
+     ],
+     "source": "ERA5 2025-26 (33 h), upper-wind ratios scaled to match the tuned profiles (x0.61/0.69/0.69); neutral (air not stable in these hours); rare direction, not yet checked against sensors"
+    },
+    "NE": {
+     "direction": 45.0,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       829.0,
+       1.16,
+       -9.0
+      ],
+      [
+       1534.0,
+       1.23,
+       -17.0
+      ],
+      [
+       3000.0,
+       1.03,
+       0.0
+      ]
+     ],
+     "source": "ERA5 2025-26 (12 h), upper-wind ratios scaled to match the tuned profiles (x0.61/0.69/0.69); neutral (air not stable in these hours); rare direction, not yet checked against sensors"
+    },
+    "ENE": {
+     "direction": 67.5,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       849.0,
+       1.11,
+       -9.0
+      ],
+      [
+       1546.0,
+       1.09,
+       -20.0
+      ],
+      [
+       3000.0,
+       1.36,
+       -11.0
+      ]
+     ],
+     "source": "ERA5 2025-26 (47 h), upper-wind ratios scaled to match the tuned profiles (x0.61/0.69/0.69); neutral (air not stable in these hours); rare direction, not yet checked against sensors"
+    },
+    "E": {
+     "direction": 90.0,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       801.0,
+       0.91,
+       -27.0
+      ],
+      [
+       1501.0,
+       1.01,
+       -100.0
+      ],
+      [
+       3000.0,
+       1.51,
+       -102.0
+      ]
+     ],
+     "stable": {
+      "pt_surface": 287.85,
+      "gradient": 0.19,
+      "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+     },
+     "source": "tuned: as E_S"
+    },
+    "ESE": {
+     "direction": 112.5,
+     "profile_points": [
+      [
+       100,
+       1.43,
+       0
+      ],
+      [
+       807,
+       0.82,
+       -22
+      ],
+      [
+       1506,
+       0.89,
+       -70
+      ],
+      [
+       3000,
+       1.45,
+       191
+      ]
+     ],
+     "stable": {
+      "pt_surface": 287.55,
+      "gradient": 0.195
+     },
+     "source": "halfway between the tuned SE_S and E_S set-ups; not yet checked against sensors"
+    },
+    "SE": {
+     "direction": 135.0,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       813.0,
+       0.73,
+       -18.0
+      ],
+      [
+       1512.0,
+       0.77,
+       -39.0
+      ],
+      [
+       3000.0,
+       1.39,
+       124.0
+      ]
+     ],
+     "stable": {
+      "pt_surface": 287.25,
+      "gradient": 0.2,
+      "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+     },
+     "source": "tuned: as SE_S"
+    },
+    "SSE": {
+     "direction": 157.5,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       798.0,
+       0.73,
+       -24.0
+      ],
+      [
+       1494.0,
+       0.8,
+       -30.0
+      ],
+      [
+       3000.0,
+       1.39,
+       110.0
+      ]
+     ],
+     "stable": {
+      "pt_surface": 286.55,
+      "gradient": 0.32,
+      "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+     },
+     "source": "tuned: as SSE_S"
+    },
+    "S": {
+     "direction": 180.0,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       766.0,
+       1.67,
+       -7.0
+      ],
+      [
+       1453.0,
+       2.16,
+       -8.0
+      ],
+      [
+       3000.0,
+       3.1,
+       -15.0
+      ]
+     ],
+     "source": "WSW_P upper winds (ERA5 shows the same westerly-type profile); neutral (air not stable in these hours); rare direction, not yet checked against sensors"
+    },
+    "SSW": {
+     "direction": 202.5,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       766.0,
+       1.67,
+       -7.0
+      ],
+      [
+       1453.0,
+       2.16,
+       -8.0
+      ],
+      [
+       3000.0,
+       3.1,
+       -15.0
+      ]
+     ],
+     "source": "WSW_P upper winds (ERA5 shows the same westerly-type profile); neutral (air not stable in these hours); rare direction, not yet checked against sensors"
+    },
+    "SW": {
+     "direction": 225.0,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       766.0,
+       1.67,
+       -7.0
+      ],
+      [
+       1453.0,
+       2.16,
+       -8.0
+      ],
+      [
+       3000.0,
+       3.1,
+       -15.0
+      ]
+     ],
+     "source": "WSW_P upper winds (ERA5 shows the same westerly-type profile); neutral (air not stable in these hours); rare direction, not yet checked against sensors"
+    },
+    "WSW": {
+     "direction": 247.5,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       766.0,
+       1.67,
+       -7.0
+      ],
+      [
+       1453.0,
+       2.16,
+       -8.0
+      ],
+      [
+       3000.0,
+       3.1,
+       -15.0
+      ]
+     ],
+     "source": "tuned: as WSW_P"
+    },
+    "W": {
+     "direction": 270.0,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       766.0,
+       1.67,
+       -7.0
+      ],
+      [
+       1453.0,
+       2.16,
+       -8.0
+      ],
+      [
+       3000.0,
+       3.1,
+       -15.0
+      ]
+     ],
+     "source": "WSW_P upper winds; neutral (measured air not stable in W hours)"
+    },
+    "WNW": {
+     "direction": 292.5,
+     "turning": {
+      "latitude": -42.88
+     },
+     "source": "tuned: as WNW_T (turning with height)"
+    },
+    "NW": {
+     "direction": 315.0,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       650.0,
+       1.43,
+       0.0
+      ],
+      [
+       1350.0,
+       2.3,
+       -10.0
+      ],
+      [
+       3000.0,
+       2.85,
+       -16.0
+      ]
+     ],
+     "stable": {
+      "pt_surface": 285.15,
+      "gradient": 0.4,
+      "note": "theta925 - theta2m in NW hours: median +2.6 K over ~650 m"
+     },
+     "source": "tuned: as NW_S"
+    },
+    "NNW": {
+     "direction": 337.5,
+     "profile_points": [
+      [
+       100.0,
+       1.43,
+       0.0
+      ],
+      [
+       754.0,
+       1.81,
+       -2.0
+      ],
+      [
+       1458.0,
+       2.6,
+       -15.0
+      ],
+      [
+       3000.0,
+       2.73,
+       -22.0
+      ]
+     ],
+     "stable": {
+      "pt_surface": 291.85,
+      "gradient": 0.35,
+      "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+     },
+     "source": "tuned: as NNW_S"
+    }
+   }
+  }
  }
 }

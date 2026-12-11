@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Run one LES case on an AWS machine (started by .github/workflows/les_aws.yml), as the 'ubuntu' user.
+#   aws_run.sh BUCKET RUN_KEY PALM_LIMIT_SECONDS
+# Reads  s3://BUCKET/runs/RUN_KEY/build.tgz   (the case inputs built on GitHub)
+# Writes s3://BUCKET/runs/RUN_KEY/status.txt  (one line per stage; 'DONE' or 'FAILED' last)
+#        .../log_tail.txt                    (end of the PALM log, every 5 min while it runs)
+#        .../results/                        (results.json, maps, gust map, images, case.json)
+#        .../output/                         (PALM masked output: sensors, maps, edges of the 50 m box - not the 2-s gust frames)
+#        .../logs/                           (PALM logs and run control)
+# The machine shuts itself down (and so is deleted) when this script ends, whatever happens.
+set -uo pipefail
+B=$1; K=$2; LIMIT=$3
+S3="s3://$B/runs/$K"
+REPO=$HOME/nornir-les
+ST=$HOME/status.txt; : > "$ST"
+st() { echo "$(date -u +%FT%TZ) $*" | tee -a "$ST"; aws s3 cp "$ST" "$S3/status.txt" --only-show-errors || true; }
+fail() { st "FAILED: $*"; exit 1; }
+
+st "machine up: $(nproc) vCPUs, $(free -g | awk '/^Mem/{print $2}') GB memory, $(df -h --output=avail "$HOME" | tail -1 | tr -d ' ') disk free"
+
+# ---- PALM: from our S3 cache if it was built on this kind of CPU before, otherwise build it (about 15-25 min)
+CPU=$(lscpu | sed -n 's/^Model name: *//p' | head -1 | tr -c 'A-Za-z0-9\n' '_' | cut -c1-48)
+CACHE="s3://$B/cache/palm-v25.10.1-noble-$CPU.tgz"
+if aws s3 cp "$CACHE" /tmp/palm.tgz --only-show-errors 2>/dev/null && tar -xzf /tmp/palm.tgz -C "$HOME"; then
+  st "PALM from cache ($CPU)"
+else
+  st "building PALM ($CPU)"
+  bash "$REPO/scripts/build_palm.sh" > "$HOME/build_palm.log" 2>&1 || { aws s3 cp "$HOME/build_palm.log" "$S3/logs/" --only-show-errors; fail "PALM build"; }
+  tar -czf /tmp/palm.tgz -C "$HOME" palm_src palm .palm venv 2>/dev/null || tar -czf /tmp/palm.tgz -C "$HOME" palm_src palm venv
+  aws s3 cp /tmp/palm.tgz "$CACHE" --only-show-errors || true
+  st "PALM built and cached"
+fi
+rm -f /tmp/palm.tgz
+
+# ---- case inputs
+aws s3 cp "$S3/build.tgz" /tmp/build.tgz --only-show-errors || fail "no build.tgz"
+mkdir -p "$HOME/build" && tar -xzf /tmp/build.tgz -C "$HOME/build" || fail "bad build.tgz"
+RUN=$(python3 -c "import json; print(json.load(open('$HOME/build/case.json'))['run'])")
+st "inputs ready: $RUN ($(du -sh "$HOME/build" | cut -f1))"
+
+# ---- PALM, with the end of its log copied to S3 every 5 minutes
+LOG=$HOME/run.log
+( PALM_CASE_LIMIT=$LIMIT bash "$REPO/scripts/run_case.sh" "$HOME/build" > "$LOG" 2>&1; echo $? > "$HOME/palm.rc" ) &
+P=$!
+st "PALM started on $(nproc) processes, limit $((LIMIT / 60)) min"
+T0=$(date +%s)
+while kill -0 "$P" 2>/dev/null; do
+  sleep 300
+  tail -c 30000 "$LOG" > "$HOME/log_tail.txt"
+  aws s3 cp "$HOME/log_tail.txt" "$S3/log_tail.txt" --only-show-errors || true
+done
+wait "$P" 2>/dev/null
+RC=$(cat "$HOME/palm.rc" 2>/dev/null || echo 99)
+MIN=$(( ($(date +%s) - T0) / 60 ))
+tail -c 30000 "$LOG" > "$HOME/log_tail.txt"; aws s3 cp "$HOME/log_tail.txt" "$S3/log_tail.txt" --only-show-errors || true
+aws s3 cp "$LOG" "$S3/logs/run.log" --only-show-errors || true
+J=$HOME/palm/JOBS/$RUN
+for d in MONITORING LOG_FILES; do [ -d "$J/$d" ] && aws s3 cp "$J/$d" "$S3/logs/$d" --recursive --only-show-errors; done
+[ "$RC" = 0 ] || fail "PALM ended with code $RC after $MIN min - see logs/run.log"
+st "PALM finished in $MIN min"
+
+# ---- results (gust map made here, then the 2-s frames are dropped)
+mkdir -p "$HOME/results"
+python3 "$REPO/scripts/post_case.py" "$HOME/build" "$J" "$HOME/results" > "$HOME/post.log" 2>&1 || st "post-processing problem - see results/post.log"
+cp "$HOME/post.log" "$HOME/build/case.json" "$HOME/build/${RUN}_p3d" "$HOME/results/" 2>/dev/null
+aws s3 cp "$HOME/results" "$S3/results" --recursive --only-show-errors
+GUST=$(python3 -c "import json; print((json.load(open('$HOME/build/case.json'))['vertical'].get('gust_masks') or {}).get('root', 0))")
+for f in "$J"/OUTPUT/*masked*; do
+  n=$(basename "$f" | sed -n 's/.*M\([0-9][0-9]*\).*/\1/p' | sed 's/^0*//')
+  [ "${n:-0}" = "$GUST" ] && continue
+  aws s3 cp "$f" "$S3/output/$(basename "$f")" --only-show-errors
+done
+st "DONE: PALM $MIN min; results and outputs saved ($(du -sh "$J/OUTPUT" | cut -f1) of output, gust frames not kept)"

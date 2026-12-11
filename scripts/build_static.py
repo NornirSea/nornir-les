@@ -109,6 +109,28 @@ def synthetic_layers(base, frame):
                 dem_fallback=np.where(np.isnan(dem), 200.0, dem), source="synthetic")
 
 
+def worldcover_tiles(lon1, lat1, lon2, lat2, res=10.0):
+    """ESA WorldCover 2021 (3-deg tiles named by their south-west corner) over a lon/lat box:
+    yields (url, classes, transform, crs). Regional runs (res > 10 m) read it every 2nd pixel."""
+    import rasterio
+    from affine import Affine
+    from rasterio.windows import from_bounds, Window
+    f = 1 if res <= 10 else 2
+    for la in range(int(math.floor(lat1 / 3) * 3), int(math.floor(lat2 / 3) * 3) + 1, 3):
+        for lo in range(int(math.floor(lon1 / 3) * 3), int(math.floor(lon2 / 3) * 3) + 1, 3):
+            name = f"{'S' if la < 0 else 'N'}{abs(la):02d}{'E' if lo >= 0 else 'W'}{abs(lo):03d}"
+            url = f"/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{name}_Map.tif"
+            with rasterio.open(url) as ds:
+                win = from_bounds(lon1, lat1, lon2, lat2, ds.transform).intersection(
+                    Window(0, 0, ds.width, ds.height)).round_offsets().round_lengths()
+                if win.width < 1 or win.height < 1:
+                    continue
+                shp = (max(1, int(win.height // f)), max(1, int(win.width // f)))
+                lc = ds.read(1, window=win, out_shape=shp)
+                tr = ds.window_transform(win) * Affine.scale(win.width / shp[1], win.height / shp[0])
+                yield url, lc, tr, ds.crs
+
+
 def real_layers(base, frame, log=print):
     """Download and resample the real layers onto the base grid (GitHub runner)."""
     import requests
@@ -135,7 +157,8 @@ def real_layers(base, frame, log=print):
 
     # 1. GA 5 m LiDAR (bare earth), tiles of 0.05 deg from the WCS in native GDA94
     WCS = "https://services.ga.gov.au/gis/services/DEM_LiDAR_5m_2025/MapServer/WCSServer"
-    step, px = 0.05, 1000
+    # 0.05 deg tiles at ~5 m for the Hobart cases; bigger tiles read at ~base resolution for regional runs
+    step, px = (0.05, 1000) if base.res <= 10 else (0.25, int(round(0.25 * 111000 / base.res)))
     res_deg = step / px
     t_lon0, t_lat0 = math.floor(lon1 / step) * step, math.floor(lat1 / step) * step
     nlon, nlat = int(math.ceil((lon2 - t_lon0) / step)), int(math.ceil((lat2 - t_lat0) / step))
@@ -175,9 +198,11 @@ def real_layers(base, frame, log=print):
 
     # 2. Copernicus 30 m as the fallback where there is no LiDAR
     fb = np.full(shape, np.nan, np.float32)
-    for tile in ("S43", "S44"):
-        url = (f"/vsicurl/https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{tile}_00_E147_00_DEM/"
-               f"Copernicus_DSM_COG_10_{tile}_00_E147_00_DEM.tif")
+    cop = [(f"S{-la:02d}", f"E{lo:03d}") for la in range(math.floor(lat1), math.floor(lat2) + 1)
+           for lo in range(math.floor(lon1), math.floor(lon2) + 1)]          # 1-deg tiles named by their south-west corner
+    for tile, etile in cop:
+        url = (f"/vsicurl/https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{tile}_00_{etile}_00_DEM/"
+               f"Copernicus_DSM_COG_10_{tile}_00_{etile}_00_DEM.tif")
         try:
             with rasterio.open(url) as ds:
                 win = from_bounds(lon1, lat1, lon2, lat2, ds.transform).round_offsets().round_lengths()
@@ -186,17 +211,15 @@ def real_layers(base, frame, log=print):
                 w = warp(a, ds.window_transform(win), ds.crs, Resampling.bilinear, np.nan)
                 fb = np.where(np.isfinite(w), w, fb)
         except Exception as ex:
-            log(f"  Copernicus {tile}: {ex}")
+            log(f"  Copernicus {tile}{etile}: {ex}")
     log(f"  Copernicus fallback covers {np.isfinite(fb).mean() * 100:.0f}%")
 
     # 3. ESA WorldCover: water (80) and built-up (50) fractions
-    url = "/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_S45E147_Map.tif"
-    with rasterio.open(url) as ds:
-        win = from_bounds(lon1, lat1, lon2, lat2, ds.transform).round_offsets().round_lengths()
-        lc = ds.read(1, window=win)
-        tr = ds.window_transform(win)
-        water = warp((lc == 80).astype(np.float32), tr, ds.crs, Resampling.average)
-        urban = warp((lc == 50).astype(np.float32), tr, ds.crs, Resampling.average)
+    water = np.full(shape, np.nan, np.float32); urban = np.full(shape, np.nan, np.float32)
+    for url, lc, tr, crs in worldcover_tiles(lon1, lat1, lon2, lat2, base.res):
+        w_ = warp((lc == 80).astype(np.float32), tr, crs, Resampling.average)
+        u_ = warp((lc == 50).astype(np.float32), tr, crs, Resampling.average)
+        ok = np.isfinite(w_); water[ok] = w_[ok]; urban[ok] = u_[ok]
     log(f"  WorldCover: water {np.nanmean(water) * 100:.0f}%, built-up {np.nanmean(urban) * 100:.0f}% of the area")
 
     # 4. Meta/WRI 1 m canopy height, read at ~4 m from each z10 tile that touches the area
@@ -218,7 +241,7 @@ def real_layers(base, frame, log=print):
                     bb = transform_bounds("EPSG:4326", ds.crs, lon1, lat1, lon2, lat2)
                     win = from_bounds(*bb, ds.transform).intersection(
                         rasterio.windows.Window(0, 0, ds.width, ds.height)).round_offsets().round_lengths()
-                    f = 4
+                    f = 4 if base.res <= 10 else max(4, int(base.res / 2.5))     # read at ~base resolution / 2.5
                     out_shape = (max(1, int(win.height // f)), max(1, int(win.width // f)))
                     a = ds.read(1, window=win, out_shape=out_shape).astype(np.float32)
                     tr = ds.window_transform(win) * Affine.scale(win.width / out_shape[1], win.height / out_shape[0])

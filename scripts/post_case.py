@@ -62,27 +62,46 @@ def mask_number(path):
 
 def gust_stats(path, u10, block_s=600.0):
     """Gust map from 2-s snapshots of u, v on one level: per cell, the mean over 10-min blocks of
-    (highest ~4-s gust / block mean speed), the turbulence intensity (std / mean) and the mean speed / inflow."""
+    (highest ~4-s gust / block mean speed), the turbulence intensity (std / mean) and the mean speed / inflow.
+    Reads the file one block at a time, so whole-region grids fit in memory."""
     nc = open_nc(path)
-    U, V = arr(nc.variables["u"]), arr(nc.variables["v"])
-    t = arr(nc.variables["time"]) if "time" in nc.variables else np.arange(U.shape[0]) * 2.0
-    nc.close()
-    while U.ndim < 4:
-        U, V = U[None], V[None]
-    S = np.hypot(U[:, 0], V[:, 0])                                     # (time, y, x)
+    vu, vv = nc.variables["u"], nc.variables["v"]
+    nt = vu.shape[0]
+    t = arr(nc.variables["time"]) if "time" in nc.variables else np.arange(nt) * 2.0
     dt = float(np.median(np.diff(t))) if len(t) > 1 else 2.0
     nb = max(1, int(round(block_s / dt)))
-    g = (S[1:] + S[:-1]) / 2                                            # ~4-s gust from 2-s samples, as at the sensors
-    gfs = []
-    for b0 in range(0, len(g) - nb // 2, nb):                           # blocks at least half full
-        seg, sg = S[b0:b0 + nb + 1], g[b0:b0 + nb]
+
+    def speed(a, b):
+        U, V = arr(vu[a:b]), arr(vv[a:b])
+        while U.ndim < 4:
+            U, V = U[None], V[None]
+        return np.hypot(U[:, 0], V[:, 0]).astype(np.float32)          # (time, y, x)
+    s1 = s2 = cnt = gsum = gcnt = None
+    blocks, last = 0, 0
+    for b0 in range(0, nt - 1 - nb // 2, nb):                          # blocks at least half full
+        S = speed(b0, min(nt, b0 + nb + 1))
+        g = (S[1:] + S[:-1]) / 2                                       # ~4-s gust from 2-s samples, as at the sensors
         with np.errstate(invalid="ignore", divide="ignore"):
-            gfs.append(np.nanmax(sg, 0) / np.nanmean(seg, 0))
-    mean = np.nanmean(S, 0)
+            gf = np.nanmax(g, 0) / np.nanmean(S, 0)
+        Sb = S[:-1] if b0 + nb + 1 <= nt and len(S) > nb else S      # each sample counted once in the overall stats
+        if s1 is None:
+            s1 = np.zeros(S.shape[1:]); s2 = np.zeros(S.shape[1:]); cnt = np.zeros(S.shape[1:])
+            gsum = np.zeros(S.shape[1:]); gcnt = np.zeros(S.shape[1:])
+        ok = np.isfinite(Sb)
+        s1 += np.where(ok, Sb, 0).sum(0); s2 += np.where(ok, Sb * Sb, 0).sum(0); cnt += ok.sum(0)
+        okg = np.isfinite(gf); gsum[okg] += gf[okg]; gcnt[okg] += 1
+        blocks += 1
+        last = b0 + len(Sb)
+    if s1 is not None and last < nt:                                  # samples after the last block still count in the mean
+        S = speed(last, nt); ok = np.isfinite(S)
+        s1 += np.where(ok, S, 0).sum(0); s2 += np.where(ok, S * S, 0).sum(0); cnt += ok.sum(0)
+    nc.close()
     with np.errstate(invalid="ignore", divide="ignore"):
-        gf = np.nanmean(gfs, 0); ti = np.nanstd(S, 0) / mean
-    return dict(gust_factor=gf.astype(np.float32), turbulence=ti.astype(np.float32),
-                speed_ratio=(mean / u10).astype(np.float32), samples=int(S.shape[0]), dt=dt, blocks=len(gfs))
+        mean = s1 / cnt
+        ti = np.sqrt(np.maximum(s2 / cnt - mean * mean, 0)) / mean
+        gfm = gsum / gcnt
+    return dict(gust_factor=gfm.astype(np.float32), turbulence=ti.astype(np.float32),
+                speed_ratio=(mean / u10).astype(np.float32), samples=int(nt), dt=dt, blocks=blocks)
 
 
 def gust_maps(info, build, job, out, res, u10):
@@ -92,8 +111,10 @@ def gust_maps(info, build, job, out, res, u10):
         return
     fr = info["frame"]
     panels = []
-    for lab, nest, mnum, wfile, dom in (("root", "", gm["root"], "water.npy", info["root"]),
-                                        ("child", "N02", gm["child"], "water_N02.npy", info["child"])):
+    grids = [("root", "", gm["root"], "water.npy", info["root"])]
+    if gm.get("child"):
+        grids.append(("child", "N02", gm["child"], "water_N02.npy", info["child"]))
+    for lab, nest, mnum, wfile, dom in grids:
         fs = [f for f in mask_files(job, av=False, nest=nest) if mask_number(f) == mnum]
         if not fs:
             res["notes"].append(f"no gust output for the {lab} grid (mask {mnum})")
@@ -252,7 +273,7 @@ def main():
             nc.close()
         else:
             res["notes"].append("no root map output")
-    if nested:
+    if nested or info.get("regional"):
         try:
             gust_maps(info, build, job, out, res, u10)
         except Exception as ex:
