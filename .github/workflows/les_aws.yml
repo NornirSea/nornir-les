@@ -1,0 +1,175 @@
+name: Regional LES on AWS
+
+# run:     build one direction's inputs here, then start a machine in AWS Sydney that runs PALM and saves the
+#          results to S3. The machine deletes itself when it finishes (or at its time limit).
+# status:  show a run's progress (key blank = the latest run).
+# collect: copy a finished run's results (not the big outputs) into results/<region>/<direction>/ in this repo.
+# stop:    delete a run's machine now.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "run, status, collect or stop"
+        default: "status"
+      direction:
+        description: "run: direction key (N, NNE ... NNW)"
+        default: "NW"
+      region:
+        description: "run: region in cases.json 'regional'"
+        default: "setas"
+      scale:
+        description: "run: circle size factor (1 = full size)"
+        default: "1"
+      end:
+        description: "run: model seconds (blank = the region's end_time)"
+        default: ""
+      instance_type:
+        description: "run: machine type"
+        default: "c6a.16xlarge"
+      market:
+        description: "run: spot or on-demand"
+        default: "spot"
+      limit_hours:
+        description: "run: hard time limit for PALM (hours); the machine is deleted 1.5 h after this at the latest"
+        default: "10"
+      key:
+        description: "status / collect / stop: run key (blank = latest)"
+        default: ""
+
+permissions:
+  id-token: write
+  contents: write
+
+env:
+  BUCKET: nornir-les-results-562732751698
+  ROLE: arn:aws:iam::562732751698:role/nornir-les-github
+  AWS_REGION: ap-southeast-2
+
+jobs:
+  run:
+    if: github.event.inputs.action == 'run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      REGION: ${{ github.event.inputs.region }}
+      DIR: ${{ github.event.inputs.direction }}
+      SCALE: ${{ github.event.inputs.scale }}
+      END: ${{ github.event.inputs.end }}
+      TYPE: ${{ github.event.inputs.instance_type }}
+      MARKET: ${{ github.event.inputs.market }}
+      HOURS: ${{ github.event.inputs.limit_hours }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python packages
+        run: pip install --quiet numpy scipy rasterio netCDF4 matplotlib requests affine
+      - name: Restore LIST LiDAR heights
+        uses: actions/cache/restore@v4
+        with:
+          path: data/list_chm_hobart.tif
+          key: list-chm-hobart-v1
+      - name: Build model inputs
+        run: |
+          [ -f data/list_chm_hobart.tif ] || { echo "LIST LiDAR heights missing - run the 'Prepare data' workflow first"; exit 1; }
+          EXTRA=""; [ -n "$END" ] && EXTRA="--end $END"
+          python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $EXTRA
+          tar -czf build.tgz -C build .
+          ls -la build build.tgz
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Upload inputs and start the machine
+        run: |
+          set -euo pipefail
+          TAG=$(echo "$REGION-$DIR" | tr 'A-Z' 'a-z'); [ "$SCALE" != "1" ] && TAG="$TAG-s$SCALE"
+          KEY="$TAG-$(date -u +%Y%m%d-%H%M)-${GITHUB_RUN_ID}"
+          LIMIT=$(python -c "print(int(float('$HOURS') * 3600))")
+          aws s3 cp build.tgz "s3://$BUCKET/runs/$KEY/build.tgz" --only-show-errors
+          sed -e "s|__BUCKET__|$BUCKET|" -e "s|__KEY__|$KEY|" -e "s|__LIMIT__|$LIMIT|" -e "s|__REF__|${GITHUB_REF_NAME}|" \
+              scripts/aws_userdata.sh > ud.sh
+          AMI=$(aws ec2 describe-images --owners 099720109477 \
+                --filters "Name=name,Values=ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*" "Name=state,Values=available" \
+                --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)
+          echo "image $AMI"
+          MKT=()
+          [ "$MARKET" = "spot" ] && MKT=(--instance-market-options '{"MarketType":"spot","SpotOptions":{"SpotInstanceType":"one-time","InstanceInterruptionBehavior":"terminate"}}')
+          SUBNETS=$(aws ec2 describe-subnets --filters Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text)
+          ID=""
+          for SN in $SUBNETS; do
+            if OUT=$(aws ec2 run-instances --image-id "$AMI" --instance-type "$TYPE" --subnet-id "$SN" \
+                  --iam-instance-profile Name=nornir-les-runner --instance-initiated-shutdown-behavior terminate \
+                  --user-data file://ud.sh --metadata-options HttpTokens=required "${MKT[@]}" \
+                  --block-device-mappings '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":300,"VolumeType":"gp3","DeleteOnTermination":true}}]' \
+                  --tag-specifications "ResourceType=instance,Tags=[{Key=project,Value=nornir-les},{Key=Name,Value=les-$KEY},{Key=run,Value=$KEY}]" \
+                                       "ResourceType=volume,Tags=[{Key=project,Value=nornir-les},{Key=run,Value=$KEY}]" \
+                  --query 'Instances[0].InstanceId' --output text 2>err.txt); then
+              ID=$OUT; echo "started $ID in $SN"; break
+            fi
+            echo "subnet $SN: $(cat err.txt)"
+          done
+          [ -n "$ID" ] || { echo "Could not start a $TYPE ($MARKET) machine in any zone"; exit 1; }
+          printf '{"key":"%s","instance":"%s","type":"%s","market":"%s","direction":"%s","region":"%s","scale":"%s","started":"%s","github_run":"%s"}\n' \
+            "$KEY" "$ID" "$TYPE" "$MARKET" "$DIR" "$REGION" "$SCALE" "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > launch.json
+          aws s3 cp launch.json "s3://$BUCKET/runs/$KEY/launch.json" --only-show-errors
+          echo "$KEY" > latest.txt; aws s3 cp latest.txt "s3://$BUCKET/runs/latest.txt" --only-show-errors
+          echo "### Run $KEY started on $ID ($TYPE, $MARKET)" >> "$GITHUB_STEP_SUMMARY"
+          cat launch.json
+
+  manage:
+    if: github.event.inputs.action != 'run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ACTION: ${{ github.event.inputs.action }}
+      KEY: ${{ github.event.inputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: ${{ github.event.inputs.action }}
+        run: |
+          set -uo pipefail
+          [ -n "$KEY" ] || KEY=$(aws s3 cp "s3://$BUCKET/runs/latest.txt" - 2>/dev/null)
+          [ -n "$KEY" ] || { echo "no runs yet"; exit 0; }
+          S3="s3://$BUCKET/runs/$KEY"
+          echo "== run $KEY"
+          aws s3 cp "$S3/launch.json" - 2>/dev/null; echo
+          ID=$(aws s3 cp "$S3/launch.json" - 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['instance'])" || true)
+          if [ -n "$ID" ]; then
+            aws ec2 describe-instances --instance-ids "$ID" --query 'Reservations[0].Instances[0].[InstanceId,State.Name,InstanceType,LaunchTime,StateReason.Message]' --output text 2>&1 || true
+          fi
+          case "$ACTION" in
+            status)
+              echo "== status"; aws s3 cp "$S3/status.txt" - 2>/dev/null || echo "(no status yet - the machine is still setting up)"
+              echo "== end of the PALM log"; aws s3 cp "$S3/log_tail.txt" - 2>/dev/null | grep -v '^\s*$' | tail -40 || true
+              echo "== files"; aws s3 ls "$S3/" --recursive --human-readable | tail -40
+              echo "== machines running"; aws ec2 describe-instances --filters Name=tag:project,Values=nornir-les Name=instance-state-name,Values=pending,running,stopping,shutting-down \
+                  --query 'Reservations[].Instances[].[InstanceId,State.Name,InstanceType,LaunchTime,Tags[?Key==`run`]|[0].Value]' --output text
+              ;;
+            stop)
+              [ -n "$ID" ] && aws ec2 terminate-instances --instance-ids "$ID" --output text
+              ;;
+            collect)
+              python3 - "$S3" <<'EOF'
+          import json, subprocess, sys
+          s3 = sys.argv[1]
+          launch = json.loads(subprocess.run(["aws", "s3", "cp", s3 + "/launch.json", "-"], capture_output=True, text=True).stdout)
+          dest = f"results/{launch['region']}/{launch['direction']}" + ("" if launch.get("scale", "1") == "1" else f"_s{launch['scale']}")
+          subprocess.run(["aws", "s3", "cp", s3 + "/results", dest, "--recursive", "--only-show-errors"], check=True)
+          subprocess.run(["aws", "s3", "cp", s3 + "/status.txt", dest + "/status.txt", "--only-show-errors"])
+          json.dump(launch, open(dest + "/launch.json", "w"), indent=1)
+          print(dest); open("dest.txt", "w").write(dest)
+          EOF
+              DEST=$(cat dest.txt); ls -la "$DEST"
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add "$DEST"
+              git commit -m "Regional LES results: $KEY" || echo "nothing to commit"
+              git pull --rebase --quiet && git push
+              ;;
+          esac
