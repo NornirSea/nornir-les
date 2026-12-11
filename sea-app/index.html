@@ -774,7 +774,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.49.1', APP_DATE = '11 Dec 2026';
+const APP_VERSION = '1.50.0', APP_DATE = '11 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1739,10 +1739,12 @@ maplibregl.addProtocol('nzc', async params => {
   const t = (await nzBundle(z, bx, by)).get((x - (bx << s)) * 256 + (y - (by << s)));
   return { data: t ? await gunzip(t) : new ArrayBuffer(0) };
 });
+// depth areas as on a paper chart: drying green, then blues getting lighter with depth, deep water white
+const DEPTHS = [0, 2, 5, 10, 20, 30, 50];                                           // area colour steps (m, chart datum)
 function chartColours() {
-  return NIGHT ? { dry: '#3a2a14', d2: '#6e1a10', d5: '#5c140c', d10: '#4c100a', d20: '#3f0d08', deep: '#330a06', line: '#a8463a', snd: '#ff9a8a', haz: '#ffd166' }
-    : darkMap() ? { dry: '#3b4a34', d2: '#1f5a86', d5: '#1a4b70', d10: '#163f5f', d20: '#123450', deep: '#0e2a42', line: '#5f8fb8', snd: '#cfe3f5', haz: '#ff6fae' }
-    : { dry: '#c7d6a3', d2: '#7fb6e3', d5: '#9ccaee', d10: '#bcdcf4', d20: '#d6eaf8', deep: '#eef6fc', line: '#4f86b5', snd: '#1d3b57', haz: '#c4006b' };
+  return NIGHT ? { dry: '#4a3a12', a: ['#7a1c10', '#661810', '#53140d', '#43100b', '#360d09', '#2c0b07', '#240906'], line: '#c0574a', snd: '#ff9a8a', haz: '#ffd166' }
+    : darkMap() ? { dry: '#4b5c33', a: ['#2f74b0', '#285f92', '#214f7a', '#1b4266', '#173856', '#132f48', '#10273c'], line: '#7fb0dc', snd: '#d6e8f7', haz: '#ff6fae' }
+    : { dry: '#c2d59a', a: ['#5ea4e0', '#86bbea', '#a9cff2', '#c7e0f7', '#dcecfa', '#ebf4fc', '#ffffff'], line: '#3f78a8', snd: '#1d3b57', haz: '#c4006b' };
 }
 async function addCharts() {
   if (!$('lChart').checked || typeof DecompressionStream === 'undefined') return;
@@ -1755,12 +1757,18 @@ async function addCharts() {
     under = (wi >= 0 ? L[wi + 1] : L.find(l => l.type === 'symbol'))?.id, top = L.find(l => l.type === 'symbol')?.id;
   const c = chartColours(), font = MB.on ? ['DIN Pro Regular', 'Arial Unicode MS Regular'] : ['Noto Sans Regular'];
   const d1 = num('drval1'), halo = darkMap() ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.8)';
-  CB.forEach((b, i) => map.addLayer({ id: 'nzc_dep_' + b, type: 'fill', source: 'nzc', 'source-layer': 'dep_' + b, minzoom: CBZ[i],
-    paint: { 'fill-color': ['step', d1, c.dry, 0, c.d2, 2, c.d5, 5, c.d10, 10, c.d20, 20, c.deep], 'fill-antialias': false } }, under));
-  CB.forEach((b, i) => {      // contours from one band at a time (its own zooms); soundings from every band, finer ones placed first
-    const end = i < CB.length - 1 ? CBZ[i + 1] : 24;
-    map.addLayer({ id: 'nzc_cnt_' + b, type: 'line', source: 'nzc', 'source-layer': 'cnt_' + b, minzoom: CBZ[i], maxzoom: end,
-      paint: { 'line-color': c.line, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .4, 12, .8, 16, 1.2], 'line-opacity': .9 } }, top);
+  // each depth area its own colour, and each chart's depth lines drawn straight over its own areas: a more detailed
+  // chart's areas then cover the general chart's areas and lines, so lines never double up
+  CB.forEach((b, i) => {
+    map.addLayer({ id: 'nzc_dep_' + b, type: 'fill', source: 'nzc', 'source-layer': 'dep_' + b, minzoom: CBZ[i],
+      paint: { 'fill-color': ['step', d1, c.dry, ...DEPTHS.flatMap((d, k) => [d, c.a[k]])], 'fill-antialias': false } }, under);
+    map.addLayer({ id: 'nzc_cnl_' + b, type: 'line', source: 'nzc', 'source-layer': 'cnt_' + b, minzoom: CBZ[i],
+      paint: { 'line-color': c.line, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .5, 12, .9, 16, 1.4], 'line-opacity': .85 } }, under);
+  });
+  CB.forEach((b, i) => {      // depth line labels and soundings from every band, finer ones placed first (no doubles)
+    map.addLayer({ id: 'nzc_cnt_' + b, type: 'symbol', source: 'nzc', 'source-layer': 'cnt_' + b, minzoom: Math.max(CBZ[i], 10), layout: {
+      'symbol-placement': 'line', 'symbol-spacing': 260, 'text-field': ['number-format', num('valdco'), { 'max-fraction-digits': 1 }], 'text-font': font, 'text-size': 10,
+      'text-rotation-alignment': 'map', 'text-keep-upright': true }, paint: { 'text-color': c.line, 'text-halo-color': halo, 'text-halo-width': 1.5 } }, top);
     map.addLayer({ id: 'nzc_snd_' + b, type: 'symbol', source: 'nzc', 'source-layer': 'snd_' + b, minzoom: Math.max(CBZ[i], 10), layout: {
       'text-field': ['let', 'd', ['coalesce', num('depth'), num('valsou')], ['case', ['<', ['abs', ['var', 'd']], 21], ['number-format', ['var', 'd'], { 'max-fraction-digits': 1 }], ['number-format', ['var', 'd'], { 'max-fraction-digits': 0 }]]],
       'text-font': font, 'text-size': 10.5, 'text-padding': 1 }, paint: { 'text-color': c.snd, 'text-halo-color': halo, 'text-halo-width': 1 } }, top);
