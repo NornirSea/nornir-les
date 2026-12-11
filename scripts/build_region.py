@@ -224,15 +224,16 @@ def main():
     pts = root.nx * root.ny * vert["nz_root"]
     print(f"  grid {root.nx} x {root.ny} x {vert['nz_root']} = {pts / 1e6:.1f} M points; uniform to {vert['root_stretch_start']:.0f} m, "
           f"top {vert['root_top']:.0f} m; end {vert['end_time']:.0f} s, averaging from {vert['skip_time']:.0f} s, gusts from {vert['gust_from']:.0f} s")
-    print(f"  terrain max {sr['zt_max']:.0f} m; LiDAR {sr['lidar_share'] * 100:.0f}% of cells; water {sr['water_share'] * 100:.0f}%, "
+    print(f"  terrain max {sr['zt_max']:.0f} m; LiDAR {sr['lidar_share'] / max(1e-6, 1 - sr['water_share']) * 100:.0f}% of the land; water {sr['water_share'] * 100:.0f}%, "
           f"treed {sr['tree_share'] * 100:.0f}%, building cells {sr['building_cells']}; bridge {sr['bridge']}")
     print(f"  {sum(s['inside'] for s in sensors)} of {len(sensors)} sensors inside; 50 m box {box}; {vert['masks']} masks")
     if not synthetic and scale == 1.0:
         probs = []
         if sr["zt_max"] < 900:
             probs.append(f"terrain max only {sr['zt_max']:.0f} m - kunanyi missing?")
-        if sr["lidar_share"] < 0.3:
-            probs.append(f"LiDAR covers only {sr['lidar_share'] * 100:.0f}% of cells")
+        land = max(1e-6, 1.0 - sr["water_share"])
+        if sr["lidar_share"] / land < 0.3:
+            probs.append(f"LiDAR covers only {sr['lidar_share'] / land * 100:.0f}% of the land")
         if sum(s["inside"] for s in sensors) < len(sensors) - 1:
             probs.append("sensors outside the grid")
         if probs:

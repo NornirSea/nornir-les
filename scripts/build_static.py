@@ -155,44 +155,66 @@ def real_layers(base, frame, log=print):
                   dst_transform=dst_tr, dst_crs=dst_crs, dst_nodata=np.nan, resampling=how)
         return out
 
-    # 1. GA 5 m LiDAR (bare earth), tiles of 0.05 deg from the WCS in native GDA94
+    # 1. GA 5 m LiDAR (bare earth), tiles of 0.05 deg from the WCS in native GDA94. Regional runs (base grid
+    #    coarser than 10 m) fetch the same tiles in parallel and average each one down to about the base grid.
     WCS = "https://services.ga.gov.au/gis/services/DEM_LiDAR_5m_2025/MapServer/WCSServer"
-    # 0.05 deg tiles at ~5 m for the Hobart cases; bigger tiles read at ~base resolution for regional runs
-    step, px = (0.05, 1000) if base.res <= 10 else (0.25, int(round(0.25 * 111000 / base.res)))
-    res_deg = step / px
+    step, px = 0.05, 1000
+    agg = 1 if base.res <= 10 else max(1, int(round(base.res / 5.0)))
+    while px % agg:
+        agg -= 1
+    opx = px // agg
+    res_deg = step / opx
     t_lon0, t_lat0 = math.floor(lon1 / step) * step, math.floor(lat1 / step) * step
     nlon, nlat = int(math.ceil((lon2 - t_lon0) / step)), int(math.ceil((lat2 - t_lat0) / step))
-    mosaic = np.full((nlat * px, nlon * px), np.nan, np.float32)
-    got = 0
-    for j in range(nlat):
-        for i in range(nlon):
-            b = (t_lon0 + i * step, t_lat0 + j * step, t_lon0 + (i + 1) * step, t_lat0 + (j + 1) * step)
-            params = dict(service="WCS", request="GetCoverage", version="1.0.0", coverage="1", crs="EPSG:4283",
-                          response_crs="EPSG:4283", bbox=",".join(f"{v:.6f}" for v in b),
-                          width=px, height=px, format="GeoTIFF")
-            body = b""
-            for attempt in range(4):
-                try:
-                    r = requests.get(WCS, params=params, timeout=180)
-                    body = r.content
-                    if body[:4] in (b"II*\x00", b"MM\x00*"):
-                        break
-                except Exception as ex:
-                    log(f"  LiDAR tile {i},{j} attempt {attempt + 1}: {ex}")
-            if body[:4] not in (b"II*\x00", b"MM\x00*"):
-                log(f"  LiDAR tile {i},{j}: no data returned")
+    mosaic = np.full((nlat * opx, nlon * opx), np.nan, np.float32)
+
+    def lidar_tile(ij):
+        i, j = ij
+        b = (t_lon0 + i * step, t_lat0 + j * step, t_lon0 + (i + 1) * step, t_lat0 + (j + 1) * step)
+        params = dict(service="WCS", request="GetCoverage", version="1.0.0", coverage="1", crs="EPSG:4283",
+                      response_crs="EPSG:4283", bbox=",".join(f"{v:.6f}" for v in b),
+                      width=px, height=px, format="GeoTIFF")
+        body = b""
+        for attempt in range(4):
+            try:
+                r = requests.get(WCS, params=params, timeout=180)
+                body = r.content
+                if body[:4] in (b"II*\x00", b"MM\x00*"):
+                    break
+            except Exception as ex:
+                log(f"  LiDAR tile {i},{j} attempt {attempt + 1}: {ex}")
+        if body[:4] not in (b"II*\x00", b"MM\x00*"):
+            return i, j, None
+        with MemoryFile(body) as mf, mf.open() as ds:
+            a = ds.read(1).astype(np.float32)
+            if ds.nodata is not None:
+                a[a == ds.nodata] = np.nan
+        a[(a < -50) | (a > 2000)] = np.nan
+        a[a == 0] = np.nan              # outside its LiDAR coverage the service returns 0, not no-data
+        a = a[:px, :px]
+        if a.shape != (px, px):
+            a = np.pad(a, ((0, px - a.shape[0]), (0, px - a.shape[1])), constant_values=np.nan)
+        if agg > 1:                     # block mean of the LiDAR pixels present (blocks with under 1/4 data -> no data)
+            blk = a.reshape(opx, agg, opx, agg)
+            n = np.isfinite(blk).sum((1, 3))
+            with np.errstate(invalid="ignore"):
+                a = np.where(n >= agg * agg / 4, np.nansum(blk, (1, 3)) / np.maximum(n, 1), np.nan).astype(np.float32)
+        return i, j, a
+
+    from concurrent.futures import ThreadPoolExecutor
+    got, empty = 0, 0
+    with ThreadPoolExecutor(max_workers=1 if agg == 1 else 8) as pool:
+        for i, j, a in pool.map(lidar_tile, [(i, j) for j in range(nlat) for i in range(nlon)]):
+            if a is None:
+                empty += 1
+                if agg == 1:
+                    log(f"  LiDAR tile {i},{j}: no data returned")
                 continue
-            with MemoryFile(body) as mf, mf.open() as ds:
-                a = ds.read(1).astype(np.float32)
-                if ds.nodata is not None:
-                    a[a == ds.nodata] = np.nan
-                a[(a < -50) | (a > 2000)] = np.nan
-                a[a == 0] = np.nan          # outside its LiDAR coverage the service returns 0, not no-data
-                a = a[:px, :px]
-            r0 = (nlat - 1 - j) * px            # mosaic row 0 = north
-            mosaic[r0:r0 + a.shape[0], i * px:i * px + a.shape[1]] = a
+            r0 = (nlat - 1 - j) * opx            # mosaic row 0 = north
+            mosaic[r0:r0 + opx, i * opx:(i + 1) * opx] = a
             got += 1
-    log(f"  LiDAR: {got} of {nlat * nlon} tiles, {np.isfinite(mosaic).mean() * 100:.0f}% of the mosaic has data")
+    log(f"  LiDAR: {got} of {nlat * nlon} tiles ({empty} empty), {np.isfinite(mosaic).mean() * 100:.0f}% of the mosaic has data"
+        + (f", averaged {agg}x{agg}" if agg > 1 else ""))
     mos_tr = from_origin(t_lon0, t_lat0 + nlat * step, res_deg, res_deg)
     dem = warp(mosaic, mos_tr, "EPSG:4283", Resampling.average, np.nan)
 
