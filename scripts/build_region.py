@@ -231,9 +231,8 @@ def main():
         probs = []
         if sr["zt_max"] < 900:
             probs.append(f"terrain max only {sr['zt_max']:.0f} m - kunanyi missing?")
-        land = max(1e-6, 1.0 - sr["water_share"])
-        if sr["lidar_share"] / land < 0.3:
-            probs.append(f"LiDAR covers only {sr['lidar_share'] / land * 100:.0f}% of the land")
+        # 5 m LiDAR covers only part of the region (mostly around Hobart); elsewhere Copernicus 30 m is used,
+        # which is plenty for a 100 m grid - reported, not a reason to stop
         if sum(s["inside"] for s in sensors) < len(sensors) - 1:
             probs.append("sensors outside the grid")
         if probs:

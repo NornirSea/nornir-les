@@ -94,7 +94,7 @@ jobs:
           edge = info["vertical"].get("edge_masks") or {}
           run = info["run"]
           for face, m in edge.items():
-              fs = [f for f in glob.glob(os.path.expanduser(f"~/palm/JOBS/{run}/OUTPUT/*masked*")) if f"M{m:02d}" in f]
+              fs = [f for f in glob.glob(os.path.expanduser(f"~/palm/JOBS/{run}/OUTPUT/*masked*")) if f"_masked_M{m:03d}" in f]
               if not fs:
                   print(f"edge {face}: no file"); continue
               nc = Dataset(fs[0]); print(f"edge {face} ({os.path.basename(fs[0])}):", {k: nc.variables[k].shape for k in nc.variables}); nc.close()
