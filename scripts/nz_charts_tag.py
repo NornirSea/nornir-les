@@ -22,14 +22,24 @@ def lons(c):
 def fix_dateline(g):
     """geometry dict -> geometry dict inside -180..180, or None if nothing is left"""
     xs = list(lons(g['coordinates']))
+    geom = None
+    if max(xs) - min(xs) > 180:          # crosses 180 written with negative longitudes (179 ... -179): make it 179 ... 181
+        geom = shape(shift_neg(g)); xs = [x + 360 if x < 0 else x for x in xs]
     if max(xs) <= 180 and min(xs) >= -180: return g
-    geom = shape(g)
+    geom = geom or shape(g)
     if min(xs) >= 180: return mapping(affinity.translate(geom, -360))
     w = geom.intersection(WEST); e = affinity.translate(geom.intersection(EAST), -360)
     parts = [p for p in (w, e) if not p.is_empty]
     if not parts: return None
     u = parts[0] if len(parts) == 1 else parts[0].union(parts[1]) if geom.geom_type.endswith('Point') else type_join(parts)
     return mapping(u)
+
+
+def shift_neg(g):
+    def f(c):
+        if isinstance(c[0], (int, float)): return [c[0] + 360 if c[0] < 0 else c[0], *c[1:]]
+        return [f(p) for p in c]
+    return {'type': g['type'], 'coordinates': f(g['coordinates'])}
 
 
 def type_join(parts):
