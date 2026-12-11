@@ -774,7 +774,7 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.51.0', APP_DATE = '11 Dec 2026';
+const APP_VERSION = '1.52.0', APP_DATE = '11 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1712,11 +1712,10 @@ function addSeamarks() {
 }
 // ---------- NZ charts: LINZ chart data (from the official NZ ENCs, CC BY 4.0) as vector tiles. The website only sends
 // whole files, so the tiles come in small bundles (16 x 16 tiles of one zoom; see nornir-les scripts/nz_charts_bundle.py):
-// the bundle for the part of the map on screen is downloaded once and its tiles read from it. Each chart scale band is
-// its own tile layer, starting at its own zoom; drawn coarse first, so a detailed chart covers the general one.
+// the bundle for the part of the map on screen is downloaded once and its tiles read from it. The chart scales are
+// merged into one chart per zoom range and fitted to the map's coastline when the files are built.
 // Not for navigation: LINZ's copy is updated every 6 months, less often than Notices to Mariners.
 const CHART_IDX = new URL('charts/nz.json', location.href).href;
-const CB = ['b0', 'b1', 'b2', 'b3', 'b4'], CBZ = [3, 7, 9, 11, 13];               // bands, coarse to fine, and the zoom each starts at
 const num = k => ['to-number', ['coalesce', ['get', k], ['get', k.toUpperCase()]], -999];
 let CHARTS = null;                                                                  // the bundle list, once fetched
 const NZB = new Map();                                                              // bundles read lately: key -> Promise<Map>
@@ -1750,7 +1749,7 @@ async function addCharts() {
   if (!$('lChart').checked || typeof DecompressionStream === 'undefined') return;
   if (!CHARTS) { try { const c = await (await fetch(CHART_IDX)).json(); c.has = {}; for (const z in c.bundles) c.has[z] = new Set(c.bundles[z]); CHARTS = c; }
     catch (e) { console.warn('charts', e); return; } }
-  if (!map.getStyle() || map.getLayer('nzc_dep_b0')) return;
+  if (!map.getStyle() || map.getLayer('nzc_dep')) return;
   if (!map.getSource('nzc')) map.addSource('nzc', { type: 'vector', tiles: ['nzc://{z}/{x}/{y}'], minzoom: CHARTS.minzoom, maxzoom: CHARTS.maxzoom,
     attribution: 'Charts: <a href="https://data.linz.govt.nz">LINZ</a> CC BY 4.0 (not for navigation)' });
   // charts go just above the map's own water: after its LAST water or sea-depth fill (the Mapbox styles draw a water
@@ -1759,42 +1758,27 @@ async function addCharts() {
     under = (wi >= 0 ? L[wi + 1] : L.find(l => l.type === 'symbol'))?.id, top = L.find(l => l.type === 'symbol')?.id;
   const c = chartColours(), font = MB.on ? ['DIN Pro Regular', 'Arial Unicode MS Regular'] : ['Noto Sans Regular'];
   const d1 = num('drval1'), halo = darkMap() ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.8)';
-  // each chart scale draws its own water (a colour per depth area), its own land, its depth lines and its coastline,
-  // in that order, coarse to fine: the chart's water and land always meet, and a more detailed chart covers the
-  // general one, lines included. Chart land takes the map's own land colour, so it blends into the land beyond the
-  // chart; the map's hill shading, roads and labels still draw over it. Not on satellite (it would hide the imagery).
-  const land = L.find(l => l.type === 'background')?.paint?.['background-color'] || (darkMap() ? '#11161b' : '#e9edf0'), sat = styleName === 'satellite';
-  CB.forEach((b, i) => {
-    map.addLayer({ id: 'nzc_dep_' + b, type: 'fill', source: 'nzc', 'source-layer': 'dep_' + b, minzoom: CBZ[i],
-      paint: { 'fill-color': ['step', d1, c.dry, ...DEPTHS.flatMap((d, k) => [d, c.a[k]])], 'fill-antialias': false } }, under);
-    if (!sat) map.addLayer({ id: 'nzc_lnd_' + b, type: 'fill', source: 'nzc', 'source-layer': 'lnd_' + b, minzoom: CBZ[i],
-      paint: { 'fill-color': land, 'fill-antialias': false } }, under);
-    map.addLayer({ id: 'nzc_cnl_' + b, type: 'line', source: 'nzc', 'source-layer': 'cnt_' + b, minzoom: CBZ[i],
-      paint: { 'line-color': c.line, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .5, 12, .9, 16, 1.4], 'line-opacity': .85 } }, under);
-    map.addLayer({ id: 'nzc_cst_' + b, type: 'line', source: 'nzc', 'source-layer': 'cst_' + b, minzoom: CBZ[i],
-      paint: { 'line-color': NIGHT ? '#ff7a66' : darkMap() ? '#e6ecf0' : '#0b1218', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 1.2, 16, 1.5] } }, under);
-  });
-  // the map's own coastline goes under the charts, so where a chart covers it only the chart's coastline shows
-  if (map.getLayer('coast')) map.moveLayer('coast', 'nzc_dep_b0');
-  CB.forEach((b, i) => {      // depth line labels and soundings from every band, finer ones placed first (no doubles)
-    map.addLayer({ id: 'nzc_cnt_' + b, type: 'symbol', source: 'nzc', 'source-layer': 'cnt_' + b, minzoom: Math.max(CBZ[i], 10), layout: {
-      'symbol-placement': 'line', 'symbol-spacing': 260, 'text-field': ['number-format', num('valdco'), { 'max-fraction-digits': 1 }], 'text-font': font, 'text-size': 10,
-      'text-rotation-alignment': 'map', 'text-keep-upright': true }, paint: { 'text-color': c.line, 'text-halo-color': halo, 'text-halo-width': 1.5 } }, top);
-    map.addLayer({ id: 'nzc_snd_' + b, type: 'symbol', source: 'nzc', 'source-layer': 'snd_' + b, minzoom: Math.max(CBZ[i], 10), layout: {
-      'text-field': ['let', 'd', ['coalesce', num('depth'), num('valsou')], ['case', ['<', ['abs', ['var', 'd']], 21], ['number-format', ['var', 'd'], { 'max-fraction-digits': 1 }], ['number-format', ['var', 'd'], { 'max-fraction-digits': 0 }]]],
-      'text-font': font, 'text-size': 10.5, 'text-padding': 1 }, paint: { 'text-color': c.snd, 'text-halo-color': halo, 'text-halo-width': 1 } }, top);
-  });
-  CB.forEach((b, i) => {      // hazards: every band, never hidden by other labels
-    for (const [kind, t, z] of [['rck', ['case', ['in', num('watlev'), ['literal', [4, 5]]], '*', '+'], 11], ['wrk', 'Wk', 11], ['obs', 'Obstn', 12]]) {
-      if (b === 'b0' && kind === 'wrk') continue;
-      map.addLayer({ id: `nzc_${kind}_${b}`, type: 'symbol', source: 'nzc', 'source-layer': `${kind}_${b}`, minzoom: Math.max(CBZ[i], z),
-        layout: { 'text-field': t, 'text-font': font, 'text-size': kind === 'rck' ? 15 : 11, 'text-allow-overlap': true, 'text-ignore-placement': true },
-        paint: { 'text-color': c.haz, 'text-halo-color': halo, 'text-halo-width': 1.2 } }, top);
-    }
-  });
+  // one chart per zoom range, already fitted to the map's own coastline when the chart files were built (nornir-les
+  // scripts/nz_charts_merge.py): depth areas, then depth lines, both just above the map's water and below land,
+  // roads and labels; gap=1 marks water the map has but the chart doesn't, shown as 0-2 m
+  map.addLayer({ id: 'nzc_dep', type: 'fill', source: 'nzc', 'source-layer': 'dep',
+    paint: { 'fill-color': ['step', d1, c.dry, ...DEPTHS.flatMap((d, k) => [d, c.a[k]])], 'fill-antialias': false } }, under);
+  map.addLayer({ id: 'nzc_cnl', type: 'line', source: 'nzc', 'source-layer': 'cnt',
+    paint: { 'line-color': c.line, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .5, 12, .9, 16, 1.4], 'line-opacity': .85 } }, under);
+  map.addLayer({ id: 'nzc_cnt', type: 'symbol', source: 'nzc', 'source-layer': 'cnt', minzoom: 10, layout: {
+    'symbol-placement': 'line', 'symbol-spacing': 260, 'text-field': ['number-format', num('valdco'), { 'max-fraction-digits': 1 }], 'text-font': font, 'text-size': 10,
+    'text-rotation-alignment': 'map', 'text-keep-upright': true }, paint: { 'text-color': c.line, 'text-halo-color': halo, 'text-halo-width': 1.5 } }, top);
+  map.addLayer({ id: 'nzc_snd', type: 'symbol', source: 'nzc', 'source-layer': 'snd', minzoom: 10, layout: {
+    'text-field': ['let', 'd', num('depth'), ['case', ['<', ['abs', ['var', 'd']], 21], ['number-format', ['var', 'd'], { 'max-fraction-digits': 1 }], ['number-format', ['var', 'd'], { 'max-fraction-digits': 0 }]]],
+    'text-font': font, 'text-size': 10.5, 'text-padding': 1 }, paint: { 'text-color': c.snd, 'text-halo-color': halo, 'text-halo-width': 1 } }, top);
+  // rocks, wrecks and obstructions: never hidden by other labels
+  for (const [kind, t, z] of [['rck', ['case', ['in', num('watlev'), ['literal', [4, 5]]], '*', '+'], 11], ['wrk', 'Wk', 11], ['obs', 'Obstn', 12]])
+    map.addLayer({ id: 'nzc_' + kind, type: 'symbol', source: 'nzc', 'source-layer': 'haz', minzoom: z, filter: ['==', ['get', 'kind'], kind],
+      layout: { 'text-field': t, 'text-font': font, 'text-size': kind === 'rck' ? 15 : 11, 'text-allow-overlap': true, 'text-ignore-placement': true },
+      paint: { 'text-color': c.haz, 'text-halo-color': halo, 'text-halo-width': 1.2 } }, top);
 }
 function chartVis() { const v = $('lChart').checked ? 'visible' : 'none'; store('L_lChart', $('lChart').checked);
-  if (!map.getLayer('nzc_dep_b0') && $('lChart').checked) { addCharts(); return; }
+  if (!map.getLayer('nzc_dep') && $('lChart').checked) { addCharts(); return; }
   for (const l of map.getStyle().layers) if (l.id.startsWith('nzc_')) map.setLayoutProperty(l.id, 'visibility', v); }
 function setStyle(name) {
   styleName = STYLES[name] ? name : 'positron'; store('style2', styleName);
