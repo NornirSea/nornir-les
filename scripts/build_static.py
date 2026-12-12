@@ -237,11 +237,17 @@ def real_layers(base, frame, log=print):
     log(f"  Copernicus fallback covers {np.isfinite(fb).mean() * 100:.0f}%")
 
     # 3. ESA WorldCover: water (80) and built-up (50) fractions
+    #    WorldCover has no data (class 0) over open ocean away from the coast: those cells are left unknown here
+    #    and decided below from the terrain (sea level = sea), not counted as land
     water = np.full(shape, np.nan, np.float32); urban = np.full(shape, np.nan, np.float32)
     for url, lc, tr, crs in worldcover_tiles(lon1, lat1, lon2, lat2, base.res):
+        valid = (lc != 0).astype(np.float32)
+        v_ = warp(valid, tr, crs, Resampling.average)
         w_ = warp((lc == 80).astype(np.float32), tr, crs, Resampling.average)
         u_ = warp((lc == 50).astype(np.float32), tr, crs, Resampling.average)
-        ok = np.isfinite(w_); water[ok] = w_[ok]; urban[ok] = u_[ok]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            ok = np.isfinite(v_) & (v_ >= 0.5)
+            water[ok] = (w_[ok] / v_[ok]); urban[ok] = (u_[ok] / v_[ok])
     log(f"  WorldCover: water {np.nanmean(water) * 100:.0f}%, built-up {np.nanmean(urban) * 100:.0f}% of the area")
 
     # 4. Meta/WRI 1 m canopy height, read at ~4 m from each z10 tile that touches the area
@@ -275,6 +281,13 @@ def real_layers(base, frame, log=print):
                         f"{np.median(a[a >= 3]) if (a >= 3).any() else 0:.0f} m")
             except Exception as ex:
                 log(f"  canopy tile {qk}: {type(ex).__name__}: {ex}")
+    # cells with no land-cover data: sea where both terrain sources are missing or at sea level, otherwise land
+    unk = ~np.isfinite(water)
+    if unk.any():
+        z = np.where(np.isfinite(dem), dem, fb)
+        sea = unk & (~np.isfinite(z) | (z <= 1.0))
+        water[sea] = 1.0
+        log(f"  land cover: {unk.mean() * 100:.1f}% of the area had no data; {sea.mean() * 100:.1f}% of the area set to sea (terrain at sea level)")
     return dict(dem=dem, dem_fallback=fb, water=np.nan_to_num(water), urban=np.nan_to_num(urban),
                 chm_mean=chm_mean, tree_frac=tree_frac, source="real")
 

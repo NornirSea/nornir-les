@@ -98,12 +98,12 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box):
          "    create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,",
          f"    disturbance_level_b = {3 * root.dz:.1f}, disturbance_level_t = 600.0,",
          "    dt_run_control = 60.0, dt_dots = 60.0,",
-         "    ! mask 1: speed maps, 1-3 levels above the surface, every 5 min",
+         "    ! mask 1: speed maps, 1-3 levels above the surface (every map_dt s, default 5 min)",
          "    data_output_masks(1,:) = 'u', 'v', 'w',",
          f"    mask_x_loop(1,:) = {root.dx / 2:.1f}, {root.L - root.dx / 2:.1f}, {root.dx:.1f},",
          f"    mask_y_loop(1,:) = {root.dx / 2:.1f}, {root.W - root.dx / 2:.1f}, {root.dx:.1f},",
          "    mask_k_over_surface(1,:) = 1, 2, 3,",
-         f"    dt_domask(1) = 300.0, skip_time_domask(1) = {skip:.1f},",
+         f"    dt_domask(1) = {float(reg.get('map_dt', 300.0)):.1f}, skip_time_domask(1) = {skip:.1f},",
          *[l.replace(f"skip_time_domask(2) = {skip:.1f}", f"skip_time_domask(2) = {gust_from:.1f}") for l in bn.gust_mask(2, root, skip)]]
     m = 2
     for s in sensors:
