@@ -24,4 +24,5 @@ jobs:
       - run: |
           cd ~/palm_src; ls | head
           if [ -n "${{ github.event.inputs.lines }}" ]; then F=${{ github.event.inputs.lines }}; P=$(find . -name "${F%%:*}" | head -1); R=${F#*:}; echo "=== $P $R"; sed -n "${R%-*},${R#*-}p" "$P" | cat -n | sed "s/^ */L/"; exit 0; fi
+          if [ "${{ github.event.inputs.files }}" = "ALL" ]; then grep -rn -i -E "${{ github.event.inputs.pattern }}" packages/palm/model/src | sed 's|packages/palm/model/src/||' | head -120; exit 0; fi
           for f in ${{ github.event.inputs.files }}; do P=$(find . -name "$f" | head -1); echo "=== $P"; grep -n -i -E "${{ github.event.inputs.pattern }}" "$P" | head -80; done
