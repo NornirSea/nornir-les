@@ -48,6 +48,19 @@ for shp in sys.argv[3:]:
             geoms.append(g)
 land_ref = shapely.union_all(geoms) if geoms else None
 ref = shapely.contains_xy(land_ref, LON, LAT) if land_ref is not None else np.zeros_like(water)
+OSM = os.environ.get("OSM_WATER")                 # OpenStreetMap water polygons (detailed coastline), if given
+if OSM and os.path.exists(OSM):
+    og = []
+    for sr in shapefile.Reader(OSM).iterShapes():
+        if sr.bbox[2] < bb.bounds[0] or sr.bbox[0] > bb.bounds[2] or sr.bbox[3] < bb.bounds[1] or sr.bbox[1] > bb.bounds[3]:
+            continue
+        g = shape(sr.__geo_interface__)
+        og.append(g if g.is_valid else g.buffer(0))
+    osm_water = shapely.contains_xy(shapely.union_all(og), LON, LAT) if og else np.zeros_like(water)
+    ref = ~osm_water                               # land = not OSM sea water
+    rep.append("reference coastline: OpenStreetMap water polygons")
+else:
+    rep.append("reference coastline: Natural Earth 10 m (coarse: small bays and rivers show as land)")
 inner = np.ones_like(water)                               # ignore the tapered edges (flattened on purpose)
 e = int(round(3500 / dx)); inner[:, :e] = False; inner[:, -int(round(3000 / dx)):] = False
 s_ = int(round(1500 / dx)); inner[:s_] = False; inner[-s_:] = False
@@ -115,7 +128,11 @@ rep.append(f"edges: inflow/outflow columns max terrain {edge.max():.1f} m (expec
 if edge.max() > 0.5:
     problems.append("terrain not flat at the inflow/outflow edges")
 steep = np.hypot(*np.gradient(zt, dx))
-rep.append(f"slopes: 99.9% under {np.percentile(steep, 99.9):.2f}, max {steep.max():.2f} (rise/run per 100 m cell)")
+rep.append(f"slopes: 99.9% under {np.percentile(steep, 99.9):.2f}, max {steep.max():.2f} (rise/run per cell); {int((steep > 2).sum())} cells steeper than 2")
+rep.append(f"inland water above sea level kept at its height: {st.get('lake_cells', 'n/a')} cells, highest {st.get('lake_max_height', 0):.0f} m")
+if steep.max() > 3:
+    jj, ii = np.unravel_index(np.argmax(steep), steep.shape)
+    problems.append(f"terrain step of {steep.max()*dx:.0f} m in one cell at {LAT[jj,ii]:.3f}, {LON[jj,ii]:.3f}")
 
 # 4. sensors, box, namelist
 for s in info["sensors"]:

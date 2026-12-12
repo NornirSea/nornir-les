@@ -50,13 +50,14 @@ jobs:
         run: |
           mkdir -p ne && cd ne
           for f in ne_10m_land ne_10m_minor_islands; do curl -fsSL -o $f.zip https://naciscdn.org/naturalearth/10m/physical/$f.zip && unzip -q -o $f.zip; done
-          ls
+          curl -fsSL -o osm.zip https://osmdata.openstreetmap.de/download/water-polygons-split-4326.zip && unzip -q -o osm.zip && rm osm.zip
+          ls; ls water-polygons-split-4326 | head
       - name: Build (full size)
         run: python scripts/build_region.py ${{ github.event.inputs.region }} ${{ matrix.dir }} build 2>&1 | tail -25
       - name: Audit
         id: audit
         continue-on-error: true
-        run: python scripts/region_audit.py build audit ne/ne_10m_land.shp ne/ne_10m_minor_islands.shp
+        run: OSM_WATER=ne/water-polygons-split-4326/water_polygons.shp python scripts/region_audit.py build audit ne/ne_10m_land.shp ne/ne_10m_minor_islands.shp
       - uses: aws-actions/configure-aws-credentials@v4
         if: always()
         with:

@@ -289,7 +289,8 @@ def build_domain(dom, base, layers, lnz0, bld, taper, chm_pack, log=print):
     else:
         w = np.ones_like(XX)
     zt = np.maximum(dem, 0.0) * w
-    zt = np.where(water > 0.5, 0.0, zt)
+    lake = (water > 0.5) & (dem > 5.0)              # inland water above sea level (mountain lakes, dams): keeps its surface height
+    zt = np.where((water > 0.5) & ~lake, 0.0, zt)
     if taper:
         zt[:, :3] = 0.0; zt[:, -3:] = 0.0
     z0 = np.exp(w * lnz + (1 - w) * math.log(Z0_EDGE))
@@ -345,7 +346,7 @@ def build_domain(dom, base, layers, lnz0, bld, taper, chm_pack, log=print):
         lad = lad[:-1]
     zlad = np.arange(lad.shape[0]) * dz; zlad[1:] -= 0.5 * dz
     stats = dict(nx=dom.nx, ny=dom.ny, zt_max=float(zt.max()), lidar_share=lidar_share,
-                 water_share=float((water > 0.5).mean()), tree_share=float((tree_lai > 0).mean()),
+                 water_share=float((water > 0.5).mean()), lake_cells=int(lake.sum()), lake_max_height=float(dem[lake].max()) if lake.any() else 0.0, tree_share=float((tree_lai > 0).mean()),
                  building_cells=int((fa.sum(0) > 0).sum()), building_frontal_m2=float(fa.sum()),
                  bridge=binfo, canopy_levels=int(lad.shape[0] - 1),
                  z0_land_median=float(np.median(z0[water <= 0.5])) if (water <= 0.5).any() else None)
