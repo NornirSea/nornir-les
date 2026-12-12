@@ -37,3 +37,23 @@ for name, (la, lo) in places.items():
         print(f"{name:30s} outside the grid"); continue
     sa, sb = np.nanmean(a[j-1:j+2, i-1:i+2]), np.nanmean(b[j-1:j+2, i-1:i+2])
     print(f"{name:30s} {x/1000:11.1f} {(sa+sb)/2/u10:12.2f} {sa/u10:8.2f} {sb/u10:8.2f} {(sb-sa)/((sa+sb)/2)*100:6.1f}%")
+
+# time series: is the wind still changing? mean speed per 20 km band (over water) and at the places, per snapshot
+print("\nmean speed / inflow per snapshot, water cells, by distance downwind:")
+wat = None
+try:
+    import numpy as _np
+    wpath = os.path.join(os.path.dirname(sys.argv[1]), "maps.npz")
+    if os.path.exists(wpath):
+        wat = _np.load(wpath)["water"][:ny, :nx] > 0.5
+except Exception:
+    wat = None
+hdr = "  t (s) " + "".join(f"{x0//1000:>4d}-{(x0+20000)//1000:<3d}" for x0 in range(0, int(f["L"]), 20000))
+print(hdr)
+for ti in range(n):
+    row = f"  {t[ti]:5.0f} "
+    for x0 in range(0, int(f["L"]), 20000):
+        sel = (X >= x0) & (X < x0 + 20000)
+        blk = S[ti][:, sel] if wat is None else np.where(wat[:, sel], S[ti][:, sel], np.nan)
+        row += f"{np.nanmean(blk)/u10:8.2f}"
+    print(row)

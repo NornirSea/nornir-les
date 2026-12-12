@@ -30,6 +30,7 @@ jobs:
           [ -n "$KEY" ] || KEY=$(aws s3 cp s3://$B/runs/latest.txt -)
           S3=s3://$B/runs/$KEY
           aws s3 cp $S3/results/case.json case.json --only-show-errors
+          aws s3 cp $S3/results/maps.npz maps.npz --only-show-errors || true
           F=$(aws s3 ls $S3/output/ | awk '{print $4}' | grep "_M001\." | head -1)
           aws s3 cp $S3/output/$F m1.nc --only-show-errors
           python scripts/region_check.py case.json m1.nc
