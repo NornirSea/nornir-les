@@ -1,0 +1,50 @@
+# setas_ne: wind from 45.0 deg, grid 1472 x 1408 at 100 m
+reference coastline: OpenStreetMap water polygons
+water 52.8% of cells; reference land 47.6%
+vs Natural Earth (cells >1 km from its coast): 0 sea cells marked land (0.00% of open sea), 6225 land cells marked water (0.74% of solid land)
+   land marked water: 34.9 km2 around -43.177, 147.005
+   land marked water: 4.0 km2 around -43.435, 146.934
+   land marked water: 2.2 km2 around -42.423, 147.355
+   land marked water: 1.8 km2 around -42.548, 147.403
+   land marked water: 1.3 km2 around -42.756, 147.152
+
+place                                   in grid   cell type  terrain (m)  max within 1 km  expected
+kunanyi / Mt Wellington summit          yes       land            1263           1263   1271
+Hartz Peak                              yes       land            1031           1117   1254
+Mt Field East                           outside
+Tasman Island (lighthouse)              yes       land             233            237   276
+Cape Pillar                             yes       land             274            318   250
+Cape Raoul                              yes       land             200            295   230
+Bruny Is: Mt Mangana                    yes       land             368            541   571
+Hobart CBD                              yes       land               9            101   -
+Sandy Bay racing water                  yes       water              0            125   0
+Iron Pot                                yes       water              0             41   -
+Storm Bay middle                        yes       water              0              0   0
+off Tasman Island, 5 km E               yes       water              0              0   0
+south of Cape Bruny, 5 km               yes       water              0              0   0
+Frederick Henry Bay                     yes       water              0              7   0
+Channel off Kettering                   yes       water              0            126   0
+Norfolk Bay                             yes       water              0              0   0
+
+roughness: water median 0.00020 m (expect 0.0002); land median 0.100 m, 90% 0.100 m, max 0.30 m
+trees: 38.3% of cells, 81.0% of land; over water 467 cells
+buildings: 48018 cells with building drag; terrain max 1387 m; LiDAR share 12%
+edges: inflow/outflow columns max terrain 0.0 m (expect 0)
+slopes: 99.9% under 0.80, max 1.63 (rise/run per cell); 0 cells steeper than 2
+inland water above sea level kept at its height: 3612 cells, highest 1134 m
+sensor Newtown Beacon         inside  cell water  mask 3
+sensor Port Tower             inside  cell land  mask 4
+sensor Tasman Bridge South    inside  cell water  mask 5
+sensor Tasman Bridge North    inside  cell water  mask 6
+sensor John Garrow            inside  cell water  mask 7
+50 m box: 16.0 x 16.0 km, top 1600 m, every 10 s; 22% water inside; terrain max in box 1263 m
+vertical: nz 64, uniform 40 m to 1800 m, top 2846 m; terrain max 1387 m
+times: end 9000 s, averaging from 5400 s, gusts from 7200 s; masks 12
+   p3d: neutral = .T., omega = 0.0,
+   p3d: dt_domask(1) = 120.0, skip_time_domask(1) = 5400.0,
+   p3d: bc_lr = 'dirichlet/radiation', bc_ns = 'cyclic', bc_uv_t = 'neumann',
+   p3d: end_time = 9000.0,
+setup: ERA5 2025-26 (12 h), upper-wind ratios scaled to match the tuned profiles (x0.61/0.69/0.69); neutral (air not stable in these hours); rare direction, not yet checked against sensors
+
+PROBLEMS: 0.7% of solid land is marked as water
+AUDIT FOUND PROBLEMS

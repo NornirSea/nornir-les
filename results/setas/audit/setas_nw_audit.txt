@@ -1,16 +1,12 @@
 # setas_nw: wind from 315.0 deg, grid 1472 x 1408 at 100 m
-water 52.3% of cells; reference land 48.3%
-vs Natural Earth (cells >1 km from its coast): 6058 sea cells marked land (0.65% of open sea), 13293 land cells marked water (1.54% of solid land)
-   sea marked land: 16.1 km2 around -43.181, 147.018
-   sea marked land: 2.7 km2 around -43.369, 147.374
-   sea marked land: 2.7 km2 around -43.433, 147.013
-   sea marked land: 2.4 km2 around -42.836, 147.586
-   sea marked land: 2.0 km2 around -43.054, 147.324
-   land marked water: 38.1 km2 around -42.804, 147.519
-   land marked water: 12.0 km2 around -42.752, 147.211
-   land marked water: 8.4 km2 around -43.022, 147.943
-   land marked water: 5.3 km2 around -42.968, 147.523
-   land marked water: 3.6 km2 around -43.022, 147.440
+reference coastline: OpenStreetMap water polygons
+water 52.3% of cells; reference land 48.1%
+vs Natural Earth (cells >1 km from its coast): 0 sea cells marked land (0.00% of open sea), 6277 land cells marked water (0.75% of solid land)
+   land marked water: 34.7 km2 around -43.178, 147.005
+   land marked water: 4.0 km2 around -43.436, 146.933
+   land marked water: 2.1 km2 around -42.423, 147.355
+   land marked water: 2.1 km2 around -42.764, 147.133
+   land marked water: 1.8 km2 around -42.549, 147.402
 
 place                                   in grid   cell type  terrain (m)  max within 1 km  expected
 kunanyi / Mt Wellington summit          yes       land            1261           1262   1271
@@ -34,7 +30,8 @@ roughness: water median 0.00020 m (expect 0.0002); land median 0.100 m, 90% 0.10
 trees: 38.4% of cells, 80.3% of land; over water 493 cells
 buildings: 48514 cells with building drag; terrain max 1383 m; LiDAR share 12%
 edges: inflow/outflow columns max terrain 0.0 m (expect 0)
-slopes: 99.9% under 1.07, max 7.45 (rise/run per 100 m cell)
+slopes: 99.9% under 0.75, max 1.49 (rise/run per cell); 0 cells steeper than 2
+inland water above sea level kept at its height: 4001 cells, highest 1275 m
 sensor Newtown Beacon         inside  cell water  mask 3
 sensor Port Tower             inside  cell land  mask 4
 sensor Tasman Bridge South    inside  cell water  mask 5
@@ -50,5 +47,5 @@ times: end 9000 s, averaging from 5400 s, gusts from 7200 s; masks 12
    p3d: end_time = 9000.0,
 setup: tuned: as NW_S
 
-PROBLEMS: 0.6% of open sea is marked as land; 1.5% of solid land is marked as water
+PROBLEMS: 0.7% of solid land is marked as water
 AUDIT FOUND PROBLEMS
