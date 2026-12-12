@@ -1,0 +1,11 @@
+{
+ "key": "setas-nw-20261211-0702-48731141441",
+ "instance": "i-0ed786f24cf7ea8c4",
+ "type": "m6a.8xlarge",
+ "market": "on-demand",
+ "direction": "NW",
+ "region": "setas",
+ "scale": "1",
+ "started": "2026-12-11T07:03:06Z",
+ "github_run": "48731141441"
+}
