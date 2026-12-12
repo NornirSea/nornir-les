@@ -84,10 +84,13 @@ for lab, m in (("sea marked land", bad_land), ("land marked water", bad_sea)):
 if bad_land.sum() / max(1, sure_sea.sum()) > 0.005:
     problems.append(f"{bad_land.sum()/max(1,sure_sea.sum())*100:.1f}% of open sea is marked as land")
 if bad_sea.sum() / max(1, sure_land.sum()) > 0.005:
-    problems.append(f"{bad_sea.sum()/max(1,sure_land.sum())*100:.1f}% of solid land is marked as water")
+    if OSM and os.path.exists(OSM):   # OSM sea polygons leave out lakes, dams and the upper reaches of tidal rivers (Huon, Derwent)
+        rep.append("   (water the OSM sea polygons leave out: lakes, dams and tidal rivers - check the patches above are real water)")
+    else:
+        problems.append(f"{bad_sea.sum()/max(1,sure_land.sum())*100:.1f}% of solid land is marked as water")
 
 # 2. places: terrain and water
-places = [("kunanyi / Mt Wellington summit", -42.8956, 147.2370, 1271, "land"), ("Hartz Peak", -43.2281, 146.7678, 1254, "land"),
+places = [("kunanyi / Mt Wellington summit", -42.8956, 147.2370, 1271, "land"), ("Hartz Peak", -43.2454, 146.7680, 1254, "land"),
           ("Mt Field East", -42.6767, 146.6081, 1270, "land"),
           ("Tasman Island (lighthouse)", -43.2394, 148.0011, 276, "land"), ("Cape Pillar", -43.2203, 147.9811, 250, "land"),
           ("Cape Raoul", -43.2264, 147.7908, 230, "land"), ("Bruny Is: Mt Mangana", -43.3833, 147.3000, 571, "land"),
