@@ -2,6 +2,16 @@ name: ERA5 winds above Hobart (for checking LES inflow directions)
 
 on:
   workflow_dispatch:
+    inputs:
+      upper_only:
+        description: "1 = only refresh the hourly upper winds (to results/era5/hobart_upper_recent.json)"
+        default: "0"
+      start:
+        description: "upper_only: first day (YYYY-MM-DD)"
+        default: "2026-11-20"
+      end:
+        description: "upper_only: last day (YYYY-MM-DD)"
+        default: "2026-12-13"
 
 permissions:
   contents: write
@@ -11,7 +21,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch recent hourly upper winds only
+        if: github.event.inputs.upper_only == '1'
+        run: |
+          mkdir -p results/era5
+          curl -fsSL --retry 5 -o results/era5/hobart_upper_recent.json "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=-42.85&longitude=147.25&start_date=${{ github.event.inputs.start }}&end_date=${{ github.event.inputs.end }}&hourly=wind_speed_10m,wind_direction_10m,wind_speed_100m,wind_direction_100m,wind_speed_925hPa,wind_direction_925hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_700hPa,wind_direction_700hPa,temperature_2m,temperature_925hPa,temperature_850hPa,geopotential_height_925hPa,geopotential_height_850hPa&models=ecmwf_ifs025&wind_speed_unit=ms&timezone=GMT"
+          ls -l results/era5/hobart_upper_recent.json
       - name: Fetch hourly ERA5 winds from the Open-Meteo archive
+        if: github.event.inputs.upper_only != '1'
         run: |
           mkdir -p results/era5
           for p in "hobart -42.85 147.25" "upwind_nw -42.60 146.90" "stormbay -43.10 147.50"; do
@@ -20,6 +37,7 @@ jobs:
             ls -l results/era5/$1.json
           done
       - name: Fetch hourly upper winds (ECMWF IFS, Open-Meteo historical forecast archive)
+        if: github.event.inputs.upper_only != '1'
         run: |
           curl -fsSL --retry 5 -o results/era5/hobart_upper.json "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=-42.85&longitude=147.25&start_date=2025-08-31&end_date=2026-11-28&hourly=wind_speed_10m,wind_direction_10m,wind_speed_100m,wind_direction_100m,wind_speed_925hPa,wind_direction_925hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_700hPa,wind_direction_700hPa,temperature_2m,temperature_925hPa,temperature_850hPa,geopotential_height_925hPa,geopotential_height_850hPa&models=ecmwf_ifs025&wind_speed_unit=ms&timezone=GMT"
           ls -l results/era5/hobart_upper.json
