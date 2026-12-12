@@ -5,7 +5,7 @@
 exec > /var/log/nornir-run.log 2>&1
 set -x
 B="__BUCKET__"; K="__KEY__"; LIMIT=__LIMIT__; REF="__REF__"
-shutdown -h +$(( LIMIT / 60 + 90 ))            # dead-man switch: PALM limit + 90 min for setup and results
+shutdown -h +$(( 2 * LIMIT / 60 + 90 ))        # dead-man switch: two PALM stages at most + 90 min for setup and results
 up() { aws s3 cp /var/log/nornir-run.log "s3://$B/runs/$K/logs/machine.log" --only-show-errors || true; }
 trap 'up; shutdown -h now' EXIT
 export DEBIAN_FRONTEND=noninteractive

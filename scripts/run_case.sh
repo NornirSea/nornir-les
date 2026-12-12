@@ -17,6 +17,7 @@ J="$PREFIX/JOBS/$RUN"
 mkdir -p "$J/INPUT"
 cp "$BUILD/${RUN}"_p3d* "$BUILD/${RUN}"_static* "$J/INPUT/"      # includes the _N02 files of a nested case
 [ -f "$BUILD/${RUN}_stg" ] && cp "$BUILD/${RUN}_stg" "$J/INPUT/"      # synthetic inflow turbulence profiles (STG_PROFILES)
+[ -f "$BUILD/${RUN}_dynamic" ] && cp "$BUILD/${RUN}_dynamic" "$J/INPUT/"   # starting flow from a warm-up run (PIDS_DYNAMIC)
 echo "case $RUN on $NP processes; inputs:"; ls -la "$J/INPUT"
 
 for i in $(seq 200); do echo y; done > "$HOME/answers_case.txt"
@@ -49,6 +50,6 @@ echo "PALM took $(( ($(date +%s) - T0) / 60 )) min"
 echo "--- last lines of palmrun log:"; tail -n 60 "$LOG"
 echo "--- output files:"; find "$J" -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 || true
 for f in "$J"/MONITORING/*_rc*; do [ -f "$f" ] && { echo "--- $f (tail)"; tail -n 15 "$f"; }; done
-NC=$(find "$J/OUTPUT" -name '*masked*.nc' -size +1k 2>/dev/null | wc -l)
+NC=$(find "$J/OUTPUT" -name '*masked*' -size +1k 2>/dev/null | wc -l)
 [ "$NC" -gt 0 ] || { echo "PALM produced no masked output - see the log above"; exit 1; }
 echo "PALM case $RUN finished: $NC masked output files"

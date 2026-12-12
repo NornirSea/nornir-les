@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run one LES case on an AWS machine (started by .github/workflows/les_aws.yml), as the 'ubuntu' user.
-#   aws_run.sh BUCKET RUN_KEY PALM_LIMIT_SECONDS
+#   aws_run.sh BUCKET RUN_KEY PALM_LIMIT_SECONDS   (the limit applies to each PALM stage)
 # Reads  s3://BUCKET/runs/RUN_KEY/build.tgz   (the case inputs built on GitHub)
 # Writes s3://BUCKET/runs/RUN_KEY/status.txt  (one line per stage; 'DONE' or 'FAILED' last)
 #        .../log_tail.txt                    (end of the PALM log, every 5 min while it runs)
@@ -12,7 +12,7 @@ set -uo pipefail
 B=$1; K=$2; LIMIT=$3
 S3="s3://$B/runs/$K"
 REPO=$HOME/nornir-les
-ST=$HOME/status.txt; : > "$ST"
+ST=$HOME/status.txt; : > "$ST"; T_START=$(date +%s)
 st() { echo "$(date -u +%FT%TZ) $*" | tee -a "$ST"; aws s3 cp "$ST" "$S3/status.txt" --only-show-errors || true; }
 fail() { st "FAILED: $*"; exit 1; }
 
@@ -32,42 +32,60 @@ else
 fi
 rm -f /tmp/palm.tgz
 
-# ---- case inputs
+# ---- case inputs: build/ (one run) or build/pre + build/main (warm-up run, then the fine run started from it)
 aws s3 cp "$S3/build.tgz" /tmp/build.tgz --only-show-errors || fail "no build.tgz"
 mkdir -p "$HOME/build" && tar -xzf /tmp/build.tgz -C "$HOME/build" || fail "bad build.tgz"
-RUN=$(python3 -c "import json; print(json.load(open('$HOME/build/case.json'))['run'])")
+MAIN=$HOME/build; [ -d "$HOME/build/main" ] && MAIN=$HOME/build/main
+RUN=$(python3 -c "import json; print(json.load(open('$MAIN/case.json'))['run'])")
 st "inputs ready: $RUN ($(du -sh "$HOME/build" | cut -f1))"
 
-# ---- PALM, with the end of its log copied to S3 every 5 minutes
-LOG=$HOME/run.log
-( PALM_CASE_LIMIT=$LIMIT bash "$REPO/scripts/run_case.sh" "$HOME/build" > "$LOG" 2>&1; echo $? > "$HOME/palm.rc" ) &
-P=$!
-st "PALM started on $(nproc) processes, limit $((LIMIT / 60)) min"
-T0=$(date +%s)
-while kill -0 "$P" 2>/dev/null; do
-  sleep 300
-  tail -c 30000 "$LOG" > "$HOME/log_tail.txt"
-  aws s3 cp "$HOME/log_tail.txt" "$S3/log_tail.txt" --only-show-errors || true
-done
-wait "$P" 2>/dev/null
-RC=$(cat "$HOME/palm.rc" 2>/dev/null || echo 99)
-MIN=$(( ($(date +%s) - T0) / 60 ))
-tail -c 30000 "$LOG" > "$HOME/log_tail.txt"; aws s3 cp "$HOME/log_tail.txt" "$S3/log_tail.txt" --only-show-errors || true
-aws s3 cp "$LOG" "$S3/logs/run.log" --only-show-errors || true
+palm_stage() {   # palm_stage BUILD_DIR LIMIT_S LABEL: run PALM with the log copied to S3 every 5 minutes
+  local B=$1 LIM=$2 LAB=$3 R0 T0 P RC MIN
+  R0=$(python3 -c "import json; print(json.load(open('$B/case.json'))['run'])")
+  LOG=$HOME/run_$LAB.log
+  ( PALM_CASE_LIMIT=$LIM bash "$REPO/scripts/run_case.sh" "$B" > "$LOG" 2>&1; echo $? > "$HOME/palm_$LAB.rc" ) &
+  P=$!
+  st "PALM $LAB started ($R0) on $(nproc) processes, limit $((LIM / 60)) min"
+  T0=$(date +%s)
+  while kill -0 "$P" 2>/dev/null; do
+    sleep 300
+    tail -c 30000 "$LOG" > "$HOME/log_tail.txt"; aws s3 cp "$HOME/log_tail.txt" "$S3/log_tail.txt" --only-show-errors || true
+  done
+  wait "$P" 2>/dev/null
+  RC=$(cat "$HOME/palm_$LAB.rc" 2>/dev/null || echo 99); MIN=$(( ($(date +%s) - T0) / 60 ))
+  tail -c 30000 "$LOG" > "$HOME/log_tail.txt"; aws s3 cp "$HOME/log_tail.txt" "$S3/log_tail.txt" --only-show-errors || true
+  aws s3 cp "$LOG" "$S3/logs/run_$LAB.log" --only-show-errors || true
+  for d in MONITORING LOG_FILES; do [ -d "$HOME/palm/JOBS/$R0/$d" ] && aws s3 cp "$HOME/palm/JOBS/$R0/$d" "$S3/logs/$LAB/$d" --recursive --only-show-errors; done
+  [ "$RC" = 0 ] || fail "PALM $LAB ended with code $RC after $MIN min - see logs/run_$LAB.log"
+  st "PALM $LAB finished in $MIN min"
+}
+
+if [ -d "$HOME/build/pre" ]; then
+  PRE=$(python3 -c "import json; print(json.load(open('$HOME/build/pre/case.json'))['run'])")
+  palm_stage "$HOME/build/pre" "$LIMIT" warmup
+  F3=$(ls "$HOME/palm/JOBS/$PRE/OUTPUT/"*_3d* 2>/dev/null | head -1)
+  [ -n "$F3" ] || fail "the warm-up run wrote no 3-D output"
+  for f in "$HOME/palm/JOBS/$PRE/OUTPUT/"*masked*; do aws s3 cp "$f" "$S3/output/warmup_$(basename "$f")" --only-show-errors; done
+  aws s3 cp "$F3" "$S3/output/warmup_3d.nc" --only-show-errors || true
+  python3 "$REPO/scripts/make_dynamic.py" "$HOME/build/pre/case.json" "$F3" "$MAIN" > "$HOME/dynamic.log" 2>&1 \
+    || { aws s3 cp "$HOME/dynamic.log" "$S3/logs/" --only-show-errors; fail "could not make the starting file - see logs/dynamic.log"; }
+  aws s3 cp "$HOME/dynamic.log" "$S3/logs/" --only-show-errors
+  st "starting file made from the warm-up ($(du -h "$MAIN/${RUN}_dynamic" | cut -f1))"
+fi
+palm_stage "$MAIN" "$LIMIT" main
 J=$HOME/palm/JOBS/$RUN
-for d in MONITORING LOG_FILES; do [ -d "$J/$d" ] && aws s3 cp "$J/$d" "$S3/logs/$d" --recursive --only-show-errors; done
-[ "$RC" = 0 ] || fail "PALM ended with code $RC after $MIN min - see logs/run.log"
-st "PALM finished in $MIN min"
+MIN=$(( ($(date +%s) - T_START) / 60 ))
 
 # ---- results (gust map made here, then the 2-s frames are dropped)
 mkdir -p "$HOME/results"
-python3 "$REPO/scripts/post_case.py" "$HOME/build" "$J" "$HOME/results" > "$HOME/post.log" 2>&1 || st "post-processing problem - see results/post.log"
-cp "$HOME/post.log" "$HOME/build/case.json" "$HOME/build/${RUN}_p3d" "$HOME/results/" 2>/dev/null
+python3 "$REPO/scripts/post_case.py" "$MAIN" "$J" "$HOME/results" > "$HOME/post.log" 2>&1 || st "post-processing problem - see results/post.log"
+cp "$HOME/post.log" "$MAIN/case.json" "$MAIN/${RUN}_p3d" "$HOME/results/" 2>/dev/null
+[ -d "$HOME/build/pre" ] && cp "$HOME/build/pre/case.json" "$HOME/results/case_warmup.json" && cp "$HOME/build/pre/"*_p3d "$HOME/results/" 2>/dev/null
 aws s3 cp "$HOME/results" "$S3/results" --recursive --only-show-errors
-GUST=$(python3 -c "import json; print((json.load(open('$HOME/build/case.json'))['vertical'].get('gust_masks') or {}).get('root', 0))")
+GUST=$(python3 -c "import json; print((json.load(open('$MAIN/case.json'))['vertical'].get('gust_masks') or {}).get('root', 0))")
 for f in "$J"/OUTPUT/*masked*; do
   n=$(basename "$f" | sed -n 's/.*M\([0-9][0-9]*\).*/\1/p' | sed 's/^0*//')
   [ "${n:-0}" = "$GUST" ] && continue
   aws s3 cp "$f" "$S3/output/$(basename "$f")" --only-show-errors
 done
-st "DONE: PALM $MIN min; results and outputs saved ($(du -sh "$J/OUTPUT" | cut -f1) of output, gust frames not kept)"
+st "DONE: $MIN min in all; results and outputs saved ($(du -sh "$J/OUTPUT" | cut -f1) of output, gust frames not kept)"

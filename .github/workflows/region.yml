@@ -15,7 +15,13 @@ on:
         description: "Circle size factor (1 = full size: build only; e.g. 0.15 = small test run here)"
         default: "0.15"
       end:
-        description: "Model seconds to run (blank = the region's end_time)"
+        description: "Model seconds to run (blank = the region's end_time); with 2 stages this is the 100 m run"
+        default: "1500"
+      stages:
+        description: "1 = single run, 2 = 200 m warm-up then 100 m run started from it"
+        default: "1"
+      pre_end:
+        description: "2 stages: model seconds for the warm-up run"
         default: "1500"
 
 permissions:
@@ -30,6 +36,8 @@ jobs:
       DIR: ${{ github.event.inputs.direction }}
       SCALE: ${{ github.event.inputs.scale }}
       END: ${{ github.event.inputs.end }}
+      STAGES: ${{ github.event.inputs.stages }}
+      PRE_END: ${{ github.event.inputs.pre_end }}
     steps:
       - uses: actions/checkout@v4
 
@@ -56,7 +64,12 @@ jobs:
         run: |
           [ -f data/list_chm_hobart.tif ] || { echo "LIST LiDAR heights missing - run the 'Prepare data' workflow first"; exit 1; }
           EXTRA=""; [ -n "$END" ] && EXTRA="--end $END"
-          /usr/bin/time -v python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $EXTRA 2> time.txt
+          if [ "$STAGES" = "2" ]; then
+            python scripts/build_region.py "$REGION" "$DIR" pre --scale "$SCALE" --stage pre --end "$PRE_END"
+            ls -la pre
+          fi
+          ARGS=""; [ "$STAGES" = "2" ] && ARGS="--stage main"
+          /usr/bin/time -v python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $ARGS $EXTRA 2> time.txt
           grep -E "Maximum resident|Elapsed" time.txt
           ls -la build; du -sh build
 
@@ -75,6 +88,20 @@ jobs:
       - name: Build PALM (if not cached)
         if: github.event.inputs.scale != '1' && steps.palm.outputs.cache-hit != 'true'
         run: bash scripts/build_palm.sh
+
+      - name: Warm-up run and starting file
+        if: github.event.inputs.scale != '1' && github.event.inputs.stages == '2'
+        timeout-minutes: 240
+        run: |
+          PALM_CASE_LIMIT=13000 bash scripts/run_case.sh pre
+          PRE=$(python -c "import json; print(json.load(open('pre/case.json'))['run'])")
+          ls -la "$HOME/palm/JOBS/$PRE/OUTPUT"
+          F3=$(ls "$HOME/palm/JOBS/$PRE/OUTPUT/"*_3d* | head -1)
+          ncdump -h "$F3" | head -60
+          python scripts/make_dynamic.py pre/case.json "$F3" build
+          RUN=$(python -c "import json; print(json.load(open('build/case.json'))['run'])")
+          ncdump -h "build/${RUN}_dynamic"
+          mkdir -p out/warmup && cp -r "$HOME/palm/JOBS/$PRE/MONITORING" out/warmup/ 2>/dev/null || true
 
       - name: Run PALM
         if: github.event.inputs.scale != '1'
@@ -107,7 +134,7 @@ jobs:
           cp -r build out/ 2>/dev/null || true
           cp ~/palmrun_*.log out/ 2>/dev/null || true
           cp -r ~/palm/JOBS/*/MONITORING out/ 2>/dev/null || true
-          rm -f out/build/*_static
+          rm -f out/build/*_static out/build/*_dynamic
 
       - uses: actions/upload-artifact@v4
         if: always()

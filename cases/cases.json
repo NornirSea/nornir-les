@@ -1590,7 +1590,19 @@
      "source": "tuned: as NNW_S"
     }
    },
-   "map_dt": 120.0
+   "map_dt": 120.0,
+   "precursor": {
+    "dx": 200.0,
+    "dz": 80.0,
+    "end_time": 20000.0,
+    "map_dt": 1200.0,
+    "note": "coarse warm-up run: long enough for the whole circle to settle (the adjustment travels downwind at ~9 m/s), ~16x cheaper per model second than the 100 m grid"
+   },
+   "main": {
+    "end_time": 4200.0,
+    "skip_time": 1800.0,
+    "note": "100 m run started from the warm-up: 30 min to adjust to the finer grid, then 40 min of averaging (gusts over the last 30 min)"
+   }
   }
  }
 }

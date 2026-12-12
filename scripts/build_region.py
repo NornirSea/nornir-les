@@ -18,6 +18,8 @@ usage:
     --synthetic made-up terrain (testing anywhere)
     --scale F   shrink the circle by F (e.g. 0.15) for a quick test of the whole chain
     --end S     run for S seconds instead of end_time (skip and gust window scaled to match)
+    --stage pre|main  two-stage run: 'pre' = coarse warm-up (precursor dx/dz/end_time) ending in a 3-D snapshot;
+                'main' = the fine run started from it (needs <run>_dynamic made by make_dynamic.py)
 writes OUTDIR/<run>_static, <run>_p3d, [<run>_stg], case.json, water.npy
 """
 import json, math, os, sys
@@ -49,8 +51,10 @@ def region_domain(reg, scale, block):
     return L, W, Xc, W / 2, R
 
 
-def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box):
-    """Single-grid version of build_nested.write_namelists, plus the gust and edge-box masks."""
+def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="single"):
+    """Single-grid version of build_nested.write_namelists, plus the gust and edge-box masks.
+    stage: 'single' = one run from rest; 'pre' = coarse warm-up run that ends with a 3-D snapshot of the flow;
+    'main' = the fine run, started from that snapshot (initializing_actions = 'read_from_file')."""
     start = math.ceil((sr["zt_max"] + 400.0) / root.dz) * root.dz
     n, z, d = int(start / root.dz), start, root.dz
     while z < max(start + 1000.0, 2800.0):
@@ -61,6 +65,10 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box):
     if c.get("profile_points"):
         prof = dict(prof, points=c["profile_points"])
     end, skip = float(reg["end_time"]), float(reg["skip_time"])
+    if stage == "pre":
+        end, skip = float(reg["precursor"]["end_time"]), 0.0
+    elif stage == "main":
+        end, skip = float(reg["main"]["end_time"]), float(reg["main"]["skip_time"])
     if arg("--end"):                       # quick tests: shorter run, same proportions
         f = float(arg("--end")) / end
         end, skip = end * f, skip * f
@@ -82,7 +90,7 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box):
          f"    nx = {root.nx - 1}, ny = {root.ny - 1}, nz = {nzr},",
          f"    dx = {root.dx}, dy = {root.dx}, dz = {root.dz},",
          f"    dz_stretch_level_start = {start:.1f}, dz_stretch_factor = 1.08, dz_max = 120.0,",
-         "    initializing_actions = 'set_constant_profiles',", *plines, *rot,
+         "    initializing_actions = " + ("'read_from_file'," if stage == "main" else "'set_constant_profiles',"), *plines, *rot,
          "    topography = 'read_from_file',",
          "    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,", "    call_psolver_at_all_substeps = .T.,",
          "    roughness_length = 0.02,",
@@ -98,14 +106,20 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box):
          "    create_disturbances = .T., dt_disturb = 20.0, disturbance_amplitude = 0.25,",
          f"    disturbance_level_b = {3 * root.dz:.1f}, disturbance_level_t = 600.0,",
          "    dt_run_control = 60.0, dt_dots = 60.0,",
+         *(["    ! the flow at the end, to start the fine run from",
+            f"    data_output = {out_vars}, dt_do3d = {end:.1f}, skip_time_do3d = 0.0,"] if stage == "pre" else []),
          "    ! mask 1: speed maps, 1-3 levels above the surface (every map_dt s, default 5 min)",
          "    data_output_masks(1,:) = 'u', 'v', 'w',",
          f"    mask_x_loop(1,:) = {root.dx / 2:.1f}, {root.L - root.dx / 2:.1f}, {root.dx:.1f},",
          f"    mask_y_loop(1,:) = {root.dx / 2:.1f}, {root.W - root.dx / 2:.1f}, {root.dx:.1f},",
          "    mask_k_over_surface(1,:) = 1, 2, 3,",
-         f"    dt_domask(1) = {float(reg.get('map_dt', 300.0)):.1f}, skip_time_domask(1) = {skip:.1f},",
-         *[l.replace(f"skip_time_domask(2) = {skip:.1f}", f"skip_time_domask(2) = {gust_from:.1f}") for l in bn.gust_mask(2, root, skip)]]
-    m = 2
+         f"    dt_domask(1) = {float(reg['precursor'].get('map_dt', 1200.0) if stage == 'pre' else reg.get('map_dt', 300.0)):.1f}, skip_time_domask(1) = {skip:.1f},"]
+    if stage == "pre":                    # warm-up run: maps only (to check it has settled), no sensors, gusts or box edges
+        sensors, box = [], None
+        m = 1
+    else:
+        R += [l.replace(f"skip_time_domask(2) = {skip:.1f}", f"skip_time_domask(2) = {gust_from:.1f}") for l in bn.gust_mask(2, root, skip)]
+        m = 2
     for s in sensors:
         if not s["inside"]:
             continue
@@ -142,11 +156,13 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box):
     if ek:
         turn = dict(upper_wind=ek["G"], surface_turned_deg=ek["turn"], upper_from=(c["direction"] - ek["turn"]) % 360)
     return dict(nz_root=nzr, root_stretch_start=start, root_top=z, turning=turn, end_time=end, skip_time=skip,
-                gust_masks=dict(root=2), gust_from=gust_from, edge_masks=edge, masks=m)
+                gust_masks=dict(root=2) if stage != "pre" else {}, gust_from=gust_from, edge_masks=edge, masks=m, stage=stage,
+                stretch=dict(dz=root.dz, start=start, factor=1.08, dz_max=120.0, nz=nzr))
 
 
 def main():
-    args = [a for i, a in enumerate(sys.argv[1:]) if not a.startswith("--") and sys.argv[i] not in ("--scale", "--end")]
+    args = [a for i, a in enumerate(sys.argv[1:]) if not a.startswith("--") and sys.argv[i] not in ("--scale", "--end", "--stage")]
+    stage = arg("--stage", "single")
     synthetic = "--synthetic" in sys.argv
     scale = float(arg("--scale", 1.0))
     region, dname, outdir = args[0], args[1], args[2]
@@ -156,9 +172,11 @@ def main():
     bn.LAI_TREE = c.get("lai_tree", bn.LAI_TREE)
     dx, dz = reg["dx"], reg["dz"]
     block = reg.get("block_cells", 64) * dx
-    L, W, Xc, Yc, Rr = region_domain(reg, scale, block)
+    L, W, Xc, Yc, Rr = region_domain(reg, scale, block)      # the same domain for the warm-up and the fine run
+    if stage == "pre":
+        dx, dz = float(reg["precursor"]["dx"]), float(reg["precursor"]["dz"])
     tag = "" if scale == 1.0 else f"_s{int(round(scale * 100))}"
-    run = f"{region}_{dname.lower()}{tag}"
+    run = f"{region}_{dname.lower()}{tag}" + ("_pre" if stage == "pre" else "")
     os.makedirs(outdir, exist_ok=True)
     # a shrunken test circle is centred on the 50 m box (the Hobart reach), so the sensors and the box are inside it
     cll = reg["centre"] if scale == 1.0 or not reg.get("edge_box") else reg["edge_box"]["centre"]
@@ -212,7 +230,7 @@ def main():
                    top=math.floor(eb["top"] / dz) * dz, dt=eb["dt"])
         if not (INFLOW_EDGE < box["x0"] and box["x1"] < L - OUTFLOW_EDGE and SIDE_EDGE < box["y0"] and box["y1"] < W - SIDE_EDGE):
             sys.exit(f"the 50 m box {box} reaches outside the circle's grid")
-    vert = write_namelists(outdir, run, c, root, sr, reg["inflow_profile"], sensors, reg, box)
+    vert = write_namelists(outdir, run, c, root, sr, reg["inflow_profile"], sensors, reg, box, stage)
     inflow = dict(reg["inflow_profile"], **({"u10": float(c["u10"])} if c.get("u10") else {}))
     info = dict(run=run, case=f"{region}/{dname}", region=region, direction=c["direction"], nested=False, regional=True,
                 source="synthetic" if synthetic else "real", scale=scale,

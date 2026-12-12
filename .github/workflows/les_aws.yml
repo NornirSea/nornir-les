@@ -30,8 +30,11 @@ on:
         description: "run: spot or on-demand"
         default: "spot"
       limit_hours:
-        description: "run: hard time limit for PALM (hours); the machine is deleted 1.5 h after this at the latest"
-        default: "10"
+        description: "run: hard time limit for each PALM stage (hours)"
+        default: "8"
+      stages:
+        description: "run: 2 = 200 m warm-up then 100 m (recommended), 1 = single run"
+        default: "2"
       key:
         description: "status / collect / stop: run key (blank = latest)"
         default: ""
@@ -58,6 +61,7 @@ jobs:
       TYPE: ${{ github.event.inputs.instance_type }}
       MARKET: ${{ github.event.inputs.market }}
       HOURS: ${{ github.event.inputs.limit_hours }}
+      STAGES: ${{ github.event.inputs.stages }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -74,7 +78,12 @@ jobs:
         run: |
           [ -f data/list_chm_hobart.tif ] || { echo "LIST LiDAR heights missing - run the 'Prepare data' workflow first"; exit 1; }
           EXTRA=""; [ -n "$END" ] && EXTRA="--end $END"
-          python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $EXTRA
+          if [ "$STAGES" = "2" ]; then             # warm-up run at 200 m, then the 100 m run started from it
+            python scripts/build_region.py "$REGION" "$DIR" build/pre --scale "$SCALE" --stage pre $EXTRA
+            python scripts/build_region.py "$REGION" "$DIR" build/main --scale "$SCALE" --stage main $EXTRA
+          else
+            python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $EXTRA
+          fi
           tar -czf build.tgz -C build .
           ls -la build build.tgz
       - uses: aws-actions/configure-aws-credentials@v4
