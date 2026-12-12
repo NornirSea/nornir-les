@@ -27,11 +27,11 @@ on:
         description: "run: machine type"
         default: "c6a.16xlarge"
       market:
-        description: "run: spot or on-demand"
-        default: "spot"
+        description: "run: spot or on-demand (spot is blocked on this account until AWS lifts it)"
+        default: "on-demand"
       limit_hours:
         description: "run: hard time limit for each PALM stage (hours)"
-        default: "8"
+        default: "10"
       stages:
         description: "run: 2 = 200 m warm-up then 100 m (recommended), 1 = single run"
         default: "2"
