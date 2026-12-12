@@ -1,0 +1,85 @@
+name: Regional LES - audit inputs
+# Builds every direction at full size (no PALM run) and checks the inputs against independent references.
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        default: "setas"
+      directions:
+        description: "Space-separated, or 'all'"
+        default: "all"
+permissions:
+  id-token: write
+  contents: write
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs:
+      dirs: ${{ steps.d.outputs.dirs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          reg = json.load(open("cases/cases.json"))["regional"]["${{ github.event.inputs.region }}"]
+          want = "${{ github.event.inputs.directions }}".split()
+          ds = list(reg["directions"]) if want == ["all"] else want
+          print("dirs=" + json.dumps(ds))
+          PY
+  audit:
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        dir: ${{ fromJson(needs.list.outputs.dirs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy scipy rasterio netCDF4 matplotlib requests affine shapely pyshp
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/list_chm_hobart.tif
+          key: list-chm-hobart-v1
+      - name: Natural Earth coastline
+        run: |
+          mkdir -p ne && cd ne
+          for f in ne_10m_land ne_10m_minor_islands; do curl -fsSL -o $f.zip https://naciscdn.org/naturalearth/10m/physical/$f.zip && unzip -q -o $f.zip; done
+          ls
+      - name: Build (full size)
+        run: python scripts/build_region.py ${{ github.event.inputs.region }} ${{ matrix.dir }} build 2>&1 | tail -25
+      - name: Audit
+        id: audit
+        continue-on-error: true
+        run: python scripts/region_audit.py build audit ne/ne_10m_land.shp ne/ne_10m_minor_islands.shp
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: always()
+        with:
+          role-to-assume: arn:aws:iam::562732751698:role/nornir-les-github
+          aws-region: ap-southeast-2
+      - name: Save
+        if: always()
+        run: |
+          [ "${{ steps.audit.outcome }}" = "success" ] || echo "AUDIT FOUND PROBLEMS" >> audit/$(ls audit | grep txt | head -1)
+          aws s3 cp audit "s3://nornir-les-results-562732751698/audit/${{ github.event.inputs.region }}/" --recursive --only-show-errors
+  collect:
+    needs: audit
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::562732751698:role/nornir-les-github
+          aws-region: ap-southeast-2
+      - run: |
+          D=results/${{ github.event.inputs.region }}/audit; mkdir -p $D
+          aws s3 cp "s3://nornir-les-results-562732751698/audit/${{ github.event.inputs.region }}/" $D --recursive --only-show-errors
+          grep -h "PROBLEMS\|AUDIT FOUND" $D/*.txt || true
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $D && git commit -m "Regional LES input audit" && git pull --rebase --quiet && git push || echo "nothing new"
