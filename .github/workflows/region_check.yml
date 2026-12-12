@@ -33,4 +33,6 @@ jobs:
           aws s3 cp $S3/results/maps.npz maps.npz --only-show-errors || true
           F=$(aws s3 ls $S3/output/ | awk '{print $4}' | grep "_M001\." | head -1)
           aws s3 cp $S3/output/$F m1.nc --only-show-errors
+          echo "== PALM messages"; aws s3 cp $S3/logs/run.log run.log --only-show-errors && { grep -i -E "warning|error|PA[0-9]{4}|abort|nan" run.log | sed 's/  */ /g' | sort | uniq -c | sort -rn | head -40; grep -E "^ +[0-9]+ +[0-9]+ +[0-9]{3}:" run.log | awk 'NR%40==1' | head -40; }
+          aws s3 ls $S3/logs/ --recursive | head; aws s3 cp $S3/logs/MONITORING/ mon --recursive --only-show-errors; ls mon; for f in mon/*cpu*; do echo "== $f"; head -60 "$f"; done
           python scripts/region_check.py case.json m1.nc
