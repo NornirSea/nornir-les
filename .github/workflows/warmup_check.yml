@@ -26,4 +26,5 @@ jobs:
           S3=s3://nornir-les-results-562732751698/runs/$KEY
           aws s3 cp $S3/results/case_warmup.json case.json --only-show-errors
           aws s3 cp $S3/output/warmup_3d.nc w3d.nc --only-show-errors
+          mkdir -p sensors; for f in $(aws s3 ls $S3/output/ | awk '{print $4}' | grep -v "^warmup_" | grep -E "_M00[3-9]\.|_M01[0-9]\."); do aws s3 cp $S3/output/$f sensors/$f --only-show-errors; done; ls -la sensors
           python scripts/warmup_check.py case.json w3d.nc
