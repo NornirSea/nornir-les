@@ -49,10 +49,12 @@
   "ny": 1408,
   "zt_max": 1383.4766955566406,
   "lidar_share": 0.12338703140439723,
-  "water_share": 0.3616827561450099,
+  "water_share": 0.5227181053915514,
+  "lake_cells": 4001,
+  "lake_max_height": 1275.1406481933593,
   "tree_share": 0.378689611382164,
-  "building_cells": 48513,
-  "building_frontal_m2": 8891806.902112316,
+  "building_cells": 48514,
+  "building_frontal_m2": 8892619.866315838,
   "bridge": {
    "length": 1350.0958976603795,
    "piers": 29,
@@ -60,20 +62,20 @@
    "cells": 18
   },
   "canopy_levels": 2,
-  "z0_land_median": 0.06788085942246759,
-  "paved_share": 0.02327731287055336
+  "z0_land_median": 0.09999999680245637,
+  "paved_share": 0.023277795361907116
  },
  "vertical": {
   "nz_root": 64,
   "root_stretch_start": 1800.0,
   "root_top": 2846.084557099135,
   "turning": null,
-  "end_time": 9000.0,
-  "skip_time": 5400.0,
+  "end_time": 4200.0,
+  "skip_time": 1800.0,
   "gust_masks": {
    "root": 2
   },
-  "gust_from": 7200.0,
+  "gust_from": 2400.0,
   "edge_masks": {
    "west": 8,
    "east": 9,
@@ -81,7 +83,15 @@
    "north": 11,
    "top": 12
   },
-  "masks": 12
+  "masks": 12,
+  "stage": "main",
+  "stretch": {
+   "dz": 40.0,
+   "start": 1800.0,
+   "factor": 1.08,
+   "dz_max": 120.0,
+   "nz": 64
+  }
  },
  "sensors": [
   {
