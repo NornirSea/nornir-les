@@ -6,6 +6,9 @@ on:
         default: "init_3d%lod_u"
       files:
         default: "netcdf_data_input_mod.f90 init_3d_model.f90 check_parameters.f90"
+      lines:
+        description: "file:from-to to print a range instead (optional)"
+        default: ""
 jobs:
   grep:
     runs-on: ubuntu-24.04
@@ -20,4 +23,5 @@ jobs:
           key: palm-v25.10.1-noble-openmpi-v1
       - run: |
           cd ~/palm_src; ls | head
+          if [ -n "${{ github.event.inputs.lines }}" ]; then F=${{ github.event.inputs.lines }}; P=$(find . -name "${F%%:*}" | head -1); R=${F#*:}; echo "=== $P $R"; sed -n "${R%-*},${R#*-}p" "$P" | cat -n | sed "s/^ */L/"; exit 0; fi
           for f in ${{ github.event.inputs.files }}; do P=$(find . -name "$f" | head -1); echo "=== $P"; grep -n -i -E "${{ github.event.inputs.pattern }}" "$P" | head -80; done
