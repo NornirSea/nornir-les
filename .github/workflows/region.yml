@@ -83,11 +83,22 @@ jobs:
             ~/palm
             ~/.palm
             ~/venv
-          key: palm-v25.10.1-noble-openmpi-v1
+          key: palm-v25.10.1p1-noble-openmpi-v1
 
       - name: Build PALM (if not cached)
         if: github.event.inputs.scale != '1' && steps.palm.outputs.cache-hit != 'true'
         run: bash scripts/build_palm.sh
+
+      - name: Save PALM build
+        if: github.event.inputs.scale != '1' && steps.palm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/palm_src
+            ~/palm
+            ~/.palm
+            ~/venv
+          key: palm-v25.10.1p1-noble-openmpi-v1
 
       - name: Warm-up run and starting file
         if: github.event.inputs.scale != '1' && github.event.inputs.stages == '2'

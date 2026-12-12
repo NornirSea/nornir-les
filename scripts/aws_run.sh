@@ -20,7 +20,7 @@ st "machine up: $(nproc) vCPUs, $(free -g | awk '/^Mem/{print $2}') GB memory, $
 
 # ---- PALM: from our S3 cache if it was built on this kind of CPU before, otherwise build it (about 15-25 min)
 CPU=$(lscpu | sed -n 's/^Model name: *//p' | head -1 | tr -c 'A-Za-z0-9\n' '_' | cut -c1-48)
-CACHE="s3://$B/cache/palm-v25.10.1-noble-$CPU.tgz"
+CACHE="s3://$B/cache/palm-v25.10.1p1-noble-$CPU.tgz"   # p1: Nornir inflow patch (see build_palm.sh)
 if aws s3 cp "$CACHE" /tmp/palm.tgz --only-show-errors 2>/dev/null && tar -xzf /tmp/palm.tgz -C "$HOME"; then
   st "PALM from cache ($CPU)"
 else
