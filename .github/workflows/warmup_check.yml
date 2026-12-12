@@ -1,0 +1,29 @@
+name: Warm-up check (two-stage regional runs)
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        description: "Run key"
+        required: true
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --quiet numpy netCDF4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::562732751698:role/nornir-les-github
+          aws-region: ap-southeast-2
+      - env:
+          KEY: ${{ github.event.inputs.key }}
+        run: |
+          S3=s3://nornir-les-results-562732751698/runs/$KEY
+          aws s3 cp $S3/results/case_warmup.json case.json --only-show-errors
+          aws s3 cp $S3/output/warmup_3d.nc w3d.nc --only-show-errors
+          python scripts/warmup_check.py case.json w3d.nc
