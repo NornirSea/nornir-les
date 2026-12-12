@@ -138,6 +138,8 @@ html.night .fcNow.away{color:#0a0101}
   padding:6px 9px;border-radius:9px;background:rgba(255,255,255,.95);color:#333;font:11px/1.4 var(--txt);box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .rail button svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
 .rail button[aria-pressed=true]{border-color:var(--sig)}.rail button[aria-pressed=true] svg{stroke:var(--sig)}
+#locBtn.away svg{opacity:.5}   /* tracking, but you've moved the map off the boat: tap to go back to it */
+.trkBtns{display:flex;gap:8px;margin-top:14px}.trkBtns .btn{flex:1}
 .probe{position:absolute;left:10px;bottom:10px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;max-width:min(360px,70%)}
 .probe b{font:700 20px var(--num)}
 .lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px);overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
@@ -530,6 +532,11 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   </nav>
   <div id="tlBoat" hidden></div>
 </dialog>
+<dialog id="trkDlg" class="acctDlg" aria-labelledby="trkTitle">
+  <div class="acctHead"><h2 id="trkTitle">Stop tracking?</h2></div>
+  <p class="note" style="margin-top:0">GPS turns off and your track stops recording. The track stays on the map until you start tracking again.</p>
+  <div class="trkBtns"><button class="btn on" id="trkKeep" type="button">Keep tracking</button><button class="btn" id="trkStop" type="button">Stop tracking</button></div>
+</dialog>
 <dialog id="acctDlg" class="acctDlg" aria-labelledby="acctTitle">
   <div class="acctHead"><h2 id="acctTitle">Nornir account</h2><button class="acctX" id="acctX" type="button" aria-label="Close">✕</button></div>
         <div class="acct" id="acct">
@@ -676,7 +683,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
       <button id="fitBtn" aria-label="Show the whole area"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-      <button id="locBtn" aria-label="Follow my position" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <button id="locBtn" aria-label="Track my boat" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
       <button id="layersBtn" aria-label="Map style and layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg></button>
       <button id="nightBtn" aria-label="Night mode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
     </div>
@@ -772,9 +779,11 @@ let D, nx, ny, N, dem, isW, C = {}, shade, paths, labels, TD;
 const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('model') || 'ecmwf', follow: !!store('follow'),
   h: [10, 50, 100].includes(+store('height')) ? +store('height') : 10, dirFollow: store('dirFollow') !== false, mdir: +(store('mdir') ?? 292),
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
+// the boat's track (see GPS below): [lon, lat, time] points, kept on this device
+const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: null, saved: 0 };
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.52.2', APP_DATE = '11 Dec 2026';
+const APP_VERSION = '1.53.0', APP_DATE = '12 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1588,6 +1597,22 @@ function draw() {
   sx.font = '600 12px "Barlow Condensed",sans-serif'; sx.lineWidth = 3; sx.strokeStyle = '#0b0f13'; sx.strokeText('REF', rx + 10, ry + 4); sx.fillStyle = '#fff'; sx.fillText('REF', rx + 10, ry + 4); }
   if (S.pll) { const q = map.project(S.pll), X = q.x, Y = q.y; sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 2.5;
     sx.beginPath(); sx.arc(X, Y, 9, 0, 7); sx.moveTo(X - 15, Y); sx.lineTo(X - 5, Y); sx.moveTo(X + 5, Y); sx.lineTo(X + 15, Y); sx.moveTo(X, Y - 15); sx.lineTo(X, Y - 5); sx.moveTo(X, Y + 5); sx.lineTo(X, Y + 15); sx.stroke(); }
+  if (TRK.pts.length > 1) {                     // the track: a line on the water behind the boat
+    sx.lineCap = 'round'; sx.lineJoin = 'round'; sx.beginPath();
+    let lx = null, ly = null, n = 0;
+    for (const q of TRK.pts) { const p = map.project([q[0], q[1]]);
+      if (lx == null) sx.moveTo(p.x, p.y); else if (Math.abs(p.x - lx) + Math.abs(p.y - ly) < 1.5) continue; else sx.lineTo(p.x, p.y);
+      lx = p.x; ly = p.y; n++; }
+    if (S.gps) { const p = map.project([S.gps.lon, S.gps.lat]); sx.lineTo(p.x, p.y); }
+    sx.strokeStyle = 'rgba(255,255,255,.9)'; sx.lineWidth = 5; sx.stroke(); sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 2.5; sx.stroke(); }
+  if (S.gps && S.gps.cog != null && S.gps.sog != null && S.gps.sog >= 0.3) {    // speed and course: an arrow out the front, longer the faster you go
+    const p = map.project([S.gps.lon, S.gps.lat]), a = (S.gps.cog - 90 - map.getBearing()) * deg, L = Math.min(170, 30 + 11 * S.gps.sog);
+    const ex = p.x + Math.cos(a) * L, ey = p.y + Math.sin(a) * L;
+    sx.lineCap = 'round';
+    for (const [c, w] of [['#fff', 6], ['#0b0f13', 3]]) { sx.strokeStyle = c; sx.lineWidth = w; sx.beginPath(); sx.moveTo(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18); sx.lineTo(ex, ey);
+      sx.moveTo(ex + Math.cos(a + 2.6) * 11, ey + Math.sin(a + 2.6) * 11); sx.lineTo(ex, ey); sx.lineTo(ex + Math.cos(a - 2.6) * 11, ey + Math.sin(a - 2.6) * 11); sx.stroke(); }
+    const t = `${S.gps.sog.toFixed(1)} kn`, tx = ex + Math.cos(a) * 16, ty = ey + Math.sin(a) * 16 + 5;
+    sx.font = '700 15px "Barlow Condensed",sans-serif'; sx.textAlign = 'center'; sx.lineWidth = 4; sx.strokeStyle = '#fff'; sx.strokeText(t, tx, ty); sx.fillStyle = '#0b0f13'; sx.fillText(t, tx, ty); sx.textAlign = 'start'; }
   if (S.gps) { const p = map.project([S.gps.lon, S.gps.lat]), X = p.x, Y = p.y, a = ((S.gps.cog ?? 0) - 90 - map.getBearing()) * deg;
     sx.fillStyle = '#ff6a1a'; sx.strokeStyle = '#fff'; sx.lineWidth = 2.5; sx.beginPath();
     sx.moveTo(X + Math.cos(a) * 18, Y + Math.sin(a) * 18); sx.lineTo(X + Math.cos(a + 2.5) * 12, Y + Math.sin(a + 2.5) * 12); sx.lineTo(X + Math.cos(a - 2.5) * 12, Y + Math.sin(a - 2.5) * 12); sx.closePath(); sx.fill(); sx.stroke(); }
@@ -1853,7 +1878,7 @@ function makeMap() {
     FCBOAT = false; setForecastAt(S.pll);
     if (typeof sheet === 'function') sheet(false);
     draw(); updateReadouts(); });
-  map.on('dragstart', () => { if (S.follow_gps) { S.follow_gps = false; $('locBtn').setAttribute('aria-pressed', false); } });
+  map.on('dragstart', () => { if (watch != null) trkAway(); });   // looking around while tracking: the map stops centring for a while, tracking carries on
 }
 // particles: white over water, dark over land (light maps)
 const motionOK = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2539,11 +2564,12 @@ async function wakeOn() {
 }
 function wakeOff() { if (WL) WL.release().catch(() => {}); WL = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wakeOn(); });
-function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; FCBOAT = false; BOATFC = null; fcLabel(); GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
+function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; S.follow_gps = false; clearTimeout(TRK.back); locUI(); FCBOAT = false; BOATFC = null; fcLabel(); GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
 function gpsStart() {
   if (!navigator.geolocation) { $('gpsNote').textContent = 'This browser has no GPS access.'; return; }
   $('gpsBtn').textContent = 'Starting…';
   setTimeout(wakeOn, 0); FCBOAT = true; BOATFC = null;
+  TRK.pts = []; trkSave(); S.follow_gps = true; locUI();       // a new tracking session starts a new track, centred on the boat
   watch = navigator.geolocation.watchPosition(p => {
     const la = p.coords.latitude, lo = p.coords.longitude, [gx, gy] = D ? LL2G(lo, la) : [0, 0];
     let sog = p.coords.speed != null && !isNaN(p.coords.speed) ? p.coords.speed * 1.944 : null, cog = p.coords.heading != null && !isNaN(p.coords.heading) ? p.coords.heading : null;
@@ -2556,23 +2582,45 @@ function gpsStart() {
     else if (!k) GPSPREV = { lon: lo, lat: la, t: p.timestamp };
     else { cog = cog ?? k.cog ?? null; sog = sog ?? k.sog ?? null; }            // not moved far enough yet: keep the last worked-out values
     S.gps = { gx, gy, lon: lo, lat: la, sog, cog };
-    $('gpsBtn').textContent = 'On'; $('gpsBtn').classList.add('on');
+    trkAdd(lo, la, p.timestamp, p.coords.accuracy);
+    $('gpsBtn').textContent = 'On'; $('gpsBtn').classList.add('on'); $('gpsNote').textContent = GPSNOTE;
     if (S.follow_gps) followBoat(600);
     boatForecast(lo, la);
     wakeOn(); draw(); updateReadouts();
-  }, err => { $('gpsNote').textContent = 'GPS unavailable here (' + err.message + '). It works when Nornir Sea is opened from getnornir.com/sea/ in your browser.'; gpsStop(); },
+  }, err => {          // only a refused permission stops tracking; a lost signal or a slow fix just waits for the next one
+    if (err.code === 1) { $('gpsNote').textContent = 'Location access is off for Nornir Sea. Allow it in your browser settings to track your boat.'; gpsStop(); return; }
+    if (!navigator.geolocation || !window.isSecureContext) { $('gpsNote').textContent = 'GPS works when Nornir Sea is opened from getnornir.com/sea/ in your browser.'; gpsStop(); return; }
+    $('gpsBtn').textContent = 'Waiting for GPS…'; },
   { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
-$('gpsBtn').onclick = () => watch == null ? gpsStart() : gpsStop();
+// tracking: one tap starts it (GPS on, the map follows the boat, the track is drawn). Moving the map only pauses the
+// centring: it goes back to the boat 20 s after you stop touching the map, or straight away when you tap the button.
+// Stopping always asks first.
+function trkSave() { try { store('track', TRK.pts.length > 20000 ? TRK.pts.slice(-20000) : TRK.pts); } catch (e) {} TRK.saved = Date.now(); }
+function trkAdd(lo, la, t, acc) {              // a point every 10 m moved (or 30 s), ignoring poor fixes
+  if (acc != null && acc > 40) return;
+  const q = TRK.pts[TRK.pts.length - 1];
+  if (q) { const dm = Math.hypot((lo - q[0]) * 111320 * Math.cos(la * deg), (la - q[1]) * 110540); if (dm < 10 && t - q[2] < 30000) return; if (dm < 3) return; }
+  TRK.pts.push([+lo.toFixed(6), +la.toFixed(6), t]);
+  if (Date.now() - TRK.saved > 15000) trkSave();                  // kept on this device, so a reload doesn't lose it
+}
+function locUI() { const on = watch != null; $('locBtn').setAttribute('aria-pressed', on); $('locBtn').classList.toggle('away', on && !S.follow_gps);
+  $('locBtn').setAttribute('aria-label', !on ? 'Track my boat' : S.follow_gps ? 'Stop tracking' : 'Back to my boat'); }
+function trkAway() { S.follow_gps = false; locUI(); clearTimeout(TRK.back); TRK.back = setTimeout(trkBack, 20000); }
+function trkBack() { if (watch == null) return; clearTimeout(TRK.back); S.follow_gps = true; locUI(); followBoat(500);
+  FCBOAT = true; BOATFC = null; fcLabel(); if (S.gps) boatForecast(S.gps.lon, S.gps.lat); }   // tracking: the hour cards switch to the boat's forecast
+function askStop() { const d = $('trkDlg'); if (!d.open) d.showModal(); }
+$('trkKeep').onclick = () => { $('trkDlg').close(); trkBack(); };
+$('trkStop').onclick = () => { $('trkDlg').close(); trkSave(); gpsStop(); };
+$('gpsBtn').onclick = () => watch == null ? (gpsStart(), trkBack()) : askStop();
 // tracking keeps the boat in the middle of the screen itself (beside the panel column on wide screens), not shifted up by the cards or left by the buttons
 function followBoat(ms) { if (!S.gps || !map) return; const p = map.getPadding();
   map.easeTo({ center: [S.gps.lon, S.gps.lat], offset: [p.left ? 0 : ((p.right || 0) - (p.left || 0)) / 2, ((p.bottom || 0) - (p.top || 0)) / 2], duration: ms }); }
-$('locBtn').onclick = () => { if (watch == null) gpsStart(); S.follow_gps = !S.follow_gps; $('locBtn').setAttribute('aria-pressed', S.follow_gps);
-  if (S.follow_gps) { followBoat(500); FCBOAT = true; BOATFC = null; fcLabel(); if (S.gps) boatForecast(S.gps.lon, S.gps.lat); } };   // tracking: the hour cards switch to the boat's forecast
+$('locBtn').onclick = () => { if (watch == null) { gpsStart(); trkBack(); } else if (!S.follow_gps) trkBack(); else askStop(); };
 // boat
 $('bName').value = store('bName') || 'Oceanis 300'; $('bDraft').value = store('bDraft') || '';
 $('bName').onchange = () => store('bName', $('bName').value); $('bDraft').onchange = () => store('bDraft', $('bDraft').value);
-let GPSPREV = null;
+let GPSPREV = null; const GPSNOTE = $('gpsNote').textContent;
 // ---------- timer: a stopwatch with laps; kept on this device, so it keeps running if the app is closed and reopened
 const SW = Object.assign({ t0: null, acc: 0, laps: [] }, store('sw') || {});
 const swNow = () => SW.acc + (SW.t0 != null ? Date.now() - SW.t0 : 0);
