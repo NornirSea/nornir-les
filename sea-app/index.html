@@ -811,7 +811,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.55.1', APP_DATE = '14 Dec 2026';
+const APP_VERSION = '1.56.0', APP_DATE = '14 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1653,6 +1653,20 @@ function draw() {
   if (S.gps) { const p = map.project([S.gps.lon, S.gps.lat]), X = p.x, Y = p.y, a = ((S.gps.cog ?? 0) - 90 - map.getBearing()) * deg;
     sx.fillStyle = '#ff6a1a'; sx.strokeStyle = '#fff'; sx.lineWidth = 2.5; sx.beginPath();
     sx.moveTo(X + Math.cos(a) * 18, Y + Math.sin(a) * 18); sx.lineTo(X + Math.cos(a + 2.5) * 12, Y + Math.sin(a + 2.5) * 12); sx.lineTo(X + Math.cos(a - 2.5) * 12, Y + Math.sin(a - 2.5) * 12); sx.closePath(); sx.fill(); sx.stroke(); }
+  if (!S.gps && HERE) { const p = map.project(HERE);              // where you are (from opening the app), when not tracking: a blue dot
+    sx.fillStyle = 'rgba(30,136,229,.18)'; sx.beginPath(); sx.arc(p.x, p.y, 16, 0, 7); sx.fill();
+    sx.fillStyle = '#1e88e5'; sx.strokeStyle = '#fff'; sx.lineWidth = 2.5; sx.beginPath(); sx.arc(p.x, p.y, 7, 0, 7); sx.fill(); sx.stroke(); }
+}
+// on opening: the map starts where you are (the browser asks the first time; this doesn't start tracking). If the location
+// is refused or doesn't come, or you move the map before it arrives, the map stays where it was (the venue's area).
+let HERE = null, VIEWED = false;
+function startHere() {
+  if (!navigator.geolocation) return;
+  const go = () => navigator.geolocation.getCurrentPosition(p => {
+    HERE = [p.coords.longitude, p.coords.latitude];
+    if (map && !VIEWED && watch == null) map.jumpTo({ center: HERE, zoom: 12 });
+    if (map) draw(); }, () => {}, { enableHighAccuracy: false, maximumAge: 300000, timeout: 15000 });
+  if (navigator.permissions?.query) navigator.permissions.query({ name: 'geolocation' }).then(st => { if (st.state !== 'denied') go(); }, go); else go();
 }
 // current arrows, on the top layer and pinned to fixed points on the map (they move with it when you pan);
 // styled like the Derwent wind page: white outline, coloured by speed, shorter when the current is weak
@@ -1915,7 +1929,8 @@ function makeMap() {
     FCBOAT = false; setForecastAt(S.pll);
     if (typeof sheet === 'function') sheet(false);
     draw(); updateReadouts(); });
-  map.on('dragstart', () => { if (watch != null) trkAway(); });   // looking around while tracking: the map stops centring for a while, tracking carries on
+  map.on('dragstart', () => { if (watch != null) trkAway(); });
+  map.on('movestart', e => { if (e.originalEvent) VIEWED = true; });      // moved by hand: the opening location no longer jumps the map   // looking around while tracking: the map stops centring for a while, tracking carries on
 }
 // particles: white over water, dark over land (light maps)
 const motionOK = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2939,7 +2954,7 @@ load().then(async () => {
   for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
   if (!window.maplibregl) throw new Error('the map library did not load');
   if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
-  makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
+  makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); startHere(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
   tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); await getForecast(); selectHour(nowIdx(), false); keepOffline();
 }).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
 }
