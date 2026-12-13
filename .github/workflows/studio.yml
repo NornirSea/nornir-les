@@ -3,8 +3,8 @@ name: Studio order (untuned LES anywhere)
 # Prototype of Windfield Studio. An order comes from the Studio page as a GitHub issue titled
 # "Studio order: <name>" with the order as a ```json block. Only issues opened by the repository's
 # owner, members or collaborators start runs. Each wind direction runs as its own job; when they are
-# done the result is committed to studio/orders/ and the Pages site is republished (by the world wind
-# workflow, which publishes the whole site including studio/).
+# done the result is committed to studio/orders/ and the website is rebuilt (site.yml, which publishes
+# the whole site including studio/).
 
 run-name: "${{ github.event_name == 'issues' && format('Studio order no. {0}', github.event.issue.number) || format('Studio {0}', inputs.tag || 'manual run') }}"
 
@@ -250,8 +250,8 @@ jobs:
       - name: Republish the site
         if: steps.save.outputs.n != '0'
         run: |
-          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/world_wind.yml/dispatches" \
-            -f ref=main -f "inputs[last_step]=144" -f "inputs[deploy]=true"
+          # the website build (site.yml) publishes studio/; a push made by this job doesn't start it by itself
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/dispatches" -f ref=main
       - name: Tell the issue
         if: always() && github.event_name == 'issues'
         run: |
