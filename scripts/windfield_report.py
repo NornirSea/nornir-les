@@ -284,8 +284,8 @@ def draw_map(ax, E, N, D, Z, stream=True, small=False):
     land = ~D["water"]
     ax.imshow(np.where(np.isfinite(sp), sp, np.nan), origin="lower", extent=ex, cmap=CMAP, norm=NORM, interpolation="bilinear")
     if Z is not None:
-        ax.contour(E / 1000, N / 1000, np.where(land, Z, np.nan), levels=np.arange(100, 1300, 100), colors="#26313b",
-                   linewidths=0.25 if small else 0.35, alpha=0.8)
+        ax.contour(E / 1000, N / 1000, np.where(land, Z, np.nan), levels=np.arange(100, 3000, 100), colors=[(1, 1, 1, 0.7)],
+                   linewidths=0.3 if small else 0.5)
     ax.contour(E / 1000, N / 1000, D["water"].astype(float), levels=[0.5], colors=INK, linewidths=0.5 if small else 0.7)
     if stream:
         r = np.radians(D["di"]); u = -np.sin(r) * sp; v = -np.cos(r) * sp
@@ -541,7 +541,7 @@ def build(out, dem):
     for b in [f"<b>Colours:</b> average wind strength at {HT:g} m compared with the incoming wind (scale under each map).",
               "<b>Thin dark lines with arrows:</b> the direction the air flows near the surface.",
               "<b>Black arrow (top left):</b> the incoming wind direction.",
-              "<b>Grey lines:</b> ground height contours every 100 m. <b>Black outline:</b> the edge of water.",
+              "<b>Pale lines:</b> ground height contours every 100 m. <b>Black outline:</b> the edge of water.",
               f"<b>Over forest and towns</b> {HT:g} m is within or just above the trees and roofs, so the wind there is much "
               "lighter than over open ground or water.",
               ] + (["<b>Numbered dots:</b> the places you marked (see Your places)."] if places() else []):
