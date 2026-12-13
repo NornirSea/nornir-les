@@ -586,6 +586,38 @@
    "refs": [
     "df8ba9bd-2cb6-49b9-8c50-d96ab41d66e2"
    ]
+  },
+  {
+   "id": "d49082759329",
+   "name": "Report test (delete me)",
+   "bbox": [
+    147.3,
+    -42.92,
+    147.4,
+    -42.86
+   ],
+   "directions": [
+    315
+   ],
+   "runs": [
+    {
+     "direction": 315,
+     "file": "d49082759329/315.json",
+     "dx": 200.0,
+     "heights": [
+      20.0,
+      60.0,
+      100.0,
+      140.0,
+      180.0,
+      220.0
+     ],
+     "warnings": 2
+    }
+   ],
+   "issue": null,
+   "done": "2026-12-13 07:56 UTC",
+   "report": "d49082759329/report.pdf"
   }
  ]
 }
