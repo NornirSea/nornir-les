@@ -135,7 +135,10 @@ jobs:
       - name: Run PALM
         if: env.BUILD_ONLY != 'true'
         timeout-minutes: 320
-        run: bash scripts/run_case.sh build
+        run: |
+          date +%s > build/palm_start
+          bash scripts/run_case.sh build
+          date +%s > build/palm_end
       - name: Results for the Studio page
         if: env.BUILD_ONLY != 'true'
         run: |
@@ -179,7 +182,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install --quiet numpy
+      - run: pip install --quiet numpy scipy matplotlib reportlab requests
       - uses: actions/download-artifact@v4
         with:
           name: order
@@ -192,7 +195,7 @@ jobs:
       - name: Save the result
         id: save
         run: |
-          N=$(ls dl/*.json 2>/dev/null | wc -l)
+          N=$(ls dl/[0-9]*.json 2>/dev/null | grep -v '\.meta\.json$' | wc -l)
           echo "n=$N" >> "$GITHUB_OUTPUT"
           [ "$N" -gt 0 ] || { echo "no direction finished"; exit 0; }
           git config user.name "github-actions[bot]"
@@ -202,6 +205,15 @@ jobs:
             git fetch --quiet origin main && git reset --quiet --hard origin/main
             mkdir -p "studio/orders/$ID"
             cp dl/*.json "studio/orders/$ID/"
+            cp dl/*.terrain.npz "studio/orders/$ID/" 2>/dev/null || true
+            # the customer's PDF report, made once (from this order's directions plus any it was added to);
+            # a failed report never stops the maps being published
+            if [ ! -f "$RUNNER_TEMP/report.pdf" ] && [ ! -f "$RUNNER_TEMP/report.failed" ]; then
+              cp order.json "studio/orders/$ID/order.json"
+              timeout 600 python scripts/windfield_report.py --studio "studio/orders/$ID" "$RUNNER_TEMP/report.pdf" || touch "$RUNNER_TEMP/report.failed"
+              rm -f "studio/orders/$ID/order.json"
+            fi
+            [ -f "$RUNNER_TEMP/report.pdf" ] && cp "$RUNNER_TEMP/report.pdf" "studio/orders/$ID/report.pdf"
             python scripts/studio_publish.py index order.json "studio/orders/$ID" studio/orders/index.json
             git add studio/orders
             git commit --quiet -m "Studio results: $ID"
@@ -209,6 +221,32 @@ jobs:
             sleep $((5 * i))
           done
           echo "could not save the result to the repository"; exit 1
+      - name: Email the person who ordered
+        # needs the NOTIFY_TOKEN secret here and the email settings on the site (see REPORTS_SETUP.md); skipped without them
+        if: always() && needs.plan.result == 'success'
+        continue-on-error: true
+        env:
+          NOTIFY_TOKEN: ${{ secrets.NOTIFY_TOKEN }}
+          N: ${{ steps.save.outputs.n }}
+        run: |
+          [ -n "$NOTIFY_TOKEN" ] || { echo "::notice title=Email::NOTIFY_TOKEN not set, no email sent"; exit 0; }
+          python3 - <<'EOF'
+          import base64, json, os, urllib.request
+          o = json.load(open("order.json"))
+          if not o.get("ref"):
+              print("not an account order: no email"); raise SystemExit
+          rep = os.path.join(os.environ["RUNNER_TEMP"], "report.pdf")
+          body = dict(refs=[o["ref"]], model_id=o.get("add_to") or o["id"], name=o["name"], done=int(os.environ.get("N") or 0),
+                      total=len(o["directions"]), report_name=f"{o['name']} - Windfield report.pdf")
+          if os.path.exists(rep):
+              body["report_b64"] = base64.b64encode(open(rep, "rb").read()).decode()
+          req = urllib.request.Request("https://getnornir.com/api/windfield/notify", data=json.dumps(body).encode(), method="POST",
+                                       headers={"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["NOTIFY_TOKEN"]})
+          try:
+              print(urllib.request.urlopen(req, timeout=120).read().decode())
+          except urllib.error.HTTPError as e:
+              print("notify failed:", e.code, e.read().decode()[:300])
+          EOF
       - name: Republish the site
         if: steps.save.outputs.n != '0'
         run: |

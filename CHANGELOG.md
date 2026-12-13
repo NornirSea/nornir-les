@@ -3,6 +3,23 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
+## Studio prototype 0.5 (13 Dec 2026) · commit COMMIT
+- **A PDF report for every finished model.** Made automatically when the model finishes and saved with it. It covers:
+  - a cover map;
+  - an at-a-glance page (for three or more directions, a wind rose and the places windy or sheltered in most directions);
+  - how to use the numbers with a forecast;
+  - one map page per direction, with findings in plain English (whole area, water and land, strongest and most
+    sheltered places, direction shifts);
+  - all directions side by side;
+  - how the model was made, the compute used, its limits and the model's own notes.
+  It works for one direction or many, and is written for any use, not only sailing. Place names come from OpenStreetMap.
+- **Report button under My models**, to download the report at any time.
+- **"Your model is ready" email** to the account, with the report attached and an *Open in Windfield* button
+  (`/studio/app/?model=<id>` opens that model). Each order is emailed once; a run that fails sends a short apology
+  instead. Built and switched off until the email settings are added (see REPORTS_SETUP.md).
+- Speed: no change. Download size: about 0.001 MB more for the app. The report is only downloaded when you press
+  Report (typically 1–8 MB).
+
 ## Studio prototype 0.4 (10 Dec 2026) · commit 16219a7
 - **Card payments for one-off Windfield models (Stripe), built and switched off.** With pay mode on (`/studio/app/?pay`), a signed-in customer presses *Pay A$N and run model* (or *Pay A$N* to add a direction), pays on Stripe's own card page, and the run starts once Stripe confirms payment. The server works out the price itself, so it can't be changed in the browser; if the amount paid doesn't match, the order is held for checking. Nothing changes for anyone until the Stripe and Supabase keys are added (see PAYMENTS_SETUP.md); until then the page says payments aren't set up yet. Prices are still placeholders.
 - No change to app speed; download size up by about 0.005 MB.

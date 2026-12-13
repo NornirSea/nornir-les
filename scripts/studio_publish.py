@@ -108,6 +108,25 @@ def export(build, result, out, job=None):
                made=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     json.dump(doc, open(out, "w"), separators=(",", ":"))
+    # for the customer's PDF report (not loaded by the app): ground height on the same cells, and what the run cost
+    zt_file = os.path.join(build, "zt.npy")
+    if os.path.exists(zt_file):
+        zt = np.load(zt_file)[j0:j1, i0:i1][::-1]
+        np.savez_compressed(out[:-5] + ".terrain.npz", zt=np.clip(np.round(np.nan_to_num(zt)), 0, 65000).astype(np.uint16))
+    meta = dict(order=info["order"], direction=info["direction"], cores=os.cpu_count(),
+                hours_estimate=info.get("hours_estimate"), cells=[int(info["stats"].get("nx", 0)), int(info["stats"].get("ny", 0))])
+    try:
+        meta["palm_seconds"] = int(open(os.path.join(build, "palm_end")).read()) - int(open(os.path.join(build, "palm_start")).read())
+    except (OSError, ValueError):
+        pass
+    try:
+        import re as _re
+        p3d = open(next(os.path.join(build, f) for f in os.listdir(build) if f.endswith("_p3d"))).read()
+        meta["levels"] = int(_re.search(r"\bnz\s*=\s*(\d+)", p3d).group(1))
+        m_ = _re.search(r"\bend_time\s*=\s*([\d.]+)", p3d); meta["model_seconds"] = float(m_.group(1)) if m_ else None
+    except (StopIteration, OSError, AttributeError):
+        pass
+    json.dump(meta, open(out[:-5] + ".meta.json", "w"))
     dev = np.abs((d[0] - info["direction"] + 180) % 360 - 180)
     print(f"{out}: {doc['nx']} x {doc['ny']} cells at {dx:g} m, {os.path.getsize(out) / 1e6:.2f} MB; "
           f"lowest level: speed {doc['summary']}, {np.nanmean(dev > 60) * 100:.0f}% of cells turned more than 60 deg")
@@ -121,7 +140,7 @@ def index(order_file, order_dir, index_file):
         idx = dict(v=1, orders=[])
     runs = []
     for f in sorted(os.listdir(order_dir)):
-        if f.endswith(".json") and f[:3].isdigit():
+        if f.endswith(".json") and f[:3].isdigit() and ".meta" not in f:
             d = json.load(open(os.path.join(order_dir, f)))
             runs.append(dict(direction=d["direction"], file=f"{order['id']}/{f}", dx=d["dx"],
                              heights=d["heights"], warnings=len(d["warnings"])))
@@ -131,6 +150,8 @@ def index(order_file, order_dir, index_file):
                  done=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
     # the account order(s) behind the model (ids from the Nornir accounts database), so it shows under the
     # orderer's My models; extra directions bought later add their order id
+    if os.path.exists(os.path.join(order_dir, "report.pdf")):
+        entry["report"] = f"{order['id']}/report.pdf"
     refs = set(old.get("refs", []) if old else []) | ({order["ref"]} if order.get("ref") else set())
     if refs:
         entry["refs"] = sorted(refs)

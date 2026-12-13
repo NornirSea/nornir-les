@@ -621,6 +621,8 @@ $('fitBtn').onclick = () => { const b = tab === 'mine' ? M.order?.bbox : N.bbox;
 
 // ------------------------------------------------------------ tabs
 let tab = 'new';
+let OPEN_MODEL = /^[od][0-9]{1,20}$/.test(new URLSearchParams(location.search).get('model') || '') ? new URLSearchParams(location.search).get('model') : null;
+if (OPEN_MODEL) setTimeout(() => setTab('mine'), 0);
 function setTab(t) {
   tab = t; for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === t);
   $('pNew').hidden = t !== 'new'; $('pMine').hidden = t !== 'mine';
@@ -1062,6 +1064,10 @@ async function loadMine() {
   try { const r = await fetch('../orders/index.json?t=' + Date.now(), {cache: 'no-store'}); M.idx = r.ok ? await r.json() : {orders: []}; }
   catch (e) { M.idx = {orders: []}; }
   renderList(); refresh();
+  if (OPEN_MODEL) {                         // opened from the "your model is ready" email: show that model
+    const o = (M.idx.orders || []).find(x => x.id === OPEN_MODEL);
+    if (o && o.runs.length) { OPEN_MODEL = null; const go = () => openRun(o, o.runs[0], true); map.loaded() ? go() : map.once('load', go); }
+  }
   loadRuns();
 }
 // runs in progress (and recent failures), from the GitHub Actions list; checked every 30 s with a token, every 2 min without
@@ -1271,6 +1277,7 @@ function renderList() {
       `<div class="row2"><button class="btn red" data-delok>Delete forever</button><button class="btn" data-x>Keep it</button></div></div>`;
     return `<div class="item${M.order?.id === o.id ? ' on' : ''}" data-id="${esc(o.id)}"><div class="top"><b>${esc(nameOf(o))}</b><span class="acts">` +
       `<button class="ren" data-mv="-1" aria-label="Move up" ${n ? '' : 'disabled'}>▲</button><button class="ren" data-mv="1" aria-label="Move down" ${n < os.length - 1 ? '' : 'disabled'}>▼</button>` +
+      (o.report ? `<a class="ren" href="../orders/${esc(o.report)}" download="${esc(nameOf(o).replace(/[^\w .-]+/g, '').trim() || 'Windfield model')} report.pdf" target="_blank" rel="noopener" data-rep aria-label="Download the report for ${esc(nameOf(o))}">Report</a>` : '') +
       `<button class="ren" data-ren="${esc(o.id)}" aria-label="Rename ${esc(nameOf(o))}">Rename</button><button class="ren del" data-del aria-label="Delete ${esc(nameOf(o))}">Delete</button></span></div>` +
       (pend ? `<small class="pend">${GH.ok ? 'new name saving… (a few minutes)' : 'renamed on this device only'}</small>` : '') +
       `<small>${esc(o.done)} · ${dx} m resolution · ${o.runs.length} wind direction${o.runs.length === 1 ? '' : 's'} · faded ones can be added</small><div class="dchips">${chips}</div>${box}</div>`;
@@ -1280,6 +1287,7 @@ function renderList() {
   const L = $('list'), orderOf = el => M.idx.orders.find(x => x.id === el.closest('.item').dataset.id);
   L.querySelectorAll('[data-mv]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); moveOrder(orderOf(bt).id, +bt.dataset.mv); });
   L.querySelectorAll('[data-del]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); BOX.del = orderOf(bt).id; BOX.buy = null; renderList(); });
+  L.querySelectorAll('[data-rep]').forEach(a => a.onclick = ev => ev.stopPropagation());      // download only, don't open the model
   L.querySelectorAll('[data-buy]').forEach(sp => sp.onclick = ev => { ev.stopPropagation(); BOX.buy = {id: orderOf(sp).id, d: +sp.dataset.buy}; BOX.del = null; renderList(); });
   // "Add direction" opens the bearing box, and pressing it again folds it away
   L.querySelectorAll('[data-cbuy]').forEach(sp => sp.onclick = ev => { ev.stopPropagation(); const id = orderOf(sp).id;
