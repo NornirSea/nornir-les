@@ -37,9 +37,9 @@ MODEL = dict(
     centre=(-42.877, 147.348), box=(-5000.0, 6000.0, -8600.0, 3600.0),          # east min/max, north min/max (m)
     cases=["N_S", "NNW_S", "NW_S", "WNW_T", "WSW_P", "SSE_S", "SE_S", "E_S"],
     grid="50 m over the area of interest, inside a 100 m outer model",
-    places=[("Sandy Bay start area", -42.9020, 147.3560), ("Off Battery Point", -42.8890, 147.3480),
-            ("Off Bellerive Bluff", -42.8815, 147.3640), ("Tasman Bridge (south side)", -42.8700, 147.3480),
-            ("Mid-river off Taroona", -42.9360, 147.3700)],
+    places=[("Sandy Bay", -42.9020, 147.3560), ("Battery Point", -42.8890, 147.3480),
+            ("Bellerive Bluff", -42.8815, 147.3640), ("Tasman Bridge", -42.8700, 147.3480),
+            ("Taroona", -42.9360, 147.3700), ("Mount Nelson", -42.9190, 147.3200)],
 )
 GAZ = [("Tasman Bridge", -42.8665, 147.3445), ("Cornelian Bay", -42.8510, 147.3270), ("Lindisfarne", -42.8480, 147.3650),
        ("Montagu Bay", -42.8620, 147.3580), ("Bellerive", -42.8745, 147.3705), ("Kangaroo Bluff", -42.8795, 147.3775),
@@ -116,48 +116,60 @@ def ang(a, b):
 
 
 def smooth_on(a, w, sig=6):
-    """~300 m smoothing using water cells only (land doesn't bleed in)."""
+    """~300 m smoothing using only cells in w (nothing outside bleeds in)."""
     num = gaussian_filter(np.where(w, a, 0.0), sig); den = gaussian_filter(w.astype(float), sig)
     return np.where(w, num / np.maximum(den, 1e-6), np.nan)
 
 
-def findings(D, E, N):
-    w = D["water"] & np.isfinite(D["sp"])
-    core = binary_erosion(w, iterations=3)                                          # at least 150 m from the shore
-    sp = np.where(w, D["sp"], np.nan)
-    mean = float(np.nanmean(sp)); p10, p90 = np.nanpercentile(sp, [10, 90])
-    sm = np.where(core, smooth_on(D["sp"], w), np.nan)
+def where_txt(e, n, Z, E, N):
+    """'near X' plus the ground height when it is high ground."""
+    txt = near(e, n)
+    if Z is not None:
+        j = int(round((n - N[0, 0]) / 50)); i = int(round((e - E[0, 0]) / 50))
+        z = Z[min(max(j, 0), Z.shape[0] - 1), min(max(i, 0), Z.shape[1] - 1)]
+        if np.isfinite(z) and z > 80:
+            txt += f" (ground about {z:.0f} m up)"
+    return txt
+
+
+def findings(D, E, N, Z):
+    ok = np.isfinite(D["sp"])
+    core = binary_erosion(ok, iterations=6)                                          # 300 m in from the model's edge
+    sp = np.where(ok, D["sp"], np.nan); wat = D["water"] & ok; lnd = ~D["water"] & ok
+    mean = float(np.nanmean(sp)); p10, p25, p75, p90 = np.nanpercentile(sp, [10, 25, 75, 90])
+    sm = np.where(core, smooth_on(D["sp"], ok), np.nan)
     i_hi = np.nanargmax(sm); i_lo = np.nanargmin(sm)
     hi, lo = float(sm.flat[i_hi]), float(sm.flat[i_lo])
-    r = np.radians(D["di"])                                                          # smoothed direction (vector mean)
-    ss, cc = smooth_on(np.sin(r) * D["sp"], w), smooth_on(np.cos(r) * D["sp"], w)
-    tsm = np.where(core & (sm >= 0.6 * mean), ang(np.degrees(np.arctan2(ss, cc)), D["dirn"]), np.nan)  # skip near-calm eddies
-    a = np.abs(tsm); thr = np.nanpercentile(a, 95)                                   # robust: the 95th percentile, not one odd cell
+    r = np.radians(D["di"])
+    ss, cc = smooth_on(np.sin(r) * D["sp"], ok), smooth_on(np.cos(r) * D["sp"], ok)
+    tsm = np.where(core & (sm >= 0.6 * mean), ang(np.degrees(np.arctan2(ss, cc)), D["dirn"]), np.nan)   # skip near-calm eddies
+    a = np.abs(tsm); thr = np.nanpercentile(a, 95)                                     # robust: 95th percentile
     i_t = np.nanargmin(np.where(np.isfinite(a), np.abs(a - thr), np.inf)); tmax = float(tsm.flat[i_t])
     tmed = float(np.nanmedian(tsm))
-    F = []
-    F.append(f"Over the water the wind averages <b>{mean:.2f}×</b> the incoming wind; most of the water sits between "
-             f"{p10:.2f}× and {p90:.2f}×.")
-    F.append(f"Strongest area: around <b>{near(E.flat[i_hi], N.flat[i_hi])}</b>, about <b>{hi:.2f}×</b> "
-             f"({(hi / mean - 1) * 100:+.0f}% on the water average).")
-    F.append(f"Most sheltered water: near <b>{near(E.flat[i_lo], N.flat[i_lo])}</b>, about <b>{lo:.2f}×</b> "
-             f"({(lo / mean - 1) * 100:+.0f}%).")
-    side = "clockwise (veered)" if tmax > 0 else "anticlockwise (backed)"
-    F.append(f"Direction: the wind on the water typically comes from <b>{(D['dirn'] + tmed) % 360:.0f}°</b>; it turns most "
-             f"near <b>{near(E.flat[i_t], N.flat[i_t])}</b>, where it shifts by about <b>{abs(tmax):.0f}° {side}</b>.")
-    spread = p90 / max(p10, 0.05)
-    if spread > 1.6:
-        F.append("Big differences across the water: pick your side of the course with care.")
-    elif spread < 1.25:
-        F.append("Fairly even across the water: few big gains or losses from position.")
-    else:
-        F.append("Moderate differences across the water: worth playing the stronger side.")
-    return dict(mean=mean, p10=p10, p90=p90, hi=hi, lo=lo, tmed=tmed, tmax=tmax, spread=spread, text=F)
+    fw, fl = wat.mean() / ok.mean(), lnd.mean() / ok.mean()
+    mw = float(np.nanmean(D["sp"][wat])) if fw > 0.05 else None
+    ml = float(np.nanmean(D["sp"][lnd])) if fl > 0.05 else None
+    F = [f"Across the whole area the wind at 10 m averages <b>{mean:.2f}×</b> the incoming wind; most places sit between "
+         f"{p10:.2f}× and {p90:.2f}×."]
+    if mw is not None and ml is not None:
+        F.append(f"Over water it averages <b>{mw:.2f}×</b>; over land <b>{ml:.2f}×</b>"
+                 + (" (trees, buildings and rough ground slow the wind near the surface)." if ml < mw * 0.85 else "."))
+    F.append(f"Strongest wind: near <b>{where_txt(E.flat[i_hi], N.flat[i_hi], Z, E, N)}</b>, about <b>{hi:.2f}×</b>.")
+    F.append(f"Most sheltered: near <b>{where_txt(E.flat[i_lo], N.flat[i_lo], Z, E, N)}</b>, about <b>{lo:.2f}×</b>.")
+    side = "clockwise" if tmax > 0 else "anticlockwise"
+    F.append(f"Direction: near the surface the wind mostly comes from <b>{(D['dirn'] + tmed) % 360:.0f}°</b> "
+             f"(incoming {D['dirn']:.0f}°). The largest steady shift is near <b>{near(E.flat[i_t], N.flat[i_t])}</b>, "
+             f"about <b>{abs(tmax):.0f}° {side}</b>.")
+    spread = p75 / max(p25, 0.02)                     # middle half of places: steady against odd cells
+    F.append("The wind varies a lot from place to place in this direction." if spread > 2.5 else
+             "The wind is fairly even across the area in this direction." if spread < 1.4 else
+             "The wind varies moderately from place to place in this direction.")
+    return dict(mean=mean, p10=p10, p90=p90, hi=hi, lo=lo, tmed=tmed, tmax=tmax, spread=spread, mw=mw, ml=ml, text=F)
 
 
 # --- figures ------------------------------------------------------------------------------------------------------
-CMAP = LinearSegmentedColormap.from_list("wf", ["#2b3a67", "#3d6fb6", "#6fb3d9", "#b9e2c7", "#f6e58d", "#f4a259", "#d9534f", "#8e2c48"])
-LEV = [0.0, 0.3, 0.45, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.35, 1.6]
+CMAP = LinearSegmentedColormap.from_list("wf", ["#1d1a3d", "#3b3f8f", "#3d6fb6", "#6fb3d9", "#b9e2c7", "#f6e58d", "#f4a259", "#d9534f", "#8e2c48"])
+LEV = [0.0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.35, 1.6]
 NORM = BoundaryNorm(LEV, CMAP.N)
 
 
@@ -165,9 +177,8 @@ def draw_map(ax, E, N, D, Z, stream=True, small=False):
     sp = D["sp"]; ex = [E.min() / 1000, E.max() / 1000, N.min() / 1000, N.max() / 1000]
     land = ~D["water"]
     ax.imshow(np.where(np.isfinite(sp), sp, np.nan), origin="lower", extent=ex, cmap=CMAP, norm=NORM, interpolation="bilinear")
-    ax.imshow(np.where(land, 1.0, np.nan), origin="lower", extent=ex, cmap=LinearSegmentedColormap.from_list("l", ["#ecebe6", "#ecebe6"]))
     if Z is not None:
-        ax.contour(E / 1000, N / 1000, np.where(land, Z, np.nan), levels=np.arange(100, 1300, 100), colors="#5b6670",
+        ax.contour(E / 1000, N / 1000, np.where(land, Z, np.nan), levels=np.arange(100, 1300, 100), colors="#26313b",
                    linewidths=0.25 if small else 0.35, alpha=0.8)
     ax.contour(E / 1000, N / 1000, D["water"].astype(float), levels=[0.5], colors=INK, linewidths=0.5 if small else 0.7)
     if stream:
@@ -216,12 +227,16 @@ def fig_direction(path, E, N, D, Z):
 
 
 def fig_grid(path, E, N, DS, Z):
-    fig, axs = plt.subplots(2, 4, figsize=(7.2, 4.4), dpi=200)
+    n = len(DS); cols = 2 if n <= 2 else 3 if n in (3, 5, 6, 9) else 4; rows = math.ceil(n / cols)
+    fig, axs = plt.subplots(rows, cols, figsize=(7.2, 7.2 / cols * 1.1 * rows + 0.6), dpi=200, squeeze=False)
+    for ax in axs.flat[n:]:
+        ax.axis("off")
     for ax, D in zip(axs.flat, DS):
         draw_map(ax, E, N, D, Z, small=True)
         ax.set_title(f"{D['name']}  ·  {D['dirn']:.0f}°", fontsize=8.5, color=INK, pad=3)
-    fig.subplots_adjust(left=0.01, right=0.99, top=0.93, bottom=0.12, wspace=0.04, hspace=0.16)
-    colorbar(fig, [0.25, 0.05, 0.5, 0.025])
+    h = fig.get_figheight()
+    fig.subplots_adjust(left=0.01, right=0.99, top=1 - 0.25 / h, bottom=0.55 / h, wspace=0.04, hspace=0.16)
+    colorbar(fig, [0.25, 0.18 / h, 0.5, 0.11 / h])
     fig.savefig(path, dpi=200); plt.close(fig)
 
 
@@ -234,7 +249,9 @@ def fig_rose(path, DS, FS):
     for t, a, b in zip(th, lo, hi):
         ax.plot([t, t], [a, b], color=INK, lw=0.9)
     ax.set_xticks([math.radians(i * 45) for i in range(8)]); ax.set_xticklabels(["N", "NE", "E", "SE", "S", "SW", "W", "NW"], fontsize=8)
-    ax.set_rlim(0, 1.3); ax.set_rticks([0.5, 1.0]); ax.set_yticklabels(["0.5×", "1.0×"], fontsize=6.5, color=MUTE)
+    top = max(hi) * 1.08; step = 0.25 if top <= 1.2 else 0.5
+    ticks = [t for t in np.arange(step, top, step)][:4]
+    ax.set_rlim(0, top); ax.set_rticks(ticks); ax.set_yticklabels([f"{t:.2g}×" for t in ticks], fontsize=6.5, color=MUTE)
     ax.grid(color=LINE, lw=0.5); ax.spines["polar"].set_color(LINE)
     fig.tight_layout(); fig.savefig(path, dpi=200); plt.close(fig)
 
@@ -242,7 +259,7 @@ def fig_rose(path, DS, FS):
 def fig_cover(path, E, N, Z, DS):
     lat0, lon0 = MODEL["centre"]
     fig = plt.figure(figsize=(6.6, 5.2), dpi=200); ax = fig.add_axes([0, 0, 1, 1])
-    D = DS[[d["name"] for d in DS].index("NW")]
+    names = [d["name"] for d in DS]; D = DS[names.index("NW")] if "NW" in names else DS[0]
     draw_map(ax, E, N, D, Z, stream=True); label_places(ax, E, N); scalebar(ax)
     fig.savefig(path, dpi=200); plt.close(fig)
 
@@ -263,9 +280,17 @@ def build(out, dem):
 
     E, N, DS = load()
     Z = load_dem(E, N, dem) if dem and os.path.exists(dem) else None
-    FS = [findings(D, E, N) for D in DS]
+    FS = [findings(D, E, N, Z) for D in DS]
+    one = len(DS) == 1
     tmp = os.path.join(os.path.dirname(os.path.abspath(out)), "_wf_fig"); os.makedirs(tmp, exist_ok=True)
-    fig_cover(f"{tmp}/cover.png", E, N, Z, DS); fig_rose(f"{tmp}/rose.png", DS, FS); fig_grid(f"{tmp}/grid.png", E, N, DS, Z)
+    fig_cover(f"{tmp}/cover.png", E, N, Z, DS)
+    if len(DS) >= 3:
+        fig_rose(f"{tmp}/rose.png", DS, FS)
+    gh = None
+    if len(DS) >= 2:
+        n = len(DS); cols = 2 if n <= 2 else 3 if n in (3, 5, 6, 9) else 4
+        gh = 7.2 / cols * 1.1 * math.ceil(n / cols) + 0.6
+        fig_grid(f"{tmp}/grid.png", E, N, DS, Z)
     for D in DS:
         fig_direction(f"{tmp}/{D['name']}.png", E, N, D, Z)
 
@@ -289,7 +314,7 @@ def build(out, dem):
         c.saveState(); c.setFillColor(colors.HexColor("#0d1b2a")); c.rect(0, H - 92 * mm, W, 92 * mm, fill=1, stroke=0)
         c.setFillColor(colors.white); c.setFont("Fira-M", 10); c.drawString(M, H - 22 * mm, "NORNIR WINDFIELD  ·  WIND FLOW MODEL REPORT")
         c.setFont("Fira-SB", 30); c.drawString(M, H - 42 * mm, MODEL["name"])
-        c.setFont("Fira-L", 13); c.drawString(M, H - 52 * mm, f"{len(DS)} wind directions  ·  {MODEL['grid']}")
+        c.setFont("Fira-L", 13); c.drawString(M, H - 52 * mm, f"{len(DS)} wind direction{'s' if len(DS) > 1 else ''}  ·  {MODEL['grid']}")
         c.setFont("Fira", 10); c.setFillColor(colors.HexColor("#b8c4cf"))
         c.drawString(M, H - 70 * mm, f"Prepared for: {MODEL['customer']}"); c.drawString(M, H - 76 * mm, f"Model ID: {MODEL['model_id']}   ·   Made {made}")
         c.restoreState()
@@ -302,67 +327,99 @@ def build(out, dem):
     S = []; CW = W - 2 * M
 
     # cover
+    names = [d["name"] for d in DS]; Dc = DS[names.index("NW")] if "NW" in names else DS[0]
     S += [Image(f"{tmp}/cover.png", width=CW, height=CW * 5.2 / 6.6),
-          Paragraph("North-westerly wind over the area: colours show how strong the wind is at 10 m compared with the incoming "
-                    "wind; the thin lines show which way it flows. Numbered dots are the places you marked.", SMALL),
+          Paragraph(f"Wind from {Dc['dirn']:.0f}° ({LONG[Dc['name']]}) across the modelled area. Colours show how strong the wind "
+                    "is 10 m above the ground or water compared with the incoming wind; thin lines show which way it flows. "
+                    "Numbered dots are the places you marked.", SMALL),
           NextPageTemplate("body"), PageBreak()]
 
-    # at a glance
-    order = sorted(range(len(DS)), key=lambda i: FS[i]["mean"])
-    windy, lee = DS[order[-1]], DS[order[0]]
-    var = DS[max(range(len(DS)), key=lambda i: FS[i]["spread"])]
-    rose = Image(f"{tmp}/rose.png", width=72 * mm, height=72 * mm)
-    glance = [Paragraph("AT A GLANCE", KICK), Paragraph("What the wind does here", H1),
-              Paragraph(f"We modelled the wind over <b>{MODEL['name']}</b> from {len(DS)} directions. The rose shows the average "
-                        "wind over the water for each direction, compared with the incoming wind (the bar), and the range "
-                        "across the water (the line).", P), Spacer(1, 6)]
-    bullets = [
-        f"<b>Windiest on the water:</b> {LONG[windy['name']]}s ({windy['dirn']:.0f}°), averaging {FS[order[-1]]['mean']:.2f}× the incoming wind.",
-        f"<b>Most sheltered:</b> {LONG[lee['name']]}s ({lee['dirn']:.0f}°), averaging {FS[order[0]]['mean']:.2f}×.",
-        f"<b>Most uneven:</b> {LONG[var['name']]}s, where the strongest water is about "
-        f"{FS[DS.index(var)]['p90'] / FS[DS.index(var)]['p10']:.1f}× the lightest.",
-        "The wind follows the river: on the water it usually turns towards the line of the Derwent, so expect shifts "
-        "compared with the forecast direction, most of all near the headlands.",
-    ]
-    glance_tbl = Table([[rose, [Paragraph(b, BUL, bulletText="•") for b in bullets]]], colWidths=[76 * mm, CW - 76 * mm])
-    glance_tbl.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
-    S += glance + [glance_tbl, Spacer(1, 8), Paragraph("Each direction in one line", H2)]
-    rows = [["Wind from", "Water average", "Range on the water", "Usual direction on the water", "Biggest shift"]]
-    for D, F in zip(DS, FS):
-        rows.append([f"{D['name']}  {D['dirn']:.0f}°", f"{F['mean']:.2f}×", f"{F['p10']:.2f}–{F['p90']:.2f}×",
-                     f"{(D['dirn'] + F['tmed']) % 360:.0f}°", f"{abs(F['tmax']):.0f}°"])
-    t = Table(rows, colWidths=[30 * mm, 27 * mm, 33 * mm, 46 * mm, CW - 136 * mm], repeatRows=1)
-    t.setStyle(TableStyle([("FONT", (0, 0), (-1, 0), "Fira-SB", 8.5), ("FONT", (0, 1), (-1, -1), "Fira", 9),
-                           ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor(MUTE)), ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor(INK)),
-                           ("LINEBELOW", (0, 1), (-1, -1), 0.3, colors.HexColor(LINE)), ("TOPPADDING", (0, 0), (-1, -1), 3.5),
-                           ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5)]))
-    S += [t, PageBreak()]
-
-    # how to read it
-    ex = DS[[d["name"] for d in DS].index("NW")]; pl0 = MODEL["places"][0]
     lat0, lon0 = MODEL["centre"]
     def at(D, la, lo):
         e, n = ll_to_en(la, lo, lat0, lon0); j = int((n - N[0, 0]) / 50 + 0.5); i = int((e - E[0, 0]) / 50 + 0.5)
         win = (slice(max(j - 2, 0), j + 3), slice(max(i - 2, 0), i + 3))
-        s = float(np.nanmean(D["sp"][win])); r = np.radians(D["di"][win])
+        s_ = float(np.nanmean(D["sp"][win])); r = np.radians(D["di"][win])
         d = (math.degrees(math.atan2(np.nanmean(np.sin(r) * D["sp"][win]), np.nanmean(np.cos(r) * D["sp"][win]))) + 360) % 360
-        return s, d
+        return s_, d
+
+    # at a glance
+    S += [Paragraph("AT A GLANCE", KICK), Paragraph("What the wind does here", H1)]
+    if one:
+        D, F = DS[0], FS[0]
+        S += [Paragraph(f"This model shows the wind over <b>{MODEL['name']}</b> when it blows from <b>{D['dirn']:.0f}°</b> "
+                        f"({LONG[D['name']]}).", P), Spacer(1, 6)]
+        S += [Paragraph(x, BUL, bulletText="•") for x in F["text"]]
+        kv = [["Incoming wind direction", f"{D['dirn']:.0f}° ({D['name']})"], ["Whole-area average", f"{F['mean']:.2f}×"],
+              ["Range (most places)", f"{F['p10']:.2f}–{F['p90']:.2f}×"]]
+        if F["mw"] is not None and F["ml"] is not None:
+            kv += [["Over water", f"{F['mw']:.2f}×"], ["Over land", f"{F['ml']:.2f}×"]]
+        kv += [["Usual direction near the surface", f"{(D['dirn'] + F['tmed']) % 360:.0f}°"], ["Largest steady shift", f"{abs(F['tmax']):.0f}°"]]
+        t = Table(kv, colWidths=[70 * mm, CW - 70 * mm])
+        t.setStyle(TableStyle([("FONT", (0, 0), (0, -1), "Fira-M", 9.5), ("FONT", (1, 0), (1, -1), "Fira", 9.5),
+                               ("LINEBELOW", (0, 0), (-1, -1), 0.3, colors.HexColor(LINE)), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+        S += [Spacer(1, 8), t, Spacer(1, 10),
+              Paragraph("Want to see other directions? The wind pattern can change completely with direction, because "
+                        "different hills and features shelter or speed it up. Further directions can be added to this model.", SMALL),
+              PageBreak()]
+    else:
+        order = sorted(range(len(DS)), key=lambda i: FS[i]["mean"])
+        windy, lee = DS[order[-1]], DS[order[0]]
+        iv = max(range(len(DS)), key=lambda i: FS[i]["spread"]); var = DS[iv]
+        # places that are windy / sheltered whatever the direction: average factor over all directions
+        allm = np.nanmean([D["sp"] for D in DS], axis=0); ok = np.isfinite(allm); core = binary_erosion(ok, iterations=6)
+        am = np.where(core, smooth_on(allm, ok), np.nan); ih, il = np.nanargmax(am), np.nanargmin(am)
+        bullets = [
+            f"<b>Windiest direction:</b> {LONG[windy['name']]} ({windy['dirn']:.0f}°), averaging {FS[order[-1]]['mean']:.2f}× the incoming wind across the area.",
+            f"<b>Most sheltered direction:</b> {LONG[lee['name']]} ({lee['dirn']:.0f}°), averaging {FS[order[0]]['mean']:.2f}×.",
+            f"<b>Windy in most directions:</b> near {where_txt(E.flat[ih], N.flat[ih], Z, E, N)} ({am.flat[ih]:.2f}× on average).",
+            f"<b>Sheltered in most directions:</b> near {where_txt(E.flat[il], N.flat[il], Z, E, N)} ({am.flat[il]:.2f}× on average).",
+        ]
+        S.append(Paragraph(f"We modelled the wind over <b>{MODEL['name']}</b> from {len(DS)} directions."
+                           + (" The rose shows the average wind across the area for each direction, compared with the incoming "
+                              "wind (the bar), and the range from calmer to windier places (the line)." if len(DS) >= 3 else ""), P))
+        S.append(Spacer(1, 6))
+        bl = [Paragraph(b, BUL, bulletText="•") for b in bullets]
+        if len(DS) >= 3:
+            gt = Table([[Image(f"{tmp}/rose.png", width=72 * mm, height=72 * mm), bl]], colWidths=[76 * mm, CW - 76 * mm])
+            gt.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+            S.append(gt)
+        else:
+            S += bl
+        S += [Spacer(1, 8), Paragraph("Each direction in one line", H2)]
+        mixed = all(F["mw"] is not None and F["ml"] is not None for F in FS)
+        hdr = ["Wind from", "Whole area"] + (["Water", "Land"] if mixed else []) + ["Range", "Usual direction", "Largest shift"]
+        rows = [hdr]
+        for D, F in zip(DS, FS):
+            rows.append([f"{D['name']}  {D['dirn']:.0f}°", f"{F['mean']:.2f}×"] + ([f"{F['mw']:.2f}×", f"{F['ml']:.2f}×"] if mixed else [])
+                        + [f"{F['p10']:.2f}–{F['p90']:.2f}×", f"{(D['dirn'] + F['tmed']) % 360:.0f}°", f"{abs(F['tmax']):.0f}°"])
+        t = Table(rows, repeatRows=1)
+        t.setStyle(TableStyle([("FONT", (0, 0), (-1, 0), "Fira-SB", 8.5), ("FONT", (0, 1), (-1, -1), "Fira", 9),
+                               ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor(MUTE)), ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor(INK)),
+                               ("LINEBELOW", (0, 1), (-1, -1), 0.3, colors.HexColor(LINE)), ("TOPPADDING", (0, 0), (-1, -1), 3.5),
+                               ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 10)]))
+        S += [t, PageBreak()]
+
+    # how to read it
+    ex = DS[names.index("NW")] if "NW" in names else DS[0]; pl0 = MODEL["places"][0]
     s_ex, d_ex = at(ex, pl0[1], pl0[2])
     S += [Paragraph("HOW TO READ THIS REPORT", KICK), Paragraph("Using the model with a forecast", H1),
-          Paragraph("Every map shows the wind 10 m above the water or ground, as a <b>multiple of the incoming wind</b>: the "
-                    "wind arriving from outside the area, which is close to what a forecast gives for open, exposed places. "
-                    "1.0× means the same as the incoming wind, 1.2× means 20% stronger, 0.6× means 40% lighter.", P), Spacer(1, 6),
-          Paragraph("<b>Worked example.</b> The forecast is 20 knots from the north-west. At <b>" + pl0[0] + f"</b> the model "
-                    f"gives {s_ex:.2f}× from {d_ex:.0f}°, so expect about <b>{20 * s_ex:.0f} knots from {d_ex:.0f}°</b> there.", P),
-          Spacer(1, 6),
-          Paragraph("For a forecast direction between two modelled directions, look at both pages: the real pattern sits "
-                    "between them. Gusts and lulls come and go around these averages; the models show the steady pattern "
-                    "the gusts ride on.", P),
+          Paragraph("Every map shows the average wind 10 m above the ground or water, as a <b>multiple of the incoming wind</b>: "
+                    "the wind arriving from outside the area, which is close to what a forecast gives for open, exposed "
+                    "places. 1.0× means the same as the incoming wind, 1.2× means 20% stronger, 0.6× means 40% lighter.", P), Spacer(1, 6),
+          Paragraph(f"<b>Worked example.</b> The forecast is 30 km/h from {ex['dirn']:.0f}° ({LONG[ex['name']]}). At <b>{pl0[0]}</b> "
+                    f"the model gives {s_ex:.2f}× from {d_ex:.0f}°, so expect an average of about <b>{30 * s_ex:.0f} km/h from "
+                    f"{d_ex:.0f}°</b> there. The same works in knots, m/s or any other unit.", P), Spacer(1, 6)]
+    if not one:
+        S.append(Paragraph("For a forecast direction between two modelled directions, look at both pages: the real pattern sits "
+                           "between them.", P))
+    S += [Paragraph("Gusts and lulls come and go around these averages; the maps show the steady pattern underneath them.", P),
           Paragraph("On the maps", H2)]
-    for b in ["<b>Colours:</b> wind strength at 10 m compared with the incoming wind (scale under each map).",
-              "<b>Thin dark lines with arrows:</b> the direction the air flows.",
+    for b in ["<b>Colours:</b> average wind strength at 10 m compared with the incoming wind (scale under each map).",
+              "<b>Thin dark lines with arrows:</b> the direction the air flows near the surface.",
               "<b>Black arrow (top left):</b> the incoming wind direction.",
-              "<b>Grey lines on land:</b> height contours every 100 m. The colours are shown over the water only.",
+              "<b>Grey lines:</b> ground height contours every 100 m. <b>Black outline:</b> the edge of water.",
+              "<b>Over forest and towns</b> 10 m is within or just above the trees and roofs, so the wind there is much "
+              "lighter than over open ground or water.",
               "<b>Numbered dots:</b> the places you marked (see Your places)."]:
         S.append(Paragraph(b, BUL, bulletText="•"))
     S.append(PageBreak())
@@ -375,31 +432,42 @@ def build(out, dem):
         S += [KeepTogether(blk), PageBreak()]
 
     # side by side
-    S += [Paragraph("ALL DIRECTIONS", KICK), Paragraph("Side by side", H1),
-          Paragraph("The same colour scale on every map, so you can see at a glance which directions favour which parts of the water.", P),
-          Spacer(1, 6), Image(f"{tmp}/grid.png", width=CW, height=CW * 4.4 / 7.2), PageBreak()]
+    if len(DS) >= 2:
+        S += [Paragraph("ALL DIRECTIONS", KICK), Paragraph("Side by side", H1),
+              Paragraph("The same colour scale on every map, so you can see at a glance which directions favour which places.", P),
+              Spacer(1, 6), Image(f"{tmp}/grid.png", width=CW, height=CW * gh / 7.2), PageBreak()]
 
     # your places
     S += [Paragraph("YOUR PLACES", KICK), Paragraph("Wind at the places you marked", H1),
-          Paragraph("For each place and direction: the wind at 10 m as a multiple of the incoming wind, and the direction it "
-                    "comes from there. Multiply the forecast speed by the number.", P), Spacer(1, 6)]
-    hdr = ["Place"] + [f"{D['name']}" for D in DS]
-    rows = [hdr]
-    for k, (nm, la, lo) in enumerate(MODEL["places"]):
-        row = [Paragraph(f"<b>{k + 1}</b>  {nm}", st(fontSize=8.5, leading=10.5))]
-        for D in DS:
-            s, d = at(D, la, lo)
-            row.append(Paragraph(f"<b>{s:.2f}×</b><br/><font color='{MUTE}'>{d:.0f}°</font>", st(fontSize=8.5, leading=10.5, alignment=1)))
-        rows.append(row)
-    cw0 = 46 * mm; t = Table(rows, colWidths=[cw0] + [(CW - cw0) / len(DS)] * len(DS))
-    sty = [("FONT", (0, 0), (-1, 0), "Fira-SB", 8.5), ("ALIGN", (1, 0), (-1, 0), "CENTER"), ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor(MUTE)),
-           ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor(INK)), ("LINEBELOW", (0, 1), (-1, -1), 0.3, colors.HexColor(LINE)),
-           ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]
-    for r_, (nm, la, lo) in enumerate(MODEL["places"], start=1):
-        for c_, D in enumerate(DS, start=1):
-            s, _ = at(D, la, lo); col = CMAP(NORM(s))
-            sty.append(("BACKGROUND", (c_, r_), (c_, r_), colors.Color(*col[:3], alpha=0.35)))
-    t.setStyle(TableStyle(sty)); S += [t, PageBreak()]
+          Paragraph("The average wind at 10 m as a multiple of the incoming wind, and the direction it comes from there. "
+                    "Multiply the forecast speed by the number.", P), Spacer(1, 6)]
+    if one:
+        D = DS[0]; rows = [["Place", "Wind factor", "Comes from", "With a 30 km/h forecast"]]
+        sty = [("FONT", (0, 0), (-1, 0), "Fira-SB", 8.5), ("FONT", (0, 1), (-1, -1), "Fira", 9.5), ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor(MUTE)),
+               ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor(INK)), ("LINEBELOW", (0, 1), (-1, -1), 0.3, colors.HexColor(LINE)),
+               ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5), ("LEFTPADDING", (0, 0), (-1, -1), 4)]
+        for k, (nm, la, lo) in enumerate(MODEL["places"], start=1):
+            s_, d_ = at(D, la, lo); rows.append([f"{k}  {nm}", f"{s_:.2f}×", f"{d_:.0f}°", f"about {30 * s_:.0f} km/h"])
+            sty.append(("BACKGROUND", (1, k), (1, k), colors.Color(*CMAP(NORM(s_))[:3], alpha=0.35)))
+        t = Table(rows, colWidths=[60 * mm, 30 * mm, 30 * mm, CW - 120 * mm]); t.setStyle(TableStyle(sty))
+    else:
+        rows = [["Place"] + [f"{D['name']}" for D in DS]]
+        for k, (nm, la, lo) in enumerate(MODEL["places"]):
+            row = [Paragraph(f"<b>{k + 1}</b>  {nm}", st(fontSize=8.5, leading=10.5))]
+            for D in DS:
+                s_, d_ = at(D, la, lo)
+                row.append(Paragraph(f"<b>{s_:.2f}×</b><br/><font color='{MUTE}'>{d_:.0f}°</font>", st(fontSize=8.5, leading=10.5, alignment=1)))
+            rows.append(row)
+        cw0 = 42 * mm; t = Table(rows, colWidths=[cw0] + [(CW - cw0) / len(DS)] * len(DS))
+        sty = [("FONT", (0, 0), (-1, 0), "Fira-SB", 8.5), ("ALIGN", (1, 0), (-1, 0), "CENTER"), ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor(MUTE)),
+               ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor(INK)), ("LINEBELOW", (0, 1), (-1, -1), 0.3, colors.HexColor(LINE)),
+               ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]
+        for r_, (nm, la, lo) in enumerate(MODEL["places"], start=1):
+            for c_, D in enumerate(DS, start=1):
+                s_, _ = at(D, la, lo)
+                sty.append(("BACKGROUND", (c_, r_), (c_, r_), colors.Color(*CMAP(NORM(s_))[:3], alpha=0.35)))
+        t.setStyle(TableStyle(sty))
+    S += [t, PageBreak()]
 
     # methodology + compute + limits
     c0 = DS[0]["c"]; root, child = c0["root"], c0["child"]
@@ -412,26 +480,27 @@ def build(out, dem):
         ("Area and grid", f"An outer model {root['nx'] * root['dx'] / 1000:.0f} × {root['ny'] * root['dx'] / 1000:.1f} km at "
                           f"{root['dx']:.0f} m, with a {child['L'] / 1000:.1f} km square inside it at {child['dx']:.0f} m over the "
                           f"area of interest; {c0['vertical']['nz_root']} levels up to about {c0['vertical']['root_top'] / 1000:.1f} km. "
-                          "Each direction has its own model, lined up with the wind."),
+                          + ("Each direction has its own model, lined up with the wind." if len(DS) > 1 else "The model is lined up with the wind.")),
         ("Terrain and surface", f"Airborne LiDAR heights where available ({c0['stats_child']['lidar_share'] * 100:.0f}% of the land "
                                 "here), elsewhere Copernicus 30 m terrain; ESA WorldCover land cover for surface roughness; trees "
-                                "as a drag layer from canopy heights; buildings and the Tasman Bridge as solid shapes."),
-        ("Incoming wind", "Each direction is driven by a steady incoming wind with a profile that strengthens with height, "
-                          "set from measured upper winds over Hobart for that direction. Results are scaled so 1.0× is the "
-                          "incoming wind at 10 m."),
+                                "as a drag layer from canopy heights; buildings and large structures as solid shapes."),
+        ("Incoming wind", "Each direction is driven by a steady incoming wind that strengthens with height, set from "
+                          "weather-model winds for the area. Results are scaled so 1.0× is the incoming wind at 10 m."),
         ("Averaging", "Each model runs until the flow has settled, then the wind is averaged over the final 30 minutes or "
                       "more of model time. The maps show those averages."),
-        ("This sample", "A tuned model, checked against local wind sensors. A standard Windfield model is not tuned to "
-                        "local sensors (see Limits)."),
+        ("This sample", "Built from a model that was also checked against local wind measurements. A standard Windfield "
+                        "model is made from freely available world data and is not tuned to local measurements (see Limits)."),
     ]
     mt = Table([[Paragraph(f"<b>{a}</b>", P), Paragraph(b, P)] for a, b in meth], colWidths=[34 * mm, CW - 34 * mm])
     mt.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, -2), 0.3, colors.HexColor(LINE)),
                             ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
     S += [mt, Paragraph("Compute", H2)]
-    comp = [["Directions", f"{len(DS)}"], ["Grid points per direction", f"{pts / 1e6:.1f} million"],
-            ["Grid points, all directions", f"{pts * len(DS) / 1e6:.0f} million"],
+    comp = [["Directions", f"{len(DS)}"], ["Grid points per direction", f"{pts / 1e6:.1f} million"]]
+    if len(DS) > 1:
+        comp.append(["Grid points, all directions", f"{pts * len(DS) / 1e6:.0f} million"])
+    comp += [
             ["Model time per direction", "80 minutes (settling, then averaging)"],
-            ["Processor time, all directions", "Taken from the run itself in live reports (not recorded for this sample)"]]
+            ["Processor time", "Taken from the run itself in live reports (not recorded for this sample)"]]
     ct = Table(comp, colWidths=[62 * mm, CW - 62 * mm])
     ct.setStyle(TableStyle([("FONT", (0, 0), (0, -1), "Fira-M", 9.5), ("FONT", (1, 0), (1, -1), "Fira", 9.5),
                             ("LINEBELOW", (0, 0), (-1, -1), 0.3, colors.HexColor(LINE)), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
@@ -440,9 +509,9 @@ def build(out, dem):
               "<b>No warm or cold air effects.</b> Sea breezes, cold air drainage at night and heating over land are not included.",
               "<b>Only what is inside the area.</b> Hills and coastline outside the modelled area can change the wind arriving; "
               "if there is high ground just outside, consider a larger area.",
-              "<b>Data detail.</b> Small features (single trees, moored boats, small buildings) are smaller than the grid and only "
-              "felt as roughness.",
-              "<b>Not for safety-critical decisions.</b> Use alongside official forecasts and your own judgement."]:
+              "<b>Data detail.</b> Features smaller than the grid (single trees, sheds, small buildings) are only felt as roughness.",
+              "<b>Averages, not extremes.</b> The maps show average wind; they are not design wind speeds for buildings or structures.",
+              "<b>Not for safety-critical decisions.</b> Use alongside official forecasts, standards and professional advice."]:
         S.append(Paragraph(b, BUL, bulletText="•"))
     doc.build(S)
     return out
@@ -451,4 +520,6 @@ def build(out, dem):
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "windfield_report.pdf"
     dem = sys.argv[sys.argv.index("--dem") + 1] if "--dem" in sys.argv else None
+    if "--cases" in sys.argv:
+        MODEL["cases"] = sys.argv[sys.argv.index("--cases") + 1].split(",")
     print(build(out, dem))
