@@ -811,7 +811,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.55.0', APP_DATE = '14 Dec 2026';
+const APP_VERSION = '1.55.1', APP_DATE = '14 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2286,7 +2286,7 @@ function windGraph(svg, id, withTide) {
   for (const h of hs) { if (h.ms < t0 || h.ms > t0 + span) continue; const f = h[S.model]; if (!f || f.d == null || f.w == null) continue;
     if (Math.round(hourIn(h.ms, TZ)) % step) continue;
     const x = (h.ms - t0) / span * VW; if (x < 5 || x > VW - 5) continue;
-    arrows.push(`<g transform="translate(${x.toFixed(1)} 84) rotate(${(f.d + 180).toFixed(0)}) scale(.7)"><path d="M0 -8L5 6L0 3L-5 6Z" fill="${css(col(f.w))}"/></g>`); }
+    arrows.push(`<g transform="translate(${x.toFixed(1)} 84) rotate(${(f.d + 180).toFixed(0)}) scale(.7)"><path d="M0 -8L5 6L0 3L-5 6Z" fill="${css(col(f.w))}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></g>`); }
   svg.innerHTML = `<defs>${grad('W', W)}${grad('G', G)}</defs>` + grid.join('') + days.join('') + `<path d="M0 72H${VW}" style="stroke:var(--line)"/>` + arrows.join('')
     + (fillW ? `<path d="${fillW}" fill="url(#${id}W)" opacity=".16"/>` : '')
     + `<path d="${path(G)}" fill="none" stroke="url(#${id}G)" stroke-width="1.6" stroke-dasharray="4 3"/>`
