@@ -1602,7 +1602,9 @@
     "end_time": 4200.0,
     "skip_time": 1800.0,
     "note": "100 m run started from the warm-up: 30 min to adjust to the finer grid, then 40 min of averaging (gusts over the last 30 min)"
-   }
+   },
+   "coriolis": true,
+   "coriolis_note": "Earth's rotation and the large-scale pressure push (geostrophic wind, from each direction's measured upper wind at ~1.45 km and 3 km) so the wind does not drain away over long stretches of land. Directions whose upper wind is turned more than 35 deg from the surface wind, or is less than 1.5x the 10 m wind (sea breezes, low-level jets: NE, ENE, E, ESE, SE, SSE), run without it"
   }
  }
 }

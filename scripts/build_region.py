@@ -51,6 +51,34 @@ def region_domain(reg, scale, block):
     return L, W, Xc, W / 2, R
 
 
+GEO_MAX_TURN = 35.0      # deg: above this the measured upper wind is not a plain geostrophic wind (sea breezes etc.)
+GEO_MIN_RATIO = 1.5      # upper wind / 10 m wind: below this the surface wind isn't pressure-driven (sea breeze, low-level jet)
+
+
+def geostrophic(u10, points, max_turn=GEO_MAX_TURN):
+    """The large-scale (geostrophic) wind that drives the flow, from a direction's measured profile points
+    [height m, speed / u10, direction offset deg (negative = backed from the surface direction)].
+    Above the boundary layer the measured wind is taken as geostrophic: its value at the point nearest 1.45 km
+    (about 850 hPa) from the ground up to that height, then changing linearly to the 3 km point (thermal wind), constant
+    above. Same frame as the inflow profile: 10 m wind along +x, a backed wind has +v. None when the upper wind is
+    turned too far from the surface wind, or not clearly stronger than it, to be a simple pressure-driven wind (then the
+    run has no rotation)."""
+    if not points:
+        return None
+    pts = sorted(points)
+    top = min(pts, key=lambda p: abs(p[0] - 1450.0))
+    if abs(top[2]) > max_turn or top[0] < 900.0 or top[1] < GEO_MIN_RATIO:
+        return None
+    vec = lambda r, d: (u10 * r * math.cos(math.radians(d)), -u10 * r * math.sin(math.radians(d)))
+    ug, vg = vec(top[1], top[2])
+    g = dict(ug=ug, vg=vg, level=top[0], speed=u10 * top[1], turn=-top[2])
+    hi = [p for p in pts if p[0] > top[0] + 500.0]
+    if hi and abs(hi[-1][2] - top[2]) <= 60.0:
+        u2, v2 = vec(hi[-1][1], hi[-1][2]); dz = hi[-1][0] - top[0]
+        g.update(level2=hi[-1][0], dug=(u2 - ug) / dz * 100.0, dvg=(v2 - vg) / dz * 100.0)   # PALM: per 100 m
+    return g
+
+
 def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="single"):
     """Single-grid version of build_nested.write_namelists, plus the gust and edge-box masks.
     stage: 'single' = one run from rest; 'pre' = coarse warm-up run that ends with a 3-D snapshot of the flow;
@@ -75,7 +103,22 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="si
         reg = dict(reg, gust_window=float(reg.get("gust_window", 1800.0)) * f)
     gust_from = max(skip, end - float(reg.get("gust_window", 1800.0)))
     plines, ek = bn.profile_lines(prof, c.get("turning"))
-    if ek:
+    geo = None
+    if reg.get("coriolis") and not ek and c.get("coriolis", True):
+        geo = geostrophic(prof["u10"], prof.get("points"))
+    if geo:
+        # Earth's rotation plus the large-scale pressure push (the geostrophic wind): over long stretches of land the
+        # push keeps replacing what surface drag takes out, and the wind near the ground turns as in the real atmosphere
+        sb = c.get("stable")
+        rot = ([f"    neutral = .F., omega = {ekman.OMEGA:.6E}, latitude = {reg['centre'][0]:.3f},",
+                f"    pt_surface = {sb['pt_surface']:.2f}, pt_vertical_gradient = {sb['gradient']:.3f}, pt_vertical_gradient_level = 0.0,",
+                "    bc_pt_b = 'neumann', surface_heatflux = 0.0,"] if sb else
+               [f"    neutral = .T., omega = {ekman.OMEGA:.6E}, latitude = {reg['centre'][0]:.3f},"])
+        rot.append(f"    ug_surface = {geo['ug']:.3f}, vg_surface = {geo['vg']:.3f},")
+        if "level2" in geo:
+            rot += [f"    ug_vertical_gradient = {geo['dug']:.4f}, 0.0, ug_vertical_gradient_level = {geo['level']:.1f}, {geo['level2']:.1f},",
+                    f"    vg_vertical_gradient = {geo['dvg']:.4f}, 0.0, vg_vertical_gradient_level = {geo['level']:.1f}, {geo['level2']:.1f},"]
+    elif ek:
         rot = [f"    neutral = .T., omega = {ekman.OMEGA:.6E}, latitude = {c['turning']['latitude']:.3f},",
                f"    ug_surface = {ek['ug']:.3f}, vg_surface = {ek['vg']:.3f},"]
     elif c.get("stable"):
@@ -155,6 +198,11 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="si
     turn = None
     if ek:
         turn = dict(upper_wind=ek["G"], surface_turned_deg=ek["turn"], upper_from=(c["direction"] - ek["turn"]) % 360)
+    if geo:
+        turn = dict(geostrophic=True, upper_wind=geo["speed"], surface_turned_deg=geo["turn"],
+                    upper_from=(c["direction"] - geo["turn"]) % 360, level=geo["level"], level2=geo.get("level2"))
+        print(f"  Earth's rotation on: geostrophic wind {geo['speed']:.1f} m/s from {(c['direction'] - geo['turn']) % 360:.0f} deg "
+              f"(surface wind turned {geo['turn']:+.0f} deg from it)" + (f", changing to the {geo['level2']:.0f} m value" if 'level2' in geo else ""))
     return dict(nz_root=nzr, root_stretch_start=start, root_top=z, turning=turn, end_time=end, skip_time=skip,
                 gust_masks=dict(root=2) if stage != "pre" else {}, gust_from=gust_from, edge_masks=edge, masks=m, stage=stage,
                 stretch=dict(dz=root.dz, start=start, factor=1.08, dz_max=120.0, nz=nzr))
