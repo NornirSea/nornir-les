@@ -168,8 +168,14 @@ def main():
     region, dname, outdir = args[0], args[1], args[2]
     cfg = json.load(open(os.path.join(ROOT, "cases", "cases.json")))
     reg = cfg["regional"][region]
-    c = dict(reg["directions"][dname]); c["direction"] = float(c["direction"])
+    c = dict(reg["directions"][dname])
+    if arg("--variant"):                   # set-up tests: override settings, e.g. '{"stable": {"gradient": 0.1}, "lai_tree": 1.25}'
+        for k, v in json.loads(arg("--variant")).items():
+            c[k] = dict(c.get(k) or {}, **v) if isinstance(v, dict) and isinstance(c.get(k), dict) else v
+        print(f"  variant settings: {arg('--variant')}")
+    c["direction"] = float(c["direction"])
     bn.LAI_TREE = c.get("lai_tree", bn.LAI_TREE)
+    bn.CD_CANOPY = c.get("cd_canopy", bn.CD_CANOPY)
     dx, dz = reg["dx"], reg["dz"]
     block = reg.get("block_cells", 64) * dx
     L, W, Xc, Yc, Rr = region_domain(reg, scale, block)      # the same domain for the warm-up and the fine run
@@ -190,6 +196,8 @@ def main():
     print(f"  base grid {base.nx} x {base.ny} at {base.res:.0f} m")
     layers = bs.synthetic_layers(base, fr) if synthetic else bs.real_layers(base, fr)
     lnz0 = bn.z0_layer(base, fr, synthetic, layers)
+    if c.get("z0_scale"):                  # set-up tests: scale the land roughness (water unchanged)
+        lnz0 = np.where(layers["water"] > 0.5, lnz0, lnz0 + math.log(float(c["z0_scale"])))
     lon1, lat1 = bs.en_to_ll(base.xmin, base.ymin, fr.lat0, fr.lon0)[::-1]
     lon2, lat2 = bs.en_to_ll(base.xmax, base.ymax, fr.lat0, fr.lon0)[::-1]
     polys = bn.synthetic_buildings(fr) if synthetic else bn.fetch_buildings(fr, (lon1, lat1, lon2, lat2))

@@ -1,4 +1,5 @@
 name: Regional LES - test on GitHub
+run-name: "Regional test ${{ inputs.region }} ${{ inputs.direction }} s${{ inputs.scale }} ${{ inputs.label }}"
 
 # Builds one direction of a regional run and, for a shrunken test (scale < 1), runs it here on GitHub.
 # Full-size runs go to AWS (les_aws.yml); scale 1 here only builds and checks the inputs.
@@ -17,6 +18,12 @@ on:
       end:
         description: "Model seconds to run (blank = the region's end_time); with 2 stages this is the 100 m run"
         default: "1500"
+      variant:
+        description: "Set-up test: JSON overrides, e.g. {\"stable\":{\"gradient\":0.1},\"lai_tree\":1.25}"
+        default: ""
+      label:
+        description: "Name shown for this test"
+        default: ""
       stages:
         description: "1 = single run, 2 = 200 m warm-up then 100 m run started from it"
         default: "1"
@@ -30,13 +37,14 @@ permissions:
 jobs:
   region:
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 358
     env:
       REGION: ${{ github.event.inputs.region }}
       DIR: ${{ github.event.inputs.direction }}
       SCALE: ${{ github.event.inputs.scale }}
       END: ${{ github.event.inputs.end }}
       STAGES: ${{ github.event.inputs.stages }}
+      VARIANT: ${{ github.event.inputs.variant }}
       PRE_END: ${{ github.event.inputs.pre_end }}
     steps:
       - uses: actions/checkout@v4
@@ -69,7 +77,12 @@ jobs:
             ls -la pre
           fi
           ARGS=""; [ "$STAGES" = "2" ] && ARGS="--stage main"
-          /usr/bin/time -v python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $ARGS $EXTRA 2> time.txt
+          if [ -n "$VARIANT" ]; then ARGS="$ARGS --variant"; fi
+          if [ -n "$VARIANT" ]; then
+            /usr/bin/time -v python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $ARGS "$VARIANT" $EXTRA 2> time.txt
+          else
+            /usr/bin/time -v python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $ARGS $EXTRA 2> time.txt
+          fi
           grep -E "Maximum resident|Elapsed" time.txt
           ls -la build; du -sh build
 
@@ -116,8 +129,8 @@ jobs:
 
       - name: Run PALM
         if: github.event.inputs.scale != '1'
-        timeout-minutes: 240
-        run: PALM_CASE_LIMIT=13000 bash scripts/run_case.sh build
+        timeout-minutes: 335
+        run: PALM_CASE_LIMIT=19500 bash scripts/run_case.sh build
 
       - name: Results
         if: github.event.inputs.scale != '1'
