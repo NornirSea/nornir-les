@@ -3,7 +3,7 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
-## Studio prototype 0.5 (13 Dec 2026) · commit COMMIT
+## Studio prototype 0.5 (13 Dec 2026) · commit decc1ee
 - **A PDF report for every finished model.** Made automatically when the model finishes and saved with it. It covers:
   - a cover map;
   - an at-a-glance page (for three or more directions, a wind rose and the places windy or sheltered in most directions);
