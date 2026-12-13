@@ -247,9 +247,9 @@ def fig_rose(path, DS, FS):
     lo = [F["p10"] for F in FS]; hi = [F["p90"] for F in FS]
     ax.bar(th, r, width=math.radians(20), color=[CMAP(NORM(x)) for x in r], edgecolor="white", linewidth=0.8)
     for t, a, b in zip(th, lo, hi):
-        ax.plot([t, t], [a, b], color=INK, lw=0.9)
+        ax.plot([t, t], [a, min(b, max(r) * 1.45)], color=INK, lw=0.9)
     ax.set_xticks([math.radians(i * 45) for i in range(8)]); ax.set_xticklabels(["N", "NE", "E", "SE", "S", "SW", "W", "NW"], fontsize=8)
-    top = max(hi) * 1.08; step = 0.25 if top <= 1.2 else 0.5
+    top = max(r) * 1.45; step = 0.1 if top <= 0.5 else 0.25 if top <= 1.2 else 0.5   # range lines that go past are clipped
     ticks = [t for t in np.arange(step, top, step)][:4]
     ax.set_rlim(0, top); ax.set_rticks(ticks); ax.set_yticklabels([f"{t:.2g}×" for t in ticks], fontsize=6.5, color=MUTE)
     ax.grid(color=LINE, lw=0.5); ax.spines["polar"].set_color(LINE)
