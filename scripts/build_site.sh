@@ -22,6 +22,9 @@ mkdir -p "$OUT/windfield" && cp -r studio/. "$OUT/windfield/"
 grep -rlZ --include='*.html' 'https://nornirsea.github.io/nornir-les/studio/' "$OUT/windfield" | xargs -0 -r \
   sed -i "s#https://nornirsea.github.io/nornir-les/studio/#$SITE/windfield/#g"
 if [ -n "${MAPBOX_TOKEN:-}" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" "$OUT/windfield/mapbox.js"; fi
+# the Windfield landing page stays hidden from search on the github.io copy, but is found on the real site. The app and
+# the spot pages keep their noindex (spot pages without a finished model aren't worth finding yet).
+sed -i '/<meta name="robots" content="noindex,nofollow">/d' "$OUT/windfield/index.html"
 
 # /legal/ : terms and privacy (also kept at /windfield/legal/, where Windfield links to them)
 mkdir -p "$OUT/legal" && cp -r studio/legal/. "$OUT/legal/"
@@ -50,6 +53,13 @@ cat > "$OUT/_redirects" <<'EOF'
 /terms            /legal/terms.html  301
 /privacy          /legal/privacy.html 301
 EOF
+
+# search engines: what to look at (404.html comes from home/ and is served by Cloudflare Pages for unknown paths)
+printf 'User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n' "$SITE" > "$OUT/robots.txt"
+{ echo '<?xml version="1.0" encoding="UTF-8"?>'
+  echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+  for p in / /windfield/ /sea/ /legal/terms.html /legal/privacy.html; do echo "  <url><loc>$SITE$p</loc></url>"; done
+  echo '</urlset>'; } > "$OUT/sitemap.xml"
 
 cat > "$OUT/_headers" <<'EOF'
 /*
