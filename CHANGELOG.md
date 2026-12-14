@@ -3,7 +3,7 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
-## Studio prototype 0.5.1 (14 Dec 2026) · commit HASH
+## Studio prototype 0.5.1 (14 Dec 2026) · commit 4e94e94
 - **Regional models show as a circle.** A regional model (like the Hobart region) is now drawn as the round area that
   every wind direction covers, with a round outline, so switching between directions keeps the same shape with no
   corners sticking out. "Fit to the model" fits the circle. Ordinary Windfield models are unchanged.
