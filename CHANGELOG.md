@@ -10,6 +10,8 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
   tuned venue. On phones the table becomes one card per row. It links to the full case study. The menu gets a "Case study" link.
 - **The case study page now has the same header as the Nornir Sea page** (logo, menu links, Products menu and Open
   Nornir Sea button) and the same page width.
+- **Nornir Sea is just "the app" on the website**: the lines about opening it in a phone's browser and adding it to the
+  home screen, and the "Do I need to install anything?" question, are gone.
 - Speed: no change. Download size: the comparison picture (about 0.2 MB) loads when you scroll to it.
 
 ## Website: global voice and the Derwent case study (14 Dec 2026)
