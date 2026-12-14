@@ -4,7 +4,7 @@ Studio orders (studio/orders/<id>/NNN.json), so it opens under My models.
 
     region_to_studio.py RESULT_DIR ORDER_ID "Model name" [--ref ACCOUNT_ORDER_ID] [--step N]
 
-The cut is the region's circle (its bounding square), which also drops the cells right at the outflow edge.
+The cut is the whole modelled area except a 2.5 km strip at the outflow edge, which the boundary disturbs.
 --step 2 keeps every 2nd cell (200 m) for a smaller file. Adds or updates the model in studio/orders/index.json.
 """
 import argparse, datetime, json, os, sys
@@ -17,6 +17,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("result"); ap.add_argument("order_id"); ap.add_argument("name")
 ap.add_argument("--ref", action="append", default=[]); ap.add_argument("--step", type=int, default=1)
 ap.add_argument("--orders", default="studio/orders")
+ap.add_argument("--trim-out", type=float, default=2500, help="metres dropped at the outflow edge")
 a = ap.parse_args()
 if not (a.order_id[0] in "od" and a.order_id[1:].isdigit() and len(a.order_id) <= 21):
     sys.exit("order id must look like d123456 (the app only opens ids like that)")
@@ -28,9 +29,8 @@ heights = [float(h) for h in m["heights"]]
 dx = float(m["dx"]); fr = info["frame"]
 nyf, nxf = ratio.shape[1:]
 X = (np.arange(nxf) + 0.5) * dx; Y = (np.arange(nyf) + 0.5) * dx
-R0 = info["circle"]["radius"]
-ci = np.where(np.abs(X - fr["Xc"]) <= R0)[0]; rj = np.where(np.abs(Y - fr["Yc"]) <= R0)[0]
-i0, i1, j0, j1 = ci[0], ci[-1] + 1, rj[0], rj[-1] + 1
+# the whole modelled area, less a strip at the outflow edge (the last cells there are disturbed by the boundary)
+i0, i1, j0, j1 = 0, nxf - max(0, int(round(a.trim_out / dx))), 0, nyf
 s = a.step
 i1 = i0 + (i1 - i0) // s * s; j1 = j0 + (j1 - j0) // s * s
 X0, X1, Y0, Y1 = i0 * dx, i1 * dx, j0 * dx, j1 * dx
