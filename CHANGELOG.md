@@ -3,6 +3,22 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
+## Website polish (14 Dec 2026)
+- **Search engines can find Windfield.** The Windfield page on getnornir.com no longer tells search engines to stay
+  away (the github.io copy, the app and the spot pages still do). The site now has a robots.txt and a sitemap.
+- **No more "Made in Tasmania"** in the footers or the home page's link preview.
+- **Better link previews for the home page.** Full image address, page address, size and a large-card preview for
+  Facebook, iMessage and X.
+- **The home page sells the free month.** A wind-map picture behind the headline, a "Start your free 30 days" button
+  and a "Start now" link in the Sydney to Hobart box, all going to Nornir Sea.
+- **Windfield links back to the family.** "Nornir Sea" in the menu, and a footer line linking to Nornir and Nornir Sea.
+- **Nornir Sea gets its own page at getnornir.com/sea/**, in the same style as Windfield: tuned wind, tides, the
+  on-the-water tools, the free account and free 30 days, and FAQs. The app itself moves to /sea/app/. Sign-in emails,
+  test logins (?as=) and old links that land on /sea/ are passed on to the app, and phones that had the app open at
+  /sea/ drop its old offline copy on their next visit. The home page's "Start your free 30 days" goes straight to the app.
+- **A proper "page not found" page** with links to home, Nornir Sea and Windfield.
+- Speed: no change. Download size: the home page now loads Windfield's 150 KB hero picture.
+
 ## Studio prototype 0.5.1 (14 Dec 2026) · commit 4e94e94
 - **Regional models show as a circle.** A regional model (like the Hobart region) is now drawn as the round area that
   every wind direction covers, with a round outline, so switching between directions keeps the same shape with no

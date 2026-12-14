@@ -3,8 +3,9 @@ name: Nornir website (Cloudflare Pages)
 # Builds the whole Nornir site and publishes it to Cloudflare Pages, on your own domain:
 #   /            Nornir home (home/ in this repository)
 #   /windfield/  Windfield landing page, app, spot pages and finished models (studio/ in this repository)
-#   /sea/        Nornir Sea, the sailing app (was Regatta): sea-app/ in this repository, with its saved forecast
-#                refreshed from Open-Meteo on every build, and the newest worldwide wind tiles at /sea/wind/ (made by
+#   /sea/        Nornir Sea's page (sea-site/), and at /sea/app/ the sailing app (was Regatta): sea-app/ in this
+#                repository, with its saved forecast refreshed from Open-Meteo on every build, and the newest worldwide
+#                wind tiles at /sea/app/wind/ (made by
 #                world_wind.yml, kept in the Actions cache). /regatta/ redirects here. Nothing comes from the iMac.
 #   /legal/      Terms of use and privacy policy
 # Runs when studio/ or home/ change on main, every hour (to refresh Nornir Sea's saved forecast), or by hand.
@@ -19,7 +20,7 @@ name: Nornir website (Cloudflare Pages)
 on:
   push:
     branches: [main]
-    paths: ["studio/**", "home/**", "sea-app/**", "scripts/build_site.sh", "scripts/sea_forecast.py", ".github/workflows/site.yml"]
+    paths: ["studio/**", "home/**", "sea-app/**", "sea-site/**", "scripts/build_site.sh", "scripts/sea_forecast.py", ".github/workflows/site.yml"]
   schedule:
     - cron: "55 * * * *"
   workflow_dispatch:
