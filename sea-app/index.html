@@ -811,14 +811,14 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.56.0', APP_DATE = '14 Dec 2026';
+const APP_VERSION = '1.56.1', APP_DATE = '14 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 function keepOffline() { if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ keep: KEEP.map(u => new URL(u, location.href).href) })).catch(() => {}); }
 // ---------- packs and access: the app loads only the packs this person's plan allows (packs/catalog.json, access.json).
-// Access comes from the person's Nornir account: every new account gets 30 days of the venue packs free
+// Access comes from the person's Nornir account: during the beta every account gets the venue packs free (plan 'beta')
 // (nornir_access in NornirSea/nornir-les supabase/schema.sql). The last answer is kept on this device so the app
 // still opens offline on the water. access.json's test logins stay for staff: open the app with ?as=<profile>
 // (?as=off goes back to the account).
@@ -828,7 +828,7 @@ function allowed(p) {
   const now = Date.now();
   return GRANTS.some(g => (g.area === '*' || g.area === p.id || (p.region && g.area === p.region)) && (g.level === '*' || g.level === p.level) && (g.exact ? now <= g.exact : !g.until || now <= Date.parse(g.until + 'T23:59:59')));
 }
-// grants from the Nornir account: the venue packs while the free 30 days (or a paid plan) last
+// grants from the Nornir account: the venue packs during the beta (plan 'beta'), a trial or a paid plan
 const ACC = { info: null, offline: false };
 async function accountGrants() {
   if (typeof NA === 'undefined' || !NA.user()) { store('acc', null); return []; }
@@ -840,6 +840,7 @@ async function accountGrants() {
     ACC.info = store('acc'); ACC.offline = true;
   }
   if (!ACC.info) return [];
+  if (ACC.info.plan === 'beta') return [{ area: '*', level: 'venue' }];             // beta accounts: the venue packs, no end date
   const ends = new Date(ACC.info.ends), day = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(ends);   // YYYY-MM-DD, Hobart
   return [{ area: '*', level: 'venue', until: day, exact: ends.getTime() }];      // allowed() checks the exact end
 }
@@ -1037,7 +1038,7 @@ function applyVenue() {                     // the Wind panel and title for the 
   $('windVenue').hidden = fcOnly; $('windVenue').classList.toggle('locked', !D); $('windFree').hidden = false; $('wfRead').hidden = false;
   const signedIn = typeof NA !== 'undefined' && NA.user();
   $('venueLock').hidden = !!D || fcOnly;
-  $('venueLockT').textContent = signedIn ? 'Your account doesn\'t include the Hobart reach wind model at the moment.' : 'Sign in or create a free account to use the Hobart reach wind model: free for 30 days, no card needed.';
+  $('venueLockT').textContent = signedIn ? 'Your account doesn\'t include the Hobart reach wind model at the moment.' : 'Sign in or create a free account to use the Hobart reach wind model. Nornir Sea is in beta and accounts are free.';
   $('venueLockB').hidden = !!signedIn; $('venueLockB').onclick = () => openAcct();
   $('refLbl').innerHTML = D?.wf ? 'WIND SPEED <span>the model\'s inflow wind, 10 m</span>' : REF0;
   $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : fcOnly ? 'Worldwide forecast wind (ECMWF), tides and currents' : 'Sailing wind, tides and currents';
@@ -1080,7 +1081,7 @@ $('venuePick').onclick = () => vpOpen($('venueList').hidden);
 $('venueList').addEventListener('click', e => {
   const b = e.target.closest('.vbuy');
   if (b) { vpOpen(false);
-    // payments aren't switched on yet: signing up gives the free 30 days; signed-in accounts are told buying opens soon
+    // payments aren't switched on yet: signing up gives a free beta account; signed-in accounts are told buying opens soon
     if (typeof NA !== 'undefined' && NA.user()) { $('vpNote').textContent = 'Buying tuned venues opens soon.'; $('vpNote').hidden = false; setTimeout(() => { $('vpNote').hidden = true; }, 6000); } else openAcct();
     return; }
   const o = e.target.closest('.vopt'); if (!o || o.disabled) return;
@@ -2893,8 +2894,8 @@ function acctPanel() {
   const say = (id, t) => { $(id).textContent = t || ''; $(id).hidden = !t; };
   $('aForm').hidden = !!u; $('aOutRow').hidden = !u; say('aErr'); say('aOk');
   const end = ACC.info && new Date(ACC.info.ends), d = end && end.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', timeZone: TZ });
-  $('acctLead').textContent = !u ? 'Create a free account to get the Hobart reach wind models free for 30 days. No card needed. One account for all Nornir apps.'
-    : `Signed in as ${u.email}.` + (!end ? '' : end > Date.now() ? ` ${ACC.info.plan === 'trial' ? 'Free' : 'Access'} until ${d}.` : ` Your access ended on ${d}.`);
+  $('acctLead').textContent = !u ? 'Nornir Sea is in beta and accounts are free. Create one to use the Hobart reach wind models. One account for all Nornir apps.'
+    : `Signed in as ${u.email}.` + (ACC.info?.plan === 'beta' ? ' Free during the beta.' : !end ? '' : end > Date.now() ? ` ${ACC.info.plan === 'trial' ? 'Free' : 'Access'} until ${d}.` : ` Your access ended on ${d}.`);
   const err = t => say('aErr', t), busy = (b, t) => { b.disabled = !!t; if (t) { b.dataset.was = b.textContent; b.textContent = t; } else if (b.dataset.was) b.textContent = b.dataset.was; };
   const vals = () => { const e = $('aEmail').value.trim(), p = $('aPw').value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { err('Please enter your email address.'); return null; } return [e, p]; };
@@ -2947,7 +2948,7 @@ load().then(async () => {
   const fmtUntil = u => new Date(u + 'T12:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
   $('planNote').innerHTML = CAT.packs.filter(p => p.level !== 'free').map(p => {
     const g = GRANTS.find(g => (g.area === '*' || g.area === p.id) && (g.level === '*' || g.level === p.level));
-    return `${p.name}: ${allowed(p) ? (g?.until ? 'included until ' + fmtUntil(g.until) : 'included') : g?.until ? 'access ended ' + fmtUntil(g.until) : NA.user() || PROFILE ? 'not in this plan' : 'free for 30 days when you create an account'}`; }).join('<br>')
+    return `${p.name}: ${allowed(p) ? (g?.until ? 'included until ' + fmtUntil(g.until) : 'included') : g?.until ? 'access ended ' + fmtUntil(g.until) : NA.user() || PROFILE ? 'not in this plan' : 'free with an account during the beta'}`; }).join('<br>')
     + (ACC.offline ? '<br><span style="opacity:.75">Offline: using the access this device last saw.</span>' : '');
   $('fcModel').value = S.model;
   tabsInit(); setCase(S.cur, false); setKn(S.kn, false);

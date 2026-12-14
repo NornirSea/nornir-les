@@ -37,14 +37,15 @@ drop policy if exists "rename own orders" on public.windfield_orders;
 create policy "rename own orders" on public.windfield_orders for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
--- ------------------------------------------------------------------ Access periods (free 30 days, later paid plans)
--- One row per person and product. Every new account gets 30 days of Nornir Sea free, no card needed.
+-- ------------------------------------------------------------------ Access periods (free beta, later paid plans)
+-- One row per person and product. During the beta every account gets Nornir Sea free, no card needed (plan 'beta',
+-- which the app treats as having no end date; ends_at is just a far-off placeholder).
 -- (Nornir Sea was called Regatta; its product key stays 'regatta' so existing rows keep working.)
 -- People can read their own rows; only Nornir (service role, SQL editor, or later the payment webhook) changes them.
 create table if not exists public.nornir_access (
   user_id     uuid not null references auth.users (id) on delete cascade,
   product     text not null check (product in ('regatta', 'windfield')),
-  plan        text not null default 'trial' check (plan in ('trial', 'paid', 'comp')),
+  plan        text not null default 'trial' check (plan in ('trial', 'beta', 'paid', 'comp')),
   starts_at   timestamptz not null default now(),
   ends_at     timestamptz not null,
   updated_at  timestamptz not null default now(),
@@ -59,12 +60,12 @@ drop policy if exists "read own access" on public.nornir_access;
 create policy "read own access" on public.nornir_access for select to authenticated
   using (user_id = (select auth.uid()));
 
--- the free trial starts the moment an account is made
+-- the free beta access starts the moment an account is made
 create or replace function public.nornir_new_user_access() returns trigger
   language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.nornir_access (user_id, product, plan, ends_at)
-  values (new.id, 'regatta', 'trial', now() + interval '30 days')
+  values (new.id, 'regatta', 'beta', '2099-12-31')
   on conflict (user_id, product) do nothing;
   return new;
 end $$;
@@ -73,9 +74,9 @@ drop trigger if exists nornir_new_user_access on auth.users;
 create trigger nornir_new_user_access after insert on auth.users
   for each row execute function public.nornir_new_user_access();
 
--- accounts made before this ran (testers) get the same 30 days, counted from today
+-- accounts made before this ran (testers) get the same beta access
 insert into public.nornir_access (user_id, product, plan, ends_at)
-  select id, 'regatta', 'trial', now() + interval '30 days' from auth.users
+  select id, 'regatta', 'beta', '2099-12-31' from auth.users
   on conflict (user_id, product) do nothing;
 
 -- to give someone more time by hand (a club, a tester):
