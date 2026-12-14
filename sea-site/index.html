@@ -81,6 +81,21 @@ nav details.prod summary::after{content:none}
 @media (max-width:900px){.pm{position:fixed;left:16px;right:16px;top:74px;width:auto;max-width:none}}
 .pm hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
 .pm .home{font:600 15px var(--num);letter-spacing:.04em;color:var(--mute)}
+/* case study */
+.cmp{margin-top:32px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);position:relative}
+.cmp .lab{position:absolute;top:14px;font:600 14px var(--num);letter-spacing:.06em;background:rgba(11,15,19,.85);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.cmp .lab.l{left:14px;color:#c9d3da}.cmp .lab.r{left:calc(50% + 14px);color:var(--sig)}
+.vs{margin-top:24px;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.vs table{width:100%;border-collapse:collapse;font-size:15.5px;min-width:560px}
+.vs th,.vs td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+.vs tbody tr:last-child th,.vs tbody tr:last-child td{border-bottom:0}
+.vs thead th{font:600 14px var(--num);letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+.vs tbody th{font:600 17px var(--num);letter-spacing:.03em;color:var(--ink);white-space:nowrap}
+.vs td{color:var(--mute)}
+.vs .us{color:var(--ink);background:rgba(255,106,26,.06)}
+.vs thead .us{color:var(--sig)}
+@media (max-width:700px){.vs{overflow:visible}.vs table{min-width:0}.vs thead{display:none}.vs tr,.vs tbody th,.vs td{display:block}.vs tbody tr{border-bottom:1px solid var(--line)}.vs tbody tr:last-child{border-bottom:0}.vs th,.vs td{border-bottom:0;padding:6px 16px}.vs tbody th{padding-top:14px}.vs td{padding-bottom:6px}.vs td.us{padding-bottom:14px;background:none}.vs td::before{content:attr(data-l);display:block;font:600 12px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.vs td.us::before{color:var(--sig)}
+  .cmp .lab{font-size:12px;top:8px}.cmp .lab.l{left:10px;top:10px}.cmp .lab.r{left:10px;top:calc(50% + 10px)}}
 /* hero */
 .hero{position:relative;overflow:hidden;padding:84px 0 64px}
 .hero .bg{position:absolute;inset:0 0 0 40%;background:url(../windfield/assets/ex_wnw.jpg) center/cover;opacity:.8}
@@ -148,7 +163,7 @@ footer p{margin:6px 0}
 <body>
 <nav><div class="wrap">
   <div class="logo"><small><a href="../">NORNIR</a></small><b>Nornir <span>Sea</span></b></div>
-  <div class="links"><a href="#wind">Wind</a><a href="#tides">Tides</a><a href="#boat">On the water</a><a href="#beta">Beta</a><a href="#case">Case study</a><a href="#faq">FAQ</a></div>
+  <div class="links"><a href="#case">Case study</a><a href="#wind">Wind</a><a href="#tides">Tides</a><a href="#boat">On the water</a><a href="#beta">Beta</a><a href="#faq">FAQ</a></div>
   <details class="prod" id="prod"><summary>Products <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></summary><div class="pm"><a href="./" class="cur" aria-current="page"><b>Nornir <span>Sea</span><i>BETA</i></b><small>The sailing app: weather models, detailed wind and tides.</small></a><a href="../windfield/"><b>Nornir <span>Windfield</span></b><small>Wind models for any area on Earth, over the real hills and trees.</small></a><div class="later"><b>Nornir <span>Expedition</span></b><small>Coming in 2027.</small></div><hr><a class="home" href="../">Nornir home →</a></div></details>
   <a class="btn go" href="app/">Open Nornir Sea</a>
 </div></nav>
@@ -170,6 +185,30 @@ footer p{margin:6px 0}
   <div class="stat"><i>Current detail</i><b>150<small>m</small></b><span>Tidal currents from ocean models, not one station at the wharf.</span></div>
   <div class="stat"><i>On the water</i><b>Offline</b><span>Keeps working when the signal drops, with GPS, tracking and set and drift.</span></div>
 </div></div>
+
+<section id="case" class="alt"><div class="wrap">
+  <p class="eyebrow reveal">Case study · the Derwent, Tasmania</p>
+  <h2 class="reveal">One forecast. 5 to 20 knots on the water.</h2>
+  <p class="lead reveal">Most sailing apps show you a global weather model: one wind for a square about 9 km across, or bigger. Here's what that hides. In a 15 kn west-north-westerly on the Derwent, our tuned model shows the wind on the water running from 5 kn under the western shore to 20 kn down the middle. That's the same forecast, with four times the wind in one place as in another.</p>
+  <div class="cmp reveal"><picture><source media="(max-width:700px)" srcset="../windfield/assets/compare_tall.jpg" width="800" height="1115"><img src="../windfield/assets/compare.jpg" alt="The river split into 9 km forecast squares, each one colour, next to Nornir's tuned model, which shows fast and slow lanes across the water." loading="lazy" width="1400" height="482"></picture><span class="lab l">A TYPICAL APP · 9 KM FORECAST</span><span class="lab r">NORNIR SEA · TUNED 50 M MODEL</span></div>
+  <div class="stats reveal" style="margin-top:18px">
+    <div class="stat"><i>Spread on the water</i><b>5–20<small>kn</small></b><span>In a single 15 kn forecast, from the calm shore to the middle of the river.</span></div>
+    <div class="stat"><i>Checked</i><b>~10<small>%</small></b><span>Our best model against measured speeds at the local wind stations.</span></div>
+    <div class="stat"><i>Tuned directions</i><b>11</b><span>A separate model for each common wind, sea breeze included.</span></div>
+    <div class="stat"><i>Test runs</i><b>~30</b><span>Each change kept only if it brought the model closer to the stations.</span></div>
+  </div>
+  <div class="vs reveal"><table>
+    <thead><tr><th></th><th>A typical sailing app</th><th class="us">Nornir Sea, tuned venue</th></tr></thead>
+    <tbody>
+      <tr><th>Wind detail</th><td data-l="A typical sailing app">One number per forecast square, about 9 km or more</td><td class="us" data-l="Nornir Sea">A reading every 50 m across the water</td></tr>
+      <tr><th>The land</th><td data-l="A typical sailing app">Hills smoothed out, no trees or buildings</td><td class="us" data-l="Nornir Sea">5 m LiDAR terrain, every building, tree heights and the bridge</td></tr>
+      <tr><th>The air</th><td data-l="A typical sailing app">Averaged over the whole square</td><td class="us" data-l="Nornir Sea">Layered air, Earth's rotation and the sea breeze, modelled for each direction</td></tr>
+      <tr><th>Checked locally</th><td data-l="A typical sailing app">No</td><td class="us" data-l="Nornir Sea">Against wind stations from 6 m to 50 m above the water</td></tr>
+      <tr><th>Tides</th><td data-l="A typical sailing app">A tide table for the nearest port</td><td class="us" data-l="Nornir Sea">A current model of the whole area, in cells as small as 150 m</td></tr>
+    </tbody>
+  </table></div>
+  <div class="ctas reveal"><a class="btn go" href="../case-studies/derwent/">Read the full case study</a><a class="btn" href="app/">Try it free in Nornir Sea</a></div>
+</div></section>
 
 <section id="wind"><div class="wrap row">
   <div class="reveal">
@@ -202,7 +241,7 @@ footer p{margin:6px 0}
 <section id="boat"><div class="wrap">
   <p class="eyebrow reveal">On the water</p>
   <h2 class="reveal">Made for the boat, not the desk.</h2>
-  <p class="lead reveal">Big numbers you can read in spray and at night, for racing, cruising and everything in between. It opens straight in your phone's browser. Add it to your home screen and it works like an app.</p>
+  <p class="lead reveal">Big numbers you can read in spray and at night, for racing, cruising and everything in between.</p>
   <div class="grid3">
     <div class="card reveal"><h3>Weather models</h3><p>ECMWF and GFS wind hour by hour, plus a worldwide wind map.</p></div>
     <div class="card reveal"><h3>GPS and tracking</h3><p>Speed and course over ground, plus a track of your sail to look back on.</p></div>
@@ -213,15 +252,6 @@ footer p{margin:6px 0}
   </div>
 </div></section>
 
-<section id="case" class="alt"><div class="wrap row">
-  <div class="reveal">
-    <p class="eyebrow">Case study</p>
-    <h2>How we tune a venue.</h2>
-    <p class="lead">Our first tuned venue is the Derwent at Hobart, in Tasmania: a river walled in by a 1,271 m mountain, where the wind on the water runs from 5 kn to 20 kn in a single forecast. Read how we built it from LiDAR, buildings and trees, and tuned it against local wind stations.</p>
-    <div class="ctas"><a class="btn" href="../case-studies/derwent/">Read the Derwent case study</a></div>
-  </div>
-  <figure class="pic reveal" style="margin:0"><img src="../windfield/assets/ex_wnw.jpg" alt="West-north-westerly wind on a river between hills, coloured by speed" loading="lazy" width="1200" height="822"><figcaption>West-north-westerly, 15 kn forecast: 5–20 kn on the water.</figcaption></figure>
-</div></section>
 
 <section id="beta"><div class="wrap">
   <p class="eyebrow reveal">Beta</p>
@@ -240,7 +270,6 @@ footer p{margin:6px 0}
   <h2 class="reveal">Good to know</h2>
   <details><summary>Is it free?</summary><p>Yes. Nornir Sea is in beta and accounts are free.</p></details>
   <details><summary>Where does it work?</summary><p>The weather models and the wind map work worldwide. Tuned local venues are being added one by one (<a href="../case-studies/derwent/">see how we tune them</a>). If your club wants one, tell us. Windfield can also model any area on Earth.</p></details>
-  <details><summary>Do I need to install anything?</summary><p>No. Open it in your phone's browser. To keep it on your home screen, use "Add to Home Screen" (iPhone) or "Install app" (Android).</p></details>
   <details><summary>How is this different from a normal forecast?</summary><p>A forecast gives one wind for an area about 9 km across. Where Nornir has a tuned local model, Nornir Sea shows how the land changes that forecast, every 50 metres across the water.</p></details>
   <details><summary>Does it work without a signal?</summary><p>Yes. It keeps the models, the last forecast and the maps you've viewed on your phone, so it keeps working out on the water.</p></details>
   <details><summary>Can I use it for navigation?</summary><p>No. Nornir Sea helps you plan and decide, but it is not a navigation instrument and doesn't replace official forecasts and warnings. Always carry official charts and check the official forecast.</p></details>
