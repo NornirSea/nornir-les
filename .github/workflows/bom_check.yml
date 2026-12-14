@@ -1,0 +1,30 @@
+name: Bureau stations check (model wind direction over the water)
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "regional result folder to compare"
+        default: "results/setas/NW"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy
+      - name: Download the Bureau's Daily Weather Observations (last 14 months; not saved)
+        run: |
+          mkdir -p "$RUNNER_TEMP/dwo"
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          for code in 7040 7054 7010 7007 7061 7021; do
+            for ym in $(python3 -c "import datetime as d;t=d.date.today().replace(day=1);print(' '.join(f'{(t.year*12+t.month-1-k)//12}{(t.month-1-k)%12+1:02d}' for k in range(15)))"); do
+              curl -fsSL -A "$UA" --retry 3 -o "$RUNNER_TEMP/dwo/IDCJDW$code.$ym.csv" "https://www.bom.gov.au/climate/dwo/$ym/text/IDCJDW$code.$ym.csv" || rm -f "$RUNNER_TEMP/dwo/IDCJDW$code.$ym.csv"
+            done
+          done
+          ls "$RUNNER_TEMP/dwo" | wc -l
+      - name: Compare
+        run: python3 scripts/bom_dwo_check.py "$RUNNER_TEMP/dwo" --model "${{ github.event.inputs.model }}"
