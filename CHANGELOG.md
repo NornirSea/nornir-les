@@ -3,6 +3,16 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
+## Website: global voice and the Derwent case study (14 Dec 2026)
+- **The main pages speak to sailors anywhere.** The Nornir Sea and Windfield pages no longer lean on the Derwent, Storm
+  Bay, CSIRO or the Sydney to Hobart. The local pictures and numbers are now "one of Nornir's tuned venues", each with a
+  link to the case study.
+- **New case study at /case-studies/derwent/**: the venue, every input (LiDAR, buildings, trees, the Tasman Bridge,
+  model layout), the tuning (layered air, Earth's rotation, the sea breeze, about 30 test runs), results for four winds,
+  and how the model reaches the boat in Nornir Sea. It's linked from the Nornir Sea page (new Case study section and
+  menu link) and from Windfield, and it's in the sitemap. Full data credits now live there.
+- Speed: no change.
+
 ## Website: Products menu, Nornir Sea in beta (14 Dec 2026)
 - **The Nornir Sea page speaks to all sailors**, not just racers: built by sailors, for sailors, for anyone who needs
   detailed wind and tide for performance, safety or planning. It now names the weather models (ECMWF and GFS).

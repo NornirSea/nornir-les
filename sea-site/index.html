@@ -148,7 +148,7 @@ footer p{margin:6px 0}
 <body>
 <nav><div class="wrap">
   <div class="logo"><small><a href="../">NORNIR</a></small><b>Nornir <span>Sea</span></b></div>
-  <div class="links"><a href="#wind">Wind</a><a href="#tides">Tides</a><a href="#boat">On the water</a><a href="#beta">Beta</a><a href="#faq">FAQ</a></div>
+  <div class="links"><a href="#wind">Wind</a><a href="#tides">Tides</a><a href="#boat">On the water</a><a href="#beta">Beta</a><a href="#case">Case study</a><a href="#faq">FAQ</a></div>
   <details class="prod" id="prod"><summary>Products <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></summary><div class="pm"><a href="./" class="cur" aria-current="page"><b>Nornir <span>Sea</span><i>BETA</i></b><small>The sailing app: weather models, detailed wind and tides.</small></a><a href="../windfield/"><b>Nornir <span>Windfield</span></b><small>Wind models for any area on Earth, over the real hills and trees.</small></a><div class="later"><b>Nornir <span>Expedition</span></b><small>Coming in 2027.</small></div><hr><a class="home" href="../">Nornir home →</a></div></details>
   <a class="btn go" href="app/">Open Nornir Sea</a>
 </div></nav>
@@ -167,7 +167,7 @@ footer p{margin:6px 0}
 <div class="wrap"><div class="stats reveal">
   <div class="stat"><i>Weather models</i><b>ECMWF<small>+ GFS</small></b><span>The world's leading forecasts, hour by hour, with a worldwide wind map.</span></div>
   <div class="stat"><i>Wind detail</i><b>50<small>m</small></b><span>Readings every 50 metres across the water where Nornir has a tuned local model.</span></div>
-  <div class="stat"><i>Current detail</i><b>150<small>m</small></b><span>Tidal currents from CSIRO's ocean models, not one station at the wharf.</span></div>
+  <div class="stat"><i>Current detail</i><b>150<small>m</small></b><span>Tidal currents from ocean models, not one station at the wharf.</span></div>
   <div class="stat"><i>On the water</i><b>Offline</b><span>Keeps working when the signal drops, with GPS, tracking and set and drift.</span></div>
 </div></div>
 
@@ -182,21 +182,21 @@ footer p{margin:6px 0}
       <li>Wind at 10 m or 50 m above the water.</li>
     </ul>
   </div>
-  <figure class="pic reveal" style="margin:0"><img src="../windfield/assets/ex_nw_s.jpg" alt="North-westerly wind over the Derwent, coloured by speed with streamlines" loading="lazy" width="800" height="600"><figcaption>A north-westerly on the Derwent. Orange is stronger wind, blue is lighter.</figcaption></figure>
+  <figure class="pic reveal" style="margin:0"><img src="../windfield/assets/ex_nw_s.jpg" alt="North-westerly wind through a river valley, coloured by speed with streamlines" loading="lazy" width="800" height="600"><figcaption>A north-westerly through a river valley, from one of Nornir's tuned local models. Orange is stronger wind, blue is lighter. <a href="../case-studies/derwent/">Read the case study</a></figcaption></figure>
 </div></section>
 
 <section id="tides" class="alt"><div class="wrap row flip">
   <div class="reveal">
     <p class="eyebrow">Tides</p>
     <h2>The tide, where you actually sail.</h2>
-    <p class="lead">Currents come from CSIRO's ocean models. You see how fast the water runs at each point and which way it sets you, whether you're timing a race start, a bar crossing or the run home.</p>
+    <p class="lead">Currents come from ocean models, not a tide table for one wharf. You see how fast the water runs at each point and which way it sets you, whether you're timing a race start, a bar crossing or the run home.</p>
     <ul class="ticks">
-      <li>Storm Bay, the Derwent, the Channel and Frederick Henry Bay in 150 m detail.</li>
-      <li>Tasmania and Bass Strait currents and tide heights.</li>
+      <li>Detailed local current models, in cells as small as 150 m.</li>
+      <li>Regional tidal currents and tide heights, with more regions on the way.</li>
       <li>Set and drift, and the tide against your course, on the instrument strip.</li>
     </ul>
   </div>
-  <figure class="pic reveal" style="margin:0"><img src="../windfield/assets/ex_se_seabreeze.jpg" alt="South-east sea breeze over the Derwent, coloured by speed with streamlines" loading="lazy" width="800" height="600"><figcaption>The afternoon sea breeze on the Derwent, one of Nornir's tuned local wind models.</figcaption></figure>
+  <figure class="pic reveal" style="margin:0"><img src="../windfield/assets/ex_se_seabreeze.jpg" alt="An afternoon sea breeze bending around headlands, coloured by speed with streamlines" loading="lazy" width="800" height="600"><figcaption>An afternoon sea breeze, from one of Nornir's tuned local wind models.</figcaption></figure>
 </div></section>
 
 <section id="boat"><div class="wrap">
@@ -213,7 +213,17 @@ footer p{margin:6px 0}
   </div>
 </div></section>
 
-<section id="beta" class="alt"><div class="wrap">
+<section id="case" class="alt"><div class="wrap row">
+  <div class="reveal">
+    <p class="eyebrow">Case study</p>
+    <h2>How we tune a venue.</h2>
+    <p class="lead">Our first tuned venue is the Derwent at Hobart, in Tasmania: a river walled in by a 1,271 m mountain, where the wind on the water runs from 5 kn to 20 kn in a single forecast. Read how we built it from LiDAR, buildings and trees, and tuned it against local wind stations.</p>
+    <div class="ctas"><a class="btn" href="../case-studies/derwent/">Read the Derwent case study</a></div>
+  </div>
+  <figure class="pic reveal" style="margin:0"><img src="../windfield/assets/ex_wnw.jpg" alt="West-north-westerly wind on a river between hills, coloured by speed" loading="lazy" width="1200" height="822"><figcaption>West-north-westerly, 15 kn forecast: 5–20 kn on the water.</figcaption></figure>
+</div></section>
+
+<section id="beta"><div class="wrap">
   <p class="eyebrow reveal">Beta</p>
   <h2 class="reveal">Built by sailors, for sailors. Help us build it.</h2>
   <p class="lead reveal">Nornir Sea is made by sailors who wanted better wind and tide information on the water. It's in beta now and accounts are free. We're inviting sailors to be part of building the most accurate and powerful sailing app on the market.</p>
@@ -229,7 +239,7 @@ footer p{margin:6px 0}
   <p class="eyebrow reveal">Questions</p>
   <h2 class="reveal">Good to know</h2>
   <details><summary>Is it free?</summary><p>Yes. Nornir Sea is in beta and accounts are free.</p></details>
-  <details><summary>Where does it work?</summary><p>The weather models and the wind map work worldwide. The first tuned local venue is the Derwent and Storm Bay in Tasmania, with more on the way. If your club wants one, Windfield can model any area on Earth.</p></details>
+  <details><summary>Where does it work?</summary><p>The weather models and the wind map work worldwide. Tuned local venues are being added one by one (<a href="../case-studies/derwent/">see how we tune them</a>). If your club wants one, tell us. Windfield can also model any area on Earth.</p></details>
   <details><summary>Do I need to install anything?</summary><p>No. Open it in your phone's browser. To keep it on your home screen, use "Add to Home Screen" (iPhone) or "Install app" (Android).</p></details>
   <details><summary>How is this different from a normal forecast?</summary><p>A forecast gives one wind for an area about 9 km across. Where Nornir has a tuned local model, Nornir Sea shows how the land changes that forecast, every 50 metres across the water.</p></details>
   <details><summary>Does it work without a signal?</summary><p>Yes. It keeps the models, the last forecast and the maps you've viewed on your phone, so it keeps working out on the water.</p></details>
@@ -247,7 +257,7 @@ footer p{margin:6px 0}
   <div class="logo"><small>NORNIR</small><b>Nornir <span>Sea</span></b></div>
   <p>Part of <a href="../">Nornir</a>, with <a href="../windfield/">Windfield</a> for wind models anywhere on Earth.</p>
   <p>Not for navigation or safety-critical use. · <a href="../legal/terms.html">Terms of use</a> · <a href="../legal/privacy.html">Privacy</a></p>
-  <p>Wind: PALM model over Geoscience Australia LiDAR (CC BY 4.0) and theLIST buildings (CC BY 3.0 AU). Currents: CSIRO Storm Bay (TASSE) and AUSTEn models. Forecast: ECMWF and NOAA GFS via Open-Meteo. NZ charts: LINZ (CC BY 4.0).</p>
+  <p>Forecasts: ECMWF and NOAA GFS via Open-Meteo. NZ charts: LINZ (CC BY 4.0). Wind and tide data for the pictures: see the <a href="../case-studies/derwent/">case study</a>.</p>
 </div></footer>
 
 <script>

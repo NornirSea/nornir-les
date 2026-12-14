@@ -78,7 +78,7 @@ EOF
 printf 'User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n' "$SITE" > "$OUT/robots.txt"
 { echo '<?xml version="1.0" encoding="UTF-8"?>'
   echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-  for p in / /windfield/ /sea/ /legal/terms.html /legal/privacy.html; do echo "  <url><loc>$SITE$p</loc></url>"; done
+  for p in / /windfield/ /sea/ /case-studies/derwent/ /legal/terms.html /legal/privacy.html; do echo "  <url><loc>$SITE$p</loc></url>"; done
   echo '</urlset>'; } > "$OUT/sitemap.xml"
 
 cat > "$OUT/_headers" <<'EOF'
