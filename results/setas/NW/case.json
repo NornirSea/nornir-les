@@ -54,7 +54,7 @@
   "lake_max_height": 1275.1406481933593,
   "tree_share": 0.378689611382164,
   "building_cells": 48514,
-  "building_frontal_m2": 8892619.866315838,
+  "building_frontal_m2": 8892619.866261477,
   "bridge": {
    "length": 1350.0958976603795,
    "piers": 29,
@@ -69,7 +69,14 @@
   "nz_root": 64,
   "root_stretch_start": 1800.0,
   "root_top": 2846.084557099135,
-  "turning": null,
+  "turning": {
+   "geostrophic": true,
+   "upper_wind": 18.4,
+   "surface_turned_deg": 10.0,
+   "upper_from": 305.0,
+   "level": 1350.0,
+   "level2": 3000.0
+  },
   "end_time": 4200.0,
   "skip_time": 1800.0,
   "gust_masks": {
