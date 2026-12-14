@@ -499,6 +499,10 @@ function toModel(f, lon, lat) {
 }
 const rect = (f, X0, X1, Y0, Y1) => [toLL(f, X0, Y0), toLL(f, X1, Y0), toLL(f, X1, Y1), toLL(f, X0, Y1), toLL(f, X0, Y0)];
 const boxRing = b => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]];
+// a model shown as a circle (regional models: the area every direction covers) gets a round outline
+const circleRing = c => Array.from({length: 97}, (_, i) => { const a = i / 96 * 2 * Math.PI, r = c.r_km / 6371 * 180 / Math.PI;
+  return [c.lon + r * Math.sin(a) / Math.cos(c.lat * Math.PI / 180), c.lat + r * Math.cos(a)]; });
+const orderRing = o => o.circle ? circleRing(o.circle) : boxRing(o.bbox);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wfs_' + k)); localStorage.setItem('wfs_' + k, JSON.stringify(v)); } catch (e) { return null; } };
@@ -1614,7 +1618,7 @@ function refresh() {
   if (!ready) return;
   const mine = tab === 'mine';
   if (mine) {
-    map.getSource('box').setData(M.order ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [boxRing(M.order.bbox)]}} : empty);
+    map.getSource('box').setData(M.order ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [orderRing(M.order)]}} : empty);
     map.getSource('domain').setData(empty); map.getSource('zone').setData(empty);
     $('probe').hidden = true;
     if (M.data) mineTiles(); else windPopClose();

@@ -4,10 +4,10 @@ Studio orders (studio/orders/<id>/NNN.json), so it opens under My models.
 
     region_to_studio.py RESULT_DIR ORDER_ID "Model name" [--ref ACCOUNT_ORDER_ID] [--step N]
 
-The cut is the whole modelled area except a 2.5 km strip at the outflow edge, which the boundary disturbs.
+The map is the region's circle (cells outside it are empty), the same shape for every direction.
 --step 2 keeps every 2nd cell (200 m) for a smaller file. Adds or updates the model in studio/orders/index.json.
 """
-import argparse, datetime, json, os, sys
+import argparse, datetime, json, math, os, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -18,6 +18,7 @@ ap.add_argument("result"); ap.add_argument("order_id"); ap.add_argument("name")
 ap.add_argument("--ref", action="append", default=[]); ap.add_argument("--step", type=int, default=1)
 ap.add_argument("--orders", default="studio/orders")
 ap.add_argument("--trim-out", type=float, default=2500, help="metres dropped at the outflow edge")
+ap.add_argument("--radius", type=float, default=0, help="circle radius in m (default: the region's)")
 a = ap.parse_args()
 if not (a.order_id[0] in "od" and a.order_id[1:].isdigit() and len(a.order_id) <= 21):
     sys.exit("order id must look like d123456 (the app only opens ids like that)")
@@ -29,8 +30,11 @@ heights = [float(h) for h in m["heights"]]
 dx = float(m["dx"]); fr = info["frame"]
 nyf, nxf = ratio.shape[1:]
 X = (np.arange(nxf) + 0.5) * dx; Y = (np.arange(nyf) + 0.5) * dx
-# the whole modelled area, less a strip at the outflow edge (the last cells there are disturbed by the boundary)
-i0, i1, j0, j1 = 0, nxf - max(0, int(round(a.trim_out / dx))), 0, nyf
+# the region's circle: every direction's (rotated) model covers it, so switching directions keeps the same shape
+# with no corners sticking out. Cells outside it are left empty (255 = no data); the file is cut to its square.
+R0 = a.radius or info["circle"]["radius"]
+ci = np.where(np.abs(X - fr["Xc"]) <= R0)[0]; rj = np.where(np.abs(Y - fr["Yc"]) <= R0)[0]
+i0, i1, j0, j1 = ci[0], min(ci[-1] + 1, nxf - max(0, int(round(a.trim_out / dx)))), rj[0], rj[-1] + 1
 s = a.step
 i1 = i0 + (i1 - i0) // s * s; j1 = j0 + (j1 - j0) // s * s
 X0, X1, Y0, Y1 = i0 * dx, i1 * dx, j0 * dx, j1 * dx
@@ -40,6 +44,9 @@ def cut(A):
     return A[..., ::s, ::s] if s > 1 else A
 
 r = cut(ratio)[:, ::-1]; d = cut(dirn)[:, ::-1]; wt = cut(water.astype(float))[::-1]   # top row = left of the wind
+XX, YY = np.meshgrid(X[i0:i1][::s], Y[j0:j1][::s])
+inside = (np.hypot(XX - fr["Xc"], YY - fr["Yc"]) <= R0)[::-1]
+r = np.where(inside[None], r, np.nan)
 rq = np.where(np.isfinite(r), np.clip(np.round(r * 100), 0, 250), 255)
 dq = np.where(np.isfinite(d), np.round(d / 360 * 256) % 256, 0)
 lon, lat = model_ll(info, [X0, X1, X1, X0], [Y1, Y1, Y0, Y0])
@@ -60,13 +67,16 @@ print(f"{out}: {doc['nx']} x {doc['ny']} cells at {dx * s:g} m, {os.path.getsize
 
 # the model's entry in the published list; directions = the ones present in the folder
 dirs = sorted(int(f[:3]) for f in os.listdir(odir) if f[:3].isdigit() and f.endswith(".json") and ".meta" not in f)
-order = dict(id=a.order_id, name=a.name, directions=dirs,
-             bbox=[round(float(min(lon)), 5), round(float(min(lat)), 5), round(float(max(lon)), 5), round(float(max(lat)), 5)])
+cl, co = info["circle"]["lat"], info["circle"]["lon"]; dla = np.degrees(R0 / 6371000.0); dlo = dla / math.cos(math.radians(cl))
+order = dict(id=a.order_id, name=a.name, directions=dirs,           # the circle's bounds (for "fit to the model")
+             bbox=[round(co - dlo, 5), round(cl - dla, 5), round(co + dlo, 5), round(cl + dla, 5)])
 of = os.path.join(odir, "order.json"); json.dump(order, open(of, "w"), indent=1)
 e = index(of, odir, os.path.join(a.orders, "index.json"))
-if a.ref:     # show it under this account's My models (ids from the accounts database)
-    idx = json.load(open(os.path.join(a.orders, "index.json")))
-    for o in idx["orders"]:
-        if o["id"] == a.order_id:
+# the round outline, and (with --ref) the account(s) whose My models shows it (ids from the accounts database)
+idx = json.load(open(os.path.join(a.orders, "index.json")))
+for o in idx["orders"]:
+    if o["id"] == a.order_id:
+        o["circle"] = dict(lat=info["circle"]["lat"], lon=info["circle"]["lon"], r_km=round(R0 / 1000, 3))
+        if a.ref:
             o["refs"] = sorted(set(o.get("refs", [])) | set(a.ref))
-    json.dump(idx, open(os.path.join(a.orders, "index.json"), "w"), indent=1)
+json.dump(idx, open(os.path.join(a.orders, "index.json"), "w"), indent=1)

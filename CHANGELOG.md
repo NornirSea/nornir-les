@@ -3,6 +3,14 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
+## Studio prototype 0.5.1 (14 Dec 2026) · commit HASH
+- **Regional models show as a circle.** A regional model (like the Hobart region) is now drawn as the round area that
+  every wind direction covers, with a round outline, so switching between directions keeps the same shape with no
+  corners sticking out. "Fit to the model" fits the circle. Ordinary Windfield models are unchanged.
+- The Hobart region NW run is in Windfield as "Hobart region 100 m (SE Tasmania)".
+- Speed: no change. Download size: about 0.0005 MB more for the app; the Hobart region model itself is about 7 MB to
+  download.
+
 ## Studio prototype 0.5 (13 Dec 2026) · commit decc1ee
 - **A PDF report for every finished model.** Made automatically when the model finishes and saved with it. It covers:
   - a cover map;
