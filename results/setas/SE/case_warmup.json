@@ -1,0 +1,216 @@
+{
+ "run": "setas_se_pre",
+ "case": "setas/SE",
+ "region": "setas",
+ "direction": 135.0,
+ "nested": false,
+ "regional": true,
+ "source": "real",
+ "scale": 1.0,
+ "frame": {
+  "lat0": -43.0525,
+  "lon0": 147.59,
+  "L": 147200.0,
+  "W": 140800.0,
+  "Xc": 73850.0,
+  "Yc": 70400.0,
+  "xh": [
+   -0.7071067811865476,
+   0.7071067811865475
+  ],
+  "yh": [
+   -0.7071067811865475,
+   -0.7071067811865476
+  ]
+ },
+ "root": {
+  "dx": 200.0,
+  "dz": 80.0,
+  "nx": 736,
+  "ny": 704
+ },
+ "dx": 200.0,
+ "dz": 80.0,
+ "circle": {
+  "lat": -43.0525,
+  "lon": 147.59,
+  "radius": 68000.0
+ },
+ "edge_box": {
+  "x0": 93600.0,
+  "x1": 109600.0,
+  "y0": 62600.0,
+  "y1": 78600.0,
+  "top": 1600.0,
+  "dt": 10.0
+ },
+ "stats_root": {
+  "nx": 736,
+  "ny": 704,
+  "zt_max": 1372.247222595215,
+  "lidar_share": 0.12759387351778656,
+  "water_share": 0.5307868083003953,
+  "lake_cells": 1738,
+  "lake_max_height": 999.6750535583496,
+  "tree_share": 0.38927402420948615,
+  "building_cells": 24522,
+  "building_frontal_m2": 8898294.237222042,
+  "bridge": {
+   "length": 1350.66935607104,
+   "piers": 29,
+   "top_max": 49.99370688054977,
+   "cells": 11
+  },
+  "canopy_levels": 1,
+  "z0_land_median": 0.09789189824207588,
+  "paved_share": 0.0462303915513834
+ },
+ "vertical": {
+  "nz_root": 48,
+  "root_stretch_start": 1840.0,
+  "root_top": 2946.874322944,
+  "turning": null,
+  "end_time": 20000.0,
+  "skip_time": 0.0,
+  "gust_masks": {},
+  "gust_from": 18200.0,
+  "edge_masks": null,
+  "masks": 1,
+  "stage": "pre",
+  "stretch": {
+   "dz": 80.0,
+   "start": 1840.0,
+   "factor": 1.08,
+   "dz_max": 120.0,
+   "nz": 48
+  }
+ },
+ "sensors": [
+  {
+   "id": 612,
+   "name": "Newtown Beacon",
+   "lat": -42.84194,
+   "lon": 147.32949,
+   "height": 6,
+   "height_range": [
+    4,
+    10
+   ],
+   "X": 105373.1744932944,
+   "Y": 68811.90420538922,
+   "ks": [
+    1,
+    2
+   ],
+   "inside": true
+  },
+  {
+   "id": 602,
+   "name": "Port Tower",
+   "lat": -42.88181,
+   "lon": 147.33817,
+   "height": 25,
+   "height_range": [
+    15,
+    35
+   ],
+   "X": 101739.62118514389,
+   "Y": 71448.04289181883,
+   "ks": [
+    1,
+    2
+   ],
+   "inside": true
+  },
+  {
+   "id": 607,
+   "name": "Tasman Bridge South",
+   "lat": -42.86472,
+   "lon": 147.34583,
+   "height": 50,
+   "height_range": [
+    46,
+    61
+   ],
+   "X": 102643.24780387092,
+   "Y": 69664.20936037299,
+   "ks": [
+    1,
+    2
+   ],
+   "inside": true
+  },
+  {
+   "id": 601,
+   "name": "Tasman Bridge North",
+   "lat": -42.8645,
+   "lon": 147.344,
+   "height": 50,
+   "height_range": [
+    46,
+    61
+   ],
+   "X": 102765.6878844854,
+   "Y": 69752.05369885552,
+   "ks": [
+    1,
+    2
+   ],
+   "inside": true
+  },
+  {
+   "id": 613,
+   "name": "John Garrow",
+   "lat": -42.91497,
+   "lon": 147.36657,
+   "height": 6,
+   "height_range": [
+    4,
+    10
+   ],
+   "X": 97500.645090802,
+   "Y": 72423.58865702659,
+   "ks": [
+    1,
+    2
+   ],
+   "inside": true
+  }
+ ],
+ "inflow_profile": {
+  "u10": 8.0,
+  "z0": 0.05,
+  "cap_height": 600.0
+ },
+ "setup": {
+  "direction": 135.0,
+  "profile_points": [
+   [
+    100.0,
+    1.43,
+    0.0
+   ],
+   [
+    813.0,
+    0.73,
+    -18.0
+   ],
+   [
+    1512.0,
+    0.77,
+    -39.0
+   ],
+   [
+    3000.0,
+    1.39,
+    124.0
+   ]
+  ],
+  "stable": {
+   "pt_surface": 287.25,
+   "gradient": 0.2,
+   "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
+  },
+  "source": "tuned: as SE_S"
+ }
+}
