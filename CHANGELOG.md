@@ -3,6 +3,12 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
+## Website: Windfield for everyone (14 Dec 2026)
+- **The Windfield page no longer pitches to sailors**, except in "Who it's for". It's now about Large Eddy Simulation
+  for anyone, anywhere: the hero says so, the example is "one valley, four winds" instead of a river and racing
+  breezes, the price tiers speak of valleys, towns, farms, sites and venues, the hero button reads "See sample models",
+  and the footer no longer advertises Nornir Sea. The Products menu still lists Nornir Sea.
+- Speed: no change.
 ## Website: the Derwent case study on the Nornir Sea page (14 Dec 2026)
 - **A short case study is now the first section after the headline on getnornir.com/sea**: "One forecast. 5 to 20 knots
   on the water." It shows the forecast grid next to the tuned 50 m model, four key numbers (5–20 kn spread, ~10% against
