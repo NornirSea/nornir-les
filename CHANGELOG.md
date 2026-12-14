@@ -8,6 +8,8 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
   on the water." It shows the forecast grid next to the tuned 50 m model, four key numbers (5–20 kn spread, ~10% against
   the stations, 11 tuned directions, ~30 test runs) and a side-by-side table of a typical sailing app against a Nornir
   tuned venue. On phones the table becomes one card per row. It links to the full case study. The menu gets a "Case study" link.
+- **The case study page now has the same header as the Nornir Sea page** (logo, menu links, Products menu and Open
+  Nornir Sea button) and the same page width.
 - Speed: no change. Download size: the comparison picture (about 0.2 MB) loads when you scroll to it.
 
 ## Website: global voice and the Derwent case study (14 Dec 2026)
