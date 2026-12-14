@@ -3,6 +3,10 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
+## Website: Windfield headline (14 Dec 2026)
+- The Windfield page's headline is now "Large Eddy Simulation wind models, anywhere on Earth." in place of "See the wind
+  your forecast can't." (the small line above it, which said the same, is gone).
+
 ## Website: Windfield for everyone (14 Dec 2026)
 - **The Windfield page no longer pitches to sailors**, except in "Who it's for". It's now about Large Eddy Simulation
   for anyone, anywhere: the hero says so, the example is "one valley, four winds" instead of a river and racing
