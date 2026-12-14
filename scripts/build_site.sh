@@ -29,25 +29,45 @@ sed -i '/<meta name="robots" content="noindex,nofollow">/d' "$OUT/windfield/inde
 # /legal/ : terms and privacy (also kept at /windfield/legal/, where Windfield links to them)
 mkdir -p "$OUT/legal" && cp -r studio/legal/. "$OUT/legal/"
 
-# /sea/ : Nornir Sea, the sailing app (was Nornir Regatta): app code and packs from sea-app/ (copied there with each
-# Nornir Sea release), plus a fresh saved forecast. The iMac's own forecast pages are personal and not published here.
-mkdir -p "$OUT/sea" && cp -r sea-app/. "$OUT/sea/" && rm -f "$OUT/sea/README.md"
-python3 scripts/sea_forecast.py "$OUT/sea/forecast.json"
-# /sea/wind/ : worldwide wind forecast tiles (ECMWF open data), newest set only; made by world_wind.yml
+# /sea/ : Nornir Sea's own page (sea-site/), with the app itself at /sea/app/ (like /windfield/ and /windfield/app/).
+# The app (was Nornir Regatta): code and packs from sea-app/ (copied there with each Nornir Sea release), plus a fresh
+# saved forecast. The iMac's own forecast pages are personal and not published here.
+mkdir -p "$OUT/sea" && cp -r sea-site/. "$OUT/sea/"
+A="$OUT/sea/app"
+mkdir -p "$A" && cp -r sea-app/. "$A/" && rm -f "$A/README.md"
+# the app sits one folder deeper than the copy in NornirSea/nornir-forecast expects: point it at Windfield's models
+sed -i "s#'\.\./windfield/orders/'#'../../windfield/orders/'#" "$A/index.html"
+grep -q "'\.\./\.\./windfield/orders/'" "$A/index.html" || { echo "Nornir Sea: couldn't point the app at ../../windfield/orders/"; exit 1; }
+# phones that opened the app when it lived at /sea/ still have its offline worker there: this one replaces it, removes
+# itself and reloads, so /sea/ shows the new page (the app's own worker at /sea/app/ takes over inside the app)
+cat > "$OUT/sea/sw.js" <<'JS'
+// Nornir Sea moved to /sea/app/. This replaces the old offline worker at /sea/: it removes itself and reloads any open
+// page, so /sea/ shows the Nornir Sea page again. The offline data caches are shared with the app and are kept.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  await self.registration.unregister();
+  for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
+})()));
+JS
+python3 scripts/sea_forecast.py "$A/forecast.json"
+# /sea/app/wind/ : worldwide wind forecast tiles (ECMWF open data), newest set only; made by world_wind.yml
 if [ -f wind-out/latest.json ]; then
   RUN=$(python3 -c "import json; print(json.load(open('wind-out/latest.json'))['run'])")
-  mkdir -p "$OUT/sea/wind" && cp wind-out/latest.json "$OUT/sea/wind/" && cp -r "wind-out/$RUN" "$OUT/sea/wind/"
-  echo "World wind tiles: run $RUN, $(find "$OUT/sea/wind" -type f | wc -l) files, $(du -sh "$OUT/sea/wind" | cut -f1)"
+  mkdir -p "$A/wind" && cp wind-out/latest.json "$A/wind/" && cp -r "wind-out/$RUN" "$A/wind/"
+  echo "World wind tiles: run $RUN, $(find "$A/wind" -type f | wc -l) files, $(du -sh "$A/wind" | cut -f1)"
 else
   echo "No world wind tiles yet (world_wind.yml hasn't saved a set); Nornir Sea shows the map without them"
 fi
 echo "Nornir Sea $(grep -o "APP_VERSION = '[0-9.]*'" sea-app/index.html | grep -o '[0-9][0-9.]*')"
-if [ -n "${MAPBOX_TOKEN:-}" ] && [ -f "$OUT/sea/mapbox.js" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" "$OUT/sea/mapbox.js"; fi   # Nornir Sea's Mapbox maps
+if [ -n "${MAPBOX_TOKEN:-}" ] && [ -f "$A/mapbox.js" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" "$A/mapbox.js"; fi   # Nornir Sea's Mapbox maps
 
 
 cat > "$OUT/_redirects" <<'EOF'
 /regatta          /sea/              301
-/regatta/*        /sea/:splat        301
+/regatta/*        /sea/app/:splat    301
+/sea/wind/*       /sea/app/wind/:splat    301
+/sea/charts/*     /sea/app/charts/:splat  301
+/sea/packs/*      /sea/app/packs/:splat   301
 /studio           /windfield/        301
 /studio/*         /windfield/:splat  301
 /terms            /legal/terms.html  301
@@ -67,11 +87,13 @@ cat > "$OUT/_headers" <<'EOF'
   Referrer-Policy: strict-origin-when-cross-origin
 /sea/sw.js
   Cache-Control: no-cache
-/sea/forecast.json
+/sea/app/sw.js
   Cache-Control: no-cache
-/sea/wind/latest.json
+/sea/app/forecast.json
   Cache-Control: no-cache
-/sea/wind/20*
+/sea/app/wind/latest.json
+  Cache-Control: no-cache
+/sea/app/wind/20*
   Cache-Control: public, max-age=604800, immutable
 /windfield/orders/index.json
   Cache-Control: no-cache

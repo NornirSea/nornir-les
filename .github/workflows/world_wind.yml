@@ -3,7 +3,7 @@ name: Nornir Sea world wind (ECMWF open data tiles)
 # Four times a day, after each ECMWF run's 0.1 degree open data is out (about 9.5 h after the run time), cut the newest
 # run's 10 m wind and gust into small tiles for Nornir Sea's worldwide wind layer (shading, flow lines, arrows).
 # The tiles are kept in this repository's Actions cache (nothing is committed, so the repository doesn't grow) and the
-# Nornir website build (site.yml) puts the newest set at getnornir.com/sea/wind/. This job starts that build when it's done.
+# Nornir website build (site.yml) puts the newest set at getnornir.com/sea/app/wind/. This job starts that build when it's done.
 # Data: ECMWF IFS open data, CC BY 4.0 (commercial use allowed with the credit shown in the app).
 
 on:

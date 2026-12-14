@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f13">
+<title>Nornir Sea · race wind and tides from tuned models</title>
+<meta name="description" content="Nornir Sea gives sailors the wind across the race course, not one number for the whole bay: wind models tuned to the local hills, detailed tidal currents, a live forecast, start timer and GPS. Free for 30 days.">
+<link rel="icon" href="app/icon-180.png" type="image/png">
+<link rel="apple-touch-icon" href="app/icon-180.png">
+<link rel="canonical" href="https://getnornir.com/sea/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nornir">
+<meta property="og:title" content="Nornir Sea · race wind and tides from tuned models">
+<meta property="og:description" content="See where the wind bends, funnels and dies on the race course, with the tide on top. Free for 30 days, no card.">
+<meta property="og:url" content="https://getnornir.com/sea/">
+<meta property="og:image" content="https://getnornir.com/windfield/assets/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A wind map of a river between hills, coloured by wind speed.">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+// Sign-in emails, test logins (?as=) and old links to the app all used to land on /sea/: send them on to the app.
+if (location.search || /access_token|refresh_token|error_description|type=/.test(location.hash)) location.replace('app/' + location.search + location.hash);
+document.documentElement.classList.add('js');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="../windfield/assets/ex_wnw.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Same look as the Nornir home page and Windfield: carbon, condensed numerals, signal orange for "act on this". */
+:root{color-scheme:dark;--bg:#0b0f13;--panel:#131a21;--panel2:#18212a;--line:#24303b;--ink:#eef3f6;--mute:#8b9aa7;
+  --sig:#ff6a1a;--cur:#46d3f5;--good:#9be36d;--warn:#ffc46b;--r:16px;
+  --num:"Barlow Condensed","Arial Narrow",sans-serif;--txt:"Barlow",system-ui,sans-serif;--max:1180px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--txt);-webkit-font-smoothing:antialiased}
+a{color:var(--cur)}
+img{max-width:100%;height:auto;display:block}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;white-space:nowrap;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:11px;min-height:48px;padding:0 20px;
+  font:600 19px var(--num);letter-spacing:.04em;text-decoration:none;transition:transform .15s,border-color .15s}
+.btn:hover{border-color:var(--sig);transform:translateY(-1px)}
+.btn.go{background:var(--sig);border-color:var(--sig);color:#140800}
+.eyebrow{font:600 14px var(--num);letter-spacing:.12em;color:var(--sig);text-transform:uppercase;margin:0 0 10px}
+h1,h2,h3{font-family:var(--num);font-weight:700;letter-spacing:.005em;line-height:1.02;margin:0}
+h1{font-size:clamp(44px,6.6vw,84px);margin-bottom:18px}
+h1 span{color:var(--sig)}
+h2{font-size:clamp(34px,4.4vw,54px);margin-bottom:16px}
+h3{font-size:24px;margin-bottom:6px}
+.lead{font-size:clamp(17px,1.6vw,20px);color:#c9d3da;max-width:680px;margin:0}
+.mute{color:var(--mute)}
+section{padding:88px 0;scroll-margin-top:66px}
+section.alt{background:linear-gradient(180deg,#0e141a,#0b0f13)}
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(11,15,19,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:66px}
+.logo{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);line-height:1}
+.logo small{font:600 11px var(--num);letter-spacing:.14em;color:var(--mute)}
+.logo small a{color:inherit;text-decoration:none}
+.logo b{font:700 24px var(--num);white-space:nowrap}.logo b span{color:var(--sig)}
+nav .links{display:flex;gap:22px;margin-left:auto}
+nav .links a{color:#c9d3da;text-decoration:none;font:600 16px var(--num);letter-spacing:.05em}
+nav .links a:hover{color:var(--ink)}
+/* hero */
+.hero{position:relative;overflow:hidden;padding:84px 0 64px}
+.hero .bg{position:absolute;inset:0 0 0 40%;background:url(../windfield/assets/ex_wnw.jpg) center/cover;opacity:.8}
+.hero .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,rgba(11,15,19,.7) 30%,rgba(11,15,19,.05) 75%),linear-gradient(0deg,var(--bg) 0%,rgba(11,15,19,0) 30%)}
+.hero .wrap{position:relative}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 0}
+.race{margin:24px 0 0;max-width:640px;background:rgba(11,15,19,.75);border:1px solid var(--warn);border-radius:var(--r);padding:12px 16px}
+.race b{color:var(--warn)}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.stat i{display:block;font:600 13px var(--num);letter-spacing:.12em;color:var(--mute);font-style:normal;text-transform:uppercase}
+.stat b{display:block;font:700 38px/1.1 var(--num);margin:4px 0}
+.stat b small{font-size:20px;color:var(--mute);margin-left:2px}
+.stat span{color:var(--mute);font-size:14px;line-height:1.45;display:block}
+/* feature rows */
+.row{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.row.flip .pic{order:-1}
+.pic{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--panel)}
+.pic img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.pic figcaption{font-size:13px;color:var(--mute);padding:10px 14px}
+ul.ticks{list-style:none;padding:0;margin:20px 0 0}
+ul.ticks li{position:relative;padding-left:26px;margin:0 0 10px;color:#c9d3da}
+ul.ticks li::before{content:"";position:absolute;left:2px;top:.55em;width:10px;height:10px;border-radius:3px;background:var(--sig)}
+/* boat features */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.card p{margin:0;color:var(--mute)}
+/* plans */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
+.plan{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px;display:flex;flex-direction:column}
+.plan.mid{border-color:var(--sig)}
+.plan .k{font:600 13px var(--num);letter-spacing:.12em;color:var(--mute)}
+.plan .p{font:700 40px/1.1 var(--num);margin:6px 0 12px}
+.plan ul{margin:0 0 18px;padding-left:18px;color:#c9d3da;flex:1}
+.plan li{margin-bottom:6px}
+.plan .btn{align-self:flex-start}
+/* faq */
+details{border-top:1px solid var(--line);padding:16px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font:600 21px var(--num);letter-spacing:.02em}
+details p{color:#c9d3da;margin:10px 0 0;max-width:760px}
+.final{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:56px;text-align:center}
+.final .lead{margin:0 auto 26px}
+footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--mute);font-size:14px}
+footer a{color:inherit}
+footer p{margin:6px 0}
+.js .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}
+.js .reveal.in{opacity:1;transform:none}
+@media (max-width:900px){
+  nav .links{display:none}
+  .stats{grid-template-columns:1fr 1fr}
+  .row,.grid3,.plans{grid-template-columns:1fr}
+  .row{gap:24px}.row.flip .pic{order:0}
+  .hero .bg{inset:0;opacity:.35}
+  .hero .bg::after{background:linear-gradient(0deg,var(--bg) 0%,rgba(11,15,19,.55) 60%,rgba(11,15,19,.3) 100%)}
+  section{padding:64px 0}
+  .final{padding:40px 22px}
+}
+@media (max-width:480px){nav .wrap{padding:0 16px;gap:10px}nav .btn{font-size:15px;padding:0 12px;min-height:38px;margin-left:auto}.stat b{font-size:30px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.btn{transition:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <div class="logo"><small><a href="../">NORNIR</a></small><b>Nornir <span>Sea</span></b></div>
+  <div class="links"><a href="#wind">Wind</a><a href="#tides">Tides</a><a href="#boat">On the water</a><a href="#plans">Plans</a><a href="#faq">FAQ</a><a href="../windfield/">Windfield</a></div>
+  <a class="btn go" href="app/">Open Nornir Sea</a>
+</div></nav>
+
+<header class="hero">
+  <div class="bg" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow">For racing and cruising sailors</p>
+    <h1>The wind on your course, <span>not the bay's average.</span></h1>
+    <p class="lead">A forecast gives one wind for the whole bay. Nornir Sea shows where the hills bend it, block it and squeeze it across the race course, hour by hour, with the tide on top. It's built from wind and tide models tuned against local stations.</p>
+    <div class="ctas"><a class="btn go" href="app/">Start your free 30 days</a><a class="btn" href="#wind">See how it works</a></div>
+    <p class="race"><b>Sydney to Hobart 2026:</b> create a free Nornir account and the Derwent wind models and Storm Bay currents are yours free for 30 days. No card needed.</p>
+  </div>
+</header>
+
+<div class="wrap"><div class="stats reveal">
+  <div class="stat"><i>Wind directions</i><b>11</b><span>A separate tuned model for each common wind on the Derwent, sea breeze included.</span></div>
+  <div class="stat"><i>Wind detail</i><b>50<small>m</small></b><span>Readings every 50 metres across the water, at 10 m and 50 m above it.</span></div>
+  <div class="stat"><i>Current detail</i><b>150<small>m</small></b><span>Tidal currents for the Derwent, the Channel and Storm Bay from a year of CSIRO's model.</span></div>
+  <div class="stat"><i>On the water</i><b>Offline</b><span>Keeps working when the signal drops, with GPS, a start timer and set and drift.</span></div>
+</div></div>
+
+<section id="wind"><div class="wrap row">
+  <div class="reveal">
+    <p class="eyebrow">Wind</p>
+    <h2>Know which side of the course pays.</h2>
+    <p class="lead">Nornir runs a Large Eddy Simulator, the kind of wind model scientists use, over the real hills, trees and buildings around the venue. Then it checks every model against local wind stations and tunes it until it agrees.</p>
+    <ul class="ticks">
+      <li>The live forecast picks the matching model and scales it, hour by hour.</li>
+      <li>See the lifts, the holes and the pressure lanes before the start gun.</li>
+      <li>Wind at 10 m or 50 m above the water.</li>
+    </ul>
+  </div>
+  <figure class="pic reveal" style="margin:0"><img src="../windfield/assets/ex_nw_s.jpg" alt="North-westerly wind over the Derwent, coloured by speed with streamlines" loading="lazy" width="800" height="600"><figcaption>A north-westerly on the Derwent. Orange is stronger wind, blue is lighter.</figcaption></figure>
+</div></section>
+
+<section id="tides" class="alt"><div class="wrap row flip">
+  <div class="reveal">
+    <p class="eyebrow">Tides</p>
+    <h2>The tide, where you actually sail.</h2>
+    <p class="lead">Currents come from CSIRO's ocean models, not one station at the wharf. You see how fast the water runs at each point on the course and which way it sets you.</p>
+    <ul class="ticks">
+      <li>Storm Bay, the Derwent, the Channel and Frederick Henry Bay in 150 m detail.</li>
+      <li>Tasmania and Bass Strait currents and tide heights, free with any account.</li>
+      <li>Set and drift, and the tide against your course, on the instrument strip.</li>
+    </ul>
+  </div>
+  <figure class="pic reveal" style="margin:0"><img src="../windfield/assets/ex_se_seabreeze.jpg" alt="South-east sea breeze over the Derwent, coloured by speed with streamlines" loading="lazy" width="800" height="600"><figcaption>The afternoon sea breeze on the Derwent, one of the 11 tuned wind models.</figcaption></figure>
+</div></section>
+
+<section id="boat"><div class="wrap">
+  <p class="eyebrow reveal">On the water</p>
+  <h2 class="reveal">Made for the boat, not the desk.</h2>
+  <p class="lead reveal">Big numbers you can read in spray and at night. It opens straight in your phone's browser. Add it to your home screen and it works like an app.</p>
+  <div class="grid3">
+    <div class="card reveal"><h3>Start timer</h3><p>Count down to the gun on the same screen as the wind and tide.</p></div>
+    <div class="card reveal"><h3>GPS and tracking</h3><p>Speed and course over ground, plus a track of your race to look back on.</p></div>
+    <div class="card reveal"><h3>Works offline</h3><p>Keeps the models, the last forecast and the maps you've looked at, for when the signal drops.</p></div>
+    <div class="card reveal"><h3>Live forecast</h3><p>ECMWF and GFS wind hour by hour, plus a worldwide wind map.</p></div>
+    <div class="card reveal"><h3>Charts</h3><p>New Zealand chart data on the map, with more regions to come.</p></div>
+    <div class="card reveal"><h3>One account</h3><p>The same Nornir account works in Windfield and every Nornir app.</p></div>
+  </div>
+</div></section>
+
+<section id="plans" class="alt"><div class="wrap">
+  <p class="eyebrow reveal">Plans</p>
+  <h2 class="reveal">Try everything free for 30 days.</h2>
+  <p class="lead reveal">Create an account and the tuned venue models are switched on straight away. No card, and nothing to cancel.</p>
+  <div class="plans">
+    <div class="plan reveal"><div class="k">FREE ACCOUNT</div><div class="p">A$0</div><ul><li>Live forecast and worldwide wind map</li><li>Tasmania and Bass Strait tides</li><li>Start timer, GPS and tracking</li></ul><a class="btn" href="app/">Open Nornir Sea</a></div>
+    <div class="plan mid reveal"><div class="k">FIRST 30 DAYS</div><div class="p">Free</div><ul><li>Everything in the free account</li><li>Tuned Derwent wind models, 11 directions</li><li>Storm Bay currents in 150 m detail</li></ul><a class="btn go" href="app/">Start your free 30 days</a></div>
+    <div class="plan reveal"><div class="k">AFTER 30 DAYS</div><div class="p">From January</div><ul><li>Keep the venue models with a paid plan</li><li>More venues on the way</li><li>Your free account carries on either way</li></ul></div>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <p class="eyebrow reveal">Questions</p>
+  <h2 class="reveal">Good to know</h2>
+  <details><summary>Which venues does it cover?</summary><p>The first tuned venue is the Derwent and Storm Bay, the finish of the Sydney to Hobart. The live forecast and the wind map work worldwide. More tuned venues are coming. If your club wants one, Windfield can model any area on Earth.</p></details>
+  <details><summary>Do I need to install anything?</summary><p>No. Open it in your phone's browser. To keep it on your home screen, use "Add to Home Screen" (iPhone) or "Install app" (Android).</p></details>
+  <details><summary>How is this different from a normal forecast?</summary><p>A forecast gives one wind for an area about 9 km across. Nornir Sea takes that forecast and shows how the land around the venue changes it, every 50 metres across the water.</p></details>
+  <details><summary>Does it work without a signal?</summary><p>Yes. It keeps the models, the last forecast and the maps you've viewed on your phone, so it keeps working out on the water.</p></details>
+  <details><summary>Can I use it for navigation?</summary><p>No. Nornir Sea helps with tactics and planning. It is not a navigation or safety tool. Always carry official charts and forecasts.</p></details>
+</div></section>
+
+<section><div class="wrap"><div class="final reveal">
+  <p class="eyebrow">Free for 30 days</p>
+  <h2>Sail the wind that's really there.</h2>
+  <p class="lead">Create a free account and the tuned models are switched on straight away.</p>
+  <a class="btn go" href="app/">Start your free 30 days</a>
+</div></div></section>
+
+<footer><div class="wrap">
+  <div class="logo"><small>NORNIR</small><b>Nornir <span>Sea</span></b></div>
+  <p>Part of <a href="../">Nornir</a>, with <a href="../windfield/">Windfield</a> for wind models anywhere on Earth.</p>
+  <p>Not for navigation or safety-critical use. · <a href="../legal/terms.html">Terms of use</a> · <a href="../legal/privacy.html">Privacy</a></p>
+  <p>Wind: PALM model over Geoscience Australia LiDAR (CC BY 4.0) and theLIST buildings (CC BY 3.0 AU). Currents: CSIRO Storm Bay (TASSE) and AUSTEn models. Forecast: ECMWF and NOAA GFS via Open-Meteo. NZ charts: LINZ (CC BY 4.0).</p>
+</div></footer>
+
+<script>
+'use strict';
+// sections fade in as they arrive
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin: '0px 0px -8% 0px'}) : null;
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+</script>
+</body>
+</html>

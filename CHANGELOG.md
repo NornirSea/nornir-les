@@ -12,6 +12,10 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **The home page sells the free month.** A wind-map picture behind the headline, a "Start your free 30 days" button
   and a "Start now" link in the Sydney to Hobart box, all going to Nornir Sea.
 - **Windfield links back to the family.** "Nornir Sea" in the menu, and a footer line linking to Nornir and Nornir Sea.
+- **Nornir Sea gets its own page at getnornir.com/sea/**, in the same style as Windfield: tuned wind, tides, the
+  on-the-water tools, the free account and free 30 days, and FAQs. The app itself moves to /sea/app/. Sign-in emails,
+  test logins (?as=) and old links that land on /sea/ are passed on to the app, and phones that had the app open at
+  /sea/ drop its old offline copy on their next visit. The home page's "Start your free 30 days" goes straight to the app.
 - **A proper "page not found" page** with links to home, Nornir Sea and Windfield.
 - Speed: no change. Download size: the home page now loads Windfield's 150 KB hero picture.
 
