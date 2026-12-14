@@ -91,20 +91,38 @@ def z0_layer(base, frame, synthetic, layers):
 
 def fetch_buildings(frame, bbox_ll, log=print):
     """LIST Building Polygons 2D (ArcGIS REST), paged by OBJECTID. Returns list of (ring lon/lat arrays, MEAN_HGT)."""
-    import requests
+    import requests, hashlib, pickle, tempfile, time
     url = "https://services.thelist.tas.gov.au/arcgis/rest/services/Public/OpenDataWFS/MapServer/13/query"
     out, last = [], -1
     env = ",".join(f"{v:.5f}" for v in bbox_ll)
+    # the same area is asked for again by the next stage of a run: keep the answer on disk and reuse it
+    cache = os.path.join(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir(),
+                         "list_buildings_" + hashlib.sha1(env.encode()).hexdigest()[:16] + ".pkl")
+    if os.path.exists(cache):
+        try:
+            out = pickle.load(open(cache, "rb"))
+            log(f"  LIST buildings: {len(out)} polygons (saved copy from an earlier stage)")
+            return out
+        except Exception:
+            pass
     while True:
         prm = dict(where=f"OBJECTID>{last}", geometry=env, geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
                    spatialRel="esriSpatialRelIntersects", outFields="OBJECTID,MEAN_HGT", orderByFields="OBJECTID ASC",
                    resultRecordCount=2000, f="geojson")
-        for attempt in range(5):
+        js = None
+        for attempt in range(8):            # the LIST service sometimes answers with an error page for a while: wait and retry
             try:
                 js = requests.get(url, params=prm, timeout=120).json()
+                if "error" in js and "features" not in js:
+                    raise ValueError(str(js["error"])[:200])
                 break
             except Exception as ex:
-                log(f"  buildings page after {last}: {ex}")
+                js = None
+                wait = min(120, 5 * 2 ** attempt)
+                log(f"  buildings page after {last}: {ex}; trying again in {wait} s")
+                time.sleep(wait)
+        if js is None:
+            raise RuntimeError("the LIST buildings service did not answer properly after 8 tries (about 10 minutes)")
         feats = js.get("features", [])
         if not feats:
             break
@@ -120,6 +138,10 @@ def fetch_buildings(frame, bbox_ll, log=print):
         if len(feats) < 2000:
             break
     log(f"  LIST buildings: {len(out)} polygons")
+    try:
+        pickle.dump(out, open(cache, "wb"))
+    except OSError:
+        pass
     return out
 
 
