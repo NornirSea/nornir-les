@@ -3,7 +3,13 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
-## Website: Products menu (14 Dec 2026)
+## Website: Products menu, Nornir Sea in beta (14 Dec 2026)
+- **The Nornir Sea page speaks to all sailors**, not just racers: built by sailors, for sailors, for anyone who needs
+  detailed wind and tide for performance, safety or planning. It now names the weather models (ECMWF and GFS).
+- **"Free for 30 days" is gone from the website.** In its place: Nornir Sea is in beta, accounts are free, and sailors are
+  invited to help build the most accurate and powerful sailing app on the market. This changes the Nornir Sea page (new
+  Beta section in place of Plans, plus a "Is it free?" question), the home page box, button and tag, the Products menu
+  tag and the Windfield footer.
 - **A Products menu on the Windfield and Nornir Sea pages**, next to the other menu links, listing Nornir Sea,
   Windfield and Expedition (coming in 2027), with the page you're on highlighted and a link back to the Nornir home.
   On phones it opens full width under the top bar. On the smallest phones Windfield's top button reads "Open" to make room.
