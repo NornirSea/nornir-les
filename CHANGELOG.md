@@ -1,3 +1,9 @@
+## Website: shorter Windfield headline (14 Dec 2026)
+- The Windfield headline is now "Detailed wind models, anywhere on Earth."
+- The text under it now opens with "See the wind your forecast can't." in place of the line about 9 km forecast squares.
+- The browser tab title and link preview title match the new headline.
+- Speed: no change.
+
 # Changelog
 
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
