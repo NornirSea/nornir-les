@@ -1,29 +1,28 @@
-name: PALM source search
+name: PALM source look-up (prints lines around a pattern)
+
 on:
   workflow_dispatch:
     inputs:
       pattern:
-        default: "init_3d%lod_u"
-      files:
-        default: "netcdf_data_input_mod.f90 init_3d_model.f90 check_parameters.f90"
-      lines:
-        description: "file:from-to to print a range instead (optional)"
-        default: ""
+        description: "grep -E pattern"
+        required: true
+      context:
+        description: "lines of context"
+        default: "6"
+
+permissions:
+  contents: read
+
 jobs:
   grep:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/palm_src
-            ~/palm
-            ~/.palm
-            ~/venv
-          key: palm-v25.10.1-noble-openmpi-v1
-      - run: |
-          cd ~/palm_src; ls | head
-          if [ -n "${{ github.event.inputs.lines }}" ]; then F=${{ github.event.inputs.lines }}; P=$(find . -name "${F%%:*}" | head -1); R=${F#*:}; echo "=== $P $R"; sed -n "${R%-*},${R#*-}p" "$P" | cat -n | sed "s/^ */L/"; exit 0; fi
-          if [ "${{ github.event.inputs.files }}" = "IOFILES" ]; then f=$(find ~/palm_src ~/palm -name ".palm.iofiles" | head -3); echo "$f"; for x in $f; do echo "== $x"; grep -n -i -E "${{ github.event.inputs.pattern }}" "$x"; done; exit 0; fi
-          if [ "${{ github.event.inputs.files }}" = "ALL" ]; then grep -rn -i -E "${{ github.event.inputs.pattern }}" packages/palm/model/src | sed 's|packages/palm/model/src/||' | head -120; exit 0; fi
-          for f in ${{ github.event.inputs.files }}; do P=$(find . -name "$f" | head -1); echo "=== $P"; grep -n -i -E "${{ github.event.inputs.pattern }}" "$P" | head -80; done
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - name: Fetch the PALM source (same as build_palm.sh)
+        run: python3 scripts/fetch_palm.py v25.10.1 "$RUNNER_TEMP/palm_src" > /dev/null
+      - name: Look up
+        env:
+          PAT: ${{ github.event.inputs.pattern }}
+          CTX: ${{ github.event.inputs.context }}
+        run: cd "$RUNNER_TEMP/palm_src" && grep -rn -E -C "$CTX" --include=*.f90 -- "$PAT" packages/palm/model/src | head -400
