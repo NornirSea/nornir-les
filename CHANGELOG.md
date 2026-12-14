@@ -3,6 +3,12 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
+## Website: Products menu (14 Dec 2026)
+- **A Products menu on the Windfield and Nornir Sea pages**, next to the other menu links, listing Nornir Sea,
+  Windfield and Expedition (coming in 2027), with the page you're on highlighted and a link back to the Nornir home.
+  On phones it opens full width under the top bar. On the smallest phones Windfield's top button reads "Open" to make room.
+- Speed: no change. Download size: about 3 KB more per page.
+
 ## Website polish (14 Dec 2026)
 - **Search engines can find Windfield.** The Windfield page on getnornir.com no longer tells search engines to stay
   away (the github.io copy, the app and the spot pages still do). The site now has a robots.txt and a sitemap.

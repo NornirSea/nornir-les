@@ -137,6 +137,25 @@ details p{color:#c9d3da;margin:10px 0 0;font-size:15.5px}
 footer{border-top:1px solid var(--line);padding:36px 0 48px;color:var(--mute);font-size:13.5px}
 footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
 .lesgrid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+/* Products menu: switch between the Nornir apps */
+nav details.prod{position:relative;flex:none;background:none;border:0;border-radius:0;padding:0;margin:0}
+.prod summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:5px;color:#c9d3da;font:600 16px var(--num);letter-spacing:.05em;padding:8px 0;user-select:none}
+.prod summary::-webkit-details-marker{display:none}
+nav details.prod summary::after{content:none}
+.prod summary:hover,.prod[open] summary{color:var(--ink)}
+.prod summary svg{width:11px;height:11px;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.prod[open] summary svg{transform:rotate(180deg)}
+.pm{position:absolute;right:0;top:calc(100% + 12px);width:300px;max-width:calc(100vw - 32px);background:#131a21;border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.5);z-index:30}
+.pm a,.pm .later{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink)}
+.pm a:hover{background:#18212a}
+.pm b{display:block;font:700 20px/1.1 var(--num)}.pm b span{color:var(--sig)}
+.pm small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
+.pm .cur{background:#18212a}
+.pm i{font:600 11px var(--num);font-style:normal;letter-spacing:.08em;color:var(--bg);background:var(--good);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:3px}
+.pm .later{opacity:.5}
+@media (max-width:900px){.pm{position:fixed;left:16px;right:16px;top:74px;width:auto;max-width:none}}
+.pm hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.pm .home{font:600 15px var(--num);letter-spacing:.04em;color:var(--mute)}
 /* phone menu */
 .menu{display:none;width:42px;height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.6);color:var(--ink);cursor:pointer;place-items:center;padding:0}
 .menu svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none}
@@ -156,7 +175,8 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   @media (min-width:560px){.steps{grid-template-columns:1fr 1fr}}
   .gal,.split,.lesgrid{grid-template-columns:1fr}
   nav .links{display:none}
-  nav .btn{margin-left:auto}
+  nav .btn{margin-left:0}
+  .prod{margin-left:auto}
   .menu{display:grid}
   nav.open{background:rgba(11,15,19,.96);border-color:var(--line)}
   nav.open .links{display:flex;flex-direction:column;gap:0;position:absolute;top:66px;left:0;right:0;background:rgba(11,15,19,.97);border-bottom:1px solid var(--line);padding:6px 24px 14px}
@@ -167,7 +187,7 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
   footer .wrap{grid-template-columns:1fr}
   .cmp .lab{font-size:12px;top:8px}
 }
-@media (max-width:480px){nav .wrap{gap:10px;padding:0 16px}nav .btn{font-size:15px;padding:0 12px;min-height:38px}.menu{width:40px;height:38px;flex:none}.logo b{font-size:21px}
+@media (max-width:480px){nav .wrap{gap:10px;padding:0 16px}nav .btn .wide{display:none}nav .btn{font-size:15px;padding:0 12px;min-height:38px}.menu{width:40px;height:38px;flex:none}.logo b{font-size:21px}
   .stat{padding:16px 14px}.stat b{font-size:30px}.stat b small{font-size:16px}.stat span{font-size:13px}}
 @media (max-width:700px){.cmp .lab.l{left:10px;top:10px}.cmp .lab.r{left:10px;top:calc(50% + 10px)}
   .final{padding:44px 24px}
@@ -178,8 +198,9 @@ footer .wrap{display:grid;grid-template-columns:1.2fr 2fr;gap:30px}
 <body>
 <nav id="nav"><div class="wrap">
   <a class="logo" href="#top"><small>NORNIR</small><b>Wind<span>field</span></b></a>
-  <div class="links" id="navlinks"><a href="#why">Why</a><a href="#how">How it works</a><a href="#examples">Examples</a><a href="spots/">Spots</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="../sea/">Nornir Sea</a></div>
-  <a class="btn go" href="app/">Open Windfield</a>
+  <div class="links" id="navlinks"><a href="#why">Why</a><a href="#how">How it works</a><a href="#examples">Examples</a><a href="spots/">Spots</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+  <details class="prod" id="prod"><summary>Products <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></summary><div class="pm"><a href="../sea/"><b>Nornir <span>Sea</span><i>FREE 30 DAYS</i></b><small>Race wind, tides and currents, with a start timer and GPS.</small></a><a href="./" class="cur" aria-current="page"><b>Nornir <span>Windfield</span></b><small>Wind models for any area on Earth, over the real hills and trees.</small></a><div class="later"><b>Nornir <span>Expedition</span></b><small>Coming in 2027.</small></div><hr><a class="home" href="../">Nornir home →</a></div></details>
+  <a class="btn go" href="app/">Open<span class="wide"> Windfield</span></a>
   <button class="menu" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="navlinks"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></nav>
 
@@ -327,6 +348,10 @@ const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.
 const watch = el => io ? io.observe(el) : el.classList.add('in');
 document.querySelectorAll('.reveal').forEach(watch);
 
+// Products menu: closes when you tap anywhere else or press Escape
+(() => { const p = document.getElementById('prod'); if (!p) return;
+  document.addEventListener('click', e => { if (p.open && !p.contains(e.target)) p.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') p.open = false; }); })();
 // phone menu: the section links drop down under the bar, and close when one is picked
 $('menu').onclick = () => { const o = !nav.classList.contains('open'); nav.classList.toggle('open', o); $('menu').setAttribute('aria-expanded', o); };
 document.querySelectorAll('#navlinks a').forEach(a => a.addEventListener('click', () => { nav.classList.remove('open'); $('menu').setAttribute('aria-expanded', false); }));

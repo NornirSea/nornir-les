@@ -62,6 +62,25 @@ nav .wrap{display:flex;align-items:center;gap:22px;height:66px}
 nav .links{display:flex;gap:22px;margin-left:auto}
 nav .links a{color:#c9d3da;text-decoration:none;font:600 16px var(--num);letter-spacing:.05em}
 nav .links a:hover{color:var(--ink)}
+/* Products menu: switch between the Nornir apps */
+nav details.prod{position:relative;flex:none;background:none;border:0;border-radius:0;padding:0;margin:0}
+.prod summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:5px;color:#c9d3da;font:600 16px var(--num);letter-spacing:.05em;padding:8px 0;user-select:none}
+.prod summary::-webkit-details-marker{display:none}
+nav details.prod summary::after{content:none}
+.prod summary:hover,.prod[open] summary{color:var(--ink)}
+.prod summary svg{width:11px;height:11px;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.prod[open] summary svg{transform:rotate(180deg)}
+.pm{position:absolute;right:0;top:calc(100% + 12px);width:300px;max-width:calc(100vw - 32px);background:#131a21;border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.5);z-index:30}
+.pm a,.pm .later{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink)}
+.pm a:hover{background:#18212a}
+.pm b{display:block;font:700 20px/1.1 var(--num)}.pm b span{color:var(--sig)}
+.pm small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
+.pm .cur{background:#18212a}
+.pm i{font:600 11px var(--num);font-style:normal;letter-spacing:.08em;color:var(--bg);background:var(--good);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:3px}
+.pm .later{opacity:.5}
+@media (max-width:900px){.pm{position:fixed;left:16px;right:16px;top:74px;width:auto;max-width:none}}
+.pm hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.pm .home{font:600 15px var(--num);letter-spacing:.04em;color:var(--mute)}
 /* hero */
 .hero{position:relative;overflow:hidden;padding:84px 0 64px}
 .hero .bg{position:absolute;inset:0 0 0 40%;background:url(../windfield/assets/ex_wnw.jpg) center/cover;opacity:.8}
@@ -113,6 +132,7 @@ footer p{margin:6px 0}
 .js .reveal.in{opacity:1;transform:none}
 @media (max-width:900px){
   nav .links{display:none}
+  .prod{margin-left:auto}
   .stats{grid-template-columns:1fr 1fr}
   .row,.grid3,.plans{grid-template-columns:1fr}
   .row{gap:24px}.row.flip .pic{order:0}
@@ -121,14 +141,15 @@ footer p{margin:6px 0}
   section{padding:64px 0}
   .final{padding:40px 22px}
 }
-@media (max-width:480px){nav .wrap{padding:0 16px;gap:10px}nav .btn{font-size:15px;padding:0 12px;min-height:38px;margin-left:auto}.stat b{font-size:30px}}
+@media (max-width:480px){nav .wrap{padding:0 16px;gap:10px}nav .btn{font-size:15px;padding:0 12px;min-height:38px}.stat b{font-size:30px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.btn{transition:none}}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
   <div class="logo"><small><a href="../">NORNIR</a></small><b>Nornir <span>Sea</span></b></div>
-  <div class="links"><a href="#wind">Wind</a><a href="#tides">Tides</a><a href="#boat">On the water</a><a href="#plans">Plans</a><a href="#faq">FAQ</a><a href="../windfield/">Windfield</a></div>
+  <div class="links"><a href="#wind">Wind</a><a href="#tides">Tides</a><a href="#boat">On the water</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div>
+  <details class="prod" id="prod"><summary>Products <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></summary><div class="pm"><a href="./" class="cur" aria-current="page"><b>Nornir <span>Sea</span><i>FREE 30 DAYS</i></b><small>Race wind, tides and currents, with a start timer and GPS.</small></a><a href="../windfield/"><b>Nornir <span>Windfield</span></b><small>Wind models for any area on Earth, over the real hills and trees.</small></a><div class="later"><b>Nornir <span>Expedition</span></b><small>Coming in 2027.</small></div><hr><a class="home" href="../">Nornir home →</a></div></details>
   <a class="btn go" href="app/">Open Nornir Sea</a>
 </div></nav>
 
@@ -229,6 +250,10 @@ footer p{margin:6px 0}
 
 <script>
 'use strict';
+// Products menu: closes when you tap anywhere else or press Escape
+(() => { const p = document.getElementById('prod'); if (!p) return;
+  document.addEventListener('click', e => { if (p.open && !p.contains(e.target)) p.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') p.open = false; }); })();
 // sections fade in as they arrive
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin: '0px 0px -8% 0px'}) : null;
 document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
