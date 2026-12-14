@@ -3,6 +3,13 @@
 What changed, in plain English, newest first. Each version lists its git commit (tagged `models-vX.Y` where tags exist).
 A new model set (cases added or replaced) raises the minor number; a fix to the set-up raises the patch.
 
+## Website: the Derwent case study on the Nornir Sea page (14 Dec 2026)
+- **A short case study is now the first section after the headline on getnornir.com/sea**: "One forecast. 5 to 20 knots
+  on the water." It shows the forecast grid next to the tuned 50 m model, four key numbers (5–20 kn spread, ~10% against
+  the stations, 11 tuned directions, ~30 test runs) and a side-by-side table of a typical sailing app against a Nornir
+  tuned venue. On phones the table becomes one card per row. It links to the full case study. The menu gets a "Case study" link.
+- Speed: no change. Download size: the comparison picture (about 0.2 MB) loads when you scroll to it.
+
 ## Website: global voice and the Derwent case study (14 Dec 2026)
 - **The main pages speak to sailors anywhere.** The Nornir Sea and Windfield pages no longer lean on the Derwent, Storm
   Bay, CSIRO or the Sydney to Hobart. The local pictures and numbers are now "one of Nornir's tuned venues", each with a
