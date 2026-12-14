@@ -618,6 +618,37 @@
    "issue": null,
    "done": "2026-12-13 07:56 UTC",
    "report": "d49082759329/report.pdf"
+  },
+  {
+   "id": "d49152429807",
+   "name": "Hobart region 100 m (SE Tasmania)",
+   "bbox": [
+    146.36549,
+    -43.94516,
+    148.73451,
+    -42.21484
+   ],
+   "directions": [
+    315
+   ],
+   "runs": [
+    {
+     "direction": 315.0,
+     "file": "d49152429807/315.json",
+     "dx": 100.0,
+     "heights": [
+      10.0,
+      30.0,
+      50.0
+     ],
+     "warnings": 0
+    }
+   ],
+   "issue": null,
+   "done": "2026-12-14 03:04 UTC",
+   "refs": [
+    "14d687f9-f961-421a-8faf-94797f0affa0"
+   ]
   }
  ]
 }
