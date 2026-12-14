@@ -90,10 +90,11 @@ def z0_layer(base, frame, synthetic, layers):
 
 
 def fetch_buildings(frame, bbox_ll, log=print):
-    """LIST Building Polygons 2D (ArcGIS REST), paged by OBJECTID. Returns list of (ring lon/lat arrays, MEAN_HGT)."""
+    """LIST Building Polygons 2D (ArcGIS REST), paged by OBJECTID. Returns list of (ring lon/lat arrays, MEAN_HGT).
+    Asks the LIST open-data service first; if that is down, the same building layer in the LIST topographic service."""
     import requests, hashlib, pickle, tempfile, time
-    url = "https://services.thelist.tas.gov.au/arcgis/rest/services/Public/OpenDataWFS/MapServer/13/query"
-    out, last = [], -1
+    sources = [("LIST open data", "https://services.thelist.tas.gov.au/arcgis/rest/services/Public/OpenDataWFS/MapServer/13/query", 4),
+               ("LIST topography", "https://services.thelist.tas.gov.au/arcgis/rest/services/Public/TopographyAndRelief/MapServer/35/query", 8)]
     env = ",".join(f"{v:.5f}" for v in bbox_ll)
     # the same area is asked for again by the next stage of a run: keep the answer on disk and reuse it
     cache = os.path.join(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir(),
@@ -105,44 +106,48 @@ def fetch_buildings(frame, bbox_ll, log=print):
             return out
         except Exception:
             pass
-    while True:
-        prm = dict(where=f"OBJECTID>{last}", geometry=env, geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
-                   spatialRel="esriSpatialRelIntersects", outFields="OBJECTID,MEAN_HGT", orderByFields="OBJECTID ASC",
-                   resultRecordCount=2000, f="geojson")
-        js = None
-        for attempt in range(8):            # the LIST service sometimes answers with an error page for a while: wait and retry
-            try:
-                js = requests.get(url, params=prm, timeout=120).json()
-                if "error" in js and "features" not in js:
-                    raise ValueError(str(js["error"])[:200])
+    for name, url, tries in sources:
+        out, last, ok = [], -1, True
+        while True:
+            prm = dict(where=f"OBJECTID>{last}", geometry=env, geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
+                       spatialRel="esriSpatialRelIntersects", outFields="OBJECTID,MEAN_HGT", orderByFields="OBJECTID ASC",
+                       resultRecordCount=2000, f="geojson")
+            js = None
+            for attempt in range(tries):       # a service can answer with an error page for a while: wait and retry
+                try:
+                    js = requests.get(url, params=prm, timeout=120).json()
+                    if "error" in js and "features" not in js:
+                        raise ValueError(str(js["error"])[:200])
+                    break
+                except Exception as ex:
+                    js = None
+                    wait = min(120, 5 * 2 ** attempt)
+                    log(f"  buildings ({name}) page after {last}: {ex}; trying again in {wait} s")
+                    time.sleep(wait)
+            if js is None:
+                ok = False
                 break
-            except Exception as ex:
-                js = None
-                wait = min(120, 5 * 2 ** attempt)
-                log(f"  buildings page after {last}: {ex}; trying again in {wait} s")
-                time.sleep(wait)
-        if js is None:
-            raise RuntimeError("the LIST buildings service did not answer properly after 8 tries (about 10 minutes)")
-        feats = js.get("features", [])
-        if not feats:
-            break
-        for ft in feats:
-            g = ft.get("geometry") or {}
-            polys = g.get("coordinates", [])
-            if g.get("type") == "Polygon":
-                polys = [polys]
-            for poly in polys:
-                if poly:
-                    out.append((np.asarray(poly[0], float), ft["properties"].get("MEAN_HGT")))
-            last = max(last, ft["properties"]["OBJECTID"])
-        if len(feats) < 2000:
-            break
-    log(f"  LIST buildings: {len(out)} polygons")
-    try:
-        pickle.dump(out, open(cache, "wb"))
-    except OSError:
-        pass
-    return out
+            feats = js.get("features", [])
+            if not feats:                       # pages until an empty answer, whatever page size the service allows
+                break
+            for ft in feats:
+                g = ft.get("geometry") or {}
+                polys = g.get("coordinates", [])
+                if g.get("type") == "Polygon":
+                    polys = [polys]
+                for poly in polys:
+                    if poly:
+                        out.append((np.asarray(poly[0], float), ft["properties"].get("MEAN_HGT")))
+                last = max(last, ft["properties"]["OBJECTID"])
+        if ok:
+            log(f"  LIST buildings: {len(out)} polygons (from {name})")
+            try:
+                pickle.dump(out, open(cache, "wb"))
+            except OSError:
+                pass
+            return out
+        log(f"  buildings: {name} did not answer properly; trying the next source")
+    raise RuntimeError("no LIST buildings service answered properly (both tried, about 10 minutes)")
 
 
 def poly_metrics(ring_ll, frame):
