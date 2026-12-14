@@ -128,6 +128,13 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="si
                "    bc_pt_b = 'neumann', surface_heatflux = 0.0,"]
     else:
         rot = ["    neutral = .T., omega = 0.0,"]
+    if c.get("push") and not geo and not ek:
+        # a steady push along the wind in the lowest layer (needs Nornir patch p2: dp_smooth = push below dp_level_b).
+        # For shallow winds with no large-scale driver in the model (sea breezes): without it, surface drag wears
+        # the wind down over a long fetch even over open sea. dpdx in Pa/m along the wind (negative = pushes it on).
+        pu = c["push"]
+        rot.append(f"    dp_external = .T., dpdxy = {float(pu['dpdx']):.3E}, 0.0, dp_smooth = .T., dp_level_b = {float(pu['top']):.1f},")
+        print(f"  push along the wind: {-float(pu['dpdx']) / 1.2:.2E} m/s2 below {0.5 * float(pu['top']):.0f} m, easing to none at {float(pu['top']):.0f} m")
     out_vars = "'u', 'v', 'w'" + ("" if not c.get("stable") else ", 'theta'")
     R = ["&initialization_parameters",
          f"    nx = {root.nx - 1}, ny = {root.ny - 1}, nz = {nzr},",

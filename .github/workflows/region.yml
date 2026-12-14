@@ -73,7 +73,11 @@ jobs:
           [ -f data/list_chm_hobart.tif ] || { echo "LIST LiDAR heights missing - run the 'Prepare data' workflow first"; exit 1; }
           EXTRA=""; [ -n "$END" ] && EXTRA="--end $END"
           if [ "$STAGES" = "2" ]; then
-            python scripts/build_region.py "$REGION" "$DIR" pre --scale "$SCALE" --stage pre --end "$PRE_END"
+            if [ -n "$VARIANT" ]; then
+              python scripts/build_region.py "$REGION" "$DIR" pre --scale "$SCALE" --stage pre --end "$PRE_END" --variant "$VARIANT"
+            else
+              python scripts/build_region.py "$REGION" "$DIR" pre --scale "$SCALE" --stage pre --end "$PRE_END"
+            fi
             ls -la pre
           fi
           ARGS=""; [ "$STAGES" = "2" ] && ARGS="--stage main"
@@ -96,7 +100,7 @@ jobs:
             ~/palm
             ~/.palm
             ~/venv
-          key: palm-v25.10.1p1-noble-openmpi-v1
+          key: palm-v25.10.1p2-noble-openmpi-v1
 
       - name: Build PALM (if not cached)
         if: github.event.inputs.scale != '1' && steps.palm.outputs.cache-hit != 'true'
@@ -111,7 +115,7 @@ jobs:
             ~/palm
             ~/.palm
             ~/venv
-          key: palm-v25.10.1p1-noble-openmpi-v1
+          key: palm-v25.10.1p2-noble-openmpi-v1
 
       - name: Warm-up run and starting file
         if: github.event.inputs.scale != '1' && github.event.inputs.stages == '2'
