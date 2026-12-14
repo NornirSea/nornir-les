@@ -1,3 +1,8 @@
+## Website: clearer Windfield numbers (14 Dec 2026)
+- The four numbers under the Windfield headline now read "How detailed", "What size area", "How accurate" and "Where".
+- "How quick" (minutes to 4 hours) is gone. In its place: our best-tuned model came within about 10% of the local wind stations.
+- Speed: no change.
+
 ## Website: shorter Windfield headline (14 Dec 2026)
 - The Windfield headline is now "Detailed wind models, anywhere on Earth."
 - The text under it now opens with "See the wind your forecast can't." in place of the line about 9 km forecast squares.
