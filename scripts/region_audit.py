@@ -98,7 +98,10 @@ places = [("kunanyi / Mt Wellington summit", -42.8956, 147.2370, 1271, "land"), 
           ("Iron Pot", -43.059, 147.422, None, "water"), ("Storm Bay middle", -43.15, 147.55, 0, "water"),
           ("off Tasman Island, 5 km E", -43.24, 148.07, 0, "water"), ("south of Cape Bruny, 5 km", -43.54, 147.15, 0, "water"),
           ("Frederick Henry Bay", -42.95, 147.62, 0, "water"), ("Channel off Kettering", -43.125, 147.26, 0, "water"),
-          ("Norfolk Bay", -43.0, 147.78, 0, "water")]
+          ("Norfolk Bay", -43.0, 147.78, 0, "water"),
+          ("Maria Is: Cape Boullanger (N tip)", -42.5709, 148.0731, None, "land"), ("Maria Is: Mt Maria", -42.6216, 148.1061, 711, "land"),
+          ("Maria Is: Mistaken Cape (E)", -42.6486, 148.1682, None, "land"), ("Mercury Passage", -42.62, 147.98, 0, "water"),
+          ("Bruny: Tasman Head (SE)", -43.5142, 147.2959, None, "land"), ("Bruny: Cape Bruny lighthouse", -43.4911, 147.1422, None, "land")]
 rep.append("\nplace                                   in grid   cell type  terrain (m)  max within 1 km  expected")
 for name, la, lo, hgt, kind in places:
     en = bs.ll_to_en(la, lo, fr.lat0, fr.lon0); X, Y = fr.en_to_model(*en)
