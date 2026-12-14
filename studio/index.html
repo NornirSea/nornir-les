@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://nornirsea.github.io/nornir-les/studio/">
 <meta property="og:image" content="https://nornirsea.github.io/nornir-les/studio/assets/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A wind map of the Derwent at Hobart with the words: See the wind your forecast can't.">
+<meta property="og:image:alt" content="A wind map of a river valley with the words: See the wind your forecast can't.">
 <meta name="twitter:card" content="summary_large_image">
 <script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -212,9 +212,9 @@ nav details.prod summary::after{content:none}
     <h1>See the wind your forecast <span>can't.</span></h1>
     <p class="lead">A forecast gives you one wind speed for a 9 km square. Windfield models the wind across your patch, over the real hills, valleys, trees and buildings, and shows where it funnels, where it dies and which way it swings.</p>
     <div class="ctas"><a class="btn go" href="spots/">See the free race models</a><a class="btn" href="app/">Price your area</a></div>
-    <p class="launch">Sydney to Hobart 2026: the Sydney Harbour start and the Derwent finish are free to explore. Ordering your own models opens in January.</p>
+    <p class="launch">Free sample models are ready to explore. Ordering your own models opens in January.</p>
   </div>
-  <div class="cap">Model: the Derwent at Hobart in a 15 kn south-easterly, from Nornir's Large Eddy Simulator, turned so the wind blows across the page.<div class="key">0 <i id="capkey"></i> 30 kn</div></div>
+  <div class="cap">Model: a river valley in a 15 kn south-easterly, from Nornir's Large Eddy Simulator, turned so the wind blows across the page.<div class="key">0 <i id="capkey"></i> 30 kn</div></div>
 </header>
 
 <div class="wrap"><div class="stats reveal">
@@ -227,7 +227,7 @@ nav details.prod summary::after{content:none}
 <section id="why"><div class="wrap">
   <p class="eyebrow reveal">The forecast's blind spot</p>
   <h2 class="reveal">Same wind. Very different picture.</h2>
-  <p class="lead reveal">Global forecasts work in squares about 9 km across. Everything inside a square gets one number. In the same 15 kn west-north-westerly, the water of the Hobart reach actually runs from about <b>5 kn to 20 kn</b>: calm under the western hills, funnelling hard down the middle. (Shown: our best-scoring model, the Hobart west-north-westerly at 50 m, within about 10% of the local wind stations.)</p>
+  <p class="lead reveal">Global forecasts work in squares about 9 km across. Everything inside a square gets one number. On one river we've tuned, the water in the same 15 kn west-north-westerly actually runs from about <b>5 kn to 20 kn</b>: calm under the hills on one shore, funnelling hard down the middle. (Shown: our best-scoring model at 50 m, within about 10% of the local wind stations. <a href="../case-studies/derwent/">Read the case study</a>.)</p>
   <div class="cmp reveal"><picture><source media="(max-width:700px)" srcset="assets/compare_tall.jpg" width="800" height="1115"><img src="assets/compare.jpg" alt="The reach split into 9 km forecast squares, each one colour, next to the Large Eddy Simulator, which shows fast and slow lanes across the water and over the hills." loading="lazy" width="1400" height="482"></picture><canvas id="cmpfx" aria-hidden="true"></canvas><span class="lab l">9 KM FORECAST GRID</span><span class="lab r">50 M LARGE EDDY SIMULATOR</span></div>
   <div class="grid3">
     <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 20l6-10 4 6 3-4 5 8z"/></svg></div><h3>Real terrain</h3><p>Every ridge, gully and headland from 30 m world-wide elevation data. Hills bend the wind, speed it over crests and leave calm patches behind.</p></div>
@@ -243,7 +243,7 @@ nav details.prod summary::after{content:none}
     <p class="lead">Most weather models average the wind over big squares and long stretches of time, then estimate the gusts. A <b>Large Eddy Simulator</b> fills a box of air over the real ground with millions of cells and works out, second by second, how the air moves through every one of them. The big eddies, wakes and funnels come out of the physics instead of being guessed.</p>
     <p class="lead">Large Eddy Simulators are how researchers study wind over cities and mountains, and how wind-energy teams check a site. Until now it took a computing budget and a specialist. Windfield sets it up for you: draw a box, pick the wind directions, and minutes to a few hours later the result is on a map.</p>
   </div>
-  <div class="reveal"><img src="assets/ex_s.jpg" alt="Southerly wind over the Derwent: streamlines bend around the hills, with faster lanes over the water." loading="lazy" width="1000" height="822" style="border-radius:var(--r);border:1px solid var(--line)"></div>
+  <div class="reveal"><img src="assets/ex_s.jpg" alt="Southerly wind in a river valley: streamlines bend around the hills, with faster lanes over the water." loading="lazy" width="1000" height="822" style="border-radius:var(--r);border:1px solid var(--line)"></div>
 </div></section>
 
 <section id="how"><div class="wrap">
@@ -260,15 +260,15 @@ nav details.prod summary::after{content:none}
 <section class="alt" id="examples"><div class="wrap">
   <p class="eyebrow reveal">Examples</p>
   <h2 class="reveal">One river, four winds.</h2>
-  <p class="lead reveal">The Derwent at Hobart, as Windfield models it. The numbers are the spread of wind across the water (the middle 90%) for the forecast speed shown.</p>
+  <p class="lead reveal">A river valley, as Windfield models it, from our <a href="../case-studies/derwent/">Derwent case study</a>. The numbers are the spread of wind across the water (the middle 90%) for the forecast speed shown.</p>
   <div class="gkey reveal"><span>WIND, KNOTS</span><span>0</span><i id="galkey"></i><span>30</span></div>
   <div class="gal" id="gal">
-    <article class="shot reveal"><div class="img"><img src="assets/ex_wnw.jpg" alt="West-north-westerly wind over the Derwent at Hobart, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 15 KN FORECAST</small><b>5–20 kn</b></div></div><div class="txt"><h3>West-north-westerly</h3><p>The classic racing breeze. It pours down the middle of the river and fades to almost nothing under the western shore.</p></div></article>
-    <article class="shot reveal"><div class="img"><img src="assets/ex_n_s.jpg" alt="Northerly wind over the Derwent at Hobart, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 15 KN FORECAST</small><b>3–16 kn</b></div></div><div class="txt"><h3>Northerly</h3><p>Funnelled down the Derwent valley: strong in the channel, with calm bays tucked in behind each point.</p></div></article>
-    <article class="shot reveal"><div class="img"><img src="assets/ex_nw_s.jpg" alt="North-westerly wind over the Derwent at Hobart, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 15 KN FORECAST</small><b>5–17 kn</b></div></div><div class="txt"><h3>North-westerly</h3><p>Off the high ground to the west: lanes of pressure stream out from the gullies, with holes in between.</p></div></article>
-    <article class="shot reveal"><div class="img"><img src="assets/ex_se_seabreeze.jpg" alt="South-east sea breeze over the Derwent at Hobart, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 12 KN FORECAST</small><b>7–13 kn</b></div></div><div class="txt"><h3>South-east sea breeze</h3><p>A summer afternoon breeze from Storm Bay: more even, filling in from the south and bending around the headlands.</p></div></article>
+    <article class="shot reveal"><div class="img"><img src="assets/ex_wnw.jpg" alt="West-north-westerly wind over a river valley, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 15 KN FORECAST</small><b>5–20 kn</b></div></div><div class="txt"><h3>West-north-westerly</h3><p>The classic racing breeze. It pours down the middle of the river and fades to almost nothing under the western shore.</p></div></article>
+    <article class="shot reveal"><div class="img"><img src="assets/ex_n_s.jpg" alt="Northerly wind over a river valley, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 15 KN FORECAST</small><b>3–16 kn</b></div></div><div class="txt"><h3>Northerly</h3><p>Funnelled down the valley: strong in the channel, with calm bays tucked in behind each point.</p></div></article>
+    <article class="shot reveal"><div class="img"><img src="assets/ex_nw_s.jpg" alt="North-westerly wind over a river valley, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 15 KN FORECAST</small><b>5–17 kn</b></div></div><div class="txt"><h3>North-westerly</h3><p>Off the high ground to the west: lanes of pressure stream out from the gullies, with holes in between.</p></div></article>
+    <article class="shot reveal"><div class="img"><img src="assets/ex_se_seabreeze.jpg" alt="South-east sea breeze over a river valley, coloured by speed with streamlines" loading="lazy"><div class="range"><small>IN A 12 KN FORECAST</small><b>7–13 kn</b></div></div><div class="txt"><h3>South-east sea breeze</h3><p>A summer afternoon breeze from the sea: more even, filling in from the south and bending around the headlands.</p></div></article>
   </div>
-  <p class="note reveal">These come from Nornir's tuned Hobart venue model, checked against local wind stations. Models made here are untuned; see what that means below.</p>
+  <p class="note reveal">These come from one of Nornir's tuned venue models, checked against local wind stations (<a href="../case-studies/derwent/">how we tuned it</a>). Models made here are untuned; see what that means below.</p>
 </div></section>
 
 <section id="who"><div class="wrap">
@@ -291,21 +291,21 @@ nav details.prod summary::after{content:none}
     <div class="card reveal"><h3>Windfield models <span class="tag-u">UNTUNED</span></h3><p>Built automatically from free world-wide data for any place you draw.</p>
       <ul><li>Shows the pattern well: where wind speeds up, slows down and turns because of the land.</li><li>Neutral air: no sea breezes, cold-air drainage or stable layers, which can turn and change real winds.</li><li>Terrain just outside your box is smoothed away at the model edge, so draw generously.</li><li>For planning, not for safety-critical decisions or navigation.</li></ul></div>
     <div class="card reveal"><h3>Venue models <span class="tag-t">TUNED</span></h3><p>Nornir's hand-built models for busy venues, checked against local wind stations, in the Windfield app.</p>
-      <ul><li>Air layering measured for each wind direction, not assumed.</li><li>Finer detail where it counts, with bigger outer models for the hills upwind.</li><li>Hobart's west-north-westerly model sits within about 10% of measured speeds at the stations around the reach.</li><li>More venues will be tuned over time.</li></ul></div>
+      <ul><li>Air layering measured for each wind direction, not assumed.</li><li>Finer detail where it counts, with bigger outer models for the hills upwind.</li><li>Our best venue model sits within about 10% of measured speeds at the local stations (<a href="../case-studies/derwent/">case study</a>).</li><li>More venues will be tuned over time.</li></ul></div>
   </div>
 </div></section>
 
 <section id="pricing"><div class="wrap">
   <p class="eyebrow reveal">Pricing</p>
   <h2 class="reveal">Pay per model. No subscription.</h2>
-  <p class="soon reveal"><b>Ordering opens in January 2027.</b> Until then, draw any area in Windfield to see its exact price, and explore the free Sydney to Hobart race models.</p>
+  <p class="soon reveal"><b>Ordering opens in January 2027.</b> Until then, draw any area in Windfield to see its exact price, and explore the free sample models.</p>
   <p class="lead reveal">You pay for the computing time each wind direction needs. Bigger areas and finer resolution take longer, so they cost more; you see the exact price before you pay.</p>
   <div class="price">
     <div class="tier reveal"><div class="g">200<small> m</small></div><div class="nm">REGIONAL</div><ul><li>Areas up to about 35 km a side</li><li>Valleys, ranges, coastlines</li><li>Small areas in minutes, the largest up to about 4 hours</li></ul><div class="amt">from A$12 <small>per direction</small></div><p class="eg">A 15 km area: about A$14</p><a class="btn" href="app/?dx=200">Price a 200 m model</a></div>
     <div class="tier mid reveal"><div class="g">100<small> m</small></div><div class="nm">STANDARD</div><ul><li>Areas up to about 18 km a side</li><li>Bays, harbours, farms: the main bends and wind shadows</li><li>Under an hour for small areas, up to about 4 hours</li></ul><div class="amt">from A$13 <small>per direction</small></div><p class="eg">A 15 km area: about A$24</p><a class="btn go" href="app/?dx=100">Price a 100 m model</a></div>
     <div class="tier reveal"><div class="g">50<small> m</small></div><div class="nm">FINE</div><ul><li>Areas up to about 5 km a side</li><li>Race courses, sites, venues: gusty patches, shadows of headlands and trees</li><li>Usually 2 to 4 hours</li></ul><div class="amt">from A$27 <small>per direction</small></div><p class="eg">A 5 km area: about A$32</p><a class="btn" href="app/?dx=50">Price a 50 m model</a></div>
   </div>
-  <p class="worked reveal"><b>Example:</b> the Hobart reach, an area about 15 × 12 km, with four wind directions at 100 m comes to about <b>A$96</b> (4 × A$24). Steep, high terrain takes longer, so the exact price is worked out for your area before you pay.</p>
+  <p class="worked reveal"><b>Example:</b> a river reach about 15 × 12 km, with four wind directions at 100 m comes to about <b>A$96</b> (4 × A$24). Steep, high terrain takes longer, so the exact price is worked out for your area before you pay.</p>
 </div></section>
 
 <section class="alt" id="faq"><div class="wrap" style="max-width:860px">
@@ -313,7 +313,7 @@ nav details.prod summary::after{content:none}
   <h2 class="reveal">Good to know</h2>
   <details><summary>What do I actually get?</summary><p>A map of your area showing wind speed and direction for each wind direction you ordered, at six heights above the ground or water. Type in the forecast wind and every colour, arrow and flow line scales to it, so one model serves every forecast from that direction.</p></details>
   <details><summary>How is this different from a forecast app?</summary><p>A forecast tells you how strong the wind will be over the region. Windfield tells you how the land rearranges that wind across your patch: where the same forecast means 5 kn and where it means 20. Use them together: the forecast for the day, Windfield for the where.</p></details>
-  <details><summary>How accurate is it?</summary><p>Windfield models are untuned: they get the pattern from the terrain and surfaces right, but they assume neutral air, so sea breezes, night-time drainage and stable layers aren't in them. Nornir's tuned venue models add those and are checked against wind stations; Hobart's westerly model is within about 10% of measured speeds.</p></details>
+  <details><summary>How accurate is it?</summary><p>Windfield models are untuned: they get the pattern from the terrain and surfaces right, but they assume neutral air, so sea breezes, night-time drainage and stable layers aren't in them. Nornir's tuned venue models add those and are checked against wind stations; our best venue model is within about 10% of measured speeds.</p></details>
   <details><summary>How big an area should I draw?</summary><p>Bigger than you think. Hills a few kilometres upwind shape the wind over your site, and the model smooths the ground away near its edges. Windfield shows the outline of the full model for each direction, so you can check the hills that matter are inside it.</p></details>
   <details><summary>Where does the data come from?</summary><p>Terrain from Copernicus 30 m elevation, water and built-up areas from ESA WorldCover, tree heights from the Meta and World Resources Institute canopy map. The wind is computed with PALM, an open-source research Large Eddy Simulator.</p></details>
   <details><summary>Can I use it for safety decisions?</summary><p>No. It is a planning tool. Always use official forecasts and warnings, and your own judgement on the day.</p></details>
@@ -330,7 +330,7 @@ nav details.prod summary::after{content:none}
 
 <footer><div class="wrap">
   <div><div class="logo"><small>NORNIR</small><b>Wind<span>field</span></b></div><p>Part of <a href="../">Nornir</a>, with <a href="../sea/">Nornir Sea</a> for sailing (now in beta, with free accounts).</p><p>Not for navigation or safety-critical use.</p><p><a href="legal/terms.html">Terms of use</a> · <a href="legal/privacy.html">Privacy</a></p></div>
-  <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Example pictures: Nornir's Hobart Large Eddy Simulator models. Maps in Windfield: © Mapbox, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
+  <div>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021 (CC BY 4.0); Meta and World Resources Institute global canopy height (CC BY 4.0). Wind model: PALM (Leibniz University Hannover, GPL). Example pictures: Nornir's tuned Derwent model (see the <a href="../case-studies/derwent/">case study</a>). Maps in Windfield: © Mapbox, © OpenStreetMap contributors; terrain shading Mapzen, AWS.</div>
 </div></footer>
 
 <script>
