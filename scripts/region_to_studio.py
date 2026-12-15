@@ -19,6 +19,7 @@ ap.add_argument("--ref", action="append", default=[]); ap.add_argument("--step",
 ap.add_argument("--orders", default="studio/orders")
 ap.add_argument("--trim-out", type=float, default=2500, help="metres dropped at the outflow edge")
 ap.add_argument("--radius", type=float, default=0, help="circle radius in m (default: the region's)")
+ap.add_argument("--new-circle", action="store_true", help="start the model again on this run's circle")
 a = ap.parse_args()
 if not (a.order_id[0] in "od" and a.order_id[1:].isdigit() and len(a.order_id) <= 21):
     sys.exit("order id must look like d123456 (the app only opens ids like that)")
@@ -33,6 +34,21 @@ X = (np.arange(nxf) + 0.5) * dx; Y = (np.arange(nyf) + 0.5) * dx
 # the region's circle: every direction's (rotated) model covers it, so switching directions keeps the same shape
 # with no corners sticking out. Cells outside it are left empty (255 = no data); the file is cut to its square.
 R0 = a.radius or info["circle"]["radius"]
+# every direction of a model must cover exactly the same circle, so switching directions is seamless
+_idx = os.path.join(a.orders, "index.json")
+if os.path.exists(_idx):
+    for _o in json.load(open(_idx)).get("orders", []):
+        _c = _o.get("circle") if _o.get("id") == a.order_id else None
+        if _c and (abs(_c["lat"] - info["circle"]["lat"]) > 1e-5 or abs(_c["lon"] - info["circle"]["lon"]) > 1e-5
+                   or abs(_c["r_km"] * 1000 - R0) > 1):
+            if "--new-circle" not in sys.argv:
+                sys.exit(f"this run's circle ({info['circle']['lat']}, {info['circle']['lon']}, {R0 / 1000:g} km) differs from the model's "
+                         f"({_c['lat']}, {_c['lon']}, {_c['r_km']} km): directions must all cover the same area. "
+                         "Use --new-circle to start the model again on this circle (other directions' files are removed).")
+            _od = os.path.join(a.orders, a.order_id)
+            for _f in os.listdir(_od):
+                if _f[:3].isdigit():
+                    os.remove(os.path.join(_od, _f)); print("removed", _f, "(other circle)")
 ci = np.where(np.abs(X - fr["Xc"]) <= R0)[0]; rj = np.where(np.abs(Y - fr["Yc"]) <= R0)[0]
 i0, i1, j0, j1 = ci[0], min(ci[-1] + 1, nxf - max(0, int(round(a.trim_out / dx)))), rj[0], rj[-1] + 1
 s = a.step
