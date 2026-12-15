@@ -1,0 +1,35 @@
+name: Open-water fade of finished tests (reads their saved maps)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "region.yml run ids, space separated"
+        required: true
+      step:
+        description: "distance band in km"
+        default: "2"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  fade:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy
+      - name: Download the tests' results and print the open-water change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ github.event.inputs.runs }}
+          STEP: ${{ github.event.inputs.step }}
+        run: |
+          for R in $RUNS; do
+            T=$(gh api repos/${{ github.repository }}/actions/runs/$R --jq .display_title)
+            mkdir -p "$RUNNER_TEMP/a$R" && gh run download "$R" -R ${{ github.repository }} -D "$RUNNER_TEMP/a$R" || { echo "$T: no results"; continue; }
+            M=$(find "$RUNNER_TEMP/a$R" -name maps.npz | head -1)
+            [ -n "$M" ] && python3 scripts/fade_table.py "$(dirname "$M")" "$T" --step "$STEP" || echo "$T: no maps.npz"
+            echo
+          done
