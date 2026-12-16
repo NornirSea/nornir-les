@@ -347,8 +347,8 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
         <div id="estBox" class="note" style="margin:0">Draw an area and pick at least one direction.</div>
         <details class="before"><summary>Before you run it (please read)</summary>
         <ul class="warnlist">
-          <li><b>Untuned model.</b> Free world-wide data (Copernicus 30 m terrain, ESA WorldCover, Meta / WRI tree heights), not checked against local wind measurements.</li>
-          <li><b>Neutral air.</b> No sea breeze, cold-air drainage or stable layers, which turn and change real winds. Tuned venue models allow for these.</li>
+          <li><b>Built from world-wide data.</b> Free world-wide data (Copernicus 30 m terrain, ESA WorldCover, Meta / WRI tree heights), not checked against local wind measurements.</li>
+          <li><b>Neutral air.</b> No sea breeze, cold-air drainage or stable layers, which turn and change real winds.</li>
           <li><b>Surrounding topography matters.</b> Terrain outside the dashed outline is not in the model, and near the outline it is smoothed to sea level. If high ground sits upwind or beside your area, make the area bigger.</li>
           <li>The terrain is a surface model, so some buildings and trees count as ground.</li>
           <li>Not for safety-critical decisions or navigation.</li>
@@ -455,10 +455,10 @@ const PAY = (() => { const u = new URLSearchParams(location.search), q = u.get('
     return q !== null || localStorage.getItem('wfs_pay') === 'true'; } catch (e) { return q !== null && q !== 'off'; } })();
 const PAYING = () => PAY && !(STAFF && GH.ok);     // this order goes through Stripe (staff with a working GitHub token still run free)
 const PRICE_TAG = PAY ? 'INCL. GST<br>PAY BY CARD' : STAFF ? 'STAFF RUN<br>NO CHARGE' : 'ORDERING OPENS<br>IN JANUARY';
-const CLOSED_NOTE = 'Ordering opens in January. Until then you can draw any area to see its price, and explore the free Sydney to Hobart race models on the spot pages (Windfield home, then See the free race models).';
+const CLOSED_NOTE = 'Ordering opens in January. Until then you can draw any area to see its price, and explore the free sample models on the spot pages (Windfield home, then See sample models).';
 const GRID_NOTE = {200: 'Big areas and the broad pattern: valleys, headlands, wind shadows of ranges. Fast and cheap.',
                    100: 'Bays, harbours and farms: the main bends and wind shadows.',
-                   50: 'Racing areas and sites: gusty patches, shadows of headlands and trees. Smaller areas only.'};
+                   50: 'Sites and properties: gusty patches, shadows of buildings and trees. Smaller areas only.'};
 const CONTACT = 'Larger area? <a href="mailto:hello@getnornir.com?subject=Windfield%20large%20area">Contact us</a> for a quote.';
 const R = 6371000, RAD = Math.PI / 180;
 const POINTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
@@ -839,10 +839,10 @@ function refreshNew() {
       zones.push([rect(f, S.IN_FLAT + S.IN_RAMP, l.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, l.W - S.SIDE_RAMP)]);
       const price = k++ ? extraPrice(km2, N.dx) : firstPrice(km2, N.dx);
       tot += price; hmax = Math.max(hmax, l.hours);
-      rows += `<tr><td>${dirName(d)}</td><td>${k === 1 ? 'first direction' : '60% off'}</td><td>A$${price}</td></tr>`;
+      rows += `<tr><td>${dirName(d)}</td><td>${k === 1 ? 'first direction' : 'extra direction'}</td><td>A$${price}</td></tr>`;
     }
     html = `<p class="note" style="margin:0 0 6px">${km2 < 10 ? km2.toFixed(1) : Math.round(km2).toLocaleString()} km² at ${N.dx} m detail. ` +
-           `The first direction sets the price; each extra direction is 60% off.</p>` +
+           `The first direction sets the price; each extra direction costs less.</p>` +
            `<table class="est"><tr><th>FROM</th><th></th><th>PRICE</th></tr>${rows}</table>`;
     N.total = tot;
     if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">${STAFF ? 'TOTAL' : 'ESTIMATED PRICE'}</div><div class="big">A$${tot}</div></div>` +
@@ -1321,7 +1321,7 @@ function renderList() {
     } else if (BOX.buy?.id === o.id) {
       const q = buyQuote(o, BOX.buy.d), nm = dirName(BOX.buy.d);
       box = !q ? `<div class="ibox"><b class="t">Add ${nm} wind</b>This area is too big for a ${nm} model at any resolution.<div class="row2"><button class="btn" data-x>Close</button></div></div>`
-        : `<div class="ibox"><b class="t">Add ${nm} wind to this model</b>Same area, ${q.dx} m resolution${q.dx !== dx ? ` (${dx} m is too big for this area)` : ''}. Extra direction on a model you own: 60% off.` +
+        : `<div class="ibox"><b class="t">Add ${nm} wind to this model</b>Same area, ${q.dx} m resolution${q.dx !== dx ? ` (${dx} m is too big for this area)` : ''}. Extra directions on a model you own cost less than the first.` +
           `<div class="price" style="margin-top:6px"><div class="big">A$${q.price}</div><div style="text-align:right;font:600 13px var(--num);color:var(--good)">${PRICE_TAG}</div></div>` +
           `<div class="row2"><button class="btn go" data-pay ${GH.ok || PAYING() ? '' : 'disabled'}>${PAYING() ? `Pay A$${q.price}` : STAFF ? 'Add (no charge)' : `A$${q.price}`}</button><button class="btn" data-x>Cancel</button></div>` +
           (GH.ok || PAYING() ? '' : `<p class="note">${STAFF ? 'Connect GitHub (New model tab) to add directions.' : 'Adding directions opens in January.'}</p>`) + `</div>`;
@@ -1355,7 +1355,7 @@ function renderList() {
     const q = buyQuote(o, d);
     if (!q) { out.textContent = `This area is too big for a ${dirName(d)} model at any resolution.`; return; }
     BOX.buy.d = d;
-    out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · 60% off · <span style="color:var(--good)">${STAFF ? 'staff run, no charge' : 'ordering opens in January'}</span>`;
+    out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · extra direction · <span style="color:var(--good)">${STAFF ? 'staff run, no charge' : 'ordering opens in January'}</span>`;
     pay.textContent = PAYING() ? `Pay A$${q.price}` : STAFF ? 'Add (no charge)' : `A$${q.price}`; pay.disabled = !(GH.ok || PAYING());
   };
   if ($('cbIn')) { $('cbIn').oninput = cbLive; cbLive(); $('cbIn').closest('.ibox').querySelectorAll('button').forEach(b => b.onpointerdown = e => e.preventDefault()); }
@@ -1468,7 +1468,7 @@ function showData(o, d, fit) {
   $('about').innerHTML = `Wind from ${dirName(d.direction)} (${d.direction}°). ${d.dx} m grid, ${d.dz} m layers; ${d.nx} × ${d.ny} cells shown. ` +
     (d.dz >= 40 ? `The lowest height (${d.heights[0]} m) is the middle of the first ${d.dz} m layer, which holds the tree canopy, so it is slow over forest; ${d.heights[1]} m is better for open-air wind. ` : '') +
     `Where the wind is under 15% of the forecast it is shown as nearly calm, without arrows or streaks. ` +
-    `Untuned: neutral air, inflow ${d.u10} m/s at 10 m; speeds are shares of that inflow wind, so they scale with the forecast. ` +
+    `Neutral air, inflow ${d.u10} m/s at 10 m; speeds are shares of that inflow wind, so they scale with the forecast. ` +
     `Water ${(d.stats.water_share * 100).toFixed(0)}%, trees ${(d.stats.tree_share * 100).toFixed(0)}%, built-up ${(d.stats.urban_share * 100).toFixed(0)}%. ` +
     `Data: Copernicus DEM GLO-30 (© DLR/Airbus, ESA), ESA WorldCover 2021 (CC BY 4.0), Meta/WRI canopy height (CC BY 4.0). Model: PALM. Made ${esc(d.made)}.`;
   if (d.blend) $('about').innerHTML = `Estimated wind from ${Math.round(d.direction)}°, mixed from the ${dirName(d.blend.a)} and ${dirName(d.blend.b)} models. ` + $('about').innerHTML;
