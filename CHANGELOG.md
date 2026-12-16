@@ -79,6 +79,13 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **A proper "page not found" page** with links to home, Nornir Sea and Windfield.
 - Speed: no change. Download size: the home page now loads Windfield's 150 KB hero picture.
 
+## Studio prototype 0.7 (16 Dec 2026) · commit HASH
+- **Move the area by dragging it.** Once an area is drawn, press inside the box and drag to move it (mouse, or one finger on
+  a phone; two fingers still move and zoom the map). The box keeps its size in km wherever it goes, so the price stays the
+  same. The corner dots still resize it, and dragging outside the box still moves the map. Same on phones, tablets and
+  computers.
+- Speed: no change. Download size: about 0.001 MB more.
+
 ## Studio prototype 0.6 (16 Dec 2026) · commit b10ee92
 - **New prices, by the area drawn and the detail chosen.** The first wind direction is priced from the area in bands that
   get cheaper per km² as the area grows (A$1.00/km² for the first 10 km², then A$0.30, A$0.10, A$0.03, A$0.01, A$0.005),

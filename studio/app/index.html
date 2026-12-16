@@ -327,7 +327,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
       <section class="card step" id="st1">
         <div class="lbl"><span class="sh"><b class="sn">1</b>SELECT AREA</span><span id="areaKm"></span></div>
         <button class="btn go draw" id="draw">Draw area on the map</button>
-        <p class="note">Draw generously. Hills and valleys <b>outside</b> the area shape the wind inside it, and the model only includes real terrain a short way beyond your box. Upwind matters most. Drag a corner dot to adjust the box.</p>
+        <p class="note">Draw generously. Hills and valleys <b>outside</b> the area shape the wind inside it, and the model only includes real terrain a short way beyond your box. Upwind matters most. Drag a corner dot to resize the box, or drag inside it to move it.</p>
       </section>
       <section class="card step" id="st2">
         <div class="lbl"><span class="sh"><b class="sn">2</b>SELECT WIND DIRECTIONS</span><span>up to 8</span></div>
@@ -868,7 +868,7 @@ function refreshNew() {
   $('st1').classList.toggle('done', !!N.bbox && !errs.length); $('st2').classList.toggle('done', dl.length > 0); $('st3').classList.toggle('done', N.ok);
   $('runNote').textContent = !(STAFF || PAY) ? CLOSED_NOTE : N.ok && !$('ack').checked ? 'Switch on "I understand" first.' : $('runNote').dataset.sent || '';
   if (HD.drag !== null && km) $('probe').innerHTML = `<b>${(km[0] / 1000).toFixed(1)} × ${(km[1] / 1000).toFixed(1)} km</b>`;
-  else if (N.confirm && N.bbox && PHONE.matches) $('probe').innerHTML = 'Drag the corners to adjust, then tap <b style="font:inherit;color:var(--good)">Use this area</b>';
+  else if (N.confirm && N.bbox && PHONE.matches) $('probe').innerHTML = 'Drag the corners to resize or the middle to move, then tap <b style="font:inherit;color:var(--good)">Use this area</b>';
   else $('probe').innerHTML = drawing ? 'Drag a box over the area you want modelled' : !N.bbox ? 'Draw an area, then pick wind directions'
     : !dl.length ? 'Pick the wind directions to model' : N.ok ? 'Check the blue outlines take in the hills that matter, then run' : 'Too big for this grid';
   handles(); confirmBtn();
@@ -903,6 +903,35 @@ function handles() {
   // put every handle back on its corner (not the one under the finger mid-drag; if the box flips, they re-sort on release)
   HD.m.forEach((m, i) => { if (i !== HD.drag) m.setLngLat(cornerLL(N.bbox, i)); });
 }
+// move the whole area: press inside the box and drag (a mouse, or one finger; two fingers still move the map). The box keeps
+// its size in km wherever it goes, so the price stays the same.
+const MV = {on: false, ll: null, c: null, km: null};
+function moveStart(e) {
+  if (!(tab === 'new' && N.bbox && !drawing) || HD.drag !== null) return;
+  if (e.type === 'touchstart' && e.points.length !== 1) return;
+  if (e.originalEvent?.target?.closest?.('.maplibregl-marker')) return;     // a corner dot (resize) or a button on the map
+  e.preventDefault(); map.dragPan.disable();
+  const b = N.bbox, km = kmBox(b);
+  Object.assign(MV, {on: true, ll: e.lngLat, c: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], km: [km[0], km[1]]});
+  map.getCanvas().style.cursor = 'grabbing';
+}
+function moveTo(e) {
+  if (!MV.on) return;
+  if (e.type === 'touchmove' && e.points.length !== 1) return moveEnd();
+  const lat = Math.max(-80, Math.min(80, MV.c[1] + e.lngLat.lat - MV.ll.lat)), lon = MV.c[0] + e.lngLat.lng - MV.ll.lng;
+  const dlat = MV.km[1] / 2 / R / RAD, dlon = MV.km[0] / 2 / (R * Math.cos(lat * RAD)) / RAD;
+  N.bbox = [lon - dlon, lat - dlat, lon + dlon, lat + dlat].map(v => +v.toFixed(5)); refresh();
+}
+function moveEnd() {
+  if (!MV.on) return;
+  MV.on = false; map.dragPan.enable(); map.getCanvas().style.cursor = ''; refresh();
+}
+map.on('mousedown', 'boxf', moveStart); map.on('touchstart', 'boxf', moveStart);
+map.on('mousemove', moveTo); map.on('touchmove', moveTo);
+map.on('mouseup', moveEnd); map.on('touchend', moveEnd); map.on('touchcancel', moveEnd);
+window.addEventListener('mouseup', moveEnd);                      // let go outside the map
+map.on('mouseenter', 'boxf', () => { if (tab === 'new' && N.bbox && !drawing && !MV.on) map.getCanvas().style.cursor = 'grab'; });
+map.on('mouseleave', 'boxf', () => { if (!MV.on && !drawing) map.getCanvas().style.cursor = ''; });
 $('ack').onchange = () => refresh();
 // ------------------------------------------------------------ GitHub: start runs and follow them
 const GH = {token: store('ghtoken') || null, ok: false};
@@ -1671,7 +1700,7 @@ function refresh() {
 $('dNew').onclick = () => { setTab('new'); if (PHONE.matches) sheet(true); else $('pNew').scrollIntoView({behavior: 'smooth'}); };
 $('dMine').onclick = () => { setTab('mine'); if (PHONE.matches) sheet(true); else $('pMine').scrollIntoView({behavior: 'smooth'}); };
 $('dLayers').onclick = () => { if ($('lpop').hidden) $('layersBtn').click(); };
-window.__studio = {N, M, layout, planOne, toLL, toModel, refresh, setTab, openRun, S, setStyle};
+window.__studio = {N, M, layout, planOne, toLL, toModel, refresh, setTab, openRun, S, setStyle, map};
 </script>
 </body>
 </html>
