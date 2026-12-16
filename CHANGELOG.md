@@ -79,6 +79,17 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **A proper "page not found" page** with links to home, Nornir Sea and Windfield.
 - Speed: no change. Download size: the home page now loads Windfield's 150 KB hero picture.
 
+## Studio prototype 0.6 (16 Dec 2026) · commit HASH
+- **New prices, by the area drawn and the detail chosen.** The first wind direction is priced from the area in bands that
+  get cheaper per km² as the area grows (A$1.00/km² for the first 10 km², then A$0.30, A$0.10, A$0.03, A$0.01, A$0.005),
+  times 0.5 for 200 m detail, 1 for 100 m and 3 for 50 m, with a minimum of A$10 (A$15 at 50 m). Each extra direction is
+  60% off (minimum A$5), including directions added later to a model you already own (checked at checkout: same owner,
+  same area). Examples at 100 m: 3 × 3 km A$10 (8 directions A$45); 12 × 12 km A$31 (A$115); 60 × 60 km A$87 (A$332).
+- **Size limits per detail**, for runs on AWS: 200 m up to 100 km a side, 100 m up to 60 km, 50 m up to 15 km. Too large
+  for the chosen detail says which detail fits; past 100 km there's a "Contact us" link for a quote.
+- The price panel shows the area, the first direction and the 60%-off extras; the compute-hours column is gone.
+- Speed: no change. Download size: about 0.001 MB more.
+
 ## Studio prototype 0.5.1 (14 Dec 2026) · commit 4e94e94
 - **Regional models show as a circle.** A regional model (like the Hobart region) is now drawn as the round area that
   every wind direction covers, with a round outline, so switching between directions keeps the same shape with no

@@ -1,9 +1,8 @@
 // Windfield order pricing, worked out again on the server so a price can't be changed in the browser.
-// A copy of the planner in studio/app/index.html (S, kmBox, layout, fits, planOne, PRICE): keep the two in step.
+// A copy of the planner in studio/app/index.html (S, kmBox, PRICE, firstPrice, extraPrice, boxFits, priceOf): keep the two in step.
 // test/plan_match.mjs checks that both give the same price for many random orders.
 export const S = {U10: 8, IN_FLAT: 1500, IN_RAMP: 2000, OUT_FLAT: 1500, OUT_RAMP: 1500, SIDE_RAMP: 1500, SIDE_GAP: 800, DOWN_GAP: 1000,
-  DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 4.5, MAX_CELLS: 400 * 320, K_TIME: 1.8e-9, ZT_GUESS: 300, MIN_SIDE: 1500, MAX_SIDE: 60000, MAX_DIRS: 8};
-export const PRICE = {base: 9, perHour: 6};          // A$ incl. GST (placeholder prices, to be set before ordering opens)
+  DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 4.5, MAX_CELLS: 400 * 320, K_TIME: 1.8e-9, ZT_GUESS: 300, MIN_SIDE: 1500, MAX_SIDE: 100000, MAX_DIRS: 8};
 const R = 6371000, RAD = Math.PI / 180;
 function kmBox(b) { const lat0 = (b[1] + b[3]) / 2, lon0 = (b[0] + b[2]) / 2;
   return [R * (b[2] - b[0]) * RAD * Math.cos(lat0 * RAD), R * (b[3] - b[1]) * RAD, lat0, lon0]; }
@@ -20,16 +19,26 @@ export function layout(b, d, dx) {
   const [end] = endTime(L), nx = L / dx, ny = W / dx;
   return {nx, ny, hours: hours(nx * ny * S.NZ_GUESS, end, dzFor(dx), S.ZT_GUESS)};
 }
-const fits = l => l.nx * l.ny <= S.MAX_CELLS && l.hours <= S.MAX_HOURS;
-// -> total price in whole A$, or null if the order isn't one the planner allows (too big, bad box, bad grid)
-export function orderPrice(o) {
+// Prices (A$ incl. GST), set 16 Dec 2026: by the area drawn, in bands that get cheaper per km2 as the area grows, scaled by
+// the grid (a finer grid costs more to run), with a minimum; each direction after the first is 60% off. Every run is on AWS.
+export const PRICE = {bands: [[10, 1.00], [50, 0.30], [200, 0.10], [1000, 0.03], [3600, 0.01], [10000, 0.005]],
+               grid: {200: 0.5, 100: 1, 50: 3}, min: {200: 10, 100: 10, 50: 15}, extra: 0.4, extraMin: 5,
+               maxSide: {200: 100000, 100: 60000, 50: 15000}};
+export function firstPrice(km2, dx) {
+  let p = 0, lo = 0;
+  for (const [hi, r] of PRICE.bands) { if (km2 > lo) p += (Math.min(km2, hi) - lo) * r; lo = hi; }
+  return Math.max(PRICE.min[dx], Math.round(p * PRICE.grid[dx]));
+}
+const extraPrice = (km2, dx) => Math.max(PRICE.extraMin, Math.round(PRICE.extra * firstPrice(km2, dx)));
+function boxFits(b, dx) { const [wx, hy] = kmBox(b); return Math.min(wx, hy) >= S.MIN_SIDE && Math.max(wx, hy) <= PRICE.maxSide[dx]; }
+// n directions on box b at grid dx; added: all n go onto a model the person already owns (every one at the extra price)
+export function priceOf(b, dx, n, added) { const [wx, hy] = kmBox(b), a = wx * hy / 1e6; return (added ? 0 : firstPrice(a, dx)) + (added ? n : n - 1) * extraPrice(a, dx); }
+// -> total price in whole A$, or null if the order isn't one the planner allows (too big, bad box, bad grid).
+// added: the directions go onto a model the person already owns (checkout.js checks that before passing true)
+export function orderPrice(o, added = false) {
   const b = o.bbox, dirs = o.directions;
   if (!Array.isArray(b) || b.length !== 4 || !b.every(Number.isFinite) || b[2] <= b[0] || b[3] <= b[1]) return null;
-  if (!Array.isArray(dirs) || !dirs.length || dirs.length > S.MAX_DIRS || !S.DXS.includes(o.dx)) return null;
-  const [wx, hy] = kmBox(b);
-  if (Math.min(wx, hy) < S.MIN_SIDE || Math.max(wx, hy) > S.MAX_SIDE) return null;
-  let total = 0;
-  for (const d of dirs) { if (!Number.isFinite(d)) return null; const l = layout(b, d, o.dx); if (!fits(l)) return null;
-    total += Math.round(PRICE.base + PRICE.perHour * l.hours); }
-  return total;
+  if (!Array.isArray(dirs) || !dirs.length || dirs.length > S.MAX_DIRS || !S.DXS.includes(o.dx) || !dirs.every(Number.isFinite)) return null;
+  if (b[1] < -60 || b[3] > 72 || !boxFits(b, o.dx)) return null;
+  return priceOf(b, o.dx, dirs.length, added);
 }

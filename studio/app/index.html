@@ -436,8 +436,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 // ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
 const REPO = 'NornirSea/nornir-les';
 const S = {U10: 8, IN_FLAT: 1500, IN_RAMP: 2000, OUT_FLAT: 1500, OUT_RAMP: 1500, SIDE_RAMP: 1500, SIDE_GAP: 800, DOWN_GAP: 1000,
-           DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 4.5, MAX_CELLS: 400 * 320, K_TIME: 1.8e-9, ZT_GUESS: 300, MIN_SIDE: 1500, MAX_SIDE: 60000, MAX_DIRS: 8};
-const PRICE = {base: 9, perHour: 6};          // placeholder prices (A$), to be set before ordering opens
+           DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 4.5, MAX_CELLS: 400 * 320, K_TIME: 1.8e-9, ZT_GUESS: 300, MIN_SIDE: 1500, MAX_SIDE: 100000, MAX_DIRS: 8};
 // Ordering is closed to the public until payments are live (January). Staff (anyone who opens the app once with ?staff,
 // or who has a GitHub token saved on this device) still sees the GitHub panel and can start runs at no charge.
 // ?staff=off turns staff mode off again on this device.
@@ -460,6 +459,7 @@ const CLOSED_NOTE = 'Ordering opens in January. Until then you can draw any area
 const GRID_NOTE = {200: 'Big areas and the broad pattern: valleys, headlands, wind shadows of ranges. Fast and cheap.',
                    100: 'Bays, harbours and farms: the main bends and wind shadows.',
                    50: 'Racing areas and sites: gusty patches, shadows of headlands and trees. Smaller areas only.'};
+const CONTACT = 'Larger area? <a href="mailto:hello@getnornir.com?subject=Windfield%20large%20area">Contact us</a> for a quote.';
 const R = 6371000, RAD = Math.PI / 180;
 const POINTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const dirName = d => { const k = Math.round(d / 22.5); return Math.abs(d - k * 22.5) < 0.6 ? POINTS[k % 16] : d + '°'; };   // orders store whole degrees (22.5 -> 22)
@@ -482,8 +482,21 @@ function layout(b, d, dx) {
   return {direction: d, dx, dz: dzFor(dx), L, W, Xc: S.IN_FLAT + S.IN_RAMP + fetch + along / 2, nx, ny, fetch, along, across,
           lat0, lon0, end_time: end, skip, hours: hours(nx * ny * S.NZ_GUESS, end, dzFor(dx), S.ZT_GUESS)};
 }
-const fits = l => l.nx * l.ny <= S.MAX_CELLS && l.hours <= S.MAX_HOURS;
-function planOne(b, d, dx) { const l = layout(b, d, dx); return fits(l) ? l : null; }
+// Prices (A$ incl. GST), set 16 Dec 2026: by the area drawn, in bands that get cheaper per km2 as the area grows, scaled by
+// the grid (a finer grid costs more to run), with a minimum; each direction after the first is 60% off. Every run is on AWS.
+const PRICE = {bands: [[10, 1.00], [50, 0.30], [200, 0.10], [1000, 0.03], [3600, 0.01], [10000, 0.005]],
+               grid: {200: 0.5, 100: 1, 50: 3}, min: {200: 10, 100: 10, 50: 15}, extra: 0.4, extraMin: 5,
+               maxSide: {200: 100000, 100: 60000, 50: 15000}};
+function firstPrice(km2, dx) {
+  let p = 0, lo = 0;
+  for (const [hi, r] of PRICE.bands) { if (km2 > lo) p += (Math.min(km2, hi) - lo) * r; lo = hi; }
+  return Math.max(PRICE.min[dx], Math.round(p * PRICE.grid[dx]));
+}
+const extraPrice = (km2, dx) => Math.max(PRICE.extraMin, Math.round(PRICE.extra * firstPrice(km2, dx)));
+function boxFits(b, dx) { const [wx, hy] = kmBox(b); return Math.min(wx, hy) >= S.MIN_SIDE && Math.max(wx, hy) <= PRICE.maxSide[dx]; }
+// n directions on box b at grid dx; added: all n go onto a model the person already owns (every one at the extra price)
+function priceOf(b, dx, n, added) { const [wx, hy] = kmBox(b), a = wx * hy / 1e6; return (added ? 0 : firstPrice(a, dx)) + (added ? n : n - 1) * extraPrice(a, dx); }
+function planOne(b, d, dx) { return boxFits(b, dx) ? layout(b, d, dx) : null; }
 // model (X along the wind from the inflow edge, Y across) <-> lon/lat, as in build_static.Frame
 function frameOf(l) {
   const t = l.direction * RAD;
@@ -780,7 +793,12 @@ function orderErrors() {
   if (!N.bbox) return out;
   const [wx, hy] = kmBox(N.bbox);
   if (Math.min(wx, hy) < S.MIN_SIDE) out.push(`The area is too small: each side needs at least ${S.MIN_SIDE / 1000} km.`);
-  if (Math.max(wx, hy) > S.MAX_SIDE) out.push(`The area is too big: each side can be at most ${S.MAX_SIDE / 1000} km.`);
+  if (Math.max(wx, hy) > S.MAX_SIDE) out.push(`The area is too big: each side can be at most ${S.MAX_SIDE / 1000} km. ${CONTACT}`);
+  else if (Math.max(wx, hy) > PRICE.maxSide[N.dx]) {
+    const ok = S.DXS.filter(x => x > N.dx && Math.max(wx, hy) <= PRICE.maxSide[x]);
+    out.push(`Too large for ${N.dx} m detail: each side can be at most ${PRICE.maxSide[N.dx] / 1000} km at ${N.dx} m. ` +
+             (ok.length ? `Choose ${ok.join(' m or ')} m in step 3, or draw a smaller area.` : 'Draw a smaller area.'));
+  }
   if (N.bbox[1] < -60 || N.bbox[3] > 72) out.push('Terrain data covers 60° S to 72° N only.');
   return out;
 }
@@ -803,7 +821,8 @@ function refreshNew() {
   if (errs.length) html = errs.map(e => `<div class="bad">${e}</div>`).join('');
   else if (!N.bbox || !dl.length) html = !N.bbox ? 'Draw an area and pick at least one direction.' : 'Pick at least one wind direction.';
   else {
-    let rows = '', ok = true;
+    let rows = '', ok = true, k = 0;
+    const [wa, ha] = kmBox(N.bbox), km2 = wa * ha / 1e6;
     for (const d of dl) {
       const l = planOne(N.bbox, d, N.dx);
       if (!l) {
@@ -818,11 +837,13 @@ function refreshNew() {
       const f = frameOf(l);
       doms.push([rect(f, 0, l.L, 0, l.W)]);
       zones.push([rect(f, S.IN_FLAT + S.IN_RAMP, l.L - S.OUT_FLAT - S.OUT_RAMP, S.SIDE_RAMP, l.W - S.SIDE_RAMP)]);
-      const price = Math.round(PRICE.base + PRICE.perHour * l.hours);
+      const price = k++ ? extraPrice(km2, N.dx) : firstPrice(km2, N.dx);
       tot += price; hmax = Math.max(hmax, l.hours);
-      rows += `<tr><td>${dirName(d)}</td><td>${l.nx}×${l.ny}</td><td>~${l.hours.toFixed(1)} h</td><td>A$${price}</td></tr>`;
+      rows += `<tr><td>${dirName(d)}</td><td>${k === 1 ? 'first direction' : '60% off'}</td><td>A$${price}</td></tr>`;
     }
-    html = `<table class="est"><tr><th>FROM</th><th>CELLS</th><th>COMPUTE</th><th>PRICE</th></tr>${rows}</table>`;
+    html = `<p class="note" style="margin:0 0 6px">${km2 < 10 ? km2.toFixed(1) : Math.round(km2).toLocaleString()} km² at ${N.dx} m detail. ` +
+           `The first direction sets the price; each extra direction is 60% off.</p>` +
+           `<table class="est"><tr><th>FROM</th><th></th><th>PRICE</th></tr>${rows}</table>`;
     N.total = tot;
     if (ok) html += `<div class="price"><div><div class="lbl" style="margin:0">${STAFF ? 'TOTAL' : 'ESTIMATED PRICE'}</div><div class="big">A$${tot}</div></div>` +
                     `<div style="text-align:right;font:600 14px var(--num);color:var(--good)">${PRICE_TAG}</div></div>` +
@@ -1193,8 +1214,8 @@ function moveOrder(id, step) {
 }
 const sameDir = (a, b) => Math.abs(((a - b + 540) % 360) - 180) < 1;
 const runDx = o => { const xs = o.runs.map(r => r.dx).filter(Boolean); return xs.length ? Math.min(...xs) : 100; };
-function buyQuote(o, d) {            // price for one more direction at the model's resolution (or the next coarser one that fits)
-  for (const dx of S.DXS.filter(x => x >= runDx(o))) { const l = planOne(o.bbox, d, dx); if (l) return {dx, l, price: Math.round(PRICE.base + PRICE.perHour * l.hours)}; }
+function buyQuote(o, d) {            // price for one more direction on a model they own: the extra-direction price at its resolution
+  for (const dx of S.DXS.filter(x => x >= runDx(o))) { const l = planOne(o.bbox, d, dx); if (l) return {dx, l, price: priceOf(o.bbox, dx, 1, true)}; }
   return null;
 }
 // a paid order: off to Stripe Checkout (the server prices the order again from its area, grid and directions)
@@ -1271,7 +1292,7 @@ function renderList() {
     } else if (BOX.buy?.id === o.id) {
       const q = buyQuote(o, BOX.buy.d), nm = dirName(BOX.buy.d);
       box = !q ? `<div class="ibox"><b class="t">Add ${nm} wind</b>This area is too big for a ${nm} model at any resolution.<div class="row2"><button class="btn" data-x>Close</button></div></div>`
-        : `<div class="ibox"><b class="t">Add ${nm} wind to this model</b>Same area, ${q.dx} m resolution${q.dx !== dx ? ` (${dx} m is too big for this direction)` : ''}. About ${q.l.hours.toFixed(1)} h to run.` +
+        : `<div class="ibox"><b class="t">Add ${nm} wind to this model</b>Same area, ${q.dx} m resolution${q.dx !== dx ? ` (${dx} m is too big for this area)` : ''}. Extra direction on a model you own: 60% off.` +
           `<div class="price" style="margin-top:6px"><div class="big">A$${q.price}</div><div style="text-align:right;font:600 13px var(--num);color:var(--good)">${PRICE_TAG}</div></div>` +
           `<div class="row2"><button class="btn go" data-pay ${GH.ok || PAYING() ? '' : 'disabled'}>${PAYING() ? `Pay A$${q.price}` : STAFF ? 'Add (no charge)' : `A$${q.price}`}</button><button class="btn" data-x>Cancel</button></div>` +
           (GH.ok || PAYING() ? '' : `<p class="note">${STAFF ? 'Connect GitHub (New model tab) to add directions.' : 'Adding directions opens in January.'}</p>`) + `</div>`;
@@ -1305,7 +1326,7 @@ function renderList() {
     const q = buyQuote(o, d);
     if (!q) { out.textContent = `This area is too big for a ${dirName(d)} model at any resolution.`; return; }
     BOX.buy.d = d;
-    out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · about ${q.l.hours.toFixed(1)} h · <span style="color:var(--good)">${STAFF ? 'staff run, no charge' : 'ordering opens in January'}</span>`;
+    out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · 60% off · <span style="color:var(--good)">${STAFF ? 'staff run, no charge' : 'ordering opens in January'}</span>`;
     pay.textContent = PAYING() ? `Pay A$${q.price}` : STAFF ? 'Add (no charge)' : `A$${q.price}`; pay.disabled = !(GH.ok || PAYING());
   };
   if ($('cbIn')) { $('cbIn').oninput = cbLive; cbLive(); $('cbIn').closest('.ibox').querySelectorAll('button').forEach(b => b.onpointerdown = e => e.preventDefault()); }
