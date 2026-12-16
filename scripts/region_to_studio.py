@@ -93,6 +93,7 @@ idx = json.load(open(os.path.join(a.orders, "index.json")))
 for o in idx["orders"]:
     if o["id"] == a.order_id:
         o["circle"] = dict(lat=info["circle"]["lat"], lon=info["circle"]["lon"], r_km=round(R0 / 1000, 3))
+        o["directions"] = dirs          # exactly the directions whose files are here (all on this circle)
         if a.ref:
             o["refs"] = sorted(set(o.get("refs", [])) | set(a.ref))
 json.dump(idx, open(os.path.join(a.orders, "index.json"), "w"), indent=1)
