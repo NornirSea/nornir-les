@@ -3,6 +3,7 @@
  "name": "Hobart region 100 m (SE Tasmania)",
  "directions": [
   135,
+  180,
   315
  ],
  "bbox": [
