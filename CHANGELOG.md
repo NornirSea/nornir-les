@@ -1,4 +1,4 @@
-## Studio prototype 0.9 (16 Dec 2026) · commit HASH
+## Studio prototype 0.9 (16 Dec 2026) · commit 7b55eed
 - New starting prices for a 6 × 6 km area: A$8 at 200 m, A$12 at 100 m, A$18 at 50 m (each extra direction A$3 / A$5 /
   A$8). Larger areas still get cheaper per km², but never below about 3 times their estimated running cost per direction,
   so large models can't be sold at a loss. Pricing page updated.
