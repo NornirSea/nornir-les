@@ -1,4 +1,4 @@
-## Studio prototype 0.8 (16 Dec 2026) · commit HASH
+## Studio prototype 0.8 (16 Dec 2026) · commit 882bb8a
 - Each level of detail now has a smallest area, so a model always has enough cells to show something useful:
   6 × 6 km at 200 m, 3 × 3 km at 100 m, 1.5 × 1.5 km at 50 m. A smaller box shows a message suggesting finer detail
   or a bigger box, and can't be ordered. The server checks the same limits.
