@@ -1,3 +1,8 @@
+## Payments: card payments fixed (16 Dec 2026)
+- Pressing Pay failed with "payment service 500" before reaching Stripe. The payment server now works with Supabase's newer secret key (sb_secret_…) as well as the older service_role key.
+- If anything else goes wrong, the page now shows the real reason instead of a bare error number.
+- Speed and download size: no change (server-side only; the app itself is unchanged).
+
 ## Website: clearer Windfield numbers (14 Dec 2026)
 - The four numbers under the Windfield headline now read "How detailed", "What size area", "How accurate" and "Where".
 - "How quick" (minutes to 4 hours) is gone. In its place: our best-tuned model came within about 10% of the local wind stations.

@@ -2,6 +2,9 @@
 // The keys live in the Cloudflare Pages project's settings (Variables and Secrets), never in this repository:
 //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, SUPABASE_URL, SUPABASE_SERVICE_KEY, optional GH_DISPATCH_TOKEN, SITE_URL
 export const json = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
+// any unexpected failure comes back as a readable message (and in the Cloudflare log) instead of a bare 500
+export const safe = fn => async ctx => { try { return await fn(ctx); } catch (e) { console.error('payments:', e && e.stack || e);
+  return json({error: 'Payment service problem: ' + String(e && e.message || e).slice(0, 300)}, 500); } };
 export function missing(env, names) { const m = names.filter(n => !env[n]); return m.length ? json({error: 'Payments are not set up yet.'}, 503) : null; }
 
 // the signed-in person, from the access token the app sends (Supabase checks it)
@@ -14,7 +17,10 @@ export async function whoIs(env, request) {
 }
 // the database as Nornir (bypasses Row Level Security: only ever used for the row in hand)
 export async function db(env, path, {method = 'GET', body, prefer} = {}) {
-  const h = {apikey: env.SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'Content-Type': 'application/json'};
+  // Supabase's newer secret keys (sb_secret_…) go in the apikey header only; the older service_role key is a token (eyJ…)
+  // that may also go as Bearer. Sending an sb_secret_ key as Bearer is refused.
+  const k = env.SUPABASE_SERVICE_KEY, h = {apikey: k, 'Content-Type': 'application/json'};
+  if (/^eyJ/.test(k)) h.Authorization = 'Bearer ' + k;
   if (prefer) h.Prefer = prefer;
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {method, headers: h, body: body ? JSON.stringify(body) : undefined});
   if (!r.ok) throw new Error(`database ${r.status}: ${await r.text()}`);

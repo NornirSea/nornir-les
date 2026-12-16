@@ -1,10 +1,10 @@
 // POST /api/windfield/checkout {order_id}  (signed in: Authorization: Bearer <access token>)
 // Starts Stripe Checkout for one of the person's own unpaid Windfield orders, at the price worked out here from the order
 // itself (not the price the browser showed). Replies {url} to send the person to Stripe's payment page.
-import {json, missing, whoIs, db, stripe} from '../../../payments/util.js';
+import {json, safe, missing, whoIs, db, stripe} from '../../../payments/util.js';
 import {orderPrice} from '../../../payments/plan.js';
 
-export async function onRequestPost({request, env}) {
+export const onRequestPost = safe(async function ({request, env}) {
   const no = missing(env, ['STRIPE_SECRET_KEY', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY']); if (no) return no;
   const me = await whoIs(env, request); if (!me) return json({error: 'Please sign in first.'}, 401);
   let id; try { ({order_id: id} = await request.json()); } catch (e) { return json({error: 'Bad request.'}, 400); }
@@ -30,4 +30,4 @@ export async function onRequestPost({request, env}) {
   });
   await db(env, `windfield_orders?id=eq.${o.id}`, {method: 'PATCH', body: {stripe_session: s.id, price_aud: price}});
   return json({url: s.url});
-}
+});

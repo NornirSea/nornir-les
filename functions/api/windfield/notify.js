@@ -25,7 +25,7 @@ export async function onRequestPost({request, env}) {
     await db(env, `windfield_orders?id=eq.${o.id}`, {method: 'PATCH', body: {status: ok ? 'done' : 'failed', model_id: b.model_id}});
     if (o.emailed_at) { out.push({id: o.id, email: 'already sent'}); continue; }
     if (!env.RESEND_API_KEY) { out.push({id: o.id, email: 'email not set up'}); continue; }
-    const u = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${o.user_id}`, {headers: {apikey: env.SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY}});
+    const u = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${o.user_id}`, {headers: {apikey: env.SUPABASE_SERVICE_KEY, ...(/^eyJ/.test(env.SUPABASE_SERVICE_KEY) ? {Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY} : {})}});
     const to = u.ok ? (await u.json()).email : null;
     if (!to) { out.push({id: o.id, email: 'no address'}); continue; }
     const name = b.name || o.name, part = done < total ? ` (${done} of ${total} wind directions finished)` : '';

@@ -1,10 +1,10 @@
 // POST /api/stripe/webhook  (Stripe calls this; signed with STRIPE_WEBHOOK_SECRET)
 // checkout.session.completed and paid: mark the Windfield order paid, then start its model run (when GH_DISPATCH_TOKEN is set;
 // without it the order waits as "paid" for Nornir to start). Safe to receive twice: only an unpaid order moves on.
-import {json, missing, db, verifyStripe} from '../../../payments/util.js';
+import {json, safe, missing, db, verifyStripe} from '../../../payments/util.js';
 
 const REPO = 'NornirSea/nornir-les';
-export async function onRequestPost({request, env}) {
+export const onRequestPost = safe(async function ({request, env}) {
   const no = missing(env, ['STRIPE_WEBHOOK_SECRET', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY']); if (no) return no;
   const body = await request.text();
   if (!await verifyStripe(env.STRIPE_WEBHOOK_SECRET, body, request.headers.get('Stripe-Signature'))) return json({error: 'bad signature'}, 400);
@@ -28,4 +28,4 @@ export async function onRequestPost({request, env}) {
     if (r.status === 204) await db(env, `windfield_orders?id=eq.${id}`, {method: 'PATCH', body: {status: 'running'}});
   }
   return json({ok: true});
-}
+});
