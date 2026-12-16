@@ -1,3 +1,11 @@
+## Studio prototype 0.9 (16 Dec 2026) · commit HASH
+- New starting prices for a 6 × 6 km area: A$8 at 200 m, A$12 at 100 m, A$18 at 50 m (each extra direction A$3 / A$5 /
+  A$8). Larger areas still get cheaper per km², but never below about 3 times their estimated running cost per direction,
+  so large models can't be sold at a loss. Pricing page updated.
+- The upwind stretch (taking in hills upwind) reaches up to 20 km for areas up to 20 km long, then less, down to 10 km for
+  areas 40 km or longer: a big area already holds most of the hills that shape its wind. Big runs are about 10–15% quicker.
+- Speed: the app is unchanged in speed. Download size: no change.
+
 ## Studio prototype 0.8.1 (16 Dec 2026) · commit 22fdbff
 - Every detail level now starts at 6 × 6 km (was 3 km at 100 m and 1.5 km at 50 m), so the pricing starts from the same
   area: from A$9 at 200 m, A$18 at 100 m, A$53 at 50 m. Smaller boxes can't be ordered; the server checks the same.

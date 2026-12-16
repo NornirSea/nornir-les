@@ -46,6 +46,12 @@ MIN_SIDE_DX = {50.0: 6000.0, 100.0: 6000.0, 200.0: 6000.0}   # smallest side for
 # that matters: one standing HILL_RISE times its distance above the area's ground (and at least HILL_MIN_M).
 FETCH_MIN, FETCH_MAX, FETCH_PAST = 2000.0, 20000.0, 1500.0   # m; FETCH_PAST = extra beyond the hill's top (its upwind slope)
 HILL_RISE, HILL_MIN_M = 1 / 30, 60.0
+
+
+def fetch_cap(along):
+    """Furthest the model may reach upwind (as fetchCap in the app): FETCH_MAX for areas up to 20 km long along the wind,
+    then less, down to 10 km for areas 40 km long or more (a big area already holds most of the hills shaping its wind)."""
+    return max(10000.0, min(FETCH_MAX, 40000.0 - along))
 LIMITS = dict(max_directions=8, max_hours=MAX_HOURS, min_side_km=MIN_SIDE / 1000, max_side_km=MAX_SIDE / 1000)
 
 
@@ -426,15 +432,16 @@ def read_dem(base, frame, log=print):
 
 def upwind_scan(order, direction, dx, synthetic=False, log=print):
     """How far upwind the model must reach to take in the hills that shape the wind over the area.
-    Reads the terrain at 100 m out to FETCH_MAX beyond the area's upwind edge (across the area's width plus the side
+    Reads the terrain at 100 m out to fetch_cap() beyond the area's upwind edge (across the area's width plus the side
     margins). A hill counts if it stands HILL_RISE x its distance above the area's typical ground; the fetch is set to
     just past the furthest one that counts. Returns dict(fetch, hill_m, hill_km, hill_ll, capped)."""
-    lay = layout(order, direction, dx, fetch=FETCH_MAX)
+    cap = fetch_cap(layout(order, direction, dx)["along"])
+    lay = layout(order, direction, dx, fetch=cap)
     frame = Frame(dict(length=lay["L"], width=lay["W"], direction=direction, centre_from_inflow=lay["Xc"]),
                   dict(lat=lay["lat0"], lon=lay["lon0"]))
     res = 100.0
     X0 = IN_FLAT + IN_RAMP                                   # where real terrain starts with the longest fetch
-    Xa = X0 + FETCH_MAX                                      # the area's upwind edge
+    Xa = X0 + cap                                      # the area's upwind edge
     Xs = np.arange(X0, Xa + lay["along"], res) + res / 2
     Ys = np.arange(SIDE_RAMP, lay["W"] - SIDE_RAMP, res) + res / 2
     XX, YY = np.meshgrid(Xs, Ys)
@@ -462,8 +469,8 @@ def upwind_scan(order, direction, dx, synthetic=False, log=print):
     la, lo = en_to_ll(e[i], n[i], frame.lat0, frame.lon0)
     out.update(hill_m=round(float(z[i])), hill_km=round(float(dist[i]) / 1000, 1), hill_ll=[round(float(la), 4), round(float(lo), 4)])
     need = far + FETCH_PAST
-    out["capped"] = need > FETCH_MAX
-    out["fetch"] = float(min(max(default, math.ceil(need / 500.0) * 500.0), FETCH_MAX))
+    out["capped"] = need > cap
+    out["fetch"] = float(min(max(default, math.ceil(need / 500.0) * 500.0), cap))
     return out
 
 

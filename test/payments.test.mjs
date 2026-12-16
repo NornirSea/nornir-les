@@ -11,7 +11,9 @@ import {createHmac} from 'node:crypto';
 const html = readFileSync('studio/app/index.html', 'utf8');
 const grab = re => { const m = html.match(re); assert.ok(m, 'missing ' + re); return m[0]; };
 const appCode = [grab(/const S = \{[\s\S]*?\};/), 'const R = 6371000, RAD = Math.PI / 180;',
-  grab(/function kmBox[\s\S]*?\n\}/), grab(/const PRICE = \{[\s\S]*?\};/), grab(/function firstPrice[\s\S]*?\n\}/), grab(/const extraPrice = [^\n]*/),
+  grab(/function kmBox[\s\S]*?\n\}/), grab(/const dzFor[^\n]*/), grab(/function endTime[^\n]*/), grab(/function hours[^\n]*/),
+  grab(/const PRICE = \{[\s\S]*?\};/), grab(/const fetchCap[^\n]*/), grab(/function runCost[\s\S]*?\n\}/),
+  grab(/function firstPrice[\s\S]*?\n\}/), grab(/const extraPrice = [\s\S]*?\)\);/),
   grab(/function boxFits[^\n]*/), grab(/function priceOf[^\n]*/),
   // as the app: refused if a side is out of range for the grid (orderErrors and planOne), else priceOf
   'return (o, added) => (o.bbox[1] < -60 || o.bbox[3] > 72 || !boxFits(o.bbox, o.dx)) ? null : priceOf(o.bbox, o.dx, o.directions.length, added);'].join('\n');
@@ -30,10 +32,13 @@ console.log(`price check: ${priced} priced orders identical (${compared} compare
 // the agreed prices (16 Dec 2026): first direction, extra direction, and the limits per grid
 const sq = (km, lat = -42.9, lon = 147.35) => { const d = km * 1000 / 6371000 * 180 / Math.PI, e = d / Math.cos(lat * Math.PI / 180); return [lon - e / 2, lat - d / 2, lon + e / 2, lat + d / 2]; };
 const one = (km, dx, n = 1, added = false) => orderPrice({bbox: sq(km), dx, directions: Array.from({length: n}, (_, i) => i * 45)}, added);
-assert.equal(one(6, 100), 18); assert.equal(one(6, 100, 8), 67); assert.equal(one(6, 50), 53); assert.equal(one(6, 50, 8), 200); assert.equal(one(12, 100), 31); assert.equal(one(12, 100, 8), 115);
-assert.equal(one(30, 100, 8), 219); assert.equal(one(59.99, 100, 8), 332); assert.equal(one(5.9, 50), null); assert.equal(one(5.9, 100), null); assert.equal(one(14.99, 50, 8), 428);
-assert.equal(one(12, 200, 8), 58); assert.equal(one(3, 200), null); assert.equal(one(5.9, 200), null); assert.equal(one(6, 200), 9); assert.equal(one(6, 200, 8), 37); assert.equal(one(10, 200), 14); assert.equal(one(3, 100), null); assert.equal(one(1.5, 50), null);  assert.equal(one(99.99, 200, 8), 227); assert.equal(one(12, 100, 1, true), 12); assert.equal(one(6, 100, 2, true), 14);
-assert.equal(one(16, 50), null); assert.equal(one(61, 100), null); assert.equal(one(101, 200), null); assert.equal(one(1.4, 100), null);
+// starting prices for 6 x 6 km (16 Dec 2026): A$8 / 12 / 18, extra A$3 / 5 / 8; larger areas taper, with a running-cost floor
+assert.equal(one(6, 200), 8); assert.equal(one(6, 200, 8), 29); assert.equal(one(6, 100), 12); assert.equal(one(6, 100, 8), 47);
+assert.equal(one(6, 50), 18); assert.equal(one(6, 50, 8), 74); assert.equal(one(6, 100, 2, true), 10);
+assert.equal(one(20, 100), 29); assert.equal(one(20, 100, 8), 113); assert.equal(one(14.99, 50, 8), 192);
+assert.equal(one(99.99, 200, 8), 278); assert.equal(one(59.99, 100, 8), 297);
+assert.equal(one(5.9, 200), null); assert.equal(one(5.9, 100), null); assert.equal(one(5.9, 50), null);
+assert.equal(one(16, 50), null); assert.equal(one(61, 100), null); assert.equal(one(101, 200), null);
 console.log('agreed prices and size limits check');
 
 // 2. Stripe signature
