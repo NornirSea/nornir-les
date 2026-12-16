@@ -686,6 +686,38 @@
    "issue": null,
    "done": "2026-12-16 06:53 UTC",
    "report": "d49737663268/report.pdf"
+  },
+  {
+   "id": "d49737652273",
+   "name": "Upwind test auto",
+   "bbox": [
+    147.33656,
+    -42.88851,
+    147.37344,
+    -42.86149
+   ],
+   "directions": [
+    315
+   ],
+   "runs": [
+    {
+     "direction": 315,
+     "file": "d49737652273/315.json",
+     "dx": 100.0,
+     "heights": [
+      20.0,
+      60.0,
+      100.0,
+      140.0,
+      180.0,
+      220.0
+     ],
+     "warnings": 1
+    }
+   ],
+   "issue": null,
+   "done": "2026-12-16 07:09 UTC",
+   "report": "d49737652273/report.pdf"
   }
  ]
 }
