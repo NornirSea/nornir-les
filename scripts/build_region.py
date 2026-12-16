@@ -106,6 +106,10 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="si
     geo = None
     if reg.get("coriolis") and not ek and c.get("coriolis", True):
         geo = geostrophic(prof["u10"], prof.get("points"))
+        if geo and c.get("geo_scale"):        # tests: a weaker or stronger large-scale push (e.g. so wind arriving from the
+            for k in ("ug", "vg", "dug", "dvg", "speed"):   # open sea stays steady over open sea instead of building)
+                if k in geo:
+                    geo[k] *= float(c["geo_scale"])
     if geo:
         # Earth's rotation plus the large-scale pressure push (the geostrophic wind): over long stretches of land the
         # push keeps replacing what surface drag takes out, and the wind near the ground turns as in the real atmosphere
