@@ -1,4 +1,4 @@
-## Studio prototype 0.8.1 (16 Dec 2026) · commit HASH
+## Studio prototype 0.8.1 (16 Dec 2026) · commit 22fdbff
 - Every detail level now starts at 6 × 6 km (was 3 km at 100 m and 1.5 km at 50 m), so the pricing starts from the same
   area: from A$9 at 200 m, A$18 at 100 m, A$53 at 50 m. Smaller boxes can't be ordered; the server checks the same.
 - Speed: no change. Download size: no change.
