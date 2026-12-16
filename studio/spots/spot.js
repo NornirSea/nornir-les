@@ -66,7 +66,7 @@ async function loadModels() {
   const mine = (idx.orders || []).filter(o => SPOT.models.includes(o.id) || o.name === `Sample spot (${SPOT.slug})`);
   // newest model first, so a re-run of a direction replaces the older one
   mine.sort((a, b) => String(b.done || '').localeCompare(String(a.done || '')));
-  for (const o of mine) for (const r of o.runs || []) if (!S.runs.some(x => near(x.direction, r.direction))) S.runs.push({...r, order: o});
+  for (const o of mine) for (const r of o.runs || []) if (SPOT.winds.some(w => near(w.dir, r.direction)) && !S.runs.some(x => near(x.direction, r.direction))) S.runs.push({...r, order: o});
   S.runs.sort((a, b) => a.direction - b.direction);
   buttons();
   for (const w of document.querySelectorAll('[data-wind]')) {
