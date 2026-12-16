@@ -1668,7 +1668,9 @@ function refresh() {
   if (!ready) return;
   const mine = tab === 'mine';
   if (mine) {
-    map.getSource('box').setData(M.order ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [orderRing(M.order)]}} : empty);
+    // regional models (shown as a circle) have no outline: the wind map's own edge shows the area, and a line on the water
+    // is confusing when sailing. Ordinary models keep their box outline.
+    map.getSource('box').setData(M.order && !M.order.circle ? {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [orderRing(M.order)]}} : empty);
     map.getSource('domain').setData(empty); map.getSource('zone').setData(empty);
     $('probe').hidden = true;
     if (M.data) mineTiles(); else windPopClose();
