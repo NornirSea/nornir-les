@@ -1500,6 +1500,11 @@
      "source": "tuned: as WSW_P"
     },
     "W": {
+     "stable": {
+      "pt_surface": 286.0,
+      "gradient": 0.4,
+      "note": "as NW; free test 16 Dec (run 49805960861): with stable air the W wind channels down the Derwent as the sensors show (bridge 310-312 deg vs 321 measured, bridge/Newtown/Port Tower pattern matches), where neutral air gave 293 deg and a sheltered bridge"
+     },
      "direction": 270.0,
      "profile_points": [
       [
