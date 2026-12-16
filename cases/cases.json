@@ -1272,24 +1272,24 @@
      "direction": 90.0,
      "profile_points": [
       [
-       100.0,
+       100,
        1.43,
-       0.0
+       0
       ],
       [
-       801.0,
-       0.91,
-       -27.0
+       766,
+       1.67,
+       -7
       ],
       [
-       1501.0,
-       1.01,
-       -100.0
+       1453,
+       2.16,
+       -8
       ],
       [
-       3000.0,
-       1.51,
-       -102.0
+       3000,
+       3.1,
+       -15
       ]
      ],
      "stable": {
@@ -1297,7 +1297,8 @@
       "gradient": 0.19,
       "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
      },
-     "source": "tuned: as E_S"
+     "source": "tuned: as E_S",
+     "profile_note": "16 Dec 2026: ordinary wind strengthening with height with Earth's rotation, as SE; the sea-breeze profile from surface hours faded over open sea in the model. Free tests (s0.27): wind holds over open water; sensors vs old set-up: E 24% vs 53% error, ESE 21% vs 18% (old one faded), SSE 33% vs 24% (old one faded)"
     },
     "ESE": {
      "direction": 112.5,
@@ -1308,26 +1309,27 @@
        0
       ],
       [
-       807,
-       0.82,
-       -22
+       766,
+       1.67,
+       -7
       ],
       [
-       1506,
-       0.89,
-       -70
+       1453,
+       2.16,
+       -8
       ],
       [
        3000,
-       1.45,
-       191
+       3.1,
+       -15
       ]
      ],
      "stable": {
       "pt_surface": 287.55,
       "gradient": 0.195
      },
-     "source": "halfway between the tuned SE_S and E_S set-ups; not yet checked against sensors"
+     "source": "halfway between the tuned SE_S and E_S set-ups; not yet checked against sensors",
+     "profile_note": "16 Dec 2026: ordinary wind strengthening with height with Earth's rotation, as SE; the sea-breeze profile from surface hours faded over open sea in the model. Free tests (s0.27): wind holds over open water; sensors vs old set-up: E 24% vs 53% error, ESE 21% vs 18% (old one faded), SSE 33% vs 24% (old one faded)"
     },
     "SE": {
      "direction": 135.0,
@@ -1365,24 +1367,24 @@
      "direction": 157.5,
      "profile_points": [
       [
-       100.0,
+       100,
        1.43,
-       0.0
+       0
       ],
       [
-       798.0,
-       0.73,
-       -24.0
+       766,
+       1.67,
+       -7
       ],
       [
-       1494.0,
-       0.8,
-       -30.0
+       1453,
+       2.16,
+       -8
       ],
       [
-       3000.0,
-       1.39,
-       110.0
+       3000,
+       3.1,
+       -15
       ]
      ],
      "stable": {
@@ -1390,7 +1392,8 @@
       "gradient": 0.32,
       "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
      },
-     "source": "tuned: as SSE_S"
+     "source": "tuned: as SSE_S",
+     "profile_note": "16 Dec 2026: ordinary wind strengthening with height with Earth's rotation, as SE; the sea-breeze profile from surface hours faded over open sea in the model. Free tests (s0.27): wind holds over open water; sensors vs old set-up: E 24% vs 53% error, ESE 21% vs 18% (old one faded), SSE 33% vs 24% (old one faded)"
     },
     "S": {
      "direction": 180.0,
