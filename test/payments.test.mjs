@@ -32,7 +32,7 @@ const sq = (km, lat = -42.9, lon = 147.35) => { const d = km * 1000 / 6371000 * 
 const one = (km, dx, n = 1, added = false) => orderPrice({bbox: sq(km), dx, directions: Array.from({length: n}, (_, i) => i * 45)}, added);
 assert.equal(one(3, 100), 10); assert.equal(one(3, 100, 8), 45); assert.equal(one(12, 100), 31); assert.equal(one(12, 100, 8), 115);
 assert.equal(one(30, 100, 8), 219); assert.equal(one(59.99, 100, 8), 332); assert.equal(one(5.1, 50), 44); assert.equal(one(14.99, 50, 8), 428);
-assert.equal(one(12, 200, 8), 58); assert.equal(one(3, 200), 5); assert.equal(one(3, 200, 8), 26); assert.equal(one(3, 50, 8), 104); assert.equal(one(99.99, 200, 8), 227); assert.equal(one(12, 100, 1, true), 12); assert.equal(one(3, 100, 2, true), 10);
+assert.equal(one(12, 200, 8), 58); assert.equal(one(3, 200), null); assert.equal(one(5.9, 200), null); assert.equal(one(6, 200), 9); assert.equal(one(6, 200, 8), 37); assert.equal(one(10, 200), 14); assert.equal(one(2.9, 100), null); assert.equal(one(1.5, 50), 15); assert.equal(one(3, 50, 8), 104); assert.equal(one(99.99, 200, 8), 227); assert.equal(one(12, 100, 1, true), 12); assert.equal(one(3, 100, 2, true), 10);
 assert.equal(one(16, 50), null); assert.equal(one(61, 100), null); assert.equal(one(101, 200), null); assert.equal(one(1.4, 100), null);
 console.log('agreed prices and size limits check');
 

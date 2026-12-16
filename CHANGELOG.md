@@ -1,3 +1,13 @@
+## Studio prototype 0.8 (16 Dec 2026) · commit HASH
+- Each level of detail now has a smallest area, so a model always has enough cells to show something useful:
+  6 × 6 km at 200 m, 3 × 3 km at 100 m, 1.5 × 1.5 km at 50 m. A smaller box shows a message suggesting finer detail
+  or a bigger box, and can't be ordered. The server checks the same limits.
+- Before each run, the model now scans up to 20 km upwind in that direction and stretches itself upwind to take in any
+  hills that shape the wind over the area (same grid, same price). If it can't reach far enough, the model's notes say so.
+- Pricing page: prices now shown for the smallest area at each detail: from A$9 (200 m), A$10 (100 m), A$15 (50 m).
+- Speed: the app is unchanged in speed. Runs with big hills upwind take longer (a 3 km Derwent box in a NW wind: about
+  1.7 h instead of 0.5 h). Download size: no change.
+
 ## Payments: card payments fixed (16 Dec 2026)
 - Pressing Pay failed with "payment service 500" before reaching Stripe. The payment server now works with Supabase's newer secret key (sb_secret_…) as well as the older service_role key.
 - If anything else goes wrong, the page now shows the real reason instead of a bare error number.

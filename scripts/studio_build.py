@@ -40,6 +40,7 @@ ZT_GUESS = 300.0                           # highest ground assumed before the t
 LAI_TREE, CROWN_BASE, URBAN_H, URBAN_LAD, LAD_MAX = 2.5, 0.3, 10.0, 0.2, 1.0
 DSM_TREE_SHARE = 0.6                       # share of mean canopy height taken off the surface model (radar sees into crowns)
 MIN_SIDE, MAX_SIDE = 1500.0, 60000.0       # ordered area, m
+MIN_SIDE_DX = {50.0: 1500.0, 100.0: 3000.0, 200.0: 6000.0}   # smallest side for each grid (fewer cells show little); as the app
 # Upwind terrain. Hills well upwind still shape the wind over the area (a hill's wake reaches about 30 times its height
 # downwind), so before each run we scan up to FETCH_MAX beyond the area and stretch the model upwind to take in any hill
 # that matters: one standing HILL_RISE times its distance above the area's ground (and at least HILL_MIN_M).
@@ -81,6 +82,9 @@ def check_order(order):
     dx = float(order.get("dx", 100))
     if dx not in DXS:
         raise ValueError("grid must be 50, 100 or 200 m")
+    if min(wx, hy) < 0.99 * MIN_SIDE_DX[dx]:
+        raise ValueError(f"each side must be at least {MIN_SIDE_DX[dx] / 1000:g} km for a {dx:g} m model "
+                         f"(this one is {wx / 1000:.1f} x {hy / 1000:.1f} km)")
     if not 1 <= len(dirs) <= LIMITS["max_directions"]:
         raise ValueError(f"pick 1 to {LIMITS['max_directions']} wind directions")
     out = dict(id=oid, name=name, bbox=bbox, directions=dirs, dx=dx)

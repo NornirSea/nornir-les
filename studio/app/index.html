@@ -486,14 +486,14 @@ function layout(b, d, dx) {
 // the grid (a finer grid costs more to run), with a minimum; each direction after the first is 60% off. Every run is on AWS.
 const PRICE = {bands: [[10, 1.00], [50, 0.30], [200, 0.10], [1000, 0.03], [3600, 0.01], [10000, 0.005]],
                grid: {200: 0.5, 100: 1, 50: 3}, min: {200: 5, 100: 10, 50: 15}, extra: 0.4, extraMin: {200: 3, 100: 5, 50: 5},
-               maxSide: {200: 100000, 100: 60000, 50: 15000}};
+               maxSide: {200: 100000, 100: 60000, 50: 15000}, minSide: {200: 6000, 100: 3000, 50: 1500}};
 function firstPrice(km2, dx) {
   let p = 0, lo = 0;
   for (const [hi, r] of PRICE.bands) { if (km2 > lo) p += (Math.min(km2, hi) - lo) * r; lo = hi; }
   return Math.max(PRICE.min[dx], Math.round(p * PRICE.grid[dx]));
 }
 const extraPrice = (km2, dx) => Math.max(PRICE.extraMin[dx], Math.round(PRICE.extra * firstPrice(km2, dx)));
-function boxFits(b, dx) { const [wx, hy] = kmBox(b); return Math.min(wx, hy) >= S.MIN_SIDE && Math.max(wx, hy) <= PRICE.maxSide[dx]; }
+function boxFits(b, dx) { const [wx, hy] = kmBox(b); return Math.min(wx, hy) >= 0.99 * PRICE.minSide[dx] && Math.max(wx, hy) <= PRICE.maxSide[dx]; }
 // n directions on box b at grid dx; added: all n go onto a model the person already owns (every one at the extra price)
 function priceOf(b, dx, n, added) { const [wx, hy] = kmBox(b), a = wx * hy / 1e6; return (added ? 0 : firstPrice(a, dx)) + (added ? n : n - 1) * extraPrice(a, dx); }
 function planOne(b, d, dx) { return boxFits(b, dx) ? layout(b, d, dx) : null; }
@@ -793,6 +793,11 @@ function orderErrors() {
   if (!N.bbox) return out;
   const [wx, hy] = kmBox(N.bbox);
   if (Math.min(wx, hy) < S.MIN_SIDE) out.push(`The area is too small: each side needs at least ${S.MIN_SIDE / 1000} km.`);
+  else if (Math.min(wx, hy) < 0.99 * PRICE.minSide[N.dx]) {    // too few cells across to show much at this detail
+    const ok = S.DXS.filter(x => x < N.dx && Math.min(wx, hy) >= 0.99 * PRICE.minSide[x]);
+    out.push(`Too small for ${N.dx} m detail: each side needs at least ${PRICE.minSide[N.dx] / 1000} km at ${N.dx} m, or the model shows little. ` +
+             (ok.length ? `Choose ${ok.reverse().join(' m or ')} m in step 3, or draw a bigger area.` : 'Draw a bigger area.'));
+  }
   if (Math.max(wx, hy) > S.MAX_SIDE) out.push(`The area is too big: each side can be at most ${S.MAX_SIDE / 1000} km. ${CONTACT}`);
   else if (Math.max(wx, hy) > PRICE.maxSide[N.dx]) {
     const ok = S.DXS.filter(x => x > N.dx && Math.max(wx, hy) <= PRICE.maxSide[x]);
