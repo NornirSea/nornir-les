@@ -164,6 +164,13 @@ nav details.prod summary::after{content:none}
 .tier .btn{justify-content:center;width:100%}
 .worked{margin-top:22px;padding:14px 18px;border:1px dashed var(--line);border-radius:12px;color:#c9d3da;font-size:15.5px}
 .worked b{color:var(--ink)}
+.plist{margin-top:22px;overflow-x:auto;max-width:760px}
+.plist table{width:100%;border-collapse:collapse;font-size:15.5px;color:#c9d3da}
+.plist caption{text-align:left;font:600 13px var(--num);letter-spacing:.05em;color:var(--mute);padding-bottom:10px;text-transform:uppercase}
+.plist th{font:600 15px var(--num);letter-spacing:.04em;color:var(--ink);text-align:right;padding:8px 12px;border-bottom:1px solid var(--line)}
+.plist td{text-align:right;padding:7px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.plist th:first-child,.plist td:first-child{text-align:left}
+.plist td:first-child{color:var(--mute)}
 /* shared colour key for the gallery */
 .gkey{display:flex;align-items:center;gap:10px;margin-top:26px;font:600 13px var(--num);letter-spacing:.05em;color:var(--mute)}
 .gkey i{display:block;flex:0 1 260px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgb(120,70,190) 0.0%,rgb(60,100,230) 16.7%,rgb(40,160,190) 25.0%,rgb(80,190,110) 33.3%,rgb(160,210,70) 41.7%,rgb(240,220,70) 50.0%,rgb(250,180,50) 58.3%,rgb(245,130,40) 66.7%,rgb(235,85,45) 75.0%,rgb(215,40,50) 83.3%,rgb(175,20,55) 100.0%)}
@@ -298,13 +305,14 @@ nav details.prod summary::after{content:none}
   <p class="eyebrow reveal">Pricing</p>
   <h2 class="reveal">Pay per model. No subscription.</h2>
   <p class="soon reveal"><b>Ordering opens in January 2027.</b> Until then, draw any area in Windfield to see its exact price, and explore the free sample models.</p>
-  <p class="lead reveal">The price depends on the area you draw and the detail you choose. Each extra wind direction for the same area costs about 60% less than the first, and you see the exact price before you pay.</p>
+  <p class="lead reveal">Prices below are for a 3 × 3 km area. Larger areas cost more, but less per km². Each extra wind direction is 60% off, and you see the exact price for your area before you pay.</p>
   <div class="price">
-    <div class="tier reveal"><div class="g">200<small> m</small></div><div class="nm">REGIONAL</div><ul><li>Areas up to 100 km a side</li><li>Valleys, ranges, coastlines</li><li>Small areas in minutes, the largest up to about 4 hours</li></ul><div class="amt">from A$16</div><p class="eg">A 12 × 12 km area, one direction. Extra directions from A$6.</p><a class="btn" href="app/?dx=200">Price a 200 m model</a></div>
-    <div class="tier mid reveal"><div class="g">100<small> m</small></div><div class="nm">STANDARD</div><ul><li>Areas up to 60 km a side</li><li>Valleys, towns, farms: the main bends and wind shadows</li><li>Under an hour for small areas, up to about 4 hours</li></ul><div class="amt">from A$10</div><p class="eg">A 3 × 3 km area, one direction. Extra directions from A$5.</p><a class="btn go" href="app/?dx=100">Price a 100 m model</a></div>
-    <div class="tier reveal"><div class="g">50<small> m</small></div><div class="nm">FINE</div><ul><li>Areas up to 15 km a side</li><li>Sites, venues, properties: gusty patches, shadows of buildings and trees</li><li>Usually 2 to 4 hours</li></ul><div class="amt">from A$27</div><p class="eg">A 3 × 3 km area, one direction. Extra directions from A$11.</p><a class="btn" href="app/?dx=50">Price a 50 m model</a></div>
+    <div class="tier reveal"><div class="g">200<small> m</small></div><div class="nm">REGIONAL</div><ul><li>Areas up to 100 km a side</li><li>Valleys, ranges, coastlines</li><li>Small areas in minutes, the largest up to about 4 hours</li></ul><div class="amt">from A$5</div><p class="eg">A 3 × 3 km area, one direction. Each extra direction A$3.</p><a class="btn" href="app/?dx=200">Price a 200 m model</a></div>
+    <div class="tier mid reveal"><div class="g">100<small> m</small></div><div class="nm">STANDARD</div><ul><li>Areas up to 60 km a side</li><li>Valleys, towns, farms: the main bends and wind shadows</li><li>Under an hour for small areas, up to about 4 hours</li></ul><div class="amt">from A$10</div><p class="eg">A 3 × 3 km area, one direction. Each extra direction A$5.</p><a class="btn go" href="app/?dx=100">Price a 100 m model</a></div>
+    <div class="tier reveal"><div class="g">50<small> m</small></div><div class="nm">FINE</div><ul><li>Areas up to 15 km a side</li><li>Sites, venues, properties: gusty patches, shadows of buildings and trees</li><li>Usually 2 to 4 hours</li></ul><div class="amt">from A$27</div><p class="eg">A 3 × 3 km area, one direction. Each extra direction A$11.</p><a class="btn" href="app/?dx=50">Price a 50 m model</a></div>
   </div>
-  <p class="worked reveal"><b>Example:</b> a 12 × 12 km valley at 100 m is A$31 for the first wind direction and A$12 for each extra one, so all eight directions come to <b>A$115</b>. Draw your own area in Windfield to see its exact price.</p>
+  <div class="plist reveal"><table><caption>Price for a 3 × 3 km area (A$, including GST)</caption><thead><tr><th>Directions</th><th>200 m</th><th>100 m</th><th>50 m</th></tr></thead><tbody><tr><td>1</td><td>A$5</td><td>A$10</td><td>A$27</td></tr><tr><td>2</td><td>A$8</td><td>A$15</td><td>A$38</td></tr><tr><td>3</td><td>A$11</td><td>A$20</td><td>A$49</td></tr><tr><td>4</td><td>A$14</td><td>A$25</td><td>A$60</td></tr><tr><td>5</td><td>A$17</td><td>A$30</td><td>A$71</td></tr><tr><td>6</td><td>A$20</td><td>A$35</td><td>A$82</td></tr><tr><td>7</td><td>A$23</td><td>A$40</td><td>A$93</td></tr><tr><td>8</td><td>A$26</td><td>A$45</td><td>A$104</td></tr></tbody></table></div>
+  <p class="worked reveal">Draw your own area in Windfield to see its exact price.</p>
 </div></section>
 
 <section class="alt" id="faq"><div class="wrap" style="max-width:860px">
