@@ -79,6 +79,12 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **A proper "page not found" page** with links to home, Nornir Sea and Windfield.
 - Speed: no change. Download size: the home page now loads Windfield's 150 KB hero picture.
 
+## Studio prototype 0.7.1 (16 Dec 2026) · commit HASH
+- 200 m models start cheaper: minimum A$5 for the first direction (was A$10) and A$3 for each extra (was A$5), so the
+  overview grid is always the cheapest. A 3 × 3 km area is now A$5 / A$26 for 8 directions at 200 m, A$10 / A$45 at 100 m,
+  A$27 / A$104 at 50 m.
+- Speed: no change. Download size: no change.
+
 ## Studio prototype 0.7 (16 Dec 2026) · commit 25478c8
 - **Move the area by dragging it.** Once an area is drawn, press inside the box and drag to move it (mouse, or one finger on
   a phone; two fingers still move and zoom the map). The box keeps its size in km wherever it goes, so the price stays the
