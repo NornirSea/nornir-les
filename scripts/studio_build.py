@@ -40,6 +40,11 @@ ZT_GUESS = 300.0                           # highest ground assumed before the t
 LAI_TREE, CROWN_BASE, URBAN_H, URBAN_LAD, LAD_MAX = 2.5, 0.3, 10.0, 0.2, 1.0
 DSM_TREE_SHARE = 0.6                       # share of mean canopy height taken off the surface model (radar sees into crowns)
 MIN_SIDE, MAX_SIDE = 1500.0, 60000.0       # ordered area, m
+# Upwind terrain. Hills well upwind still shape the wind over the area (a hill's wake reaches about 30 times its height
+# downwind), so before each run we scan up to FETCH_MAX beyond the area and stretch the model upwind to take in any hill
+# that matters: one standing HILL_RISE times its distance above the area's ground (and at least HILL_MIN_M).
+FETCH_MIN, FETCH_MAX, FETCH_PAST = 2000.0, 20000.0, 1500.0   # m; FETCH_PAST = extra beyond the hill's top (its upwind slope)
+HILL_RISE, HILL_MIN_M = 1 / 30, 60.0
 LIMITS = dict(max_directions=8, max_hours=MAX_HOURS, min_side_km=MIN_SIDE / 1000, max_side_km=MAX_SIDE / 1000)
 
 
@@ -78,16 +83,21 @@ def check_order(order):
         raise ValueError("grid must be 50, 100 or 200 m")
     if not 1 <= len(dirs) <= LIMITS["max_directions"]:
         raise ValueError(f"pick 1 to {LIMITS['max_directions']} wind directions")
-    return dict(id=oid, name=name, bbox=bbox, directions=dirs, dx=dx)
+    out = dict(id=oid, name=name, bbox=bbox, directions=dirs, dx=dx)
+    if order.get("upwind") == "standard":                # tests only (see build)
+        out["upwind"] = "standard"
+    return out
 
 
-def layout(order, direction, dx):
-    """Model domain for one direction at grid spacing dx (no downloads)."""
+def layout(order, direction, dx, fetch=None):
+    """Model domain for one direction at grid spacing dx (no downloads). fetch: real terrain kept upwind of the area, m
+    (default: the short standard strip; build() widens it to take in hills found upwind)."""
     wx, hy, lat0, lon0 = km_box(order["bbox"])
     xh = np.array([-math.sin(math.radians(direction)), -math.cos(math.radians(direction))])
     along = abs(wx * xh[0]) + abs(hy * xh[1])          # extent of the area along the wind
     across = abs(wx * xh[1]) + abs(hy * xh[0])
-    fetch = min(max(2000.0, 0.25 * along), 5000.0)     # real terrain upwind of the area
+    if fetch is None:
+        fetch = min(max(FETCH_MIN, 0.25 * along), 5000.0)     # real terrain upwind of the area
     blk = 32 * dx
     L = math.ceil((IN_FLAT + IN_RAMP + fetch + along + DOWN_GAP + OUT_FLAT + OUT_RAMP) / blk) * blk
     W = math.ceil((2 * (SIDE_RAMP + SIDE_GAP) + across) / blk) * blk
@@ -368,11 +378,116 @@ def write_p3d(path, lay, stats, dx, dz):
     return dict(nz=nz, stretch_start=start, top=ztop)
 
 
+def read_dem(base, frame, log=print):
+    """Copernicus GLO-30 terrain on the base grid (NaN = no data; a missing tile is open sea)."""
+    import requests
+    import rasterio
+    from rasterio.crs import CRS
+    from rasterio.transform import from_origin
+    from rasterio.warp import reproject, transform_bounds, Resampling
+    from rasterio.windows import from_bounds
+    os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
+    os.environ.setdefault("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif")
+    dst_crs = CRS.from_proj4(eqc_crs(frame.lat0, frame.lon0))
+    dst_tr = from_origin(base.xmin, base.ymax, base.res, base.res)
+    lon1, lat1, lon2, lat2 = transform_bounds(dst_crs, "EPSG:4326", base.xmin, base.ymin, base.xmax, base.ymax)
+    dem = np.full((base.ny, base.nx), np.nan, np.float32)
+    for url in cop_tiles(lon1, lat1, lon2, lat2):
+        for attempt in range(3):
+            try:
+                ok = requests.head(url, timeout=60).status_code == 200
+                break
+            except Exception as ex:
+                log(f"  {os.path.basename(url)}: {ex}")
+        else:
+            raise RuntimeError(f"cannot reach {url}")
+        if not ok:
+            continue
+        with rasterio.open("/vsicurl/" + url) as ds:
+            win = from_bounds(lon1, lat1, lon2, lat2, ds.transform).round_offsets().round_lengths()
+            # read at about the base grid's spacing (GLO-30 is ~30 m), so a 100 m scan stays quick
+            f = max(1, int(base.res // 30))
+            shp = (max(1, int(win.height // f)), max(1, int(win.width // f)))
+            a = ds.read(1, window=win, out_shape=shp, boundless=True, fill_value=-9999,
+                        resampling=Resampling.average).astype(np.float32)
+            a[a < -100] = np.nan
+            from affine import Affine
+            tr = ds.window_transform(win) * Affine.scale(win.width / shp[1], win.height / shp[0])
+            w = np.full(dem.shape, np.nan, np.float32)
+            reproject(a, w, src_transform=tr, src_crs=ds.crs, src_nodata=np.nan, dst_transform=dst_tr, dst_crs=dst_crs,
+                      dst_nodata=np.nan, resampling=Resampling.bilinear)
+            dem = np.where(np.isfinite(w), w, dem)
+    return dem
+
+
+def upwind_scan(order, direction, dx, synthetic=False, log=print):
+    """How far upwind the model must reach to take in the hills that shape the wind over the area.
+    Reads the terrain at 100 m out to FETCH_MAX beyond the area's upwind edge (across the area's width plus the side
+    margins). A hill counts if it stands HILL_RISE x its distance above the area's typical ground; the fetch is set to
+    just past the furthest one that counts. Returns dict(fetch, hill_m, hill_km, hill_ll, capped)."""
+    lay = layout(order, direction, dx, fetch=FETCH_MAX)
+    frame = Frame(dict(length=lay["L"], width=lay["W"], direction=direction, centre_from_inflow=lay["Xc"]),
+                  dict(lat=lay["lat0"], lon=lay["lon0"]))
+    res = 100.0
+    X0 = IN_FLAT + IN_RAMP                                   # where real terrain starts with the longest fetch
+    Xa = X0 + FETCH_MAX                                      # the area's upwind edge
+    Xs = np.arange(X0, Xa + lay["along"], res) + res / 2
+    Ys = np.arange(SIDE_RAMP, lay["W"] - SIDE_RAMP, res) + res / 2
+    XX, YY = np.meshgrid(Xs, Ys)
+    e, n = frame.model_to_en(XX, YY)
+    base = Base((e.min() - 300, n.min() - 300, e.max() + 300, n.max() + 300), res)
+    if synthetic:
+        dem_grid = synthetic_layers(base, frame)["dem_fallback"]
+    else:
+        dem_grid = read_dem(base, frame, log)
+    z = np.nan_to_num(base.sample(dem_grid, e, n), nan=0.0).clip(min=0.0)    # no data = sea level
+    inside = XX >= Xa
+    ground = float(np.median(z[inside])) if inside.any() else 0.0
+    dist = Xa - XX                                           # distance upwind of the area, m (> 0 upwind)
+    rise = z - ground
+    counts = (dist > 0) & (rise >= np.maximum(HILL_MIN_M, HILL_RISE * dist))
+    out = dict(fetch=None, ground_m=round(ground), hill_m=0, hill_km=0.0, hill_ll=None, capped=False)
+    default = layout(order, direction, dx)["fetch"]
+    if not counts.any():
+        out["fetch"] = default
+        return out
+    far = float(dist[counts].max())
+    # the highest of the hills that count (the one people will recognise), and where it is
+    i = np.unravel_index(np.argmax(np.where(counts, rise, -1)), rise.shape)
+    from build_static import en_to_ll
+    la, lo = en_to_ll(e[i], n[i], frame.lat0, frame.lon0)
+    out.update(hill_m=round(float(z[i])), hill_km=round(float(dist[i]) / 1000, 1), hill_ll=[round(float(la), 4), round(float(lo), 4)])
+    need = far + FETCH_PAST
+    out["capped"] = need > FETCH_MAX
+    out["fetch"] = float(min(max(default, math.ceil(need / 500.0) * 500.0), FETCH_MAX))
+    return out
+
+
 def build(order, direction, outdir, synthetic=False):
     first = plan(dict(order, directions=[direction]))[0]
+    # stretch the model upwind to take in the hills that shape the wind over the area
+    if order.get("upwind") == "standard":                # tests only: the old short strip, for comparison
+        up = dict(fetch=first["fetch"], ground_m=None, hill_m=0, hill_km=0.0, hill_ll=None, capped=False, standard=True)
+    else:
+        up = upwind_scan(order, direction, first["dx"], synthetic=synthetic)
+    fetch = up["fetch"]
+    # keep the grid people chose: if the longer model would be too big or too slow, shorten the stretch first
+    while fetch > first["fetch"]:
+        lay = layout(order, direction, first["dx"], fetch)
+        if fits(lay):
+            break
+        fetch = max(first["fetch"], fetch - 1000.0)
+        up["capped"] = True
+    up["fetch_used"] = fetch
+    if fetch > first["fetch"]:
+        print(f"  upwind terrain: model reaches {fetch / 1000:.1f} km upwind of the area (standard {first['fetch'] / 1000:.1f} km); "
+              f"highest hill taken in {up['hill_m']} m, {up['hill_km']} km upwind" + (" (cut short)" if up["capped"] else ""))
+    else:
+        print(f"  upwind terrain: no hills further upwind that matter (standard {first['fetch'] / 1000:.1f} km strip)")
     # if mountains make the chosen grid too slow, fall back to a coarser one
-    cands = [d for d in DXS if d >= first["dx"] and layout(order, direction, d)["nx"] * layout(order, direction, d)["ny"] <= MAX_CELLS]
-    lays = {d: layout(order, direction, d) for d in cands}
+    cands = [d for d in DXS if d >= first["dx"] and
+             layout(order, direction, d, fetch)["nx"] * layout(order, direction, d, fetch)["ny"] <= MAX_CELLS]
+    lays = {d: layout(order, direction, d, fetch) for d in cands}
     # one download covers every grid we might use (coarser grids are never smaller)
     last = lays[cands[-1]]
     big = Frame(dict(length=last["L"], width=last["W"], direction=direction, centre_from_inflow=last["Xc"]),
@@ -408,7 +523,10 @@ def build(order, direction, outdir, synthetic=False):
     if dx != first["dx"]:
         warnings.append(f"Run on a {dx:g} m grid instead of {first['dx']:g} m: the terrain is too high for the finer grid "
                         "to finish in time. Draw a smaller area for a finer model.")
-    if stats["flattened_upwind_m"] > 80:
+    if up["capped"] and up["hill_m"]:
+        warnings.append(f"High ground further upwind (up to {up['hill_m']} m, {up['hill_km']:g} km away) shapes the wind "
+                        f"here, but the model could only reach {fetch / 1000:.1f} km upwind. Its effect is only partly included.")
+    elif up.get("standard") and stats["flattened_upwind_m"] > 80:      # (with the scan, smoothing beyond it doesn't matter)
         warnings.append(f"Hills up to {stats['flattened_upwind_m']:.0f} m high just upwind of the area were smoothed "
                         "away at the model edge. Draw the area further upwind to include them.")
     if stats["flattened_side_m"] > 120:
@@ -421,7 +539,7 @@ def build(order, direction, outdir, synthetic=False):
                                          Yc=frame.Yc, xh=frame.xh.tolist(), yh=frame.yh.tolist()),
                 zone=dict(X0=IN_FLAT + IN_RAMP, X1=frame.L - OUT_FLAT - OUT_RAMP, Y0=SIDE_RAMP, Y1=frame.W - SIDE_RAMP),
                 layout={k: v for k, v in lay.items() if k not in ("lat0", "lon0")}, stats=stats, vertical=vert,
-                sensors=[], inflow_profile=PROFILE, warnings=warnings, hours_estimate=h,
+                sensors=[], inflow_profile=PROFILE, upwind=up, warnings=warnings, hours_estimate=h,
                 end_time=lay["end_time"])
     json.dump(info, open(os.path.join(outdir, "case.json"), "w"), indent=1)
     print(f"{run}: wind from {direction} deg, domain {frame.L / 1000:.1f} x {frame.W / 1000:.1f} km at {dx:g} m, "
