@@ -1,0 +1,11 @@
+{
+ "key": "setas-wnw-20261216-1301-49798181231",
+ "instance": "i-03ba14cce656aa875",
+ "type": "c6a.16xlarge",
+ "market": "on-demand",
+ "direction": "WNW",
+ "region": "setas",
+ "scale": "1",
+ "started": "2026-12-16T13:01:17Z",
+ "github_run": "49798181231"
+}
