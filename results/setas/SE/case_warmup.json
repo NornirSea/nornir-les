@@ -69,7 +69,14 @@
   "nz_root": 48,
   "root_stretch_start": 1840.0,
   "root_top": 2946.874322944,
-  "turning": null,
+  "turning": {
+   "geostrophic": true,
+   "upper_wind": 17.28,
+   "surface_turned_deg": 8,
+   "upper_from": 127.0,
+   "level": 1453,
+   "level2": 3000
+  },
   "end_time": 20000.0,
   "skip_time": 0.0,
   "gust_masks": {},
@@ -186,24 +193,24 @@
   "direction": 135.0,
   "profile_points": [
    [
-    100.0,
+    100,
     1.43,
-    0.0
+    0
    ],
    [
-    813.0,
-    0.73,
-    -18.0
+    766,
+    1.67,
+    -7
    ],
    [
-    1512.0,
-    0.77,
-    -39.0
+    1453,
+    2.16,
+    -8
    ],
    [
-    3000.0,
-    1.39,
-    124.0
+    3000,
+    3.1,
+    -15
    ]
   ],
   "stable": {
@@ -211,6 +218,7 @@
    "gradient": 0.2,
    "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
   },
-  "source": "tuned: as SE_S"
+  "source": "tuned: as SE_S",
+  "profile_note": "15 Dec 2026: ordinary SE wind strengthening with height (shape of the measured S upper winds) with Earth's rotation, instead of the sea-breeze profile picked from surface SE hours, which faded over open sea in the model (free tests SE-A..F: sensor error 8% vs 14%, wind holds over open water)"
  }
 }
