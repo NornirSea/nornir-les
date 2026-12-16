@@ -79,7 +79,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **A proper "page not found" page** with links to home, Nornir Sea and Windfield.
 - Speed: no change. Download size: the home page now loads Windfield's 150 KB hero picture.
 
-## Studio prototype 0.7.2 (16 Dec 2026) · commit HASH
+## Studio prototype 0.7.2 (16 Dec 2026) · commit 693d1c6
 - Regional models (shown as a circle, like the Hobart region) no longer have the orange outline: the edge of the wind map
   shows the area, and a line across the water was confusing when sailing. Ordinary models keep their box outline.
 - Speed: no change. Download size: no change.
