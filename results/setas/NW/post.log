@@ -7,21 +7,21 @@ instantaneous mask files: {1: 'setas_nw_masked_M001.000.nc', 2: 'setas_nw_masked
   John Garrow (setas_nw_masked_M007.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
 map file: setas_nw_masked_M001.000.nc time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
   20 time(s) in the map file
-  10 m above water: speed ratio median 1.28, 10-90% 0.78-1.47
-  30 m above water: speed ratio median 1.38, 10-90% 0.82-1.60
-  50 m above water: speed ratio median 1.45, 10-90% 0.88-1.70
-gust map, root grid (100 m, 20 m up): 894 samples every 2.0 s, 3 blocks; over water gust factor 10-50-90% 1.08 1.15 1.35
+  10 m above water: speed ratio median 1.28, 10-90% 0.76-1.48
+  30 m above water: speed ratio median 1.37, 10-90% 0.82-1.61
+  50 m above water: speed ratio median 1.44, 10-90% 0.87-1.71
+gust map, root grid (100 m, 20 m up): 888 samples every 2.0 s, 3 blocks; over water gust factor 10-50-90% 1.08 1.15 1.36
 
 setas/NW - wind from 315.0 deg; speeds relative to the inflow wind at 10 m
 sensor                 height  speed   dir  gust   by level (z: ratio/dir)
-Newtown Beacon             6m   0.76   342  1.64   20:0.86/342  60:0.95/339
-Port Tower                25m   0.26   327  1.38   20:0.23/327  60:0.39/328
-Tasman Bridge South       50m   0.94   343  1.33   20:0.91/345  60:0.95/343  100:0.99/341
-Tasman Bridge North       50m   1.01   339  1.28   20:0.97/341  60:1.02/339  100:1.06/338
-John Garrow                6m   0.88   337  1.28   20:0.99/337  60:1.04/337
+Newtown Beacon             6m   0.81   342  1.53   20:0.91/342  60:1.02/340
+Port Tower                25m   0.22   336  1.41   20:0.19/336  60:0.32/333
+Tasman Bridge South       50m   0.87   342  1.38   20:0.89/344  60:0.87/342  100:1.01/340
+Tasman Bridge North       50m   0.93   338  1.37   20:0.82/338  60:0.95/338  100:1.02/337
+John Garrow                6m   0.90   339  1.28   20:1.01/339  60:1.04/338
 
 relative to John Garrow (speed ratio, turning in deg; + = clockwise):
-  Newtown Beacon          0.86     +5
-  Port Tower              0.30    -10
-  Tasman Bridge South     1.07     +6
-  Tasman Bridge North     1.15     +2
+  Newtown Beacon          0.90     +3
+  Port Tower              0.24     -4
+  Tasman Bridge South     0.97     +3
+  Tasman Bridge North     1.03     -2
