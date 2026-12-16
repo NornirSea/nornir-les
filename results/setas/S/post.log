@@ -1,0 +1,27 @@
+output files: ['setas_s_masked_M001.000.nc', 'setas_s_masked_M002.000.nc', 'setas_s_masked_M003.000.nc', 'setas_s_masked_M004.000.nc', 'setas_s_masked_M005.000.nc', 'setas_s_masked_M006.000.nc', 'setas_s_masked_M007.000.nc', 'setas_s_masked_M008.000.nc', 'setas_s_masked_M009.000.nc', 'setas_s_masked_M010.000.nc', 'setas_s_masked_M011.000.nc', 'setas_s_masked_M012.000.nc', 'setas_s_ts.000.nc']
+instantaneous mask files: {1: 'setas_s_masked_M001.000.nc', 2: 'setas_s_masked_M002.000.nc', 3: 'setas_s_masked_M003.000.nc', 4: 'setas_s_masked_M004.000.nc', 5: 'setas_s_masked_M005.000.nc', 6: 'setas_s_masked_M006.000.nc', 7: 'setas_s_masked_M007.000.nc', 8: 'setas_s_masked_M008.000.nc', 9: 'setas_s_masked_M009.000.nc', 10: 'setas_s_masked_M010.000.nc', 11: 'setas_s_masked_M011.000.nc', 12: 'setas_s_masked_M012.000.nc'}
+  Newtown Beacon (setas_s_masked_M003.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  Port Tower (setas_s_masked_M004.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  Tasman Bridge South (setas_s_masked_M005.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  Tasman Bridge North (setas_s_masked_M006.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  John Garrow (setas_s_masked_M007.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+map file: setas_s_masked_M001.000.nc time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  20 time(s) in the map file
+  10 m above water: speed ratio median 1.12, 10-90% 0.94-1.50
+  30 m above water: speed ratio median 1.25, 10-90% 1.08-1.64
+  50 m above water: speed ratio median 1.34, 10-90% 1.21-1.74
+gust map, root grid (100 m, 20 m up): 899 samples every 1.9 s, 3 blocks; over water gust factor 10-50-90% 1.01 1.02 1.31
+
+setas/S - wind from 180.0 deg; speeds relative to the inflow wind at 10 m
+sensor                 height  speed   dir  gust   by level (z: ratio/dir)
+Newtown Beacon             6m   0.93   168  1.61   20:1.05/168  60:1.17/170
+Port Tower                25m   0.73   166  1.72   20:0.68/166  60:0.91/171
+Tasman Bridge South       50m   1.37   178  1.31   20:1.32/177  60:1.38/178  100:1.61/179
+Tasman Bridge North       50m   1.38   178  1.33   20:1.23/177  60:1.42/178  100:1.58/179
+John Garrow                6m   1.29   191  1.35   20:1.45/191  60:1.61/192
+
+relative to John Garrow (speed ratio, turning in deg; + = clockwise):
+  Newtown Beacon          0.72    -23
+  Port Tower              0.57    -25
+  Tasman Bridge South     1.06    -14
+  Tasman Bridge North     1.07    -14
