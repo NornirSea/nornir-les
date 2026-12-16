@@ -23,7 +23,7 @@ export function layout(b, d, dx) {
 // the grid (a finer grid costs more to run), with a minimum; each direction after the first is 60% off. Every run is on AWS.
 export const PRICE = {bands: [[10, 1.00], [50, 0.30], [200, 0.10], [1000, 0.03], [3600, 0.01], [10000, 0.005]],
                grid: {200: 0.5, 100: 1, 50: 3}, min: {200: 5, 100: 10, 50: 15}, extra: 0.4, extraMin: {200: 3, 100: 5, 50: 5},
-               maxSide: {200: 100000, 100: 60000, 50: 15000}, minSide: {200: 6000, 100: 3000, 50: 1500}};
+               maxSide: {200: 100000, 100: 60000, 50: 15000}, minSide: {200: 6000, 100: 6000, 50: 6000}};
 export function firstPrice(km2, dx) {
   let p = 0, lo = 0;
   for (const [hi, r] of PRICE.bands) { if (km2 > lo) p += (Math.min(km2, hi) - lo) * r; lo = hi; }

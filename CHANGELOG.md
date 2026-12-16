@@ -1,3 +1,8 @@
+## Studio prototype 0.8.1 (16 Dec 2026) · commit HASH
+- Every detail level now starts at 6 × 6 km (was 3 km at 100 m and 1.5 km at 50 m), so the pricing starts from the same
+  area: from A$9 at 200 m, A$18 at 100 m, A$53 at 50 m. Smaller boxes can't be ordered; the server checks the same.
+- Speed: no change. Download size: no change.
+
 ## Studio prototype 0.8 (16 Dec 2026) · commit 882bb8a
 - Each level of detail now has a smallest area, so a model always has enough cells to show something useful:
   6 × 6 km at 200 m, 3 × 3 km at 100 m, 1.5 × 1.5 km at 50 m. A smaller box shows a message suggesting finer detail
