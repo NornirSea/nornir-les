@@ -79,7 +79,7 @@ A new model set (cases added or replaced) raises the minor number; a fix to the 
 - **A proper "page not found" page** with links to home, Nornir Sea and Windfield.
 - Speed: no change. Download size: the home page now loads Windfield's 150 KB hero picture.
 
-## Studio prototype 0.6 (16 Dec 2026) · commit HASH
+## Studio prototype 0.6 (16 Dec 2026) · commit b10ee92
 - **New prices, by the area drawn and the detail chosen.** The first wind direction is priced from the area in bands that
   get cheaper per km² as the area grows (A$1.00/km² for the first 10 km², then A$0.30, A$0.10, A$0.03, A$0.01, A$0.005),
   times 0.5 for 200 m detail, 1 for 100 m and 3 for 50 m, with a minimum of A$10 (A$15 at 50 m). Each extra direction is
