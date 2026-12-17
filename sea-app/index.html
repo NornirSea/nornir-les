@@ -455,15 +455,24 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 @media (min-width:601px){#venueLock{display:none!important}}
 /* Places: layer buttons, the list of places (each opens to its details and notes) */
 .field .sel{width:130px;min-height:34px;border-radius:8px;font-size:15px}
-#plLayers{margin:2px 0 10px;grid-auto-columns:auto}#plLayers button{font-size:14px;min-height:40px;white-space:nowrap;line-height:1.1;padding:0 6px}
-@media (max-width:420px){#plLayers button{font-size:13.5px;letter-spacing:0;padding:0 4px}}
-#plLayers button[aria-pressed=true]{box-shadow:inset 0 -2px 0 #ffc21a}
-#pPlaces{container-type:inline-size}@container (max-width:290px){#plLayers{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:1fr}#plLayers button{font-size:14px}}
+.plDrop{position:relative;margin:2px 0 10px}
+.plDropBtn{text-align:left;cursor:pointer;display:flex;align-items:center}
+.plDropBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plMenu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+  padding:6px;box-shadow:0 10px 28px rgba(0,0,0,.5);max-height:min(60vh,420px);overflow:auto;animation:svDrop .15s ease-out}
+.plGrp{font:600 11.5px var(--num);letter-spacing:.06em;color:var(--mute);padding:8px 8px 3px}
+.plOpt{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 8px;border-radius:8px;cursor:pointer;font:600 15px var(--num);letter-spacing:.02em}
+.plOpt:hover{background:rgba(255,255,255,.05)}.plOpt input{width:18px;height:18px;accent-color:var(--sig);flex:none;margin:0}
+.plOpt img,.plOpt i{width:19px;height:24px;flex:none}.plOpt small{margin-left:auto;color:var(--mute);font-weight:500}.plOpt.soon{opacity:.45;cursor:default}
+.plPop .pt{display:flex;align-items:center;gap:8px;font:700 17px/1.15 var(--num);margin:0 0 2px}.plPop .pt img{width:22px;height:28px;flex:none}
+.plPop .ps{color:var(--mute);font-size:12px;margin:0 0 6px}.plPop .wr{margin-top:2px}
+.plPop .pw{color:var(--sig);font:600 12.5px var(--num);margin-top:6px}
+.plPop .pb{display:flex;gap:6px;margin-top:9px}.plPop .pb button{flex:1;min-height:34px;font-size:13.5px;padding:0 8px;white-space:nowrap}
 .plReg{font:600 12px var(--num);letter-spacing:.06em;color:var(--mute);margin:12px 0 4px}
 .plItem{border-top:1px solid var(--line)}
 .plItem>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;padding:4px 2px}
 .plItem>summary::-webkit-details-marker{display:none}
-.plItem>summary::before{content:'';flex:none;width:11px;height:11px;border-radius:50%;background:#ffc21a;border:2px solid #4a3600}
+.plItem>summary::before{content:'';flex:none;width:15px;height:19px;background:url(icons/mooring.svg) center/contain no-repeat}
 .plItem>summary b{font:600 16px var(--num);letter-spacing:.02em;flex:1}
 .plItem>summary::after{content:'›';color:var(--mute);font-size:20px;transition:transform .15s}
 .plItem[open]>summary::after{transform:rotate(90deg)}
@@ -689,7 +698,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       </section>
       <section class="card" id="pPlaces">
         <div class="lbl">PLACES</div>
-        <div class="seg" id="plLayers" role="group" aria-label="Layers to show"><button type="button" data-l="moor" aria-pressed="false">Moorings</button><button type="button" data-l="anch" aria-pressed="false" disabled>Anchorages<small>soon</small></button><button type="button" data-l="mar" aria-pressed="false" disabled>Marinas<small>soon</small></button><button type="button" data-l="ramp" aria-pressed="false" disabled>Ramps<small>soon</small></button></div>
+        <div class="plDrop" id="plDrop"><button type="button" class="sel plDropBtn" id="plDropBtn" aria-haspopup="true" aria-expanded="false" aria-controls="plMenu"><span id="plDropTxt">Layers</span></button>
+          <div class="plMenu" id="plMenu" role="group" aria-label="Layers to show" hidden></div></div>
         <p class="note" id="plNone" style="margin-top:0">Choose one or more layers to show them on the map and list them here.</p>
         <div id="plList"></div>
         <p class="note" id="plFoot">Mooring details are from Marine and Safety Tasmania (MAST). Notes come from other sailors and are not checked by Nornir or MAST: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p>
@@ -847,7 +857,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.63.0', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.64.0', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2968,11 +2978,17 @@ const MOOR = (() => {
   return rows.map(([name, reg, a, am, o, om, x = {}]) => {
     const slug = name.toLowerCase().replace(/\(.*?\)|,.*$/g, '').trim().replace(/[^a-z0-9]+/g, '-'), k = seen[name] = (seen[name] || 0) + 1;
     n[slug] = (n[slug] || 0) + 1;               // the id stays put as long as the list keeps its order (notes hang off it)
-    return { id: `mast:${slug}-${n[slug]}`, layer: 'moor', name: count[name] > 1 ? `${name} ${k}` : name, region: reg,
+    return { id: `mast:${slug}-${n[slug]}`, layer: 'moor', name: 'MAST ' + (count[name] > 1 ? `${name} ${k}` : name), region: reg,
       ll: [dm(o, om), -dm(a, am)], pos: `${a}°${am.toFixed(3).padStart(6, '0')}′S ${o}°${om.toFixed(3).padStart(6, '0')}′E`,
       len: x.len || 15, multi: x.multi || 14, wind: x.wind || 40, depth: x.depth || null, shallow: !!x.shallow };
   });
 })();
+// the layers, in groups; each has its map icon (sea-app/icons, see icons/index.html for the catalogue). soon: listed, not yet on
+const LAYERS = [
+  { group: 'MOORINGS AND ANCHORAGES', items: [{ id: 'moor', name: 'MAST public moorings', icon: 'icons/mooring.svg' }, { id: 'anch', name: 'Anchorages', soon: true }] },
+  { group: 'RAMPS, JETTIES AND MARINAS', items: [{ id: 'ramp', name: 'Boat ramps', soon: true }, { id: 'jetty', name: 'Jetties', soon: true }, { id: 'mar', name: 'Marinas', soon: true }] },
+];
+const LAYER = Object.fromEntries(LAYERS.flatMap(g => g.items).map(l => [l.id, l]));
 const PL = { on: new Set(store('plLayers') || ['moor']), open: null, notes: new Map(), me: undefined, fc: new Map() };
 const plAll = () => MOOR.filter(p => PL.on.has(p.layer));
 const plFind = id => MOOR.find(p => p.id === id);
@@ -2984,7 +3000,9 @@ function plLenMsg(p) {
   return b.len > max ? `Your boat (${b.len} m) is longer than this mooring allows (${max} m ${b.multi ? 'multihull' : 'monohull'}).` : null;
 }
 function plRender() {
-  for (const b of $('plLayers').children) b.setAttribute('aria-pressed', PL.on.has(b.dataset.l));
+  const names = [...PL.on].filter(l => LAYER[l] && !LAYER[l].soon).map(l => LAYER[l].name);
+  $('plDropTxt').textContent = names.length ? names.join(', ') : 'Choose layers';
+  for (const c of $('plMenu').querySelectorAll('input')) c.checked = PL.on.has(c.dataset.l);
   const list = plAll(); $('plNone').hidden = list.length > 0;
   let html = '', reg = '';
   for (const p of list.slice().sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name))) {
@@ -3032,11 +3050,16 @@ async function plFcCheck(p, el) {
 }
 // ----- notes: read and written by signed-in accounts with Nornir Sea access (free in the beta); each shows first name, the first
 // letter of the last name and the date. Three reports from different people hide a note until Nornir looks at it.
+function plNoteFocus(p, el) {          // "Add a note" from the map: bring the note box (or the sign-in button) into view
+  if (PL.note !== p.id) return; PL.note = null;
+  const t = el.querySelector('.plName:not([hidden]) input, [data-f=body], [data-a=in]'); if (!t) return;
+  setTimeout(() => { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (t.tagName !== 'BUTTON' && !PHONE.matches) t.focus({ preventScroll: true }); }, 250);
+}
 async function plMe() { if (PL.me !== undefined) return PL.me; try { PL.me = NA.me ? await NA.me() : null; } catch (e) { PL.me = null; } return PL.me; }
 async function plNotes(p, el, again) {
   if (typeof NA === 'undefined' || !NA.user()) {
     el.innerHTML = `<p class="note" style="margin-top:2px">Sign in to read notes from other sailors and add your own.</p><div class="plBtns"><button type="button" class="btn" data-a="in">Sign in</button></div>`;
-    el.querySelector('[data-a=in]').onclick = openAcct; return; }
+    el.querySelector('[data-a=in]').onclick = openAcct; plNoteFocus(p, el); return; }
   if (!again) el.innerHTML = '<p class="note" style="margin-top:2px">Loading notes…</p>';
   let rows;
   try { rows = await NA.db(`places_notes?select=id,author,body,created_at,user_id&place=eq.${encodeURIComponent(p.id)}&order=created_at.desc&limit=50`); }
@@ -3052,6 +3075,7 @@ async function plNotes(p, el, again) {
   const who = el.querySelector('.plWho'), nm = el.querySelector('.plName'), err = el.querySelector('.plErr'), say = t => { err.textContent = t; err.hidden = !t; };
   const m = await plMe(); if (!el.isConnected) return;
   const named = m && m.first_name && m.last_name;
+  setTimeout(() => plNoteFocus(p, el), 0);
   nm.hidden = !!named;
   who.textContent = named ? `Shown as ${m.first_name} ${m.last_name[0].toUpperCase()}. with today's date.` : 'Your first name and the first letter of your last name show on your notes, with the date.';
   for (const b of el.querySelectorAll('[data-a=rep]')) b.onclick = async () => {
@@ -3077,18 +3101,27 @@ async function plNotes(p, el, again) {
     } catch (e) { say(e.message); add.disabled = false; } };
 }
 // ----- the map: a yellow dot for each place in the layers shown, its name from close in; tap one to open it in the panel
-function plGeo() { return { type: 'FeatureCollection', features: plAll().map(p => ({ type: 'Feature', id: MOOR.indexOf(p), properties: { id: p.id, name: p.name }, geometry: { type: 'Point', coordinates: p.ll } })) }; }
-function plMap() {
-  if (!map || !map.getStyle || !map.isStyleLoaded || !map.getStyle()) return;
+function plGeo() { return { type: 'FeatureCollection', features: plAll().map(p => ({ type: 'Feature', id: MOOR.indexOf(p), properties: { id: p.id, name: p.name, layer: p.layer }, geometry: { type: 'Point', coordinates: p.ll } })) }; }
+const PLIMG = {};                                     // layer icons as map images, drawn at twice their size for sharp screens
+function plIcons() { return Promise.all(Object.values(LAYER).filter(l => l.icon).map(l => PLIMG[l.id] || (PLIMG[l.id] = new Promise((ok, no) => {
+  const im = new Image(64, 80); im.onload = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 80; c.getContext('2d').drawImage(im, 0, 0, 64, 80);
+    ok(c.getContext('2d').getImageData(0, 0, 64, 80)); }; im.onerror = no; im.src = l.icon; }).catch(e => { delete PLIMG[l.id]; throw e; })))); }
+async function plMap() {
+  if (!map || !map.getStyle || !map.getStyle()) return;
   const src = map.getSource('places');
   if (src) { src.setData(plGeo()); plSel(); return; }
   try {
+    const imgs = await plIcons(), ids = Object.values(LAYER).filter(l => l.icon).map(l => l.id);
+    if (!map.getStyle() || map.getSource('places')) return;
+    ids.forEach((id, k) => { if (!map.hasImage('pl-' + id)) map.addImage('pl-' + id, imgs[k], { pixelRatio: 2 }); });
     map.addSource('places', { type: 'geojson', data: plGeo() });
     const font = MB.on ? ['DIN Pro Medium', 'Arial Unicode MS Regular'] : ['Noto Sans Regular'], dark = darkMap();
-    map.addLayer({ id: 'pl_pts', type: 'circle', source: 'places', paint: { 'circle-color': '#ffc21a', 'circle-stroke-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#ff6a1a', '#4a3600'],
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 11, 6, 15, 8], 'circle-stroke-width': ['case', ['boolean', ['feature-state', 'sel'], false], 3, 1.5] } });
-    map.addLayer({ id: 'pl_lbl', type: 'symbol', source: 'places', minzoom: 9, layout: { 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 12,
-      'text-anchor': 'top', 'text-offset': [0, .8], 'text-optional': true }, paint: { 'text-color': dark ? '#ffe08a' : '#3d2c00', 'text-halo-color': dark ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)', 'text-halo-width': 1.4 } });
+    map.addLayer({ id: 'pl_sel', type: 'circle', source: 'places', paint: { 'circle-color': '#ff6a1a', 'circle-opacity': ['case', ['boolean', ['feature-state', 'sel'], false], .35, 0],
+      'circle-stroke-color': '#ff6a1a', 'circle-stroke-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2, 0], 'circle-radius': 17, 'circle-translate': [0, -9] } });
+    map.addLayer({ id: 'pl_pts', type: 'symbol', source: 'places', layout: { 'icon-image': ['concat', 'pl-', ['get', 'layer']], 'icon-anchor': 'bottom',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 5, .5, 9, .75, 12, 1], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+      'text-field': ['step', ['zoom'], '', 9, ['get', 'name']], 'text-font': font, 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, .25], 'text-optional': true },
+      paint: { 'text-color': dark ? '#ffe08a' : '#3d2c00', 'text-halo-color': dark ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)', 'text-halo-width': 1.4 } });
     plSel();
   } catch (e) { console.warn('places', e); }
 }
@@ -3099,19 +3132,45 @@ function plSel() { if (!map || !map.getSource('places')) return;
   if (PLSEL != null) try { map.setFeatureState({ source: 'places', id: PLSEL }, { sel: true }); } catch (e) {} }
 function plTap(e) {                                      // a tap on a place: open it in the Places panel (true = handled)
   if (!map.getLayer('pl_pts')) return false;
-  const b = 10, f = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['pl_pts', 'pl_lbl'] })[0];
+  const b = 10, f = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['pl_pts'] })[0];
   if (!f) return false;
-  plOpen(f.properties.id); return true;
+  plPop(f.properties.id); return true;
 }
-function plOpen(id) {
+// a tap on a place on the map: its basic details in a box on the map, with More details and Add a note (both open the panel)
+let PLPOP = null;
+function plPop(id) {
+  const p = plFind(id); if (!p) return;
+  PL.open = id; plSel();
+  const w = plLenMsg(p), row = (k, v) => `<div class="wr">${k}<span>${v}</span></div>`;
+  const html = `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)} · MAST public mooring</div>`
+    + row('BOATS UP TO', p.len === p.multi ? `${p.len} m` : `${p.len} m mono · ${p.multi} m multi`) + row('WIND RATING', `${p.wind} kn`)
+    + (p.depth ? row('DEPTH AT LOW TIDE', `about ${p.depth.toFixed(1)} m`) : '') + row('STAY', '4 h · overnight from 1 pm')
+    + (w ? `<div class="pw">⚠ Your boat is too long for this mooring</div>` : '')
+    + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`;
+  if (PLPOP) PLPOP.remove();
+  PLPOP = new maplibregl.Popup({ className: 'wpop plPop', maxWidth: '290px', focusAfterOpen: false, closeOnClick: true,
+    offset: { bottom: [0, -34], 'bottom-left': [0, -34], 'bottom-right': [0, -34], top: [0, 2], 'top-left': [0, 2], 'top-right': [0, 2], left: [14, -18], right: [-14, -18] } }).setLngLat(p.ll).setHTML(html).addTo(map);
+  PLPOP.on('close', () => { PLPOP = null; });
+  const el = PLPOP.getElement();
+  el.querySelector('[data-a=more]').onclick = () => plOpen(id);
+  el.querySelector('[data-a=note]').onclick = () => plOpen(id, true);
+}
+function plOpen(id, note) {
+  PL.note = note ? id : null;
   const tab = [...$('tabs').children].find(b => b.dataset.t === 'pPlaces');
   if (TABBED.matches && tab && tab.getAttribute('aria-pressed') !== 'true') tab.click(); else sheet(true);
   if (PHONE.matches) sheet(true);
   PL.open = id; plRender();
-  const d = $('plList').querySelector(`.plItem[data-id="${CSS.escape(id)}"]`); if (d) setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+  const d = $('plList').querySelector(`.plItem[data-id="${CSS.escape(id)}"]`); if (d && !note) setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
 }
-for (const b of $('plLayers').children) b.onclick = () => { if (b.disabled) return; const l = b.dataset.l;
-  PL.on.has(l) ? PL.on.delete(l) : PL.on.add(l); store('plLayers', [...PL.on]); plRender(); };
+$('plMenu').innerHTML = LAYERS.map(g => `<div class="plGrp">${g.group}</div>` + g.items.map(l => `<label class="plOpt${l.soon ? ' soon' : ''}"><input type="checkbox" data-l="${l.id}"${l.soon ? ' disabled' : ''}>`
+  + (l.icon ? `<img src="${l.icon}" alt="">` : '<i></i>') + `${esc(l.name)}${l.soon ? '<small>soon</small>' : ''}</label>`).join('')).join('');
+for (const c of $('plMenu').querySelectorAll('input')) c.onchange = () => { const l = c.dataset.l;
+  c.checked ? PL.on.add(l) : PL.on.delete(l); store('plLayers', [...PL.on]); plRender(); };
+const plMenu = open => { $('plMenu').hidden = !open; $('plDropBtn').setAttribute('aria-expanded', open); };
+$('plDropBtn').onclick = e => { e.stopPropagation(); plMenu($('plMenu').hidden); };
+document.addEventListener('click', e => { if (!$('plMenu').hidden && !e.target.closest('#plDrop')) plMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('plMenu').hidden) { plMenu(false); $('plDropBtn').focus(); } });
 if (typeof NA !== 'undefined') NA.onChange(() => { PL.me = undefined; if (PL.open) plRender(); });
 plRender();
 let GPSPREV = null; const GPSNOTE = $('gpsNote').textContent;

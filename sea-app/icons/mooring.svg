@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40" width="32" height="40">
+  <!-- Nornir map icon: public mooring buoy (original drawing). Yellow body, dark outline so it reads on light and dark maps. -->
+  <g fill="#ffc21a" stroke="#241a00" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M16 1.8a4 4 0 0 1 4 4v3.4h-8V5.8a4 4 0 0 1 4-4z"/>
+    <path d="M12.2 9.2h7.6l4.3 13.6H7.9z"/>
+    <rect x="5.4" y="21.6" width="21.2" height="5.2" rx="1.6"/>
+    <path d="M8.4 26.8h15.2l-2.3 5.6H10.7z"/>
+    <ellipse cx="16" cy="34.6" rx="12.6" ry="3.6"/>
+  </g>
+  <circle cx="16" cy="5.9" r="1.5" fill="#241a00"/>
+  <g fill="#241a00"><circle cx="9.6" cy="24.2" r="1.05"/><circle cx="14" cy="24.2" r="1.05"/><circle cx="18" cy="24.2" r="1.05"/><circle cx="22.4" cy="24.2" r="1.05"/></g>
+  <path d="M7 34.6h18" stroke="#241a00" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
+</svg>
