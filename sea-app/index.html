@@ -878,7 +878,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.66.1', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.66.2', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3063,7 +3063,7 @@ const CLUBS = [
   ['Port Dalrymple Yacht Club', 'Tamar', [146.82415, -41.16177], false, { addr: 'Kemps Parade, Beauty Point',
     about: 'Diesel available (phone first) and one of the few haul-out facilities on the Tamar.',
     phone: [['Diesel', '0437 072 181'], ['Club', '(03) 6383 4110']], email: 'pdyc@bigpond.com.au' }],
-  ['George Town Yacht Club', 'Tamar', [146.82207, -41.10941], true, { addr: 'Wellington Street, George Town',
+  ['George Town Yacht Club', 'Tamar', [146.81901, -41.10943], false, { addr: '13 Esplanade North, George Town',
     about: 'The club pontoon, refurbished in 2024, welcomes visiting boats; the council\'s public pontoons at York Cove are close by.',
     phone: [['Club', '(03) 6382 2827']] }],
   ['Deviot Sailing Club', 'Tamar', [146.93286, -41.23129], true, { addr: 'Deviot, West Tamar',
