@@ -625,6 +625,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="lbl" style="margin-top:14px" id="refLbl">REFERENCE WIND <span>mid-river, Sandy Bay–Bellerive</span></div>
         <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Reference wind in knots"></div>
         <label class="tog">Speed follows forecast<input type="checkbox" id="follow"></label>
+        <p class="note" id="localNote" hidden></p>
         <p class="note" id="windNote"></p>
         <div class="seg" id="cases" hidden></div>
         </div>
@@ -811,7 +812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.57.0', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.58.0', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -908,6 +909,34 @@ function wfAnchor(d, an, R0, Wt) {
   }
   if (v.length < 20) return 1;
   v.sort((a, b) => a - b); return v[v.length >> 1] / 100;
+}
+// The model's 10 m wind over the open water around a spot, as a share of the wind at its anchor (null outside the model
+// or away from water). Used when
+// the speed follows the forecast at the boat or a tapped spot: the map is set so the model reads that forecast there.
+function wfLocal(name, ll) {
+  const runs = D?.wfRuns; if (!runs || !ll) return null;
+  const one = dir => {
+    const run = runs.find(x => Math.round(x.r.direction) === dir); if (!run) return null;
+    const d = run.d; run.R0 = run.R0 || b64u8(d.ratio[0]); run.W = run.W || b64u8(d.water);
+    if (run.anc == null) run.anc = D.wf.anchor ? wfAnchor(d, D.wf.anchor, run.R0, run.W) : 1;
+    const key = ll[0].toFixed(3) + ',' + ll[1].toFixed(3); run.loc = run.loc || {};
+    if (!(key in run.loc)) {
+      const [[tlx, tly], [trx, try_], , [blx, bly]] = d.corners, kx = 111.32 * Math.cos(ll[1] * deg), wv = [];
+      for (let j = 0; j < d.ny; j++) for (let i = 0; i < d.nx; i++) {
+        const q = j * d.nx + i; if (run.R0[q] === 255) continue;
+        const fx = (i + .5) / d.nx, fy = (j + .5) / d.ny, lon = tlx + fx * (trx - tlx) + fy * (blx - tlx);
+        if (Math.abs(lon - ll[0]) * kx > 3) continue;
+        const lat = tly + fx * (try_ - tly) + fy * (bly - tly);
+        if (run.W[q] >= 50 && Math.hypot((lon - ll[0]) * kx, (lat - ll[1]) * 111.32) <= 3) wv.push(run.R0[q]);
+      }
+      // the open water within 3 km (a forecast is for open conditions, not a sheltered cove); none: not used here
+      run.loc[key] = wv.length >= 30 ? Math.min(2.5, Math.max(0.5, (wv.sort((a, b) => a - b), wv[wv.length >> 1] / 100 / run.anc))) : null;
+    }
+    return run.loc[key];
+  };
+  const c = C[name]; if (!c) return null;
+  if (c.mix) { const a = one(Math.round(C[c.mix[0]]?.dir_from)), b = one(Math.round(C[c.mix[1]]?.dir_from)); return a && b ? (a + b) / 2 : a || b; }
+  return one(Math.round(c.dir_from));
 }
 function wfCases(h) {
   const out = {};
@@ -2490,10 +2519,19 @@ function renderHours() {
     </button>`; }).join('');
 }
 function selectHour(i, scroll) {
-  const h = FC.hours[i]; if (!h) return; S.sel = i; S.t = h.ms; const f = h[S.model] || {}, v = FCP ? vfcAt(h.ms) : f;   // v: the venue's forecast
-  if (D ? (S.follow && v.w != null) : f.w != null) setKn(Math.round(D ? v.w : f.w), false);
+  const h = FC.hours[i]; if (!h) return; S.sel = i; S.t = h.ms; const f = h[S.model] || {};
+  // v: the forecast that drives the venue model: the venue's own, or (the Hobart region model, which spans 130 km) the
+  // forecast at the boat or the tapped spot when that is inside the model
+  const local = !!(FCP && D?.wf?.anchor && wfLocal(S.cur, FCP) != null), v = FCP && !local ? vfcAt(h.ms) : f;
   windFree(h, f);
   driveDir(v, h.ms, false);
+  LOCALKN = null;
+  if (D ? (S.follow && v.w != null) : f.w != null) {
+    const r = local ? wfLocal(S.cur, FCP) : null;
+    if (r) LOCALKN = Math.round(v.w);
+    setKn(Math.max(1, Math.round(D ? (r ? v.w / r : v.w) : f.w)), false);
+  }
+  localNote();
   $('selHour').innerHTML = selLabel(h.ms); $('fcDay').textContent = fmtDay(h.ms);
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
   $('fcNow').classList.toggle('away', i !== nowIdx());
@@ -2578,9 +2616,15 @@ function setCase(name, user, keepFlow) { if (!D || !C[name]) return; S.cur = nam
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
   $('caseNote').textContent = C[name].mix ? '· blend' : `· ${caseLabel(name)} model`; if (!keepFlow) seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
   if (user) { paintField(); updateReadouts(); } }
+let LOCALKN = null;                       // the forecast speed the map is set to at the boat / tapped spot (Hobart region model)
+function localNote() {
+  const el = $('localNote'); if (!el) return;
+  el.hidden = LOCALKN == null;
+  if (LOCALKN != null) el.textContent = `Set from the forecast at ${FCBOAT ? 'your boat' : 'the spot you tapped'}: ${LOCALKN} kn there at 10 m.`;
+}
 function setKn(v, repaint = true) { S.kn = v; store('kn', v); $('ref').value = v; $('refv').innerHTML = `${v}<small>kn</small>`; if (repaint) { paintField(); updateReadouts(); } }
-$('ref').addEventListener('input', () => { setKn(+$('ref').value); });
-$('follow').checked = S.follow; $('follow').onchange = () => { S.follow = $('follow').checked; store('follow', S.follow); if (S.follow) selectHour(Math.max(0, S.sel), false); };
+$('ref').addEventListener('input', () => { LOCALKN = null; localNote(); setKn(+$('ref').value); });
+$('follow').checked = S.follow; $('follow').onchange = () => { S.follow = $('follow').checked; store('follow', S.follow); if (S.follow) selectHour(Math.max(0, S.sel), false); else { LOCALKN = null; localNote(); } };
 $('lColour').onchange = () => { paintField(); updLegend(); clearP(); };
 $('lArrows').onchange = draw; $('lTide').onchange = draw;
 $('lTShade').onchange = () => { draw(); updLegend(); };
