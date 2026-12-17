@@ -99,24 +99,37 @@ def main():
     dwo = sys.argv[1]
     mdir = sys.argv[sys.argv.index("--model") + 1] if "--model" in sys.argv else "results/setas/NW"
     up = upper()
+    case = json.load(open(os.path.join(mdir, "case.json")))
+    sfc = float(case.get("direction", 315.0))
+    geo = case.get("geostrophic_dir") or (case.get("geostrophic") or {}).get("upper_from") or \
+          (case.get("turning") or {}).get("upper_from") or (sfc - 10.0)   # upper wind ~10 deg backed
+    geo = float(geo)
     print(f"850 hPa hours available: {len(up)} ({min(up)} .. {max(up)})")
-    geo = 305.0        # the NW run's geostrophic (upper) wind direction, from build_region.py's log
-    print(f"model: {mdir}; its upper (geostrophic) wind is from {geo:.0f} deg, so 'model turn' = model direction - {geo:.0f}\n")
-    print(f"{'station':34s} {'obs':>4s} {'850':>5s} {'surface':>8s} {'turn med':>9s} {'IQR':>11s} {'spd/850':>8s} | {'model lvl':>9s} {'dir':>5s} {'turn':>5s} {'spd/850':>8s}")
-    for code, (name, lat, lon, h) in STATIONS.items():
+    print(f"model: {mdir}; surface wind from {sfc:.0f} deg, upper wind from {geo:.0f} deg; "
+          f"observations used when the 850 hPa wind was within 22.5 deg of {geo:.0f}, 12 m/s or more\n")
+    obs_all = {}
+    for code in STATIONS:
         obs = []
         for f in sorted(glob.glob(os.path.join(dwo, f"IDCJDW{code}.*.csv"))):
             obs += read_dwo(f)
-        sel = [(o, up[o[0]]) for o in obs if o[0] in up and 293 <= up[o[0]][0] <= 338 and up[o[0]][1] >= 12]
+        obs_all[code] = {o[0]: o for o in obs if o[0] in up and abs(turn(up[o[0]][0], geo)) <= 22.5 and up[o[0]][1] >= 12}
+    REF = "7040"   # Dennes Point: exposed shore at the Derwent mouth (Hobart's Ellerslie Rd sits among buildings)
+    hob = obs_all.get(REF, {})
+    mh = model_at(mdir, *STATIONS[REF][1:3], STATIONS[REF][3])
+    print(f"{'station':34s} {'obs':>4s} {'surface':>8s} {'x Dennes':>9s} | {'model dir':>9s} {'x Dennes':>9s} {'model/inflow':>12s}")
+    for code, (name, lat, lon, h) in STATIONS.items():
+        sel = obs_all[code]
         md = model_at(mdir, lat, lon, h)
-        mtxt = f"{md['level']:7.0f} m {md['dir']:5.0f} {turn(md['dir'], geo):+5.0f} {md['ratio'] * 8 / 18.7:8.2f}" if md else "   outside the model"
-        if not sel:
-            print(f"{name:34s} {len(obs):4d} obs, none on NW days | {mtxt}")
-            continue
-        dirs = [o[1] for o, _ in sel]; d850 = [u[0] for _, u in sel]
-        t = turn(dirs, d850); sp = np.array([o[2] / u[1] for o, u in sel])
-        print(f"{name:34s} {len(sel):4d} {cmean(d850):5.0f} {cmean(dirs):8.0f} {np.median(t):+9.0f} {np.percentile(t, 25):+5.0f}..{np.percentile(t, 75):+4.0f} {np.median(sp):8.2f} | {mtxt}")
-    print("\nturn: + = clockwise (more northerly for a NW wind). 'spd/850' is the 10-minute wind at 9 am / 3 pm over the 850 hPa wind.")
+        if not md:
+            print(f"{name:34s} outside the model"); continue
+        both = [t for t in sel if t in hob and hob[t][2] > 1.0]
+        meas = np.median([sel[t][2] / hob[t][2] for t in both]) if len(both) >= 5 else float("nan")
+        mrat = md["ratio"] / mh["ratio"] if mh else float("nan")
+        sd = cmean([o[1] for o in sel.values()]) if sel else float("nan")
+        print(f"{name:34s} {len(sel):4d} {sd:8.0f} {meas:9.2f} | {md['dir']:9.0f} {mrat:9.2f} {md['ratio']:12.2f}   (pairs: {len(both)})")
+    print("\n'x Dennes': station wind speed over Dennes Point (N tip of Bruny) at the same 9 am / 3 pm observation (median), "
+          "and the model's speed at the station over its speed at Dennes Point. Cliff-top and hill sites are compared at the "
+          "model's highest map level (50 m).")
 
 
 if __name__ == "__main__":
