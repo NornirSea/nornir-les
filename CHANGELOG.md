@@ -1,4 +1,4 @@
-## Website (17 Dec 2026) · commit HASH
+## Website (17 Dec 2026) · commit 5b3e29b
 - Phones: the menu bar at the top of the Nornir Sea page, the Windfield page, the Windfield spot pages and the Derwent
   case study now sits below the phone's clock and battery. The pages draw up under the status bar, and the menu bar
   had no room left for it, so on iPhone it was hidden and blurred behind it. The Products menu and links to sections
