@@ -879,7 +879,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.68.0', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.68.1', APP_DATE = '18 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1788,22 +1788,22 @@ function draw() {
     tshx.setTransform(1, 0, 0, 1, 0, 0); tshx.imageSmoothingEnabled = true; tshx.drawImage(tg, 0, 0, tsh.width, tsh.height);
     wm.width = tsh.width; wm.height = tsh.height;
     if (fillWater(wmx, dpr)) { tshx.globalCompositeOperation = 'destination-in'; tshx.drawImage(wm, 0, 0); tshx.globalCompositeOperation = 'source-over'; }
-    fx.setTransform(1, 0, 0, 1, 0, 0); fx.globalAlpha = TSHA / 255; fx.drawImage(tsh, 0, 0); fx.globalAlpha = 1; fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tideLayer(true);
   } else if ($('lTShade').checked && !noClip) {    // fallback without WebGL: sampled every 6 px, blended between model cells
     const g = 6, tw = Math.ceil(W / g), th = Math.ceil(H / g); tcan.width = tw; tcan.height = th;
     const img = tx.createImageData(tw, th), d = img.data;
     for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
       const ll = map.unproject([(i + .5) * g, (j + .5) * g]), kt = shadeKt(ll.lng, ll.lat); if (kt == null) continue;
       const c = tcol(kt), o = (j * tw + i) * 4;
-      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = TSHA;
+      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
     }
     tx.putImageData(img, 0, 0);
     tsh.width = Math.round(W * dpr); tsh.height = Math.round(H * dpr);
     tshx.setTransform(dpr, 0, 0, dpr, 0, 0); tshx.imageSmoothingEnabled = true; tshx.drawImage(tcan, 0, 0, tw * g, th * g);
     wm.width = tsh.width; wm.height = tsh.height;        // all the water painted once, then one clip
     if (fillWater(wmx, dpr)) { tshx.setTransform(1, 0, 0, 1, 0, 0); tshx.globalCompositeOperation = 'destination-in'; tshx.drawImage(wm, 0, 0); tshx.globalCompositeOperation = 'source-over'; }
-    fx.setTransform(1, 0, 0, 1, 0, 0); fx.drawImage(tsh, 0, 0); fx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
+    tideLayer(true);
+  } else tideLayer(false);
   sx.setTransform(dpr, 0, 0, dpr, 0, 0); sx.clearRect(0, 0, W, H);
   if ($('lTide').checked) tideArrows(sx);
   if (D && !D.wf) { const [rx, ry] = G2S(...EN2G(D.ref[0], D.ref[1]));
@@ -2084,6 +2084,24 @@ function addWindLayer() {
     if (!map.getSource(id)) map.addSource(id, { type: 'canvas', canvas: cv, animate: false, coordinates: coords });
     if (!map.getLayer(id)) map.addLayer({ id, type: 'raster', source: id, minzoom: z[0], maxzoom: z[1], paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, firstSym?.id);
   }
+}
+// tide shading inside the map (1.68.1), like the wind shading: under the coastline labels and the Places icons. It used
+// to be painted on a sheet over the whole map, which covered the mooring and club pins. The shading is still drawn for
+// the screen (tsh); this layer just pins that picture to the corners of the current view (the map never rotates or tilts)
+function tideLayer(show) {
+  if (!map || !map.getStyle()) return;
+  try {
+    if (!show || !tsh.width || !tsh.height) { if (map.getLayer('tideshade')) map.setLayoutProperty('tideshade', 'visibility', 'none'); return; }
+    const co = [[0, 0], [W, 0], [W, H], [0, H]].map(q => { const l = map.unproject(q); return [l.lng, l.lat]; });
+    let src = map.getSource('tideshade');
+    if (!src) { map.addSource('tideshade', { type: 'canvas', canvas: tsh, animate: false, coordinates: co }); src = map.getSource('tideshade'); }
+    if (!map.getLayer('tideshade')) {
+      const firstSym = map.getStyle().layers.find(l => l.type === 'symbol');
+      map.addLayer({ id: 'tideshade', type: 'raster', source: 'tideshade',
+        paint: { 'raster-opacity': TSHA / 255, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, firstSym?.id);
+    } else map.setLayoutProperty('tideshade', 'visibility', 'visible');
+    src.setCoordinates(co); src.play(); map.triggerRepaint(); map.once('render', () => src.pause());
+  } catch (e) { console.warn('tide shading layer', e); }
 }
 function refreshWindLayer() {
   if (map && !map.getSource('windshade')) addWindLayer();
