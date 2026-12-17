@@ -619,12 +619,11 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="lbl">HEIGHT <span>above the water or ground</span></div>
         <div class="seg pills" id="hts"><button data-h="10" type="button">10 m</button><button data-h="50" type="button">50 m</button><button data-h="100" type="button">100 m</button></div>
         <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
+        <label class="tog" style="margin-top:12px">Venue follows forecast<input type="checkbox" id="follow"></label>
         <div class="lbl" style="margin-top:14px">WIND DIRECTION <span id="caseNote"></span></div>
         <div class="row"><div class="big" id="dirv">–</div><input type="range" id="mdir" min="0" max="359" step="1" value="292" aria-label="Wind direction in degrees (where the wind comes from)"></div>
-        <label class="tog">Direction follows forecast<input type="checkbox" id="dirFollow"></label>
         <div class="lbl" style="margin-top:14px" id="refLbl">REFERENCE WIND <span>mid-river, Sandy Bay–Bellerive</span></div>
         <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Reference wind in knots"></div>
-        <label class="tog">Speed follows forecast<input type="checkbox" id="follow"></label>
         <p class="note" id="localNote" hidden></p>
         <div id="obsBox" hidden><label class="tog">Follow a weather station<select id="obsSel" aria-label="Weather station to follow"><option value="">Off</option></select></label>
         <p class="note" id="obsNote"></p></div>
@@ -806,15 +805,15 @@ function updLegend() {                // wind key when wind is shaded or its str
 }
 
 let D, nx, ny, N, dem, isW, C = {}, shade, paths, labels, TD;
-const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('model') || 'ecmwf', follow: !!store('follow'),
-  h: [10, 50, 100].includes(+store('height')) ? +store('height') : 10, dirFollow: store('dirFollow') !== false, mdir: +(store('mdir') ?? 292),
+const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('model') || 'ecmwf', follow: store('vfollow') ?? (store('follow') || store('dirFollow') !== false),
+  h: [10, 50, 100].includes(+store('height')) ? +store('height') : 10, dirFollow: true, mdir: +(store('mdir') ?? 292),
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 // the boat's track (see GPS below): [lon, lat, time] points, kept on this device
 const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: null, saved: 0 };
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.59.0', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.60.0', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1129,11 +1128,12 @@ function driveDir(v, ms, user) {
 }
 { let raf = 0;
   $('mdir').addEventListener('input', () => { S.mdir = +$('mdir').value; store('mdir', S.mdir);
-    if (S.dirFollow) { S.dirFollow = false; store('dirFollow', false); $('dirFollow').checked = false; }
+    if (S.follow) followOff();
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; driveDir(null, null, true); }); }); }
-$('dirFollow').checked = S.dirFollow;
-$('dirFollow').onchange = () => { S.dirFollow = $('dirFollow').checked; store('dirFollow', S.dirFollow);
-  if (S.dirFollow) selectHour(Math.max(0, S.sel), false); else { S.mdir = +$('mdir').value; store('mdir', S.mdir); driveDir(null, null, true); } };
+S.dirFollow = S.follow;
+// "Venue follows forecast": one switch for both the wind direction (which model) and the speed. Moving either slider by
+// hand turns it off.
+function followOff() { S.follow = S.dirFollow = false; store('vfollow', false); $('follow').checked = false; LOCALKN = null; localNote(); }
 async function chooseVenue(key) {
   if (key === 'forecast') { D = null; VENUE = null; return; }      // the worldwide forecast: no venue model
   const hit = VCACHE.get(key);
@@ -2699,8 +2699,9 @@ function localNote() {
   if (LOCALKN != null) el.textContent = `Set from the forecast at ${FCBOAT ? 'your boat' : 'the spot you tapped'}: ${LOCALKN} kn there at 10 m.`;
 }
 function setKn(v, repaint = true) { S.kn = v; store('kn', v); $('ref').value = v; $('refv').innerHTML = `${v}<small>kn</small>`; if (repaint) { paintField(); updateReadouts(); } }
-$('ref').addEventListener('input', () => { LOCALKN = null; localNote(); setKn(+$('ref').value); });
-$('follow').checked = S.follow; $('follow').onchange = () => { S.follow = $('follow').checked; store('follow', S.follow); if (S.follow) selectHour(Math.max(0, S.sel), false); else { LOCALKN = null; localNote(); } };
+$('ref').addEventListener('input', () => { if (S.follow) followOff(); LOCALKN = null; localNote(); setKn(+$('ref').value); });
+$('follow').checked = S.follow; $('follow').onchange = () => { S.follow = S.dirFollow = $('follow').checked; store('vfollow', S.follow);
+  if (S.follow) selectHour(Math.max(0, S.sel), false); else { LOCALKN = null; localNote(); S.mdir = +$('mdir').value; store('mdir', S.mdir); driveDir(null, null, true); } };
 $('lColour').onchange = () => { paintField(); updLegend(); clearP(); };
 $('lArrows').onchange = draw; $('lTide').onchange = draw;
 $('lTShade').onchange = () => { draw(); updLegend(); };
