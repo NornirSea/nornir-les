@@ -151,7 +151,7 @@ html.night .fcNow.away{color:#0a0101}
 .fmMenu button[aria-selected=true]{background:rgba(255,255,255,.08)}.fmMenu button[aria-selected=true]::after{content:"✓";color:var(--sig)}
 .fmMenu button:disabled{color:var(--mute);cursor:default}.fmMenu button small{font:500 12px var(--txt);color:var(--mute)}
 .svH{font:600 12px var(--num);letter-spacing:.06em;color:var(--mute);margin:14px 0 4px;display:flex;justify-content:space-between}.svH:first-of-type{margin-top:2px}
-#svTabs{margin:2px 0 10px}#svTabs button{font-size:14px;min-height:36px}.svPane{animation:svDrop .18s ease-out}@keyframes svDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#svTabs{margin:2px 0 10px}#svTabs button{font-size:14px;min-height:36px;white-space:nowrap}.svPane{animation:svDrop .18s ease-out}@keyframes svDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .svItem{border-top:1px solid var(--line);padding:9px 0 8px}.svItem.on b{color:var(--cur)}
 .svTop{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.svTop b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .svTop span,.svSub{color:var(--mute);font-size:12.5px;white-space:nowrap}.svSub{margin-top:2px}
@@ -663,10 +663,10 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       </section>
       <section class="card" id="pSaved">
         <div class="lbl">SAVED</div>
-        <div class="seg" id="svTabs" role="tablist"><button type="button" data-s="svpTracks" aria-pressed="true">Tracks</button><button type="button" data-s="svpWpts" aria-pressed="false">Waypoints</button><button type="button" data-s="svpCharts" aria-pressed="false">Offline charts</button></div>
+        <div class="seg" id="svTabs" role="tablist"><button type="button" data-s="svpTracks" aria-pressed="true">Tracks</button><button type="button" data-s="svpWpts" aria-pressed="false">Waypoints</button><button type="button" data-s="svpCharts" aria-pressed="false" aria-label="Offline charts">Charts</button></div>
         <div class="svPane" id="svpTracks"><div id="svTracks"><p class="note" style="margin-top:0">Tracks you save when you stop tracking show here.</p></div></div>
         <div class="svPane" id="svpWpts" hidden><p class="note" style="margin-top:0">Your saved waypoints will show here.</p></div>
-        <div class="svPane" id="svpCharts" hidden><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div>
+        <div class="svPane" id="svpCharts" hidden><div class="svH">OFFLINE CHARTS</div><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div>
       </section>
       <section class="card show" id="pBoat">
         <div class="lbl">BOAT</div>
@@ -812,7 +812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.61.0', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.61.1', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
