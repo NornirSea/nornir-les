@@ -1,4 +1,4 @@
-## Studio prototype 0.10 (17 Dec 2026) · commit HASH
+## Studio prototype 0.10 (17 Dec 2026) · commit c3ff86e
 - The Hobart region model now reads the wind speed you choose as the wind on the open Derwent off Sandy Bay (10 m),
   where the TasPorts-tuned sensors are, instead of the wind entering the model over land at its edge. The map shows
   exactly the chosen speed there and the model's own pattern everywhere else (eg about 1.5x out in Storm Bay in a WNW,
