@@ -626,6 +626,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Reference wind in knots"></div>
         <label class="tog">Speed follows forecast<input type="checkbox" id="follow"></label>
         <p class="note" id="localNote" hidden></p>
+        <div id="obsBox" hidden><label class="tog">Follow a weather station<select id="obsSel" aria-label="Weather station to follow"><option value="">Off</option></select></label>
+        <p class="note" id="obsNote"></p></div>
         <p class="note" id="windNote"></p>
         <div class="seg" id="cases" hidden></div>
         </div>
@@ -812,7 +814,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.58.0', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.59.0', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -937,6 +939,79 @@ function wfLocal(name, ll) {
   const c = C[name]; if (!c) return null;
   if (c.mix) { const a = one(Math.round(C[c.mix[0]]?.dir_from)), b = one(Math.round(C[c.mix[1]]?.dir_from)); return a && b ? (a + b) / 2 : a || b; }
   return one(Math.round(c.dir_from));
+}
+// ---------- following a weather station (built in, switched off until a licensed live feed is connected)
+// OBS.feed: URL of a licensed live observations feed, JSON {stations: [{id, name, lat, lon, h (m above ground), t (ISO time),
+// d (deg, 10-min mean), w (kn, 10-min mean), g (kn, gust), cal (optional factor: measured / modelled at the station)}]}. Off (null) for everyone until the licence is in place; for
+// testing it can be set on one device with localStorage 'nornir.obsFeed'.
+// How it works (Hobart region model): each direction's model gives the wind at the station's spot and height, turned and
+// slowed by the land just as the station is. The reading's direction picks the model (or blend of the two) whose wind at
+// the station matches it, so a station's own lean (eg Hobart reading 20-30 deg off the water) is allowed for; the speed is
+// set so the model shows the station's 10-minute wind there. Only for the current hour; readings over 90 minutes old are
+// ignored (the forecast is used instead) and their age is always shown.
+const OBS = { feed: (() => { try { return localStorage.getItem('nornir.obsFeed'); } catch (e) { return null; } })(), data: null, at: 0 };
+function wfAt(name, lat, lon, h) {          // a modelled direction's wind at a station: {r: share of the anchor wind, d: from}
+  const run = D?.wfRuns?.find(x => 'WF' + Math.round(x.r.direction) === name); if (!run) return null;
+  const d = run.d, key = `${lat},${lon},${h}`; run.st = run.st || {};
+  if (key in run.st) return run.st[key];
+  run.R0 = run.R0 || b64u8(d.ratio[0]); run.W = run.W || b64u8(d.water);
+  if (run.anc == null) run.anc = D.wf.anchor ? wfAnchor(d, D.wf.anchor, run.R0, run.W) : 1;
+  const hs = d.heights || [10], k = hs.reduce((b, z, i) => Math.abs(z - Math.min(h, 50)) < Math.abs(hs[b] - Math.min(h, 50)) ? i : b, 0);
+  const R = b64u8(d.ratio[k]), Dd = b64u8(d.dir[k]);
+  const [[tlx, tly], [trx, try_], , [blx, bly]] = d.corners, kx = 111.32 * Math.cos(lat * deg), rv = []; let sx = 0, sy = 0;
+  for (let j = 0; j < d.ny; j++) for (let i = 0; i < d.nx; i++) {
+    const q = j * d.nx + i; if (R[q] === 255) continue;
+    const fx = (i + .5) / d.nx, fy = (j + .5) / d.ny, lo = tlx + fx * (trx - tlx) + fy * (blx - tlx);
+    if (Math.abs(lo - lon) * kx > .25) continue;
+    const la = tly + fx * (try_ - tly) + fy * (bly - tly);
+    if (Math.abs(la - lat) * 111.32 > .25) continue;          // a 500 m box: the station's own cell can be a cliff or a roof
+    rv.push(R[q]); const a = Dd[q] * 2 * Math.PI / 256; sx += Math.sin(a); sy += Math.cos(a);
+  }
+  return run.st[key] = rv.length ? { r: (rv.sort((a, b) => a - b), rv[rv.length >> 1] / 100 / run.anc), d: (Math.atan2(sx, sy) * 180 / Math.PI + 360) % 360 } : null;
+}
+// the true wind direction (as the models are named) and the model's share at the station, for a station reading's direction
+function obsMatch(st) {
+  const cs = (D?.cases || []).filter(c => /^WF\d/.test(c.name)).map(c => ({ c, m: wfAt(c.name, st.lat, st.lon, st.h ?? 10) })).filter(x => x.m);
+  if (!cs.length) return null;
+  // the two models whose wind at the station lies either side of the reading (going round the compass)
+  let lo = null, hi = null;
+  for (const x of cs) { const cw = (x.m.d - st.d + 720) % 360, ccw = (st.d - x.m.d + 720) % 360;
+    if (!hi || cw < hi.g) hi = { ...x, g: cw }; if (!lo || ccw < lo.g) lo = { ...x, g: ccw }; }
+  if (lo.c === hi.c || lo.g + hi.g > 120) {              // nothing either side: the nearest
+    const b = lo.g <= hi.g ? lo : hi; return { d: b.c.dir_from, r: b.m.r, far: Math.min(lo.g, hi.g) };
+  }
+  const w = hi.g / (lo.g + hi.g), span = (hi.c.dir_from - lo.c.dir_from + 360) % 360;
+  return { d: (lo.c.dir_from + (1 - w) * span + 360) % 360, r: w * lo.m.r + (1 - w) * hi.m.r, far: 0 };
+}
+function obsApply() {
+  const box = $('obsBox'); if (!box) return false;
+  box.hidden = !(OBS.feed && D?.wf?.anchor);
+  const id = $('obsSel').value, st = id && OBS.data?.stations?.find(x => String(x.id) === id);
+  if (box.hidden || !id) { $('obsNote').textContent = ''; return false; }
+  if (!st) { $('obsNote').textContent = 'No reading from this station yet.'; return false; }
+  const age = Math.round((Date.now() - Date.parse(st.t)) / 60e3);
+  if (S.sel !== nowIdx()) { $('obsNote').textContent = `Station readings are used for the current hour only (last reading ${age} min ago).`; return false; }
+  if (!(age <= 90) || st.w == null) { $('obsNote').textContent = `${st.name}: last reading ${age} min ago, too old: the map follows the forecast.`; return false; }
+  if (st.w < 3 || st.d == null) { $('obsNote').textContent = `${st.name}: ${st.w ?? 0} kn ${age} min ago, too light to set a direction: the map follows the forecast.`; return false; }
+  const m = obsMatch(st); if (!m || !m.r) { $('obsNote').textContent = `${st.name} is outside this model.`; return false; }
+  // a station among buildings or trees reads far less than the model's 100 m cells show there: each station needs a factor
+  // (st.cal, from past readings against the model) before it can set the speed; without one, very sheltered spots are refused
+  const r = m.r * (st.cal || 1);
+  if (!st.cal && m.r < 0.4) { $('obsNote').textContent = `${st.name} is too sheltered in the model to set the speed from. Pick a station on the water.`; return false; }
+  const k = dirCase(m.d); if (k && k !== S.cur) setCase(k, false, false);
+  LOCALKN = null; localNote();
+  setKn(Math.max(1, Math.round(st.w / r)), false);
+  $('obsNote').textContent = `${st.name}, ${age} min ago: ${Math.round(st.w)} kn from ${d3(st.d)}°${st.g != null ? ` (gusts ${Math.round(st.g)})` : ''}. ` +
+    `The map shows the ${Math.round(m.d)}° wind that reads like that at the station` + (m.far > 30 ? ', though no model matches it closely.' : '.');
+  return true;
+}
+async function obsPoll() {
+  if (!OBS.feed) return;
+  try { OBS.data = await (await fetch(OBS.feed, { cache: 'no-store' })).json(); OBS.at = Date.now(); } catch (e) { return; }
+  const sel = $('obsSel'); let cur = sel.value; if (!cur) try { cur = localStorage.getItem('nornir.obsSel') || ''; } catch (e) {}
+  sel.innerHTML = '<option value="">Off</option>' + (OBS.data.stations || []).map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+  sel.value = (OBS.data.stations || []).some(x => String(x.id) === cur) ? cur : '';
+  if (sel.value && S.sel === nowIdx()) selectHour(S.sel, false);
 }
 function wfCases(h) {
   const out = {};
@@ -2532,6 +2607,7 @@ function selectHour(i, scroll) {
     setKn(Math.max(1, Math.round(D ? (r ? v.w / r : v.w) : f.w)), false);
   }
   localNote();
+  obsApply();                               // a followed weather station overrides the forecast for the current hour
   $('selHour').innerHTML = selLabel(h.ms); $('fcDay').textContent = fmtDay(h.ms);
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
   $('fcNow').classList.toggle('away', i !== nowIdx());
@@ -2992,6 +3068,8 @@ async function refreshForecast() {
   selectHour(i >= 0 ? i : 0, false);
 }
 setInterval(refreshForecast, 60e3);
+if (OBS.feed) { obsPoll(); setInterval(obsPoll, 5 * 60e3); }
+$('obsSel').onchange = () => { try { localStorage.setItem('nornir.obsSel', $('obsSel').value); } catch (e) {} selectHour(Math.max(0, S.sel), false); };
 document.addEventListener('visibilitychange', refreshForecast);
 
 // ---------- go
