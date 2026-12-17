@@ -878,7 +878,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.66.2', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.66.3', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3006,8 +3006,8 @@ const MOOR = (() => {
   });
 })();
 // Yacht and sailing clubs: visitor details in brief, from each club's own website, MAST's cruising pages and council directories
-// (December 2026). Positions checked against OpenStreetMap and satellite imagery (1.66.1); approx: true where the clubhouse
-// isn't marked on any map and was picked from imagery, so the pop-up says the pin may be a little off.
+// (December 2026). Positions checked against OpenStreetMap and satellite imagery (1.66.1); approx: true would add a
+// 'may be a little off' note to the pop-up (no club needs it now).
 const CLUBS = [
   // name, region, [lon, lat], approx, { address, about (for visitors), phone: [[label, number]], email, web }
   ['Royal Yacht Club of Tasmania', 'Hobart', [147.33248, -42.89778], false, { addr: '15 Marieville Esplanade, Sandy Bay',
@@ -3051,7 +3051,7 @@ const CLUBS = [
   ['Port Esperance Sailing Club', 'Channel and Huon', [147.02254, -43.31829], false, { addr: 'Dover foreshore',
     about: 'Far-south club at Dover, with a new clubhouse built after the 2020 fire. Runs the Dover regatta at Easter.',
     web: 'https://www.revolutionise.com.au/portesperancesc' }],
-  ['Spring Bay Boat Club', 'East coast', [147.91637, -42.5112], true, { addr: 'Esplanade East, Triabunna',
+  ['Spring Bay Boat Club', 'East coast', [147.91625, -42.51291], false, { addr: '20 Esplanade East, Triabunna',
     about: 'Club marina on the east side of Triabunna harbour, next to the boat ramp. Casual berths in the council marina through the Port Control Officer.',
     phone: [['Port Control Officer (council marina)', '0422 808 166'], ['Club', '0418 588 295']], web: 'https://springbayboatclub.com.au/' }],
   ['Tamar Yacht Club, Launceston', 'Tamar', [147.13101, -41.43827], false, { addr: '7 Park Street, Launceston',
@@ -3066,7 +3066,7 @@ const CLUBS = [
   ['George Town Yacht Club', 'Tamar', [146.81901, -41.10943], false, { addr: '13 Esplanade North, George Town',
     about: 'The club pontoon, refurbished in 2024, welcomes visiting boats; the council\'s public pontoons at York Cove are close by.',
     phone: [['Club', '(03) 6382 2827']] }],
-  ['Deviot Sailing Club', 'Tamar', [146.93286, -41.23129], true, { addr: 'Deviot, West Tamar',
+  ['Deviot Sailing Club', 'Tamar', [146.93286, -41.23129], false, { addr: '556 Deviot Road, Deviot',
     about: 'Clubrooms on the west bank, just under 2 nm south of the Batman Bridge. Sails most Saturdays October to April; community social night on the third Friday of the month.',
     web: 'https://revolutionise.com.au/deviotsc' }],
   ['Mersey Yacht Club', 'North-west coast', [146.3696, -41.1895], false, { addr: 'Anchor Drive, East Devonport',
