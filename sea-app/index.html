@@ -857,7 +857,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.64.0', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.64.1', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2978,7 +2978,7 @@ const MOOR = (() => {
   return rows.map(([name, reg, a, am, o, om, x = {}]) => {
     const slug = name.toLowerCase().replace(/\(.*?\)|,.*$/g, '').trim().replace(/[^a-z0-9]+/g, '-'), k = seen[name] = (seen[name] || 0) + 1;
     n[slug] = (n[slug] || 0) + 1;               // the id stays put as long as the list keeps its order (notes hang off it)
-    return { id: `mast:${slug}-${n[slug]}`, layer: 'moor', name: 'MAST ' + (count[name] > 1 ? `${name} ${k}` : name), region: reg,
+    return { id: `mast:${slug}-${n[slug]}`, layer: 'moor', name: 'MAST Mooring ' + (count[name] > 1 ? `${name} ${k}` : name), region: reg,
       ll: [dm(o, om), -dm(a, am)], pos: `${a}°${am.toFixed(3).padStart(6, '0')}′S ${o}°${om.toFixed(3).padStart(6, '0')}′E`,
       len: x.len || 15, multi: x.multi || 14, wind: x.wind || 40, depth: x.depth || null, shallow: !!x.shallow };
   });
@@ -3117,9 +3117,9 @@ async function plMap() {
     map.addSource('places', { type: 'geojson', data: plGeo() });
     const font = MB.on ? ['DIN Pro Medium', 'Arial Unicode MS Regular'] : ['Noto Sans Regular'], dark = darkMap();
     map.addLayer({ id: 'pl_sel', type: 'circle', source: 'places', paint: { 'circle-color': '#ff6a1a', 'circle-opacity': ['case', ['boolean', ['feature-state', 'sel'], false], .35, 0],
-      'circle-stroke-color': '#ff6a1a', 'circle-stroke-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2, 0], 'circle-radius': 17, 'circle-translate': [0, -9] } });
+      'circle-stroke-color': '#ff6a1a', 'circle-stroke-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2, 0], 'circle-radius': 14, 'circle-translate': [0, -7] } });
     map.addLayer({ id: 'pl_pts', type: 'symbol', source: 'places', layout: { 'icon-image': ['concat', 'pl-', ['get', 'layer']], 'icon-anchor': 'bottom',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 5, .5, 9, .75, 12, 1], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 5, .4, 9, .6, 12, .8], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
       'text-field': ['step', ['zoom'], '', 9, ['get', 'name']], 'text-font': font, 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, .25], 'text-optional': true },
       paint: { 'text-color': dark ? '#ffe08a' : '#3d2c00', 'text-halo-color': dark ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)', 'text-halo-width': 1.4 } });
     plSel();
@@ -3149,7 +3149,7 @@ function plPop(id) {
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`;
   if (PLPOP) PLPOP.remove();
   PLPOP = new maplibregl.Popup({ className: 'wpop plPop', maxWidth: '290px', focusAfterOpen: false, closeOnClick: true,
-    offset: { bottom: [0, -34], 'bottom-left': [0, -34], 'bottom-right': [0, -34], top: [0, 2], 'top-left': [0, 2], 'top-right': [0, 2], left: [14, -18], right: [-14, -18] } }).setLngLat(p.ll).setHTML(html).addTo(map);
+    offset: { bottom: [0, -28], 'bottom-left': [0, -28], 'bottom-right': [0, -28], top: [0, 2], 'top-left': [0, 2], 'top-right': [0, 2], left: [12, -15], right: [-12, -15] } }).setLngLat(p.ll).setHTML(html).addTo(map);
   PLPOP.on('close', () => { PLPOP = null; });
   const el = PLPOP.getElement();
   el.querySelector('[data-a=more]').onclick = () => plOpen(id);
