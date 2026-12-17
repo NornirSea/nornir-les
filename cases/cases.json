@@ -1528,7 +1528,7 @@
        -15.0
       ]
      ],
-     "source": "WSW_P upper winds; neutral (measured air not stable in W hours)"
+     "source": "WSW_P upper winds; stable air as NW (free test 16 Dec 2026 matched the Derwent sensors; neutral air did not)"
     },
     "WNW": {
      "direction": 292.5,
