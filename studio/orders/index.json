@@ -689,6 +689,12 @@
     "lat": -43.0525,
     "lon": 147.59,
     "r_km": 68.0
+   },
+   "anchor": {
+    "lat": -42.89,
+    "lon": 147.355,
+    "r_km": 2.5,
+    "label": "the open Derwent off Sandy Bay"
    }
   },
   {

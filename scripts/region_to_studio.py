@@ -87,6 +87,8 @@ cl, co = info["circle"]["lat"], info["circle"]["lon"]; dla = np.degrees(R0 / 637
 order = dict(id=a.order_id, name=a.name, directions=dirs,           # the circle's bounds (for "fit to the model")
              bbox=[round(co - dlo, 5), round(cl - dla, 5), round(co + dlo, 5), round(cl + dla, 5)])
 of = os.path.join(odir, "order.json"); json.dump(order, open(of, "w"), indent=1)
+_old = next((x for x in json.load(open(os.path.join(a.orders, "index.json"))).get("orders", []) if x["id"] == a.order_id), {}) \
+    if os.path.exists(os.path.join(a.orders, "index.json")) else {}
 e = index(of, odir, os.path.join(a.orders, "index.json"))
 # the round outline, and (with --ref) the account(s) whose My models shows it (ids from the accounts database)
 idx = json.load(open(os.path.join(a.orders, "index.json")))
@@ -94,6 +96,8 @@ for o in idx["orders"]:
     if o["id"] == a.order_id:
         o["circle"] = dict(lat=info["circle"]["lat"], lon=info["circle"]["lon"], r_km=round(R0 / 1000, 3))
         o["directions"] = dirs          # exactly the directions whose files are here (all on this circle)
+        if _old.get("anchor"):          # the place the speed you choose applies to (set by hand; see the apps)
+            o["anchor"] = _old["anchor"]
         if a.ref:
             o["refs"] = sorted(set(o.get("refs", [])) | set(a.ref))
 json.dump(idx, open(os.path.join(a.orders, "index.json"), "w"), indent=1)

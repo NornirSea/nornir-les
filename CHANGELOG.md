@@ -1,3 +1,11 @@
+## Studio prototype 0.10 (17 Dec 2026) · commit HASH
+- The Hobart region model now reads the wind speed you choose as the wind on the open Derwent off Sandy Bay (10 m),
+  where the TasPorts-tuned sensors are, instead of the wind entering the model over land at its edge. The map shows
+  exactly the chosen speed there and the model's own pattern everywhere else (eg about 1.5x out in Storm Bay in a WNW,
+  as the Bureau's island stations show). Only models given an anchor change; every other Windfield model is as before.
+- Nornir Sea 1.57.0: the same for the Hobart region model there.
+- Speed: about 0.05 s extra when a direction first opens. Download size: no change.
+
 ## Studio prototype 0.9 (16 Dec 2026) · commit 7b55eed
 - New starting prices for a 6 × 6 km area: A$8 at 200 m, A$12 at 100 m, A$18 at 50 m (each extra direction A$3 / A$5 /
   A$8). Larger areas still get cheaper per km², but never below about 3 times their estimated running cost per direction,

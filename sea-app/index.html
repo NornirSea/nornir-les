@@ -811,7 +811,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.56.1', APP_DATE = '14 Dec 2026';
+const APP_VERSION = '1.57.0', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -896,10 +896,26 @@ const VCACHE = new Map();                   // venues opened this session, ready
 // a Windfield model's directions at one height: each comes on its own grid, turned to face its wind, with levels at
 // (k + 0.5) x its layer depth (eg 10, 30, 50 m or 20, 60, 100 m). Between levels: log-height interpolation; below the lowest
 // (10 m from a 20 m level): the surface law, roughness 0.2 mm over water and 10 cm over land.
+// A model can be set to read the speed chosen as the wind at one place (its anchor, eg the open Derwent for the Hobart
+// region model) instead of its inflow wind: each direction is divided by its median 10 m share over the water there.
+function wfAnchor(d, an, R0, Wt) {
+  const [[tlx, tly], [trx, try_], , [blx, bly]] = d.corners, kx = 111.32 * Math.cos(an.lat * deg), v = [];
+  for (let j = 0; j < d.ny; j++) for (let i = 0; i < d.nx; i++) {
+    const q = j * d.nx + i; if (Wt[q] < 50 || R0[q] === 255) continue;
+    const fx = (i + .5) / d.nx, fy = (j + .5) / d.ny;
+    const lon = tlx + fx * (trx - tlx) + fy * (blx - tlx), lat = tly + fx * (try_ - tly) + fy * (bly - tly);
+    if (Math.hypot((lon - an.lon) * kx, (lat - an.lat) * 111.32) <= an.r_km) v.push(R0[q]);
+  }
+  if (v.length < 20) return 1;
+  v.sort((a, b) => a - b); return v[v.length >> 1] / 100;
+}
 function wfCases(h) {
   const out = {};
-  for (const { r, d, EN } of D.wfRuns) {
+  for (const run of D.wfRuns) {
+    const { r, d, EN } = run;
     const hs = d.heights || [10], Rs = d.ratio.map(b64u8), Ds = d.dir.map(b64u8), Wt = b64u8(d.water), [TL, TR, , BL] = d.corners.map(EN);
+    if (run.anc == null) run.anc = D.wf.anchor ? wfAnchor(d, D.wf.anchor, Rs[0], Wt) : 1;
+    const ac = 1 / run.anc;
     let k0 = 0, k1 = 0, w = 0; const low = h <= hs[0], top = hs.length - 1;
     if (!low) { if (h >= hs[top]) k0 = k1 = top; else { k0 = hs.findIndex((z, i) => z <= h && h < hs[i + 1]); k1 = k0 + 1; w = Math.log(h / hs[k0]) / Math.log(hs[k1] / hs[k0]); } }
     const fW = low ? Math.log(h / 2e-4) / Math.log(hs[0] / 2e-4) : 1, fL = low ? Math.log(h / 0.1) / Math.log(hs[0] / 0.1) : 1;
@@ -916,7 +932,7 @@ function wfCases(h) {
       else { const s0 = Rs[k0][q] / 100, s1 = Rs[k1][q] / 100, a0 = Ds[k0][q] * A, a1 = Ds[k1][q] * A;
         sx = (1 - w) * s0 * Math.sin(a0) + w * s1 * Math.sin(a1); sy = (1 - w) * s0 * Math.cos(a0) + w * s1 * Math.cos(a1);
         const m = Math.hypot(sx, sy) || 1; sx /= m; sy /= m; v = (1 - w) * s0 + w * s1; }
-      rel[g] = v; ue[g] = -sx * v; vn[g] = -sy * v; valid.push(g);
+      v *= ac; rel[g] = v; ue[g] = -sx * v; vn[g] = -sy * v; valid.push(g);
     }
     const name = 'WF' + Math.round(r.direction);
     out[name] = { name, label: `${pt(r.direction)} (${d3(r.direction)}°)`, dir_from: r.direction, rel, ue, vn, valid };
@@ -1040,7 +1056,7 @@ function applyVenue() {                     // the Wind panel and title for the 
   $('venueLock').hidden = !!D || fcOnly;
   $('venueLockT').textContent = signedIn ? 'Your account doesn\'t include the Hobart reach wind model at the moment.' : 'Sign in or create a free account to use the Hobart reach wind model. Nornir Sea is in beta and accounts are free.';
   $('venueLockB').hidden = !!signedIn; $('venueLockB').onclick = () => openAcct();
-  $('refLbl').innerHTML = D?.wf ? 'WIND SPEED <span>the model\'s inflow wind, 10 m</span>' : REF0;
+  $('refLbl').innerHTML = D?.wf ? (D.wf.anchor ? `WIND SPEED <span>on ${D.wf.anchor.label}, 10 m</span>` : 'WIND SPEED <span>the model\'s inflow wind, 10 m</span>') : REF0;
   $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : fcOnly ? 'Worldwide forecast wind (ECMWF), tides and currents' : 'Sailing wind, tides and currents';
   $('brandCredit').innerHTML = D && !D.wf ? CREDIT0 : (D?.wf ? 'Wind: Windfield model (PALM over Copernicus DEM, ESA WorldCover). ' : '')
     + 'Currents: CSIRO TASSE Storm Bay model (CC BY 4.0); elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred"></span>.';
@@ -2236,7 +2252,7 @@ function updateReadouts() {
   if (S.probe) { const q = sample(S.probe[0] + .5, S.probe[1] + .5);
     if (q) { const where = q.water ? `on the water, ${HT()} m` : D.wf ? `over land, ${HT()} m above ground` : `over land ${Math.round(q.elev)} m up, ${D.landHigh ? Math.max(50, HT()) : HT()} m above ground`;
       const cur = q.cur ? ` · ${q.curSrc === 'tas' ? 'tidal current (statewide model)' : 'current'} ${(Math.hypot(...q.cur) * 1.944).toFixed(2)} kn to ${d3((Math.atan2(q.cur[0], q.cur[1]) * 180 / Math.PI + 360) % 360)}°` : '';
-      $('probe').innerHTML = q.kn != null ? `<b>${q.kn.toFixed(1)} kn</b> from ${d3(q.dir)}° ${pt(q.dir)} · ${Math.round(q.rel * 100)}% of ${D.wf ? 'the inflow wind' : 'reference'}<br><span style="color:var(--mute)">${where}${cur}</span>`
+      $('probe').innerHTML = q.kn != null ? `<b>${q.kn.toFixed(1)} kn</b> from ${d3(q.dir)}° ${pt(q.dir)} · ${Math.round(q.rel * 100)}% of ${D.wf ? (D.wf.anchor ? 'the wind on ' + D.wf.anchor.label : 'the inflow wind') : 'reference'}<br><span style="color:var(--mute)">${where}${cur}</span>`
         : `Outside the ${C[S.cur].name} wind model${cur}`; } else $('probe').textContent = 'No wind or current data here'; }
 }
 // ---------- tide panel
