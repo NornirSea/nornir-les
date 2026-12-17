@@ -879,7 +879,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.68.1', APP_DATE = '18 Dec 2026';
+const APP_VERSION = '1.68.2', APP_DATE = '18 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1730,7 +1730,7 @@ function paintField() {
 // ---------- water mask: the tide models store currents in ~250 m square cells, so on their own the tide
 // layers spill over the shore. They are clipped to the base map's own water shapes, which follow the coastline.
 // The map can't tilt or rotate, so the outline is built once (in Mercator units) and just scaled per frame.
-let WP = null, WPkey = '', WMgen = 0, WLA = null, WLkey = '', WLw = 0;
+let WP = null, WPkey = '', WMgen = 0, WLA = null, WLkey = '', WLw = 0, WLh = 0, WLV = null, WLX = null;
 const WSC = 2 ** 20, tsh = document.createElement('canvas'), tshx = tsh.getContext('2d'), wm = document.createElement('canvas'), wmx = wm.getContext('2d');
 const wl2 = document.createElement('canvas'), wlx = wl2.getContext('2d', { willReadFrequently: true });
 const waterSrc = () => map.getStyle()?.layers?.find(l => l['source-layer'] === 'water' && l.source)?.source;
@@ -1760,11 +1760,24 @@ function fillWater(ctx, s) {               // paint the water (opaque) into ctx 
 function waterAt() {                        // half-resolution water lookup for arrows and streaks
   waterPath(); const c = map.getCenter(), key = [c.lng, c.lat, map.getZoom(), W, H, WPkey].join();
   if (WLkey !== key) { WLkey = key; const w2 = Math.ceil(W / 2), h2 = Math.ceil(H / 2); wl2.width = w2; wl2.height = h2; WLw = w2;
-    WLA = fillWater(wlx, .5) ? wlx.getImageData(0, 0, w2, h2).data : null; }
+    WLA = fillWater(wlx, .5) ? wlx.getImageData(0, 0, w2, h2).data : null; WLh = h2;
+    const o = tOrigin(); WLV = { ox: o.x, oy: o.y, wd: tWorld() }; }
+  waterSync();
 }
-const isWater = (x, y) => { if (!WLA) return true; const i = ((y * .5) | 0) * WLw + ((x * .5) | 0); return WLA[i * 4 + 3] > 100; };
+// (1.68.2) the water lookup is a picture of the screen where the map last stopped. While the map moves it is shifted and
+// scaled to match (it used to be read as if the map hadn't moved, so the land showed as a 'ghost' where it had been)
+function waterSync() {
+  if (!WLV || !map) { WLX = null; return; }
+  const o = tOrigin(), k = tWorld() / WLV.wd;
+  WLX = (Math.abs(k - 1) < 1e-9 && Math.abs(o.x - WLV.ox) * WLV.wd < .01 && Math.abs(o.y - WLV.oy) * WLV.wd < .01) ? null
+    : { k: 1 / k, bx: (o.x - WLV.ox) * WLV.wd, by: (o.y - WLV.oy) * WLV.wd };
+}
+const isWater = (x, y) => { if (!WLA) return true;
+  if (WLX) { x = WLX.bx + x * WLX.k; y = WLX.by + y * WLX.k; if (x < 0 || y < 0 || x >= WLw * 2 || y >= WLh * 2) return true; }
+  const i = ((y * .5) | 0) * WLw + ((x * .5) | 0); return WLA[i * 4 + 3] > 100; };
 function draw() {
   if (!W || !map) return;
+  if (!map.isMoving()) waterAt(); else waterSync();
   fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H);
   const sc = D ? (updAffine(), gScale()) : 1;
   fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
@@ -2122,7 +2135,7 @@ function makeMap() {
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
   map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; });
-  map.on('moveend', fwUpdate);     // tide lines are tied to the map, so they just move with it
+  map.on('moveend', () => { fwUpdate(); draw(); });   // redraw with the coastline for where the map stopped     // tide lines are tied to the map, so they just move with it
   let wmT = 0;
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; draw(); }, 150); });   // more of the map's water arrived: redraw (the forecast shading uses it too)
