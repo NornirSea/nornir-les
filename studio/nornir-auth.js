@@ -76,6 +76,10 @@ const NA = (() => {
     async emailLink(email) { await call('otp', {query: '?redirect_to=' + encodeURIComponent(back()), body: {email, create_user: false}}); },
     async forgot(email) { await call('recover', {query: '?redirect_to=' + encodeURIComponent(back()), body: {email}}); },
     async setPassword(password) { const t = await token(); if (!t) throw new AuthError('Please sign in first.'); await call('user', {method: 'PUT', token: t, body: {password}}); },
+    // the person's name for notes (first name and last name, kept with the account): {first_name, last_name} or {}
+    async me() { const t = await token(); if (!t) return null; const j = await call('user', {method: 'GET', token: t}); return j.user_metadata || {}; },
+    async setName(first, last) { const t = await token(); if (!t) throw new AuthError('Please sign in first.');
+      const j = await call('user', {method: 'PUT', token: t, body: {data: {first_name: first, last_name: last}}}); return j.user_metadata || {first_name: first, last_name: last}; },
     async signOut() { const t = ses?.access_token; save(null); if (t) call('logout', {token: t, query: '?scope=local'}).catch(() => {}); },
     // back from an emailed link: the sign-in arrives in the address (#access_token=…&type=signup|magiclink|recovery)
     async fromLink() {

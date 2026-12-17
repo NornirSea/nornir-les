@@ -453,6 +453,34 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 }
 /* tablets and computers: no sign-in box in the Wind panel (the Sign in button on the name card does that job) */
 @media (min-width:601px){#venueLock{display:none!important}}
+/* Places: layer buttons, the list of places (each opens to its details and notes) */
+.field .sel{width:130px;min-height:34px;border-radius:8px;font-size:15px}
+#plLayers{margin:2px 0 10px;grid-auto-columns:auto}#plLayers button{font-size:14px;min-height:40px;white-space:nowrap;line-height:1.1;padding:0 6px}
+@media (max-width:420px){#plLayers button{font-size:13.5px;letter-spacing:0;padding:0 4px}}
+#plLayers button[aria-pressed=true]{box-shadow:inset 0 -2px 0 #ffc21a}
+#pPlaces{container-type:inline-size}@container (max-width:290px){#plLayers{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:1fr}#plLayers button{font-size:14px}}
+.plReg{font:600 12px var(--num);letter-spacing:.06em;color:var(--mute);margin:12px 0 4px}
+.plItem{border-top:1px solid var(--line)}
+.plItem>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;padding:4px 2px}
+.plItem>summary::-webkit-details-marker{display:none}
+.plItem>summary::before{content:'';flex:none;width:11px;height:11px;border-radius:50%;background:#ffc21a;border:2px solid #4a3600}
+.plItem>summary b{font:600 16px var(--num);letter-spacing:.02em;flex:1}
+.plItem>summary::after{content:'›';color:var(--mute);font-size:20px;transition:transform .15s}
+.plItem[open]>summary::after{transform:rotate(90deg)}
+.plItem[open]{padding-bottom:10px}.plBody{animation:svDrop .18s ease-out;padding:0 2px}
+.plWarn{color:var(--sig);font:600 13px var(--num);letter-spacing:.02em}
+.plRow{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:3px 0}.plRow span:first-child{color:var(--mute)}
+.plRules{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--ink)}.plRules li{margin:2px 0}
+.plMsg{font-size:13px;margin:8px 0 0;padding:7px 9px;border-radius:9px;background:var(--panel2)}.plMsg.bad{color:var(--sig);border:1px solid rgba(255,106,26,.45)}
+.plBtns{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}.plBtns .btn{min-height:36px;font-size:14px}
+.plSrc{font-size:12px;color:var(--mute);margin:8px 0 0}.plSrc a{color:var(--mute)}
+.plNotes{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}
+.plNote{background:var(--panel2);border-radius:9px;padding:8px 10px;margin:6px 0;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.plMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);font:500 12.5px var(--num);letter-spacing:.03em;margin-top:5px;white-space:normal}
+.plMeta button{border:0;background:none;color:var(--mute);font:600 12px var(--num);letter-spacing:.04em;cursor:pointer;padding:4px 2px;text-decoration:underline}
+.plForm textarea,.plForm input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font:15px var(--txt);color:var(--ink);-webkit-user-select:text;user-select:text}
+.plForm textarea{min-height:70px;resize:vertical;margin-top:6px}.plName{display:flex;gap:6px;margin-top:6px}
+.plForm .btn{margin-top:6px}
 /* Places and Saved: phones, tablets and computers (not phones held sideways) for now */
 @media (min-width:601px) and (max-width:900px) and (orientation:landscape), (min-width:1101px) and (orientation:portrait){#tabs [data-t=pPlaces],#tabs [data-t=pSaved],#pPlaces,#pSaved{display:none!important}}
 .fcGrab{display:none}
@@ -661,7 +689,10 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       </section>
       <section class="card" id="pPlaces">
         <div class="lbl">PLACES</div>
-        <p class="note" style="margin-top:0">Coming soon: anchorages, bar crossings, moorings and marinas, each with notes from sailors who have been there recently: holding, swell, depth on the bar, what has changed. Read them before you go somewhere new, and add your own when you leave. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p>
+        <div class="seg" id="plLayers" role="group" aria-label="Layers to show"><button type="button" data-l="moor" aria-pressed="false">Moorings</button><button type="button" data-l="anch" aria-pressed="false" disabled>Anchorages<small>soon</small></button><button type="button" data-l="mar" aria-pressed="false" disabled>Marinas<small>soon</small></button><button type="button" data-l="ramp" aria-pressed="false" disabled>Ramps<small>soon</small></button></div>
+        <p class="note" id="plNone" style="margin-top:0">Choose one or more layers to show them on the map and list them here.</p>
+        <div id="plList"></div>
+        <p class="note" id="plFoot">Mooring details are from Marine and Safety Tasmania (MAST). Notes come from other sailors and are not checked by Nornir or MAST: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p>
       </section>
       <section class="card" id="pSaved">
         <div class="lbl">SAVED</div>
@@ -673,6 +704,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <section class="card show" id="pBoat">
         <div class="lbl">BOAT</div>
         <div class="field"><span>Boat</span><input id="bName" value="Oceanis 300" aria-label="Boat name"></div>
+        <div class="field"><span>Length (m)</span><input id="bLen" inputmode="decimal" placeholder="9.1" aria-label="Boat length overall in metres"></div>
+        <div class="field"><span>Hulls</span><select class="sel" id="bHull" aria-label="Hull type"><option value="mono">Monohull</option><option value="multi">Multihull</option></select></div>
         <div class="field"><span>Draft (m)</span><input id="bDraft" inputmode="decimal" placeholder="1.6" aria-label="Draft in metres"></div>
         <div class="field"><span>GPS position</span><button class="btn" id="gpsBtn">Off</button></div>
         <p class="note" id="planNote"></p>
@@ -814,7 +847,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.62.1', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.63.0', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2035,7 +2068,7 @@ function makeMap() {
     a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); };
   map.once('load', attrib); map.once('idle', attrib);
   map.touchZoomRotate.disableRotation();
-  map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); });
+  map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); plMap(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
   map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; });
@@ -2043,7 +2076,8 @@ function makeMap() {
   let wmT = 0;
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; draw(); }, 150); });   // more of the map's water arrived: redraw (the forecast shading uses it too)
-  map.on('click', e => { if (MENUTAP) { MENUTAP = false; sheet(false); return; }   // a tap that closes a menu only closes it; tap again for the wind and current box
+  map.on('click', e => { if (MENUTAP) { MENUTAP = false; sheet(false); return; }
+    if (plTap(e)) return;                          // a tap on a mooring (Places) opens it   // a tap that closes a menu only closes it; tap again for the wind and current box
     S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
     if (isWater(e.point.x, e.point.y)) {        // the tide panel follows taps on the water: the Sullivans Cove gauge within 3 km of it, else the statewide model
       const nearGauge = Math.hypot((e.lngLat.lng - 147.3353) * Math.cos(42.886 * deg), e.lngLat.lat + 42.8858) * 111.2 < 3;
@@ -2901,6 +2935,185 @@ $('locBtn').onclick = () => { if (watch == null) { gpsStart(); trkBack(); } else
 // boat
 $('bName').value = store('bName') || 'Oceanis 300'; $('bDraft').value = store('bDraft') || '';
 $('bName').onchange = () => store('bName', $('bName').value); $('bDraft').onchange = () => store('bDraft', $('bDraft').value);
+$('bLen').value = store('bLen') || ''; $('bHull').value = store('bHull') || 'mono';
+$('bLen').onchange = () => { store('bLen', $('bLen').value); plRender(); }; $('bHull').onchange = () => { store('bHull', $('bHull').value); plRender(); };
+// ---------- Places: layers of places (MAST public cruising moorings first; anchorages, marinas and ramps to come). Each layer
+// shows its places on the map (a yellow dot and the name) and in the Places panel, where each opens to its details, a check of
+// your boat and the forecast against its limits, and notes from other sailors (Nornir accounts; supabase/places.sql).
+// Mooring positions and limits: MAST's public cruising moorings list (July 2024 flier and its facility pages).
+const MAST_URL = 'https://mast.tas.gov.au/facilities-moorings/public-cruising-moorings/';
+const MOOR = (() => {
+  const dm = (d, m) => d + m / 60, n = {};
+  // name, region, lat (deg, min S), lon (deg, min E), and limits where a mooring differs from the usual 15 m / 14 m / 40 kn
+  const rows = [
+    ['East Shelly Beach', 'East coast', 42, 33.960, 147, 53.603], ['East Shelly Beach', 'East coast', 42, 33.928, 147, 53.645], ['East Shelly Beach', 'East coast', 42, 33.992, 147, 53.638],
+    ['Coles Bay', 'East coast', 42, 7.708, 148, 17.629], ['Coles Bay', 'East coast', 42, 7.734, 148, 17.642],
+    ['Swansea', 'East coast', 42, 7.220, 148, 4.659],
+    ['Maria Island (shallow)', 'East coast', 42, 34.718, 148, 3.828, { len: 8, multi: 8, wind: 25, depth: 2.0, shallow: true }],
+    ['Maria Island (shallow)', 'East coast', 42, 34.738, 148, 3.826, { len: 8, multi: 8, wind: 25, depth: 2.0, shallow: true }],
+    ['Maria Island', 'East coast', 42, 34.747, 148, 3.785],
+    ['Binalong Bay', 'North-east coast', 41, 14.897, 148, 18.290], ['Binalong Bay', 'North-east coast', 41, 14.835, 148, 18.201],
+    ['Taranna', 'Tasman Peninsula', 43, 2.900, 147, 51.699], ['Nubeena', 'Tasman Peninsula', 43, 6.107, 147, 44.310, { depth: 3.5 }],
+    ['Port Arthur', 'Tasman Peninsula', 43, 9.026, 147, 51.208], ['Pirates Bay', 'Tasman Peninsula', 43, 1.925, 147, 56.547],
+    ['Dunalley', 'South-east coast', 42, 53.199, 147, 49.231], ['Dunalley', 'South-east coast', 42, 53.989, 147, 47.755],
+    ['Lewisham', 'South-east coast', 42, 50.344, 147, 36.435],
+    ['Adventure Bay', 'Bruny Island', 43, 22.002, 147, 20.806], ['Coalbins Bay, Recherche Bay', 'Far south', 43, 33.884, 146, 53.653],
+    ['Lady Barron', 'Flinders Island', 40, 12.782, 148, 14.958], ['Lady Barron', 'Flinders Island', 40, 12.748, 148, 15.046],
+    ['Port Davies (Emita)', 'Flinders Island', 40, 0.571, 147, 52.577],
+    ['Prime Seal Island', 'Flinders Island', 40, 4.117, 147, 45.827], ['Prime Seal Island', 'Flinders Island', 40, 4.079, 147, 45.855],
+    ['Trousers Point', 'Flinders Island', 40, 13.772, 148, 2.042],
+    ['Grassy Harbour', 'King Island', 40, 3.860, 144, 3.660], ['Grassy Harbour', 'King Island', 40, 3.857, 144, 3.787],
+  ];
+  const count = {}, seen = {}; for (const r of rows) count[r[0]] = (count[r[0]] || 0) + 1;
+  return rows.map(([name, reg, a, am, o, om, x = {}]) => {
+    const slug = name.toLowerCase().replace(/\(.*?\)|,.*$/g, '').trim().replace(/[^a-z0-9]+/g, '-'), k = seen[name] = (seen[name] || 0) + 1;
+    n[slug] = (n[slug] || 0) + 1;               // the id stays put as long as the list keeps its order (notes hang off it)
+    return { id: `mast:${slug}-${n[slug]}`, layer: 'moor', name: count[name] > 1 ? `${name} ${k}` : name, region: reg,
+      ll: [dm(o, om), -dm(a, am)], pos: `${a}°${am.toFixed(3).padStart(6, '0')}′S ${o}°${om.toFixed(3).padStart(6, '0')}′E`,
+      len: x.len || 15, multi: x.multi || 14, wind: x.wind || 40, depth: x.depth || null, shallow: !!x.shallow };
+  });
+})();
+const PL = { on: new Set(store('plLayers') || ['moor']), open: null, notes: new Map(), me: undefined, fc: new Map() };
+const plAll = () => MOOR.filter(p => PL.on.has(p.layer));
+const plFind = id => MOOR.find(p => p.id === id);
+const fmtNoteDay = ms => new Intl.DateTimeFormat('en-AU', { timeZone: HOB, day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
+function plBoat() { const len = parseFloat(String(store('bLen') || '').replace(',', '.')); return { len: len > 0 && len < 100 ? len : null, multi: store('bHull') === 'multi' }; }
+function plLenMsg(p) {
+  const b = plBoat(); if (b.len == null) return null;
+  const max = b.multi ? p.multi : p.len;
+  return b.len > max ? `Your boat (${b.len} m) is longer than this mooring allows (${max} m ${b.multi ? 'multihull' : 'monohull'}).` : null;
+}
+function plRender() {
+  for (const b of $('plLayers').children) b.setAttribute('aria-pressed', PL.on.has(b.dataset.l));
+  const list = plAll(); $('plNone').hidden = list.length > 0;
+  let html = '', reg = '';
+  for (const p of list.slice().sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name))) {
+    if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg.toUpperCase())}</div>`; }
+    const warn = plLenMsg(p);
+    html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><b>${esc(p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}</summary><div class="plBody"></div></details>`;
+  }
+  $('plList').innerHTML = html;
+  for (const d of $('plList').querySelectorAll('.plItem')) {
+    d.addEventListener('toggle', () => { if (d.open) { PL.open = d.dataset.id; for (const o of $('plList').querySelectorAll('.plItem[open]')) if (o !== d) o.open = false; plBody(d); plSel(); }
+      else if (PL.open === d.dataset.id) { PL.open = null; plSel(); } });
+    if (d.open) plBody(d);
+  }
+  plMap();
+}
+function plBody(d) {
+  const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), w = plLenMsg(p), row = (k, v) => `<div class="plRow"><span>${k}</span><span>${v}</span></div>`;
+  body.innerHTML = `<div class="plRow"><span>${esc(p.region)} · MAST public mooring</span><span></span></div>`
+    + row('Boats up to', p.len === p.multi ? `${p.len} m long` : `${p.len} m monohull, ${p.multi} m multihull`) + row('Wind rating', `${p.wind} kn`)
+    + (p.depth ? row('Depth at low tide', `about ${p.depth.toFixed(1)} m`) : '') + row('Position', p.pos)
+    + (w ? `<p class="plMsg bad">⚠ ${esc(w)}</p>` : '')
+    + `<p class="plMsg" id="plFc">Checking the forecast here…</p>`
+    + `<ul class="plRules">${p.shallow ? '<li>Shallow-draft boats only.</li>' : ''}<li>Yellow or orange buoy. First come, first served: it can't be booked.</li><li>Up to 4 hours during the day. Pick it up after 1 pm and you can stay until 9 am the next morning.</li>`
+    + `<li>No rafting up. Protect the head rope from chafe, and keep a close watch on the boat in bad weather.</li><li>You use it at your own risk.</li></ul>`
+    + `<div class="plBtns"><button type="button" class="btn" data-a="map">Show on map</button><button type="button" class="btn" data-a="fc">Forecast here</button></div>`
+    + `<p class="plSrc">From MAST's list of public cruising moorings: check <a href="${MAST_URL}" target="_blank" rel="noopener">their page</a> for the latest. Report a fault to MAST on 1300 135 513 or admin@mast.tas.gov.au.</p>`
+    + `<div class="plNotes"><div class="svH">NOTES FROM SAILORS</div><div class="plNList"></div></div>`;
+  body.querySelector('[data-a=map]').onclick = () => { sheet(false); map && map.flyTo({ center: p.ll, zoom: Math.max(map.getZoom(), 14) }); };
+  body.querySelector('[data-a=fc]').onclick = () => { sheet(false); FCBOAT = false; S.pll = p.ll.slice(); S.probe = D ? LL2G(p.ll[0], p.ll[1]).map(v => v | 0) : null;
+    map && map.flyTo({ center: p.ll, zoom: Math.max(map.getZoom(), 12) }); setForecastAt(S.pll); draw(); updateReadouts(); };
+  plFcCheck(p, body.querySelector('#plFc'));
+  plNotes(p, body.querySelector('.plNList'));
+}
+// the next 24 hours of forecast wind at the mooring against its wind rating (gusts count: the rating is the most it is built for)
+async function plFcCheck(p, el) {
+  let F; try { F = await pointForecast(p.ll); } catch (e) { el.textContent = 'No forecast here right now (offline?).'; return; }
+  if (!el.isConnected) return;
+  const now = Date.now(), hrs = (F.all || F.hours).filter(h => h.ms >= now - 3.6e6 && h.ms <= now + 24 * 3.6e6 && h.ecmwf && h.ecmwf.w != null);
+  if (!hrs.length) { el.textContent = 'No forecast here right now.'; return; }
+  const top = hrs.reduce((a, h) => (h.ecmwf.g ?? h.ecmwf.w) > (a.ecmwf.g ?? a.ecmwf.w) ? h : a), w = Math.max(...hrs.map(h => h.ecmwf.w)), g = top.ecmwf.g ?? w;
+  const when = `${fmtD(top.ms)} ${fmtH(top.ms)}`;
+  if (w > p.wind) { el.className = 'plMsg bad'; el.textContent = `⚠ Forecast wind up to ${Math.round(w)} kn here in the next 24 hours, above this mooring's ${p.wind} kn rating (${fmName('ecmwf')}).`; }
+  else if (g > p.wind) { el.className = 'plMsg bad'; el.textContent = `⚠ Gusts to ${Math.round(g)} kn forecast here (${when}), above this mooring's ${p.wind} kn rating (${fmName('ecmwf')}).`; }
+  else el.textContent = `Next 24 hours: wind up to ${Math.round(w)} kn, gusts ${Math.round(g)} kn, within this mooring's ${p.wind} kn rating (${fmName('ecmwf')}).`;
+}
+// ----- notes: read and written by signed-in accounts with Nornir Sea access (free in the beta); each shows first name, the first
+// letter of the last name and the date. Three reports from different people hide a note until Nornir looks at it.
+async function plMe() { if (PL.me !== undefined) return PL.me; try { PL.me = NA.me ? await NA.me() : null; } catch (e) { PL.me = null; } return PL.me; }
+async function plNotes(p, el, again) {
+  if (typeof NA === 'undefined' || !NA.user()) {
+    el.innerHTML = `<p class="note" style="margin-top:2px">Sign in to read notes from other sailors and add your own.</p><div class="plBtns"><button type="button" class="btn" data-a="in">Sign in</button></div>`;
+    el.querySelector('[data-a=in]').onclick = openAcct; return; }
+  if (!again) el.innerHTML = '<p class="note" style="margin-top:2px">Loading notes…</p>';
+  let rows;
+  try { rows = await NA.db(`places_notes?select=id,author,body,created_at,user_id&place=eq.${encodeURIComponent(p.id)}&order=created_at.desc&limit=50`); }
+  catch (e) { el.innerHTML = `<p class="note" style="margin-top:2px">Notes couldn't load: ${esc(e.message)}</p>`; return; }
+  if (!el.isConnected) return;
+  const me = NA.user().id;
+  el.innerHTML = (rows.length ? rows.map(r => `<div class="plNote" data-n="${esc(r.id)}">${esc(r.body)}<div class="plMeta"><span>${esc(r.author)} · ${fmtNoteDay(Date.parse(r.created_at))}</span>`
+      + (r.user_id === me ? '<button type="button" data-a="del">Delete</button>' : '<button type="button" data-a="rep">Report</button>') + '</div></div>').join('')
+      : '<p class="note" style="margin-top:2px">No notes yet. Been here lately? Add the first.</p>')
+    + `<div class="plForm"><div class="plName" hidden><input data-f="first" maxlength="40" placeholder="First name" aria-label="First name" autocomplete="given-name"><input data-f="last" maxlength="40" placeholder="Last name" aria-label="Last name" autocomplete="family-name"></div>`
+    + `<textarea data-f="body" maxlength="1000" placeholder="Holding, swell, the state of the buoy, what's changed…" aria-label="Your note"></textarea>`
+    + `<p class="note plWho" style="margin-top:4px"></p><button type="button" class="btn" data-a="add">Add note</button><p class="note plErr" hidden></p></div>`;
+  const who = el.querySelector('.plWho'), nm = el.querySelector('.plName'), err = el.querySelector('.plErr'), say = t => { err.textContent = t; err.hidden = !t; };
+  const m = await plMe(); if (!el.isConnected) return;
+  const named = m && m.first_name && m.last_name;
+  nm.hidden = !!named;
+  who.textContent = named ? `Shown as ${m.first_name} ${m.last_name[0].toUpperCase()}. with today's date.` : 'Your first name and the first letter of your last name show on your notes, with the date.';
+  for (const b of el.querySelectorAll('[data-a=rep]')) b.onclick = async () => {
+    const id = b.closest('.plNote').dataset.n; b.disabled = true;
+    try { await NA.db('places_note_reports', { method: 'POST', body: { note_id: id }, prefer: 'return=minimal' }); b.textContent = 'Reported, thanks'; }
+    catch (e) { b.textContent = /duplicate|already/i.test(e.message) ? 'Already reported' : 'Report failed'; } };
+  for (const b of el.querySelectorAll('[data-a=del]')) b.onclick = async () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete'; } }, 4000); return; }
+    b.disabled = true; try { await NA.db(`places_notes?id=eq.${encodeURIComponent(b.closest('.plNote').dataset.n)}`, { method: 'DELETE' }); plNotes(p, el, true); } catch (e) { say(e.message); b.disabled = false; } };
+  el.querySelector('[data-a=add]').onclick = async () => {
+    const t = el.querySelector('[data-f=body]').value.trim(), add = el.querySelector('[data-a=add]'); say('');
+    if (!t) { say('Write your note first.'); return; }
+    add.disabled = true;
+    try {
+      if (!nm.hidden) {
+        const f = el.querySelector('[data-f=first]').value.trim(), l = el.querySelector('[data-f=last]').value.trim();
+        if (!f || !l) { say('Add your first and last name. Only the first letter of your last name is shown.'); add.disabled = false; return; }
+        if (!NA.setName) throw new Error('The app has just updated: close and reopen it, then add your note.');
+        PL.me = await NA.setName(f, l);
+      }
+      await NA.db('places_notes', { method: 'POST', body: { place: p.id, body: t }, prefer: 'return=minimal' });
+      plNotes(p, el, true);
+    } catch (e) { say(e.message); add.disabled = false; } };
+}
+// ----- the map: a yellow dot for each place in the layers shown, its name from close in; tap one to open it in the panel
+function plGeo() { return { type: 'FeatureCollection', features: plAll().map(p => ({ type: 'Feature', id: MOOR.indexOf(p), properties: { id: p.id, name: p.name }, geometry: { type: 'Point', coordinates: p.ll } })) }; }
+function plMap() {
+  if (!map || !map.getStyle || !map.isStyleLoaded || !map.getStyle()) return;
+  const src = map.getSource('places');
+  if (src) { src.setData(plGeo()); plSel(); return; }
+  try {
+    map.addSource('places', { type: 'geojson', data: plGeo() });
+    const font = MB.on ? ['DIN Pro Medium', 'Arial Unicode MS Regular'] : ['Noto Sans Regular'], dark = darkMap();
+    map.addLayer({ id: 'pl_pts', type: 'circle', source: 'places', paint: { 'circle-color': '#ffc21a', 'circle-stroke-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#ff6a1a', '#4a3600'],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 11, 6, 15, 8], 'circle-stroke-width': ['case', ['boolean', ['feature-state', 'sel'], false], 3, 1.5] } });
+    map.addLayer({ id: 'pl_lbl', type: 'symbol', source: 'places', minzoom: 9, layout: { 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 12,
+      'text-anchor': 'top', 'text-offset': [0, .8], 'text-optional': true }, paint: { 'text-color': dark ? '#ffe08a' : '#3d2c00', 'text-halo-color': dark ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)', 'text-halo-width': 1.4 } });
+    plSel();
+  } catch (e) { console.warn('places', e); }
+}
+let PLSEL = null;
+function plSel() { if (!map || !map.getSource('places')) return;
+  if (PLSEL != null) try { map.setFeatureState({ source: 'places', id: PLSEL }, { sel: false }); } catch (e) {}
+  const p = PL.open && plFind(PL.open); PLSEL = p && PL.on.has(p.layer) ? MOOR.indexOf(p) : null;
+  if (PLSEL != null) try { map.setFeatureState({ source: 'places', id: PLSEL }, { sel: true }); } catch (e) {} }
+function plTap(e) {                                      // a tap on a place: open it in the Places panel (true = handled)
+  if (!map.getLayer('pl_pts')) return false;
+  const b = 10, f = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['pl_pts', 'pl_lbl'] })[0];
+  if (!f) return false;
+  plOpen(f.properties.id); return true;
+}
+function plOpen(id) {
+  const tab = [...$('tabs').children].find(b => b.dataset.t === 'pPlaces');
+  if (TABBED.matches && tab && tab.getAttribute('aria-pressed') !== 'true') tab.click(); else sheet(true);
+  if (PHONE.matches) sheet(true);
+  PL.open = id; plRender();
+  const d = $('plList').querySelector(`.plItem[data-id="${CSS.escape(id)}"]`); if (d) setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+}
+for (const b of $('plLayers').children) b.onclick = () => { if (b.disabled) return; const l = b.dataset.l;
+  PL.on.has(l) ? PL.on.delete(l) : PL.on.add(l); store('plLayers', [...PL.on]); plRender(); };
+if (typeof NA !== 'undefined') NA.onChange(() => { PL.me = undefined; if (PL.open) plRender(); });
+plRender();
 let GPSPREV = null; const GPSNOTE = $('gpsNote').textContent;
 // ---------- timer: a stopwatch with laps; kept on this device, so it keeps running if the app is closed and reopened
 const SW = Object.assign({ t0: null, acc: 0, laps: [] }, store('sw') || {});
