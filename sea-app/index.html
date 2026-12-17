@@ -127,7 +127,13 @@ html.night .fcNow.away{color:#0a0101}
 .tile b{display:block;font:600 12px var(--num);letter-spacing:.05em;color:var(--mute)}
 .tile span{font:700 30px/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tile span small{font-size:14px;color:var(--mute);margin-left:2px}
-.tile.cur span{color:var(--cur)}.tile.start{pointer-events:auto;cursor:pointer}.tile.start.live span{color:var(--sig)}
+.tile.cur span{color:var(--cur)}.tile.start{pointer-events:auto;cursor:pointer;position:relative}
+/* the latest laps, small, down the right of the timer tile (newest on top) */
+.tLaps{position:absolute;right:7px;top:4px;bottom:4px;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:1px;overflow:hidden;pointer-events:none}
+.tLaps[hidden]{display:none}.tLaps li{font:600 11px/1.15 var(--num);color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tLaps li i{font-style:normal;opacity:.7;margin-right:3px}.tLaps li:first-child{color:var(--ink)}
+/* narrow timer tiles (phones): just the newest lap, in place of the TIMER label */
+.tile.start{container-type:inline-size}@container (max-width:150px){.tLaps{top:5px;bottom:auto;left:9px;right:auto;align-items:flex-start}.tLaps li:not(:first-child){display:none}.tLaps li{font-size:12px;line-height:1.2}.tile.start.hasLaps>b{visibility:hidden}}.tile.start.live span{color:var(--sig)}
 .rail{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .rail button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.86);cursor:pointer;display:grid;place-items:center}
 /* the map credits (i), moved into the button column under night mode: small, and opens to the left only when tapped */
@@ -744,7 +750,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div class="tile"><b>COG</b><span id="iCog">–</span></div>
       <div class="tile cur"><b>SET / DRIFT</b><span id="iSet">–</span></div>
       <div class="tile cur rel"><b id="iRelL">TIDE vs COG</b><span id="iRel">–</span></div>
-      <div class="tile start" id="iStartT" role="button" tabindex="0" aria-label="Timer: tap for the timer controls" aria-expanded="false" aria-controls="swPop"><b>TIMER</b><span id="iStart">0:00</span></div>
+      <div class="tile start" id="iStartT" role="button" tabindex="0" aria-label="Timer: tap for the timer controls" aria-expanded="false" aria-controls="swPop"><b>TIMER</b><span id="iStart">0:00</span><ol class="tLaps" id="iLaps" aria-label="Laps" hidden></ol></div>
     </div>
     <!-- the timer's controls: only here, opened from the timer tile -->
     <div class="swPop" id="swPop" hidden>
@@ -857,7 +863,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.64.4', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.65.0', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3188,7 +3194,10 @@ const swFmt = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600),
   return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 const swSave = () => store('sw', SW);
 function swLaps() { const L = SW.laps; $('laps').hidden = !L.length;
-  $('laps').innerHTML = L.map((t, i) => `<li><span>Lap ${i + 1}</span><b>${swFmt(t - (i ? L[i - 1] : 0))}</b><small>${swFmt(t)}</small></li>`).reverse().join(''); }
+  $('laps').innerHTML = L.map((t, i) => `<li><span>Lap ${i + 1}</span><b>${swFmt(t - (i ? L[i - 1] : 0))}</b><small>${swFmt(t)}</small></li>`).reverse().join('');
+  // on the timer tile: the last three laps' own times, newest on top
+  $('iLaps').hidden = !L.length; $('iStartT').classList.toggle('hasLaps', L.length > 0);
+  $('iLaps').innerHTML = L.map((t, i) => `<li><i>L${i + 1}</i>${swFmt(t - (i ? L[i - 1] : 0))}</li>`).slice(-3).reverse().join(''); }
 function tick() { const t = swNow(), run = SW.t0 != null;
   $('iStart').textContent = swFmt(t); $('swShow').textContent = swFmt(t); $('iStartT').classList.toggle('live', run);
   $('swGo').textContent = run ? 'Stop' : t ? 'Resume' : 'Start'; $('swGo').classList.toggle('on', run); }
