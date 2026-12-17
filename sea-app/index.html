@@ -878,7 +878,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.66.0', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.66.1', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3006,8 +3006,8 @@ const MOOR = (() => {
   });
 })();
 // Yacht and sailing clubs: visitor details in brief, from each club's own website, MAST's cruising pages and council directories
-// (December 2026). Positions: from the club's address or nearby MAST facility; approx: true where only the street was known,
-// so the pop-up says the pin may be a little off.
+// (December 2026). Positions checked against OpenStreetMap and satellite imagery (1.66.1); approx: true where the clubhouse
+// isn't marked on any map and was picked from imagery, so the pop-up says the pin may be a little off.
 const CLUBS = [
   // name, region, [lon, lat], approx, { address, about (for visitors), phone: [[label, number]], email, web }
   ['Royal Yacht Club of Tasmania', 'Hobart', [147.33248, -42.89778], false, { addr: '15 Marieville Esplanade, Sandy Bay',
@@ -3016,68 +3016,68 @@ const CLUBS = [
   ['Derwent Sailing Squadron', 'Hobart', [147.33189, -42.89904], false, { addr: '23 Marieville Esplanade, Sandy Bay',
     about: 'Casual berths from a day to six months: send the casual berth enquiry on their website. 24-hour diesel, pump-out, showers and laundry, slipway on weekdays. Bar Tuesday to Saturday, restaurant Tuesday to Friday.',
     phone: [['Marina office', '(03) 6220 1501']], email: 'admin@dssinc.org.au', web: 'https://dssinc.org.au/marina-and-boatyard/' }],
-  ['Sandy Bay Sailing Club', 'Hobart', [147.3383, -42.9035], true, { addr: 'Long Point Road, Sandy Bay',
+  ['Sandy Bay Sailing Club', 'Hobart', [147.35527, -42.90898], false, { addr: 'Long Point Road, Sandy Bay',
     about: 'Junior and dinghy club with learn-to-sail courses (Tackers, Green Fleet, windsurfing). No visitor berths.' }],
-  ['Bellerive Yacht Club', 'Hobart', [147.36583, -42.87417], false, { addr: '64 Cambridge Road, Bellerive',
+  ['Bellerive Yacht Club', 'Hobart', [147.36807, -42.87415], false, { addr: '64 Cambridge Road, Bellerive',
     about: 'Marina at Bellerive Quay: phone about a berth. Anchors restaurant, two bars and a slipyard.',
     phone: [['Club', '(03) 6244 1353']], web: 'https://www.byc.org.au/' }],
-  ['Motor Yacht Club of Tasmania', 'Hobart', [147.3567, -42.8515], true, { addr: '1 Ford Parade, Lindisfarne',
+  ['Motor Yacht Club of Tasmania', 'Hobart', [147.35237, -42.85117], false, { addr: '1 Ford Parade, Lindisfarne',
     about: 'Marina at the entrance to Lindisfarne Bay with fuel (diesel and premium unleaded, not usually after dark), slipway and a café and bar from 8:30 am weekdays and 7:30 am weekends.',
     phone: [['Club', '(03) 6243 9021']], email: 'admin@myct.org.au', web: 'https://www.motoryachtclub.org/' }],
-  ['Lindisfarne Sailing Club', 'Hobart', [147.35522, -42.85025], false, { addr: 'Ford Parade, Lindisfarne',
+  ['Lindisfarne Sailing Club', 'Hobart', [147.35334, -42.85089], false, { addr: 'Ford Parade, Lindisfarne',
     about: 'Family dinghy club (Sabres, Herons, Sabots). In the 2024–25 season it sailed from Bellerive Yacht Club while its own premises were unavailable.',
     email: 'secretary@lindisfarnesailingclub.org.au', web: 'https://www.lindisfarnesailingclub.org.au/' }],
-  ['Geilston Bay Boat Club', 'Hobart', [147.3445, -42.8365], true, { addr: 'Geilston Bay',
+  ['Geilston Bay Boat Club', 'Hobart', [147.34534, -42.83737], false, { addr: 'Geilston Bay',
     about: 'Members\' jetties and a slipway, with a serviced bar. Enquiries through the contact page on their website.',
     web: 'https://geilstonbayboatclub.com.au/' }],
-  ['Montrose Bay Yacht Club', 'Hobart', [147.26997, -42.82178], false, { addr: 'Foreshore Road, Rosetta',
+  ['Montrose Bay Yacht Club', 'Hobart', [147.26883, -42.82121], false, { addr: 'Foreshore Road, Rosetta',
     about: 'Upper Derwent club that also runs the Montrose Bay boat ramp next door.', web: 'http://www.montrosebayyachtclub.com.au/' }],
-  ['Kingston Beach Sailing Club', 'Hobart', [147.3256, -42.9838], true, { addr: '44 Osborne Esplanade, Kingston Beach',
+  ['Kingston Beach Sailing Club', 'Hobart', [147.32512, -42.98456], false, { addr: '44 Osborne Esplanade, Kingston Beach',
     about: 'Dinghy club at the south end of Kingston Beach, with sailing lessons open to the public.', email: 'admin@kbsc.org.au', web: 'https://www.kbsc.org.au/' }],
-  ['Lauderdale Yacht Club', 'Frederick Henry Bay', [147.4975, -42.9025], true, { addr: 'Roches Beach, Lauderdale',
+  ['Lauderdale Yacht Club', 'Frederick Henry Bay', [147.50207, -42.88898], false, { addr: 'Roches Beach, Lauderdale',
     about: 'Beach dinghy club on Frederick Henry Bay. Racing on Sunday afternoons, junior sailing on Sunday mornings, late September to April.',
     web: 'https://revolutionise.com.au/lauderdaleyc/home' }],
-  ['Midway Point Yacht Club', 'Frederick Henry Bay', [147.5290, -42.8075], true, { addr: '34 Brady Street, Midway Point',
+  ['Midway Point Yacht Club', 'Frederick Henry Bay', [147.52601, -42.79865], false, { addr: '34 Brady Street, Midway Point',
     about: 'Family sailing club on Pitt Water, running since 1968.', web: 'https://revolutionise.com.au/midwaypointyc/home' }],
-  ['Kettering Yacht Club', 'Channel and Huon', [147.2448, -43.1228], true, { addr: 'Oyster Cove Marina, Ferry Road, Kettering',
+  ['Kettering Yacht Club', 'Channel and Huon', [147.25063, -43.12828], false, { addr: 'Oyster Cove Marina, Ferry Road, Kettering',
     about: 'Clubhouse in Oyster Cove Marina with food, drinks and change rooms for members and guests. Visitor berths through the marina, which has power and water, fuel, laundry and a chandlery.',
     phone: [['Oyster Cove Marina', '(03) 6267 4418']], web: 'https://www.ketteringyachtclub.org.au/' }],
-  ['Port Cygnet Sailing Club', 'Channel and Huon', [147.0835, -43.1838], true, { addr: 'Lymington Road, Cygnet',
+  ['Port Cygnet Sailing Club', 'Channel and Huon', [147.08242, -43.17547], false, { addr: 'Lymington Road, Cygnet',
     about: 'Welcomes visiting yachts. No marina, but the club manages over 100 moorings and may find you a spare one. Toilets at the club; ask about showers. Two slipways, the larger to about 12 m and 12 t.',
     phone: [['Club', '(03) 6295 1894']], web: 'http://www.cygnetsailing.org.au/' }],
-  ['Huon Yacht Club', 'Channel and Huon', [146.9712, -43.1498], true, { addr: '4345 Huon Highway, Shipwrights Point, Port Huon',
+  ['Huon Yacht Club', 'Channel and Huon', [146.98059, -43.15882], false, { addr: '4345 Huon Highway, Shipwrights Point, Port Huon',
     about: 'Club at Shipwrights Point, sailing October to March. The council\'s new floating pontoon next to the club opened in 2025.',
     phone: [['Club', '0418 988 794']], email: 'the_secretary@huonyachtclub.org', web: 'https://huonyachtclub.org/' }],
-  ['Port Esperance Sailing Club', 'Channel and Huon', [147.0157, -43.3138], true, { addr: 'Dover foreshore',
+  ['Port Esperance Sailing Club', 'Channel and Huon', [147.02254, -43.31829], false, { addr: 'Dover foreshore',
     about: 'Far-south club at Dover, with a new clubhouse built after the 2020 fire. Runs the Dover regatta at Easter.',
     web: 'https://www.revolutionise.com.au/portesperancesc' }],
-  ['Spring Bay Boat Club', 'East coast', [147.9163, -42.5103], true, { addr: 'Esplanade East, Triabunna',
+  ['Spring Bay Boat Club', 'East coast', [147.91637, -42.5112], true, { addr: 'Esplanade East, Triabunna',
     about: 'Club marina on the east side of Triabunna harbour, next to the boat ramp. Casual berths in the council marina through the Port Control Officer.',
     phone: [['Port Control Officer (council marina)', '0422 808 166'], ['Club', '0418 588 295']], web: 'https://springbayboatclub.com.au/' }],
-  ['Tamar Yacht Club, Launceston', 'Tamar', [147.12795, -41.43825], false, { addr: '7 Park Street, Launceston',
+  ['Tamar Yacht Club, Launceston', 'Tamar', [147.13101, -41.43827], false, { addr: '7 Park Street, Launceston',
     about: 'Town clubhouse. Berths alongside and a slipway, but the upper Tamar dries a lot at low tide: plan around high water. The club also runs Beauty Point Marina.',
     phone: [['Club', '0418 321 339']], email: 'office@tyc.asn.au' }],
-  ['Tamar Yacht Club, Beauty Point Marina', 'Tamar', [146.82399, -41.15830], false, { addr: '1 Wharf Road, Beauty Point',
+  ['Tamar Yacht Club, Beauty Point Marina', 'Tamar', [146.824, -41.157], false, { addr: '1 Wharf Road, Beauty Point',
     about: 'Floating marina about 7 nm up from Low Head. Phone ahead to book a berth; a public pontoon next door can be used if you arrive out of hours. Power and water; hotel meals nearby.',
     phone: [['Club', '0418 321 339']], email: 'office@tyc.asn.au' }],
-  ['Port Dalrymple Yacht Club', 'Tamar', [146.82427, -41.15698], false, { addr: 'Kemps Parade, Beauty Point',
+  ['Port Dalrymple Yacht Club', 'Tamar', [146.82415, -41.16177], false, { addr: 'Kemps Parade, Beauty Point',
     about: 'Diesel available (phone first) and one of the few haul-out facilities on the Tamar.',
     phone: [['Diesel', '0437 072 181'], ['Club', '(03) 6383 4110']], email: 'pdyc@bigpond.com.au' }],
-  ['George Town Yacht Club', 'Tamar', [146.8236, -41.1112], true, { addr: 'Wellington Street, George Town',
+  ['George Town Yacht Club', 'Tamar', [146.82207, -41.10941], true, { addr: 'Wellington Street, George Town',
     about: 'The club pontoon, refurbished in 2024, welcomes visiting boats; the council\'s public pontoons at York Cove are close by.',
     phone: [['Club', '(03) 6382 2827']] }],
-  ['Deviot Sailing Club', 'Tamar', [146.9345, -41.2410], true, { addr: 'Deviot, West Tamar',
+  ['Deviot Sailing Club', 'Tamar', [146.93286, -41.23129], true, { addr: 'Deviot, West Tamar',
     about: 'Clubrooms on the west bank, just under 2 nm south of the Batman Bridge. Sails most Saturdays October to April; community social night on the third Friday of the month.',
     web: 'https://revolutionise.com.au/deviotsc' }],
-  ['Mersey Yacht Club', 'North-west coast', [146.3660, -41.1705], true, { addr: 'Anchor Drive, East Devonport',
+  ['Mersey Yacht Club', 'North-west coast', [146.3696, -41.1895], false, { addr: 'Anchor Drive, East Devonport',
     about: 'The only visitor berths in Devonport, up to about 15 m: phone or email ahead. Showers, a bar and a slipway to 10 t.',
     phone: [['Club', '(03) 6427 8655']], email: 'info@merseyyachtclub.com', web: 'https://revolutionise.com.au/merseyyachtclub/about' }],
-  ['Leven Yacht Club', 'North-west coast', [146.16788, -41.15406], false, { addr: '3 Dial Street, Ulverstone',
+  ['Leven Yacht Club', 'North-west coast', [146.16955, -41.15355], false, { addr: '3 Dial Street, Ulverstone',
     about: 'On the Leven River about a kilometre up from the mouth; shallow, best for shallower-draft boats. Visitors welcome on Saturdays, October to April. A council pontoon nearby takes keelboats for short stays.',
     phone: [['Club', '(03) 6425 7736']], web: 'https://revolutionise.com.au/levenyachtclub' }],
-  ['Burnie Yacht Club', 'North-west coast', [145.91535, -41.06272], false, { addr: 'The Esplanade, South Burnie',
+  ['Burnie Yacht Club', 'North-west coast', [145.91537, -41.06268], false, { addr: 'The Esplanade, South Burnie',
     about: 'Family dinghy club sailing on Sundays 9 am to 2 pm, October to April, with Try Sailing mornings.', email: 'burnieyachtclub@gmail.com' }],
-  ['Wynyard Yacht Club', 'North-west coast', [145.73615, -40.98784], false, { addr: 'Inglis River, Wynyard',
+  ['Wynyard Yacht Club', 'North-west coast', [145.73649, -40.98813], false, { addr: 'Inglis River, Wynyard',
     about: 'Contact the club before tying up at the wharf or town pontoon. Enter the Inglis at three-quarter tide or more; MAST advises against it for boats drawing over 2 m.',
     phone: [['Club', '0459 108 066']], web: 'https://revolutionise.com.au/wynyardyc/about' }],
 ].map(([name, region, ll, approx, x]) => ({ id: 'club:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', name, region, ll, approx, ...x }));
@@ -3130,7 +3130,7 @@ function plClubBody(p, body) {
   body.innerHTML = `<div class="plRow"><span>${esc(p.addr)}</span><span></span></div>`
     + `<p class="plAbout">${esc(p.about)}</p>` + plContacts(p)
     + `<div class="plBtns"><button type="button" class="btn" data-a="map">Show on map</button><button type="button" class="btn" data-a="fc">Forecast here</button></div>`
-    + `<p class="plSrc">Visitor details in brief from the club's website and public listings (December 2026): check with the club before you arrive.${p.approx ? ' The pin is placed from the street address, so it may be a little off.' : ''}</p>`
+    + `<p class="plSrc">Visitor details in brief from the club's website and public listings (December 2026): check with the club before you arrive.${p.approx ? ' The pin is placed from aerial photos, so it may be a little off.' : ''}</p>`
     + `<div class="plNotes"><div class="svH">NOTES FROM SAILORS</div><div class="plNList"></div></div>`;
 }
 function plBody(d) {
