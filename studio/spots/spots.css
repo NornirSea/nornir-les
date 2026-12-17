@@ -20,7 +20,7 @@ h3{font-size:24px;margin-bottom:6px}
 .mute{color:var(--mute)}
 section{padding:64px 0}
 section.alt{background:linear-gradient(180deg,#0e141a,#0b0f13)}
-nav{position:sticky;top:0;z-index:20;background:rgba(11,15,19,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav{position:sticky;top:0;z-index:20;background:rgba(11,15,19,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 nav .wrap{display:flex;align-items:center;gap:22px;height:66px}
 .logo{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);line-height:1}
 .logo small{font:600 11px var(--num);letter-spacing:.14em;color:var(--mute)}
@@ -34,7 +34,7 @@ header.top{padding:56px 0 28px}
 .chips span{font:600 14px var(--num);letter-spacing:.06em;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;color:#c9d3da}
 .crumbs{font:600 14px var(--num);letter-spacing:.06em;color:var(--mute);margin-bottom:14px}.crumbs a{color:var(--mute);text-decoration:none}.crumbs a:hover{color:var(--ink)}
 /* map */
-#mapsec{padding:0 0 24px;scroll-margin-top:70px}
+#mapsec{padding:0 0 24px;scroll-margin-top:calc(70px + env(safe-area-inset-top))}
 .mapwrap{position:relative;height:min(72vh,680px);min-height:420px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#0e141a}
 #map{position:absolute;inset:0}
 .ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}

@@ -1,3 +1,10 @@
+## Website (17 Dec 2026) · commit HASH
+- Phones: the menu bar at the top of the Nornir Sea page, the Windfield page, the Windfield spot pages and the Derwent
+  case study now sits below the phone's clock and battery. The pages draw up under the status bar, and the menu bar
+  had no room left for it, so on iPhone it was hidden and blurred behind it. The Products menu and links to sections
+  of a page leave the same room. Computers are unchanged.
+- Speed and download size: no change.
+
 ## Studio prototype 0.10.2 (17 Dec 2026) · commit 694cee5
 - Also flattens the last 2 m above sea level in the terrain shading, which left a faint grey streak just off the shore.
 - Speed and download size: no change.
