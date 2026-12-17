@@ -619,7 +619,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="lbl">HEIGHT <span>above the water or ground</span></div>
         <div class="seg pills" id="hts"><button data-h="10" type="button">10 m</button><button data-h="50" type="button">50 m</button><button data-h="100" type="button">100 m</button></div>
         <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
-        <label class="tog" style="margin-top:12px">Venue follows forecast<input type="checkbox" id="follow"></label>
+        <label class="tog" style="margin-top:12px">Model follows forecast<input type="checkbox" id="follow"></label>
         <div class="lbl" style="margin-top:14px">WIND DIRECTION <span id="caseNote"></span></div>
         <div class="row"><div class="big" id="dirv">–</div><input type="range" id="mdir" min="0" max="359" step="1" value="292" aria-label="Wind direction in degrees (where the wind comes from)"></div>
         <div class="lbl" style="margin-top:14px" id="refLbl">REFERENCE WIND <span>mid-river, Sandy Bay–Bellerive</span></div>
@@ -813,7 +813,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.60.0', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.60.1', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1131,7 +1131,7 @@ function driveDir(v, ms, user) {
     if (S.follow) followOff();
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; driveDir(null, null, true); }); }); }
 S.dirFollow = S.follow;
-// "Venue follows forecast": one switch for both the wind direction (which model) and the speed. Moving either slider by
+// "Model follows forecast": one switch for both the wind direction (which model) and the speed. Moving either slider by
 // hand turns it off.
 function followOff() { S.follow = S.dirFollow = false; store('vfollow', false); $('follow').checked = false; LOCALKN = null; localNote(); }
 async function chooseVenue(key) {
