@@ -593,7 +593,7 @@ maplibregl.addProtocol('contour', async (params, abort) => {
   return { data: buf };
 });
 // Terrain for the hill shading with the sea floor flattened: the elevation tiles include the seabed (coarse, blocky
-// data), which the shading drew as grey squares along the shore and over the water. Below sea level becomes sea level.
+// data), which the shading drew as grey squares along the shore and over the water.
 maplibregl.addProtocol('demland', async (params, abort) => {
   const m = params.url.match(/^demland:\/\/(\d+)\/(\d+)\/(\d+)/);
   const r = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${m[1]}/${m[2]}/${m[3]}.png`, {signal: abort?.signal});
@@ -601,7 +601,9 @@ maplibregl.addProtocol('demland', async (params, abort) => {
   const img = await createImageBitmap(await r.blob()), c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0);
   const im = g.getImageData(0, 0, c.width, c.height), px = im.data;
-  for (let i = 0; i < px.length; i += 4) if (px[i] < 128) { px[i] = 128; px[i + 1] = 0; px[i + 2] = 0; }   // terrarium: red < 128 = below 0 m
+  // terrarium: height = red x 256 + green + blue / 256 - 32768 m. Below 2 m (the sea floor, and the noisy fringe the tiles
+  // smooth along the water's edge) becomes 0 m
+  for (let i = 0; i < px.length; i += 4) if (px[i] < 128 || (px[i] === 128 && px[i + 1] < 2)) { px[i] = 128; px[i + 1] = 0; px[i + 2] = 0; }
   g.putImageData(im, 0, 0);
   return {data: await new Promise(res => c.toBlob(b => b.arrayBuffer().then(res), 'image/png'))};
 });

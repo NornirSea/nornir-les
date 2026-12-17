@@ -1,3 +1,7 @@
+## Studio prototype 0.10.2 (17 Dec 2026) · commit HASH
+- Also flattens the last 2 m above sea level in the terrain shading, which left a faint grey streak just off the shore.
+- Speed and download size: no change.
+
 ## Studio prototype 0.10.1 (17 Dec 2026) · commit 64df0c8
 - No more grey squares on the water along the shore. The terrain shading's height data includes the sea floor, which
   it drew as blocky grey patches over the water; heights below sea level are now flattened before shading, so the
