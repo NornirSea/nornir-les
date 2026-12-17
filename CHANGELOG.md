@@ -1,4 +1,4 @@
-## Studio prototype 0.10.1 (17 Dec 2026) · commit HASH
+## Studio prototype 0.10.1 (17 Dec 2026) · commit 64df0c8
 - No more grey squares on the water along the shore. The terrain shading's height data includes the sea floor, which
   it drew as blocky grey patches over the water; heights below sea level are now flattened before shading, so the
   shading only shows on land (and still sits over the wind colours there). As in Nornir Sea 1.15.1.
