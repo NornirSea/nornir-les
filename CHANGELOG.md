@@ -1,4 +1,4 @@
-## Studio prototype 0.10.2 (17 Dec 2026) · commit HASH
+## Studio prototype 0.10.2 (17 Dec 2026) · commit 694cee5
 - Also flattens the last 2 m above sea level in the terrain shading, which left a faint grey streak just off the shore.
 - Speed and download size: no change.
 
