@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40" width="32" height="40">
+  <!-- Nornir map icon: yacht or sailing club (original drawing). A burgee on a flagstaff above a small clubhouse roof,
+       blue so it reads apart from the yellow mooring buoys. Point at the bottom centre. -->
+  <path d="M16 38.6 9.6 31h12.8z" fill="#1d4f9c" stroke="#0a1a33" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="5.2" y="22.4" width="21.6" height="9.4" rx="2.4" fill="#2f74d9" stroke="#0a1a33" stroke-width="1.8"/>
+  <path d="M7.6 27.6h16.8" stroke="#dbe9ff" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M10.2 22.4V3.2" stroke="#0a1a33" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M11.4 3.6 26.4 8.6 11.4 13.6z" fill="#ffffff" stroke="#0a1a33" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M11.4 7.2 21 8.6 11.4 10z" fill="#2f74d9"/>
+  <circle cx="10.2" cy="2.6" r="1.4" fill="#0a1a33"/>
+</svg>

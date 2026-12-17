@@ -489,7 +489,10 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plItem{border-top:1px solid var(--line)}
 .plItem>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;padding:4px 2px}
 .plItem>summary::-webkit-details-marker{display:none}
-.plItem>summary::before{content:'';flex:none;width:15px;height:19px;background:url(icons/mooring.svg) center/contain no-repeat}
+.plItem>summary>img{flex:none;width:15px;height:19px}
+.plLay{font:700 13px var(--num);letter-spacing:.06em;color:var(--ink);margin:16px 0 0;padding-top:8px;border-top:2px solid var(--line)}.plLay:first-child{margin-top:4px;border-top:0;padding-top:0}
+.plAbout{font-size:13.5px;margin:6px 0 4px;line-height:1.45}.plRow a,.plPop a{color:var(--cur);text-decoration:none}.plRow span:last-child{text-align:right;overflow-wrap:anywhere}
+.plPop .pa{font-size:12.5px;line-height:1.4;margin:2px 0 6px;color:var(--ink)}
 .plItem>summary b{font:600 16px var(--num);letter-spacing:.02em;flex:1}
 .plItem>summary::after{content:'›';color:var(--mute);font-size:20px;transition:transform .15s}
 .plItem[open]>summary::after{transform:rotate(90deg)}
@@ -875,7 +878,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.65.3', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.66.0', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3002,19 +3005,97 @@ const MOOR = (() => {
       len: x.len || 15, multi: x.multi || 14, wind: x.wind || 40, depth: x.depth || null, shallow: !!x.shallow };
   });
 })();
+// Yacht and sailing clubs: visitor details in brief, from each club's own website, MAST's cruising pages and council directories
+// (December 2026). Positions: from the club's address or nearby MAST facility; approx: true where only the street was known,
+// so the pop-up says the pin may be a little off.
+const CLUBS = [
+  // name, region, [lon, lat], approx, { address, about (for visitors), phone: [[label, number]], email, web }
+  ['Royal Yacht Club of Tasmania', 'Hobart', [147.33248, -42.89778], false, { addr: '15 Marieville Esplanade, Sandy Bay',
+    about: 'Tasmania\'s largest club and the finish of the Sydney Hobart. Phone the club to arrange a visitor berth. Marina, fuel dock, boatyard, bistro and bar.',
+    phone: [['Club', '(03) 6223 4599']], web: 'https://ryct.org.au/web/pages/visitor-information' }],
+  ['Derwent Sailing Squadron', 'Hobart', [147.33189, -42.89904], false, { addr: '23 Marieville Esplanade, Sandy Bay',
+    about: 'Casual berths from a day to six months: send the casual berth enquiry on their website. 24-hour diesel, pump-out, showers and laundry, slipway on weekdays. Bar Tuesday to Saturday, restaurant Tuesday to Friday.',
+    phone: [['Marina office', '(03) 6220 1501']], email: 'admin@dssinc.org.au', web: 'https://dssinc.org.au/marina-and-boatyard/' }],
+  ['Sandy Bay Sailing Club', 'Hobart', [147.3383, -42.9035], true, { addr: 'Long Point Road, Sandy Bay',
+    about: 'Junior and dinghy club with learn-to-sail courses (Tackers, Green Fleet, windsurfing). No visitor berths.' }],
+  ['Bellerive Yacht Club', 'Hobart', [147.36583, -42.87417], false, { addr: '64 Cambridge Road, Bellerive',
+    about: 'Marina at Bellerive Quay: phone about a berth. Anchors restaurant, two bars and a slipyard.',
+    phone: [['Club', '(03) 6244 1353']], web: 'https://www.byc.org.au/' }],
+  ['Motor Yacht Club of Tasmania', 'Hobart', [147.3567, -42.8515], true, { addr: '1 Ford Parade, Lindisfarne',
+    about: 'Marina at the entrance to Lindisfarne Bay with fuel (diesel and premium unleaded, not usually after dark), slipway and a café and bar from 8:30 am weekdays and 7:30 am weekends.',
+    phone: [['Club', '(03) 6243 9021']], email: 'admin@myct.org.au', web: 'https://www.motoryachtclub.org/' }],
+  ['Lindisfarne Sailing Club', 'Hobart', [147.35522, -42.85025], false, { addr: 'Ford Parade, Lindisfarne',
+    about: 'Family dinghy club (Sabres, Herons, Sabots). In the 2024–25 season it sailed from Bellerive Yacht Club while its own premises were unavailable.',
+    email: 'secretary@lindisfarnesailingclub.org.au', web: 'https://www.lindisfarnesailingclub.org.au/' }],
+  ['Geilston Bay Boat Club', 'Hobart', [147.3445, -42.8365], true, { addr: 'Geilston Bay',
+    about: 'Members\' jetties and a slipway, with a serviced bar. Enquiries through the contact page on their website.',
+    web: 'https://geilstonbayboatclub.com.au/' }],
+  ['Montrose Bay Yacht Club', 'Hobart', [147.26997, -42.82178], false, { addr: 'Foreshore Road, Rosetta',
+    about: 'Upper Derwent club that also runs the Montrose Bay boat ramp next door.', web: 'http://www.montrosebayyachtclub.com.au/' }],
+  ['Kingston Beach Sailing Club', 'Hobart', [147.3256, -42.9838], true, { addr: '44 Osborne Esplanade, Kingston Beach',
+    about: 'Dinghy club at the south end of Kingston Beach, with sailing lessons open to the public.', email: 'admin@kbsc.org.au', web: 'https://www.kbsc.org.au/' }],
+  ['Lauderdale Yacht Club', 'Frederick Henry Bay', [147.4975, -42.9025], true, { addr: 'Roches Beach, Lauderdale',
+    about: 'Beach dinghy club on Frederick Henry Bay. Racing on Sunday afternoons, junior sailing on Sunday mornings, late September to April.',
+    web: 'https://revolutionise.com.au/lauderdaleyc/home' }],
+  ['Midway Point Yacht Club', 'Frederick Henry Bay', [147.5290, -42.8075], true, { addr: '34 Brady Street, Midway Point',
+    about: 'Family sailing club on Pitt Water, running since 1968.', web: 'https://revolutionise.com.au/midwaypointyc/home' }],
+  ['Kettering Yacht Club', 'Channel and Huon', [147.2448, -43.1228], true, { addr: 'Oyster Cove Marina, Ferry Road, Kettering',
+    about: 'Clubhouse in Oyster Cove Marina with food, drinks and change rooms for members and guests. Visitor berths through the marina, which has power and water, fuel, laundry and a chandlery.',
+    phone: [['Oyster Cove Marina', '(03) 6267 4418']], web: 'https://www.ketteringyachtclub.org.au/' }],
+  ['Port Cygnet Sailing Club', 'Channel and Huon', [147.0835, -43.1838], true, { addr: 'Lymington Road, Cygnet',
+    about: 'Welcomes visiting yachts. No marina, but the club manages over 100 moorings and may find you a spare one. Toilets at the club; ask about showers. Two slipways, the larger to about 12 m and 12 t.',
+    phone: [['Club', '(03) 6295 1894']], web: 'http://www.cygnetsailing.org.au/' }],
+  ['Huon Yacht Club', 'Channel and Huon', [146.9712, -43.1498], true, { addr: '4345 Huon Highway, Shipwrights Point, Port Huon',
+    about: 'Club at Shipwrights Point, sailing October to March. The council\'s new floating pontoon next to the club opened in 2025.',
+    phone: [['Club', '0418 988 794']], email: 'the_secretary@huonyachtclub.org', web: 'https://huonyachtclub.org/' }],
+  ['Port Esperance Sailing Club', 'Channel and Huon', [147.0157, -43.3138], true, { addr: 'Dover foreshore',
+    about: 'Far-south club at Dover, with a new clubhouse built after the 2020 fire. Runs the Dover regatta at Easter.',
+    web: 'https://www.revolutionise.com.au/portesperancesc' }],
+  ['Spring Bay Boat Club', 'East coast', [147.9163, -42.5103], true, { addr: 'Esplanade East, Triabunna',
+    about: 'Club marina on the east side of Triabunna harbour, next to the boat ramp. Casual berths in the council marina through the Port Control Officer.',
+    phone: [['Port Control Officer (council marina)', '0422 808 166'], ['Club', '0418 588 295']], web: 'https://springbayboatclub.com.au/' }],
+  ['Tamar Yacht Club, Launceston', 'Tamar', [147.12795, -41.43825], false, { addr: '7 Park Street, Launceston',
+    about: 'Town clubhouse. Berths alongside and a slipway, but the upper Tamar dries a lot at low tide: plan around high water. The club also runs Beauty Point Marina.',
+    phone: [['Club', '0418 321 339']], email: 'office@tyc.asn.au' }],
+  ['Tamar Yacht Club, Beauty Point Marina', 'Tamar', [146.82399, -41.15830], false, { addr: '1 Wharf Road, Beauty Point',
+    about: 'Floating marina about 7 nm up from Low Head. Phone ahead to book a berth; a public pontoon next door can be used if you arrive out of hours. Power and water; hotel meals nearby.',
+    phone: [['Club', '0418 321 339']], email: 'office@tyc.asn.au' }],
+  ['Port Dalrymple Yacht Club', 'Tamar', [146.82427, -41.15698], false, { addr: 'Kemps Parade, Beauty Point',
+    about: 'Diesel available (phone first) and one of the few haul-out facilities on the Tamar.',
+    phone: [['Diesel', '0437 072 181'], ['Club', '(03) 6383 4110']], email: 'pdyc@bigpond.com.au' }],
+  ['George Town Yacht Club', 'Tamar', [146.8236, -41.1112], true, { addr: 'Wellington Street, George Town',
+    about: 'The club pontoon, refurbished in 2024, welcomes visiting boats; the council\'s public pontoons at York Cove are close by.',
+    phone: [['Club', '(03) 6382 2827']] }],
+  ['Deviot Sailing Club', 'Tamar', [146.9345, -41.2410], true, { addr: 'Deviot, West Tamar',
+    about: 'Clubrooms on the west bank, just under 2 nm south of the Batman Bridge. Sails most Saturdays October to April; community social night on the third Friday of the month.',
+    web: 'https://revolutionise.com.au/deviotsc' }],
+  ['Mersey Yacht Club', 'North-west coast', [146.3660, -41.1705], true, { addr: 'Anchor Drive, East Devonport',
+    about: 'The only visitor berths in Devonport, up to about 15 m: phone or email ahead. Showers, a bar and a slipway to 10 t.',
+    phone: [['Club', '(03) 6427 8655']], email: 'info@merseyyachtclub.com', web: 'https://revolutionise.com.au/merseyyachtclub/about' }],
+  ['Leven Yacht Club', 'North-west coast', [146.16788, -41.15406], false, { addr: '3 Dial Street, Ulverstone',
+    about: 'On the Leven River about a kilometre up from the mouth; shallow, best for shallower-draft boats. Visitors welcome on Saturdays, October to April. A council pontoon nearby takes keelboats for short stays.',
+    phone: [['Club', '(03) 6425 7736']], web: 'https://revolutionise.com.au/levenyachtclub' }],
+  ['Burnie Yacht Club', 'North-west coast', [145.91535, -41.06272], false, { addr: 'The Esplanade, South Burnie',
+    about: 'Family dinghy club sailing on Sundays 9 am to 2 pm, October to April, with Try Sailing mornings.', email: 'burnieyachtclub@gmail.com' }],
+  ['Wynyard Yacht Club', 'North-west coast', [145.73615, -40.98784], false, { addr: 'Inglis River, Wynyard',
+    about: 'Contact the club before tying up at the wharf or town pontoon. Enter the Inglis at three-quarter tide or more; MAST advises against it for boats drawing over 2 m.',
+    phone: [['Club', '0459 108 066']], web: 'https://revolutionise.com.au/wynyardyc/about' }],
+].map(([name, region, ll, approx, x]) => ({ id: 'club:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', name, region, ll, approx, ...x }));
+const PLACES = [...MOOR, ...CLUBS];
 // the layers, in groups; each has its map icon (sea-app/icons, see icons/index.html for the catalogue). soon: listed, not yet on
 const LAYERS = [
   { group: 'MOORINGS AND ANCHORAGES', items: [{ id: 'moor', name: 'MAST public moorings', icon: 'icons/mooring.svg' }, { id: 'anch', name: 'Anchorages', soon: true }] },
+  { group: 'CLUBS', items: [{ id: 'club', name: 'Yacht and sailing clubs', icon: 'icons/yacht-club.svg' }] },
   { group: 'RAMPS, JETTIES AND MARINAS', items: [{ id: 'ramp', name: 'Boat ramps', soon: true }, { id: 'jetty', name: 'Jetties', soon: true }, { id: 'mar', name: 'Marinas', soon: true }] },
 ];
 const LAYER = Object.fromEntries(LAYERS.flatMap(g => g.items).map(l => [l.id, l]));
 const PL = { on: new Set(store('plLayers') || ['moor']), open: null, notes: new Map(), me: undefined, fc: new Map() };
-const plAll = () => MOOR.filter(p => PL.on.has(p.layer));
-const plFind = id => MOOR.find(p => p.id === id);
+const plAll = () => PLACES.filter(p => PL.on.has(p.layer));
+const plFind = id => PLACES.find(p => p.id === id);
 const fmtNoteDay = ms => new Intl.DateTimeFormat('en-AU', { timeZone: HOB, day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
 function plBoat() { const len = parseFloat(String(store('bLen') || '').replace(',', '.')); return { len: len > 0 && len < 100 ? len : null, multi: store('bHull') === 'multi' }; }
 function plLenMsg(p) {
-  const b = plBoat(); if (b.len == null) return null;
+  const b = plBoat(); if (b.len == null || p.layer !== 'moor') return null;
   const max = b.multi ? p.multi : p.len;
   return b.len > max ? `Your boat (${b.len} m) is longer than this mooring allows (${max} m ${b.multi ? 'multihull' : 'monohull'}).` : null;
 }
@@ -3023,11 +3104,13 @@ function plRender() {
   $('plDropTxt').textContent = names.length ? names.join(', ') : 'Choose layers';
   for (const c of $('plMenu').querySelectorAll('input')) c.checked = PL.on.has(c.dataset.l);
   const list = plAll(); $('plNone').hidden = list.length > 0;
-  let html = '', reg = '';
-  for (const p of list.slice().sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name))) {
+  let html = '', reg = '', lay = '';
+  const lorder = Object.keys(LAYER), many = new Set(list.map(p => p.layer)).size > 1;
+  for (const p of list.slice().sort((a, b) => lorder.indexOf(a.layer) - lorder.indexOf(b.layer) || a.region.localeCompare(b.region) || a.name.localeCompare(b.name))) {
+    if (p.layer !== lay) { lay = p.layer; reg = ''; if (many) html += `<div class="plLay">${esc(LAYER[lay].name.toUpperCase())}</div>`; }
     if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg.toUpperCase())}</div>`; }
     const warn = plLenMsg(p);
-    html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><b>${esc(p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}</summary><div class="plBody"></div></details>`;
+    html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}</summary><div class="plBody"></div></details>`;
   }
   $('plList').innerHTML = html;
   for (const d of $('plList').querySelectorAll('.plItem')) {
@@ -3037,7 +3120,30 @@ function plRender() {
   }
   plMap();
 }
+const plTel = n => 'tel:' + n.replace(/[^0-9+]/g, '').replace(/^0/, '+61');
+function plContacts(p) {                     // phone numbers (tap to call), email and website, for a club
+  return (p.phone || []).map(([k, n]) => `<div class="plRow"><span>${esc(k)}</span><span><a href="${plTel(n)}">${esc(n)}</a></span></div>`).join('')
+    + (p.email ? `<div class="plRow"><span>Email</span><span><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></span></div>` : '')
+    + (p.web ? `<div class="plRow"><span>Website</span><span><a href="${esc(p.web)}" target="_blank" rel="noopener">${esc(p.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, ''))}</a></span></div>` : '');
+}
+function plClubBody(p, body) {
+  body.innerHTML = `<div class="plRow"><span>${esc(p.addr)}</span><span></span></div>`
+    + `<p class="plAbout">${esc(p.about)}</p>` + plContacts(p)
+    + `<div class="plBtns"><button type="button" class="btn" data-a="map">Show on map</button><button type="button" class="btn" data-a="fc">Forecast here</button></div>`
+    + `<p class="plSrc">Visitor details in brief from the club's website and public listings (December 2026): check with the club before you arrive.${p.approx ? ' The pin is placed from the street address, so it may be a little off.' : ''}</p>`
+    + `<div class="plNotes"><div class="svH">NOTES FROM SAILORS</div><div class="plNList"></div></div>`;
+}
 function plBody(d) {
+  const p = plFind(d.dataset.id);
+  if (p.layer === 'club') { const body = d.querySelector('.plBody'); plClubBody(p, body); plBtns(p, body); plNotes(p, body.querySelector('.plNList')); return; }
+  plMoorBody(d);
+}
+function plBtns(p, body) {
+  body.querySelector('[data-a=map]').onclick = () => { sheet(false); map && map.flyTo({ center: p.ll, zoom: Math.max(map.getZoom(), 14) }); };
+  body.querySelector('[data-a=fc]').onclick = () => { sheet(false); FCBOAT = false; S.pll = p.ll.slice(); S.probe = D ? LL2G(p.ll[0], p.ll[1]).map(v => v | 0) : null;
+    map && map.flyTo({ center: p.ll, zoom: Math.max(map.getZoom(), 12) }); setForecastAt(S.pll); draw(); updateReadouts(); };
+}
+function plMoorBody(d) {
   const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), w = plLenMsg(p), row = (k, v) => `<div class="plRow"><span>${k}</span><span>${v}</span></div>`;
   body.innerHTML = `<div class="plRow"><span>${esc(p.region)} · MAST public mooring</span><span></span></div>`
     + row('Boats up to', p.len === p.multi ? `${p.len} m long` : `${p.len} m monohull, ${p.multi} m multihull`) + row('Wind rating', `${p.wind} kn`)
@@ -3049,9 +3155,7 @@ function plBody(d) {
     + `<div class="plBtns"><button type="button" class="btn" data-a="map">Show on map</button><button type="button" class="btn" data-a="fc">Forecast here</button></div>`
     + `<p class="plSrc">From MAST's list of public cruising moorings: check <a href="${MAST_URL}" target="_blank" rel="noopener">their page</a> for the latest. Report a fault to MAST on 1300 135 513 or admin@mast.tas.gov.au.</p>`
     + `<div class="plNotes"><div class="svH">NOTES FROM SAILORS</div><div class="plNList"></div></div>`;
-  body.querySelector('[data-a=map]').onclick = () => { sheet(false); map && map.flyTo({ center: p.ll, zoom: Math.max(map.getZoom(), 14) }); };
-  body.querySelector('[data-a=fc]').onclick = () => { sheet(false); FCBOAT = false; S.pll = p.ll.slice(); S.probe = D ? LL2G(p.ll[0], p.ll[1]).map(v => v | 0) : null;
-    map && map.flyTo({ center: p.ll, zoom: Math.max(map.getZoom(), 12) }); setForecastAt(S.pll); draw(); updateReadouts(); };
+  plBtns(p, body);
   plFcCheck(p, body.querySelector('#plFc'));
   plNotes(p, body.querySelector('.plNList'));
 }
@@ -3089,7 +3193,7 @@ async function plNotes(p, el, again) {
       + (r.user_id === me ? '<button type="button" data-a="del">Delete</button>' : '<button type="button" data-a="rep">Report</button>') + '</div></div>').join('')
       : '<p class="note" style="margin-top:2px">No notes yet. Been here lately? Add the first.</p>')
     + `<div class="plForm"><div class="plName" hidden><input data-f="first" maxlength="40" placeholder="First name" aria-label="First name" autocomplete="given-name"><input data-f="last" maxlength="40" placeholder="Last name" aria-label="Last name" autocomplete="family-name"></div>`
-    + `<textarea data-f="body" maxlength="1000" placeholder="Holding, swell, the state of the buoy, what's changed…" aria-label="Your note"></textarea>`
+    + `<textarea data-f="body" maxlength="1000" placeholder="${p.layer === 'club' ? 'Berths, welcome, food, fuel, what has changed…' : 'Holding, swell, the state of the buoy, what has changed…'}" aria-label="Your note"></textarea>`
     + `<p class="note plWho" style="margin-top:4px"></p><button type="button" class="btn" data-a="add">Add note</button><p class="note plErr" hidden></p></div>`;
   const who = el.querySelector('.plWho'), nm = el.querySelector('.plName'), err = el.querySelector('.plErr'), say = t => { err.textContent = t; err.hidden = !t; };
   const m = await plMe(); if (!el.isConnected) return;
@@ -3120,7 +3224,7 @@ async function plNotes(p, el, again) {
     } catch (e) { say(e.message); add.disabled = false; } };
 }
 // ----- the map: a yellow dot for each place in the layers shown, its name from close in; tap one to open it in the panel
-function plGeo() { return { type: 'FeatureCollection', features: plAll().map(p => ({ type: 'Feature', id: MOOR.indexOf(p), properties: { id: p.id, name: p.name, layer: p.layer }, geometry: { type: 'Point', coordinates: p.ll } })) }; }
+function plGeo() { return { type: 'FeatureCollection', features: plAll().map(p => ({ type: 'Feature', id: PLACES.indexOf(p), properties: { id: p.id, name: p.name, layer: p.layer }, geometry: { type: 'Point', coordinates: p.ll } })) }; }
 const PLIMG = {};                                     // layer icons as map images, drawn at twice their size for sharp screens
 function plIcons() { return Promise.all(Object.values(LAYER).filter(l => l.icon).map(l => PLIMG[l.id] || (PLIMG[l.id] = new Promise((ok, no) => {
   const im = new Image(64, 80); im.onload = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 80; c.getContext('2d').drawImage(im, 0, 0, 64, 80);
@@ -3147,7 +3251,7 @@ async function plMap() {
 let PLSEL = null;
 function plSel() { if (!map || !map.getSource('places')) return;
   if (PLSEL != null) try { map.setFeatureState({ source: 'places', id: PLSEL }, { sel: false }); } catch (e) {}
-  const p = PL.open && plFind(PL.open); PLSEL = p && PL.on.has(p.layer) ? MOOR.indexOf(p) : null;
+  const p = PL.open && plFind(PL.open); PLSEL = p && PL.on.has(p.layer) ? PLACES.indexOf(p) : null;
   if (PLSEL != null) try { map.setFeatureState({ source: 'places', id: PLSEL }, { sel: true }); } catch (e) {} }
 function plTap(e) {                                      // a tap on a place: open it in the Places panel (true = handled)
   if (!map.getLayer('pl_pts')) return false;
@@ -3163,7 +3267,12 @@ function plPop(id) {
   if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }       // swapping boxes doesn't count as closing
   PL.open = id; plSel();
   const w = plLenMsg(p), row = (k, v) => `<div class="wr">${k}<span>${v}</span></div>`;
-  const html = `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)} · MAST public mooring</div>`
+  const html = p.layer === 'club' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.addr)}</div>`
+    + `<div class="pa">${esc(p.about)}</div>`
+    + (p.phone || []).slice(0, 2).map(([k, n]) => row(esc(k.toUpperCase()), `<a href="${plTel(n)}">${esc(n)}</a>`)).join('')
+    + (p.web ? row('WEBSITE', `<a href="${esc(p.web)}" target="_blank" rel="noopener">Open</a>`) : '')
+    + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
+    : `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)} · MAST public mooring</div>`
     + row('BOATS UP TO', p.len === p.multi ? `${p.len} m` : `${p.len} m mono · ${p.multi} m multi`) + row('WIND RATING', `${p.wind} kn`)
     + (p.depth ? row('DEPTH AT LOW TIDE', `about ${p.depth.toFixed(1)} m`) : '') + row('STAY', '4 h · overnight from 1 pm')
     + (w ? `<div class="pw">⚠ Your boat is too long for this mooring</div>` : '')
