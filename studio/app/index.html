@@ -592,6 +592,19 @@ maplibregl.addProtocol('contour', async (params, abort) => {
   const buf = await contourTile(z, +m[2], +m[3], dark, abort?.signal);
   return { data: buf };
 });
+// Terrain for the hill shading with the sea floor flattened: the elevation tiles include the seabed (coarse, blocky
+// data), which the shading drew as grey squares along the shore and over the water. Below sea level becomes sea level.
+maplibregl.addProtocol('demland', async (params, abort) => {
+  const m = params.url.match(/^demland:\/\/(\d+)\/(\d+)\/(\d+)/);
+  const r = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${m[1]}/${m[2]}/${m[3]}.png`, {signal: abort?.signal});
+  if (!r.ok) throw new Error('terrain tile ' + r.status);
+  const img = await createImageBitmap(await r.blob()), c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), px = im.data;
+  for (let i = 0; i < px.length; i += 4) if (px[i] < 128) { px[i] = 128; px[i + 1] = 0; px[i + 2] = 0; }   // terrarium: red < 128 = below 0 m
+  g.putImageData(im, 0, 0);
+  return {data: await new Promise(res => c.toBlob(b => b.arrayBuffer().then(res), 'image/png'))};
+});
 // a choice saved by an older version (its own map names) carries over to the nearest Mapbox style
 const OLD_STYLE = {positron: 'light', liberty: 'light', mblight: 'light', mbdark: 'dark', mbsat: 'satellite'};
 let styleName = OLD_STYLE[store('style')] || store('style');
@@ -612,7 +625,7 @@ function addLayers() {
   // (Mapbox Streets layer names: structure, aeroway, building, road)
   const above = (L.find(l => ['structure', 'road', 'building', 'aeroway'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
   if (!map.getSource('dem')) map.addSource('dem', {type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
-    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: 'Terrain: Mapzen, AWS'});
+    tiles: ['demland://{z}/{x}/{y}'], attribution: 'Terrain: Mapzen, AWS'});
   map.addSource('field', {type: 'image', url: field?.url || blankPng(), coordinates: field?.coords || [[0, 1], [1, 1], [1, 0], [0, 0]]});
   map.addLayer({id: 'field', type: 'raster', source: 'field', layout: {visibility: 'none'},
     paint: {'raster-opacity': +$('op').value, 'raster-fade-duration': 0, 'raster-resampling': 'linear'}}, above);

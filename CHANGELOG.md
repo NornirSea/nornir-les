@@ -1,3 +1,9 @@
+## Studio prototype 0.10.1 (17 Dec 2026) · commit HASH
+- No more grey squares on the water along the shore. The terrain shading's height data includes the sea floor, which
+  it drew as blocky grey patches over the water; heights below sea level are now flattened before shading, so the
+  shading only shows on land (and still sits over the wind colours there). As in Nornir Sea 1.15.1.
+- Speed: terrain tiles take a few milliseconds more each to prepare. Download size: no change.
+
 ## Studio prototype 0.10 (17 Dec 2026) · commit c3ff86e
 - The Hobart region model now reads the wind speed you choose as the wind on the open Derwent off Sandy Bay (10 m),
   where the TasPorts-tuned sensors are, instead of the wind entering the model over land at its edge. The map shows
