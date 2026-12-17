@@ -857,7 +857,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.64.3', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.64.4', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3135,6 +3135,7 @@ function plTap(e) {                                      // a tap on a place: op
   if (!map.getLayer('pl_pts')) return false;
   const b = 10, f = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['pl_pts'] })[0];
   if (!f) return false;
+  if (WPOP.pop) WPOP.pop.remove();                  // the wind and tide box from an earlier tap closes (its own close handler clears the spot)
   plPop(f.properties.id); return true;
 }
 // a tap on a place on the map: its basic details in a box on the map, with More details and Add a note (both open the panel)
