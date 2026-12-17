@@ -411,7 +411,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   body{overflow:hidden}
   .app{display:block;height:100dvh;padding:0}
   .mapwrap{position:fixed;inset:0;height:auto;min-height:0;border:0;border-radius:0}
-  /* --tb: the Wind/Tide/Waves/Saved bar sits low, partly into the home-bar area on iPhones; the hour cards and panels sit just above it */
+  /* --tb: the Wind/Sea/Local/Saved bar sits low, partly into the home-bar area on iPhones; the hour cards and panels sit just above it */
   :root{--tb:max(4px,calc(env(safe-area-inset-bottom) - 14px))}
   #colM{position:fixed;left:22px;right:22px;bottom:calc(var(--tb) + 44px);z-index:20}   /* same width as the Wind/Tide bar */
   #colM .card{background:rgba(19,26,33,.55);border-color:rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:8px 10px}
@@ -453,8 +453,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 }
 /* tablets and computers: no sign-in box in the Wind panel (the Sign in button on the name card does that job) */
 @media (min-width:601px){#venueLock{display:none!important}}
-/* Waves and Saved: phones, tablets and computers (not phones held sideways) for now (placeholders until waves, tracks and waypoints arrive) */
-@media (min-width:601px) and (max-width:900px) and (orientation:landscape), (min-width:1101px) and (orientation:portrait){#tabs [data-t=pWaves],#tabs [data-t=pSaved],#pWaves,#pSaved{display:none!important}}
+/* Local and Saved: phones, tablets and computers (not phones held sideways) for now */
+@media (min-width:601px) and (max-width:900px) and (orientation:landscape), (min-width:1101px) and (orientation:portrait){#tabs [data-t=pLocal],#tabs [data-t=pSaved],#pLocal,#pSaved{display:none!important}}
 .fcGrab{display:none}
 @media (max-width:600px), (max-width:1100px) and (orientation:portrait){
   #tabs{bottom:var(--tb);padding:2px;left:22px;right:22px}
@@ -585,7 +585,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <button class="acctBtn out" id="acctBtn" type="button" aria-haspopup="dialog" aria-controls="acctDlg"><i aria-hidden="true">?</i><span>Sign in</span></button>
       <button class="tlMenu" id="tlMenu" type="button" aria-haspopup="dialog" aria-controls="tlDlg" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="sub">Venue wind models, tides and currents for sailors, on the water and ahead of the race.</div></div>
-    <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true">Wind</button><button data-t="pTide" aria-pressed="false">Tide</button><button data-t="pBoat" aria-pressed="false">Boat</button><button data-t="pWaves" aria-pressed="false">Waves</button><button data-t="pSaved" aria-pressed="false">Saved</button></div>
+    <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true">Wind</button><button data-t="pTide" aria-pressed="false">Sea</button><button data-t="pBoat" aria-pressed="false">Boat</button><button data-t="pLocal" aria-pressed="false">Local</button><button data-t="pSaved" aria-pressed="false">Saved</button></div>
     <div class="panels">
       <button class="grab" type="button" aria-label="Close"><i></i></button>
       <section class="card show" id="pWind">
@@ -656,10 +656,12 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
         </details>
-      </section>
-      <section class="card" id="pWaves">
-        <div class="lbl">WAVES</div>
+        <div class="lbl" style="margin-top:14px">WAVES</div>
         <p class="note" style="margin-top:0">Wave forecasts are on the way: wave height, direction and period, worldwide, starting with ECMWF's wave model, then swell split from wind waves.</p>
+      </section>
+      <section class="card" id="pLocal">
+        <div class="lbl">LOCAL KNOWLEDGE</div>
+        <p class="note" style="margin-top:0">Coming soon: anchorages, bar crossings, moorings and marinas, each with notes from sailors who have been there recently: holding, swell, depth on the bar, what has changed. Read them before you go somewhere new, and add your own when you leave.</p>
       </section>
       <section class="card" id="pSaved">
         <div class="lbl">SAVED</div>
@@ -739,7 +741,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 <script>
 {
 const $ = id => document.getElementById(id);
-// the phone-style layout (map fills the screen, hour cards and Wind/Tide/Waves/Saved along the bottom): phones and tablets held upright
+// the phone-style layout (map fills the screen, hour cards and Wind/Sea/Local/Saved along the bottom): phones and tablets held upright
 var DIALQ;
 const SHEETQ = '(max-width:600px), (max-width:1100px) and (orientation:portrait)', TABLETL = '(min-width:901px) and (orientation:landscape)', DRAWERQ = '(max-width:900px), (max-width:1100px) and (orientation:portrait)';
 DIALQ = matchMedia(SHEETQ + ', ' + TABLETL);      // where the hour cards work as a dial
@@ -812,7 +814,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.61.1', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.62.0', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2939,7 +2941,7 @@ $('fcGrab').onclick = () => fcFold(!$('colM').classList.contains('folded'));
 { let y0 = null;                                          // or swipe it down to fold, up to open
   $('fcGrab').addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, {passive: true});
   $('fcGrab').addEventListener('touchend', e => { if (y0 === null) return; const d = e.changedTouches[0].clientY - y0; if (Math.abs(d) > 30) { e.preventDefault(); fcFold(d > 0); } y0 = null; }); }
-// phones: Wind, Tide, Waves and Saved sit at the bottom of the screen and slide their panel up over the map
+// phones: Wind, Sea, Local and Saved sit at the bottom of the screen and slide their panel up over the map
 const PHONE = matchMedia(SHEETQ);
 const sheet = open => document.body.classList.toggle('sheet', !!open && PHONE.matches);
 for (const b of $('tabs').children) b.onclick = () => {
@@ -2954,7 +2956,7 @@ document.querySelectorAll('.panels .grab').forEach(g => {
   g.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 40) sheet(false); y0 = null; }, {passive: true});
 });
 (PHONE.addEventListener ? PHONE.addEventListener('change', () => sheet(false)) : PHONE.addListener(() => sheet(false)));
-// phones: drag a panel left or right to pull the next one over it (Wind -> Tide -> Waves -> Saved); let go past a quarter of the
+// phones: drag a panel left or right to pull the next one over it (Wind -> Sea -> Local -> Saved); let go past a quarter of the
 // way (or flick) and it slides home, otherwise both slide back. Graphs, sliders, menus, buttons and the hour strip keep their own
 // swipes: a swipe that starts on one of them never changes panel
 { const panels = document.querySelector('.panels'); let g = null;
@@ -2985,7 +2987,7 @@ document.querySelectorAll('.panels .grab').forEach(g => {
   panels.addEventListener('touchend', end, {passive: true}); panels.addEventListener('touchcancel', end, {passive: true}); }
 const TABBED = matchMedia(SHEETQ + ', ' + TABLETL);
 function tabsInit() { const on = TABBED.matches; let cur = [...$('tabs').children].find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.t || 'pWind';
-  if ((cur === 'pBoat' && (matchMedia(DRAWERQ).matches || matchMedia(TABLETL).matches)) || (/pWaves|pSaved/.test(cur) && !matchMedia(SHEETQ).matches && !matchMedia(TABLETL).matches)) { cur = 'pWind'; for (const x of $('tabs').children) x.setAttribute('aria-pressed', x.dataset.t === cur); }
+  if ((cur === 'pBoat' && (matchMedia(DRAWERQ).matches || matchMedia(TABLETL).matches)) || (/pLocal|pSaved/.test(cur) && !matchMedia(SHEETQ).matches && !matchMedia(TABLETL).matches)) { cur = 'pWind'; for (const x of $('tabs').children) x.setAttribute('aria-pressed', x.dataset.t === cur); }
   for (const p of document.querySelectorAll('.panels>.card')) p.classList.toggle('show', !on || p.id === cur); }
 TABBED.addEventListener('change', tabsInit);
 
