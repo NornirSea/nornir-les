@@ -201,7 +201,7 @@ html.night #colM .hr[aria-current=true]{border-color:var(--sig)!important;border
 html.night .grab i,html.night .fcGrab i{background:var(--mute)!important}
 html.night .loading,html.night .maplibregl-ctrl-attrib{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(1.08)}
 html.night body{background:#0a0000}
-@media (max-width:900px), (max-width:1100px) and (orientation:portrait){
+@media (max-width:900px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   body{overflow:auto}
   .app{display:flex;flex-direction:column;height:auto;min-height:100%;padding:8px;gap:8px}
   .brand{display:flex;align-items:baseline;gap:10px;padding:10px 12px}.brand h1{font-size:26px}.brand .sub{margin:0}
@@ -221,14 +221,14 @@ html.night body{background:#0a0000}
   .hr .t{grid-area:1/1;grid-row:auto;font-size:17px}.hr .d{grid-area:1/2}.hr .w{grid-area:2/1/3/3;margin-top:2px}.hr .m{grid-area:3/1/4/3}
 }
 /* phone */
-@media (max-width:600px), (max-width:1100px) and (orientation:portrait){
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   .inst{grid-template-columns:repeat(3,minmax(0,1fr));right:62px}
   .tile span{font-size:21px}.tile span small{font-size:12px}
   .tabs{display:grid}
   .panels>.card{display:none}.panels>.card.show{display:block}
 }
 /* iPad portrait: map on top, hour strip, then Wind and Tide side by side */
-@media (min-width:601px) and (max-width:900px) and (orientation:landscape){
+@media (min-width:601px) and (max-width:900px) and (orientation:landscape) and (min-height:501px){
   .mapwrap{height:58dvh;min-height:520px}
   .inst{grid-template-columns:repeat(6,minmax(0,1fr))}
   .panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -236,7 +236,7 @@ html.night body{background:#0a0000}
   .fchead{flex-direction:row;align-items:center}.fchead .lbl{flex:1}
 }
 /* iPad landscape: controls on the left, map fills the rest, hour strip under the map */
-@media (min-width:901px) and (orientation:landscape){
+@media (min-width:901px) and (orientation:landscape) and (min-height:501px){
   .app{grid-template-columns:288px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   #colL{grid-row:1/3}.mapwrap{grid-column:2;grid-row:1}#colM{grid-column:2;grid-row:2}
   .fc{padding:10px 12px}
@@ -272,7 +272,7 @@ html.night body{background:#0a0000}
 #dSetBtn[aria-expanded=true] .dchev{transform:rotate(90deg)}
 
 .dfoot{margin-top:auto;padding:14px 18px;color:var(--mute);font-size:12px}
-@media (max-width:900px), (max-width:1100px) and (orientation:portrait){
+@media (max-width:900px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   .menuBtn{display:grid}
   .inst{left:62px}
   #colL>.brand{display:none}
@@ -283,7 +283,7 @@ html.night body{background:#0a0000}
 .pkey{margin-top:12px;font:600 12px var(--num);color:var(--mute)}
 .legs,.probe{display:none!important}
 /* phones and iPad portrait: no zoom buttons (pinch to zoom), boat details in the menu */
-@media (max-width:900px), (max-width:1100px) and (orientation:portrait){
+@media (max-width:900px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   #zin,#zout{display:none}
   #tabs [data-t=pBoat]{display:none}
   .drawer{width:min(88vw,360px)}
@@ -375,7 +375,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .lpop{background:rgba(11,15,19,.7);border-color:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .probe,.leg{background:rgba(11,15,19,.7);border-color:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 /* computers and iPad landscape: the map fills the window and the panels float over it, see-through */
-@media (min-width:901px) and (orientation:landscape), (min-width:1101px){
+@media (min-width:901px) and (orientation:landscape) and (min-height:501px), (min-width:1101px) and (min-height:501px){
   .app{display:block;height:100dvh;padding:0}
   .mapwrap{position:fixed;inset:0;border:0;border-radius:0}
   #colL{position:fixed;left:10px;top:10px;bottom:10px;width:300px;z-index:20}
@@ -394,7 +394,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .inst{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1.6fr) minmax(0,1fr)}
 .tile.rel span svg{width:22px;height:22px;vertical-align:-2px;margin-right:4px;stroke:var(--cur);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .tile.rel .ang{font-style:normal}.tile.rel span em{font:600 13px var(--num);font-style:normal;color:var(--mute);margin-left:5px}
-@media (max-width:600px), (max-width:1100px) and (orientation:portrait){
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   /* phones: SOG, COG and the timer on top; set and drift and the tide against your course, wider, underneath */
   .inst{grid-template-columns:repeat(6,minmax(0,1fr))}.inst .tile{grid-column:span 2}.inst .tile.cur{grid-column:span 3;order:5}
   .tile.rel .ang{display:none}.tile.rel span svg{width:16px;height:16px;margin-right:2px}.tile.rel span em{font-size:11.5px;margin-left:3px}
@@ -404,7 +404,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colM{position:fixed;left:320px;top:10px;bottom:10px;width:236px;z-index:20}
 }
 /* tablets held sideways and computers: the hour strip floats along the bottom, beside the controls */
-@media (min-width:901px) and (orientation:landscape){
+@media (min-width:901px) and (orientation:landscape) and (min-height:501px){
   #colL{width:288px}
   #colM{position:fixed;left:308px;right:10px;bottom:10px;z-index:20}
 }
@@ -413,7 +413,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .grab{display:none;position:sticky;top:0;z-index:2;justify-content:center;align-items:center;margin:0 -8px;padding:8px 0 6px;cursor:pointer;
   background:linear-gradient(rgba(11,15,19,.7),rgba(11,15,19,0));border:0;width:calc(100% + 16px)}
 .grab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
-@media (max-width:600px), (max-width:1100px) and (orientation:portrait){
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   body{overflow:hidden}
   .app{display:block;height:100dvh;padding:0}
   .mapwrap{position:fixed;inset:0;height:auto;min-height:0;border:0;border-radius:0}
@@ -446,19 +446,21 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
    and blur over the top of any full-screen page; a fixed bar at the top makes it use that bar's solid colour instead.
    Not needed when the app is opened from the Home Screen. */
 .sbar{display:none}
-@media (max-width:600px), (max-width:1100px) and (orientation:portrait){
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   .sbar{display:block;position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0d1218;z-index:40;pointer-events:none}
   html.night .sbar{background:#0a0101}
   html.standalone .sbar{display:none}
 }
-@media (min-width:601px) and (max-width:900px) and (orientation:landscape), (min-width:1280px) and (orientation:portrait){.fcMod,.fcDay{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
+@media (min-width:601px) and (max-width:900px) and (orientation:landscape) and (min-height:501px), (min-width:1280px) and (orientation:portrait){.fcMod,.fcDay{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
 @media (min-width:601px) and (max-width:1100px) and (orientation:portrait){
   /* tablets held upright: graphs keep a set height (wider drawing, not bigger), the sliding panel covers at most 62% of the screen */
   #windCurve{height:129px!important}#tideCurve{height:96px!important}
   .panels{max-height:min(62dvh,calc(100dvh - 190px - env(safe-area-inset-bottom) - env(safe-area-inset-top)))}
 }
+/* phones held sideways: little height, so an open panel reaches up to just under the top buttons */
+@media (orientation:landscape) and (max-height:500px){.panels{max-height:calc(100dvh - 130px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}}
 /* tablets and computers: no sign-in box in the Wind panel (the Sign in button on the name card does that job) */
-@media (min-width:601px){#venueLock{display:none!important}}
+@media (min-width:601px) and (min-height:501px){#venueLock{display:none!important}}
 /* Places: layer buttons, the list of places (each opens to its details and notes) */
 .field .sel{width:130px;min-height:34px;border-radius:8px;font-size:15px}
 .plDrop{position:relative;margin:2px 0 10px}
@@ -497,9 +499,9 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plForm textarea{min-height:70px;resize:vertical;margin-top:6px}.plName{display:flex;gap:6px;margin-top:6px}
 .plForm .btn{margin-top:6px}
 /* Places and Saved: phones, tablets and computers (not phones held sideways) for now */
-@media (min-width:601px) and (max-width:900px) and (orientation:landscape), (min-width:1101px) and (orientation:portrait){#tabs [data-t=pPlaces],#tabs [data-t=pSaved],#pPlaces,#pSaved{display:none!important}}
+@media (min-width:601px) and (max-width:900px) and (orientation:landscape) and (min-height:501px), (min-width:1101px) and (orientation:portrait){#tabs [data-t=pPlaces],#tabs [data-t=pSaved],#pPlaces,#pSaved{display:none!important}}
 .fcGrab{display:none}
-@media (max-width:600px), (max-width:1100px) and (orientation:portrait){
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   #tabs{bottom:var(--tb);padding:2px;left:22px;right:22px}
   #tabs button{font-size:15px;min-height:34px;padding:4px 6px}
   /* clear of the iPhone's status bar and notch along the top */
@@ -508,7 +510,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .lpop{max-height:calc(100% - var(--ibh,44px) - 46px - env(safe-area-inset-top) - var(--mb, 0px))}
 }
 /* the hour-card dial, its header and the fold: phones, upright tablets and tablets held sideways */
-@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (min-width:901px) and (orientation:landscape){
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (min-width:901px) and (orientation:landscape) and (min-height:501px), (orientation:landscape) and (max-height:500px){
   /* the hour cards fold down to a slim bar: tap or swipe the handle in the middle */
   .fcGrab{display:flex;justify-content:center;align-items:center;width:100%;height:18px;margin:-6px 0 2px;padding:0;border:0;background:none;cursor:pointer}
   .fcGrab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}
@@ -549,7 +551,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 /* tablets held sideways: no zoom buttons (pinch), the controls slide out from a tab on the left; the hour cards along the bottom
    move over beside them, re-centring on the selected hour as they go */
 .ltab{display:none}
-@media (min-width:901px) and (orientation:landscape){
+@media (min-width:901px) and (orientation:landscape) and (min-height:501px){
   #zin,#zout{display:none}
   #colL{transition:transform .3s ease}
   #colL .panels>.card.show{flex:1 0 auto}        /* the open panel reaches the bottom, level with the hour strip */
@@ -792,7 +794,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 const $ = id => document.getElementById(id);
 // the phone-style layout (map fills the screen, hour cards and Wind/Sea/Places/Saved along the bottom): phones and tablets held upright
 var DIALQ;
-const SHEETQ = '(max-width:600px), (max-width:1100px) and (orientation:portrait)', TABLETL = '(min-width:901px) and (orientation:landscape)', DRAWERQ = '(max-width:900px), (max-width:1100px) and (orientation:portrait)';
+// phones held sideways (landscape, under 500 px tall) use the phone layout too
+const SHEETQ = '(max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px)', TABLETL = '(min-width:901px) and (orientation:landscape) and (min-height:501px)', DRAWERQ = '(max-width:900px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px)';
 DIALQ = matchMedia(SHEETQ + ', ' + TABLETL);      // where the hour cards work as a dial
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('standalone');   // opened from the Home Screen
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wf.' + k)); localStorage.setItem('wf.' + k, JSON.stringify(v)); } catch (e) { return null; } };
@@ -863,7 +866,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.65.0', APP_DATE = '17 Dec 2026';
+const APP_VERSION = '1.65.1', APP_DATE = '17 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
