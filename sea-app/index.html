@@ -837,7 +837,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="nornir-auth.js"></script>
+<script src="nornir-auth.js?a=2"></script>   <!-- ?a=: raise when nornir-auth.js changes, so no browser keeps an old copy -->
 <script src="mapbox.js"></script>
 <script>
 {
@@ -917,7 +917,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.73.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.73.1', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3625,7 +3625,7 @@ for (const b of $('obStyle').children) b.onclick = () => { const on = b.getAttri
   for (const x of $('obStyle').children) x.setAttribute('aria-pressed', false); b.setAttribute('aria-pressed', on); };
 $('obDlg').addEventListener('cancel', e => { if ($('obDlg').dataset.need) e.preventDefault(); });     // finishing the account can't be dismissed
 $('obX').onclick = () => $('obDlg').close();
-$('obSkip').onclick = async () => { $('obDlg').close(); try { await NA.saveMeta({ onboarded: 'skipped' }); store('obDone', NA.user().id); } catch (e) {} };
+$('obSkip').onclick = async () => { $('obDlg').close(); if (!NA.saveMeta) return; try { await NA.saveMeta({ onboarded: 'skipped' }); store('obDone', NA.user().id); } catch (e) {} };
 $('obForm').onsubmit = async ev => { ev.preventDefault();
   const bad = t => { $('obErr').textContent = t || ''; $('obErr').hidden = !t; }; bad();
   const now = new Date().toISOString(), x = {};
@@ -3638,6 +3638,7 @@ $('obForm').onsubmit = async ev => { ev.preventDefault();
   }
   Object.assign(x, { home_waters: $('obHome').value, boat_name: $('obBoat').value.trim(), boat_hull: $('obHull').value, boat_length: $('obLen').value.trim(),
     sail_style: $('obStyle').querySelector('[aria-pressed=true]')?.dataset.v || '', heard: $('obHeard').value, onboarded: 'done' });
+  if (!NA.saveMeta) return bad('The app has just updated: close it and open it again, then save your details.');
   $('obSave').disabled = true;
   try { OB = await NA.saveMeta(x); PL.me = OB; } catch (e) { $('obSave').disabled = false; return bad(e.message); }
   $('obSave').disabled = false;
