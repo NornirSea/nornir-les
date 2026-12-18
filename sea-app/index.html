@@ -879,7 +879,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.71.1', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.71.2', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2658,7 +2658,7 @@ function fcLabel() {
   $('fcPlace').textContent = t; $('fcPlace2').textContent = t;
   const gpsOn = watch != null, show = !!ll || FCBOAT;
   $('fcWhere').hidden = !show;
-  $('fcWhereT').textContent = FCBOAT ? 'Forecast follows your boat, updated each time you move 5 km.' + (!ll ? ' Near Hobart: the Hobart forecast.' : '')
+  $('fcWhereT').textContent = FCBOAT ? 'Forecast follows your boat, updated each time you move 5 km.'
     : ll ? 'Forecast for the spot you tapped (nearest model grid point).' : '';
   $('fcHome').hidden = !(gpsOn && !FCBOAT);           // only while tracking and looking somewhere else
   $('fcWhere').hidden = $('fcHome').hidden;            // just the Follow my boat link now (the panel stays uncluttered)
@@ -2670,13 +2670,9 @@ async function setForecastAt(ll, here) {          // the forecast follows taps a
   if (!here) FCTAP = true;
   if (!ll) { FCP = null; FC = VFC; }
   else {
-    const near = !here && Math.hypot((ll[0] - CAT.home.lon) * Math.cos(ll[1] * deg), ll[1] - CAT.home.lat) * 111.2 < 5;   // a tap within 5 km of the venue point: the venue's forecast (your own location always gets its own)
-    if (near) { FCP = null; FC = VFC; }
-    else {
-      $('fcSrc').textContent = 'loading…';
-      try { const F = await pointForecast(ll); if (my !== FCT) return; FCP = ll; FC = F; FCHERE = !!here; }
-      catch (e) { if (my !== FCT) return; $('fcSrc').textContent = 'No forecast here right now (offline?)'; $('fcSrc').hidden = false; return; }
-    }
+    $('fcSrc').textContent = 'loading…';           // every tap, your location and the boat get their own forecast, Hobart included
+    try { const F = await pointForecast(ll); if (my !== FCT) return; FCP = ll; FC = F; FCHERE = !!here; }
+    catch (e) { if (my !== FCT) return; $('fcSrc').textContent = 'No forecast here right now (offline?)'; $('fcSrc').hidden = false; return; }
   }
   setTZ(); fcLabel(); fcFresh(); renderHours();
   let i = keep != null ? FC.hours.findIndex(h => h.ms === keep) : -1;
