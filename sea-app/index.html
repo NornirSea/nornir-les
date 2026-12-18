@@ -350,7 +350,7 @@ html.night .vbuy{color:#0a0101}html.night .vlist{background:#140404!important;bo
 .drawer .brand{display:block}.drawer .brand .mark{min-height:34px;display:flex;align-items:center}.drawer .brand .acctBtn{top:18px;right:14px}.drawer .brand h1{margin-top:4px}
 .acctDlg{width:min(92vw,380px);max-height:90dvh;overflow:auto;padding:16px 18px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink)}
 .acctDlg::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
-.acctDlg.gate::backdrop{background:#0b0f13;backdrop-filter:none}       /* the sign-in screen: nothing behind it */
+.acctDlg.gate::backdrop{background:rgba(11,15,19,.38);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}   /* the sign-in screen: the app shows behind it, softly blurred */
 .acctHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .acctHead h2{margin:0;font:700 22px var(--num)}
 .acctX{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:none;color:var(--ink);font-size:15px;cursor:pointer}
@@ -917,7 +917,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.76.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.76.1', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3033,7 +3033,7 @@ function wakeOff() { if (WL) WL.release().catch(() => {}); WL = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wakeOn(); });
 document.addEventListener('visibilitychange', () => {        // back after 15 min or more: start from where you are, as on opening
   if (document.visibilityState === 'hidden') { HIDDEN_AT = Date.now(); return; }
-  if (!HIDDEN_AT || Date.now() - HIDDEN_AT < 15 * 60e3 || watch != null || !map || !CAT) return;
+  if (!HIDDEN_AT || Date.now() - HIDDEN_AT < 15 * 60e3 || watch != null || !map || !CAT || GATE) return;
   VIEWED = false; FCTAP = false; startHere(); });
 function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; S.follow_gps = false; clearTimeout(TRK.back); locUI(); FCBOAT = false; BOATFC = null; fcLabel(); GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
 function gpsStart() {
@@ -3763,11 +3763,14 @@ document.addEventListener('visibilitychange', refreshForecast);
 // beta: the app opens for signed-in accounts only. Signed in once on this device is enough (it keeps opening with no signal
 // at sea); staff test logins (?as=) skip it. The sign-in screen is the account dialog, full screen and not closable.
 const GATE = typeof NA !== 'undefined' && !NA.user() && !store('tester') && !new URLSearchParams(location.search).get('as');
+// The app still loads behind it (the worldwide forecast and tides, no account needed), softly blurred, so people see what
+// they are signing up for; nothing behind it can be used until they sign in, and their location isn't asked for.
 if (GATE) {
-  $('loading').remove(); acctPanel();
+  acctPanel();
   const d = $('acctDlg'); d.classList.add('gate'); $('acctX').hidden = true; $('acctTitle').textContent = 'Welcome to Nornir Sea';
   d.addEventListener('cancel', e => e.preventDefault()); d.showModal();
-} else load().then(async () => {
+}
+load().then(async () => {
   $('loading').remove();
   applyVenue();
   const profs = ACCESS?.profiles || {};
@@ -3787,7 +3790,7 @@ if (GATE) {
   for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
   if (!window.maplibregl) throw new Error('the map library did not load');
   if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
-  makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); startHere(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
+  makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); if (!GATE) startHere(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
   tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); await getForecast(); selectHour(nowIdx(), false); keepOffline();
   setTimeout(wfPrefetch, 500);
   checkDetails();
