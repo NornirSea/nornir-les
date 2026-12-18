@@ -141,6 +141,7 @@ jobs:
         run: |
           RUN=$(python -c "import json; print(json.load(open('build/case.json'))['run'])")
           python scripts/post_case.py build "$HOME/palm/JOBS/$RUN" out/results
+          python scripts/openwater_check.py out/results || true
           ls -la "$HOME/palm/JOBS/$RUN/OUTPUT"
           python - <<'EOF'
           import glob, json, os

@@ -92,6 +92,8 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="si
         prof = dict(prof, u10=float(c["u10"]))
     if c.get("profile_points"):
         prof = dict(prof, points=c["profile_points"])
+    if c.get("inflow_z0"):                 # roughness the inflow profile is balanced for (eg the sea's, so wind arriving
+        prof = dict(prof, z0=float(c["inflow_z0"]))   # from open sea stays steady over open sea)
     end, skip = float(reg["end_time"]), float(reg["skip_time"])
     if stage == "pre":
         end, skip = float(reg["precursor"]["end_time"]), 0.0
@@ -245,6 +247,8 @@ def main():
     os.makedirs(outdir, exist_ok=True)
     # a shrunken test circle is centred on the 50 m box (the Hobart reach), so the sensors and the box are inside it
     cll = reg["centre"] if scale == 1.0 or not reg.get("edge_box") else reg["edge_box"]["centre"]
+    if c.get("test_centre"):               # set-up tests: a test circle somewhere else (eg over open sea), no 50 m box
+        cll = [float(v) for v in c["test_centre"]]
     centre = dict(lat=cll[0], lon=cll[1])
     fr = bs.Frame(dict(direction=c["direction"], length=L, width=W, centre_from_inflow=Xc), centre)
     fr.Yc = Yc
@@ -287,7 +291,7 @@ def main():
         sensors.append(dict(s, X=float(X), Y=float(Y), ks=list(range(1, kmax + 1)),
                             inside=bool(INFLOW_EDGE < X < L - OUTFLOW_EDGE and SIDE_EDGE < Y < W - SIDE_EDGE)))
     box = None
-    if reg.get("edge_box"):
+    if reg.get("edge_box") and not c.get("test_centre"):
         eb = reg["edge_box"]
         e, n = bs.ll_to_en(eb["centre"][0], eb["centre"][1], fr.lat0, fr.lon0)
         bX, bY = fr.en_to_model(e, n)
