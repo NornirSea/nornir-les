@@ -918,7 +918,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.76.4', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.76.5', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2034,7 +2034,7 @@ function fitView() {
   map.fitBounds([G2LL(x0, y1), G2LL(x1, y0)], { padding: 16, duration: 0 });        // plus the map's own padding (mapPad)
 }
 function mapPad() {                           // the part of the map not covered by the panels and the instrument strip
-  const f = fig.getBoundingClientRect(), p = { top: 0, bottom: 0, left: 0, right: 54 };
+  const f = fig.getBoundingClientRect(), p = { top: 0, bottom: 0, left: 0, right: 0 };   // the small round buttons on the right float over the map: no room kept for them, so a centred spot is centred across the screen
   if (getComputedStyle(fig).position === 'fixed') for (const el of [$('colL'), $('colM')]) {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
     if (r.top <= f.top + 20 && r.bottom >= f.bottom - 20) p.left = Math.max(p.left, Math.round(r.right - f.left));   // full-height column
