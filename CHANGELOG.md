@@ -6,6 +6,9 @@
   shows about 18 kn typical and up to about 23 kn.
 - Speed and download size: no change.
 
+## Website (19 Dec 2026)
+- Nornir Sea page reworded for one 100 m wind model across south-east Tasmania: the "50 m" figure is now 100 m with the area it covers, the wind section and FAQ describe the regional model, and the Derwent section is now "Our research · the Derwent study" (its 50 m pictures and numbers are labelled as the study). Home page: "wind modelled over the local hills". Derwent study page: a note that the 50 m model is no longer in the app, and its closing section updated.
+
 ## SE Tasmania wind model (19 Dec 2026): smaller circle
 - The SE Tasmania 100 m model now covers a 54 km radius circle centred at 43.135°S 147.458°E (it was 68 km round 43.0525°S 147.59°E). Each run's grid is about 36% smaller, so runs cost about a third less. Maria Island, the Mercury Passage and Spring Bay are no longer covered; everything from New Norfolk and Midway Point to Southport, South Bruny and Tasman Island is. Takes effect from the next runs; the published model keeps its old area until then.
 - The 50 m box over the Hobart reach (wind saved on its edges in every run, for a later 50 m model there) is removed: the model is 100 m across the whole area. Runs save a little less output. Free shrunken test runs are still centred on the Hobart reach so the Derwent sensors stay inside them.
