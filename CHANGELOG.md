@@ -1,3 +1,11 @@
+## SE Tasmania wind model (18 Dec 2026) · commit HASH
+- The wind speed you set for the SE Tasmania model (Windfield and Nornir Sea) is now the wind coming into the model,
+  10 m up, instead of the wind on the open Derwent off Sandy Bay. People sail anywhere in the circle, and Sandy Bay is
+  sheltered in some directions (in a NW it gets about 68% of the incoming wind), which made everywhere else look much
+  stronger than the number set: at 15 kn, open water in the NW model showed about 27 kn typical and up to 35 kn; it now
+  shows about 18 kn typical and up to about 23 kn.
+- Speed and download size: no change.
+
 ## Website (17 Dec 2026) · commit 5b3e29b
 - Phones: the menu bar at the top of the Nornir Sea page, the Windfield page, the Windfield spot pages and the Derwent
   case study now sits below the phone's clock and battery. The pages draw up under the status bar, and the menu bar
