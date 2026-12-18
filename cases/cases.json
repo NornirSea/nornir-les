@@ -1131,11 +1131,11 @@
   "setas": {
    "note": "south-east Tasmania at 100 m: one grid over a circle, 16 directions, edges of a 50 m box over the racing water saved for a later 50 m run",
    "centre": [
-    -43.0525,
-    147.59
+    -43.135,
+    147.458
    ],
-   "centre_note": "moved 3.1 km N and 3.3 km E from (-43.08, 147.55) on 14 Dec 2026 so the 68 km circle holds all of Maria Island (Cape Boullanger 66.5 km, Mistaken Cape 65.1 km) and all of Bruny (Courts Island ~63.7 km, Tasman Head 56.6 km). Hartz Peak (70 km) is now just outside.",
-   "radius": 68000.0,
+   "centre_note": "19 Dec 2026: smaller circle (54 km radius, was 68 km round -43.0525, 147.59) to cut run costs about 36%. Maria Island, the Mercury Passage and Spring Bay are left out. Centre nudged 4 km W and 1 km S of the drawn circle so Southport (4.0 km in), Cape Bruny (7.0 km) and New Norfolk (3.2 km) are off the edge; Tasman Island 8.4 km in; Hobart about 24 km in from the NW edge.",
+   "radius": 54000.0,
    "dx": 100.0,
    "dz": 40.0,
    "base_res": 25.0,

@@ -6,6 +6,9 @@
   shows about 18 kn typical and up to about 23 kn.
 - Speed and download size: no change.
 
+## SE Tasmania wind model (19 Dec 2026): smaller circle
+- The SE Tasmania 100 m model now covers a 54 km radius circle centred at 43.135°S 147.458°E (it was 68 km round 43.0525°S 147.59°E). Each run's grid is about 36% smaller, so runs cost about a third less. Maria Island, the Mercury Passage and Spring Bay are no longer covered; everything from New Norfolk and Midway Point to Southport, South Bruny and Tasman Island is. Takes effect from the next runs; the published model keeps its old area until then.
+
 ## Website (17 Dec 2026) · commit 5b3e29b
 - Phones: the menu bar at the top of the Nornir Sea page, the Windfield page, the Windfield spot pages and the Derwent
   case study now sits below the phone's clock and battery. The pages draw up under the status bar, and the menu bar
