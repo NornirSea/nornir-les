@@ -117,6 +117,24 @@ jobs:
             ~/venv
           key: palm-v25.10.1p2-noble-openmpi-v1
 
+      - name: Settle the inflow wind (a flat sea patch with no edges)
+        # variant with "settle": true - the model's own settled open-sea wind is pushed in at the edge and used as the
+        # starting wind, so open sea has nothing to adjust (needs the balanced set-up: "turning": {"latitude": ...})
+        if: github.event.inputs.scale != '1' && contains(github.event.inputs.variant, '"settle"')
+        timeout-minutes: 120
+        run: |
+          [ "$STAGES" = "1" ] || { echo "settle: single-stage runs only for now"; exit 1; }
+          python scripts/settle_profile.py build build/case.json settle_build
+          PALM_CASE_LIMIT=6000 bash scripts/run_case.sh settle_build
+          SR=$(python -c "import json; print(json.load(open('settle_build/case.json'))['run'])")
+          mkdir -p out/settle && cp -r "$HOME/palm/JOBS/$SR/MONITORING" out/settle/ 2>/dev/null || true
+          python scripts/settle_profile.py extract settle_build "$HOME/palm/JOBS/$SR" settled.json
+          cp settled.json out/settle/
+          echo "--- settled.json"; cat settled.json
+          EXTRA=""; [ -n "$END" ] && EXTRA="--end $END"
+          python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" --variant "$VARIANT" --settled settled.json $EXTRA
+          grep -E "uv_heights|u_profile|v_profile|ug_surface" build/*_p3d
+
       - name: Warm-up run and starting file
         if: github.event.inputs.scale != '1' && github.event.inputs.stages == '2'
         timeout-minutes: 240

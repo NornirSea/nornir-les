@@ -15,7 +15,8 @@ fi
 
 J="$PREFIX/JOBS/$RUN"
 mkdir -p "$J/INPUT"
-cp "$BUILD/${RUN}"_p3d* "$BUILD/${RUN}"_static* "$J/INPUT/"      # includes the _N02 files of a nested case
+cp "$BUILD/${RUN}"_p3d* "$J/INPUT/"                               # includes the _N02 files of a nested case
+for f in "$BUILD/${RUN}"_static*; do [ -e "$f" ] && cp "$f" "$J/INPUT/"; done   # none for a flat sea patch
 [ -f "$BUILD/${RUN}_stg" ] && cp "$BUILD/${RUN}_stg" "$J/INPUT/"      # synthetic inflow turbulence profiles (STG_PROFILES)
 [ -f "$BUILD/${RUN}_dynamic" ] && cp "$BUILD/${RUN}_dynamic" "$J/INPUT/"   # starting flow from a warm-up run (PIDS_DYNAMIC)
 echo "case $RUN on $NP processes; inputs:"; ls -la "$J/INPUT"

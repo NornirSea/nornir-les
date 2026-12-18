@@ -105,6 +105,10 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="si
         reg = dict(reg, gust_window=float(reg.get("gust_window", 1800.0)) * f)
     gust_from = max(skip, end - float(reg.get("gust_window", 1800.0)))
     plines, ek = bn.profile_lines(prof, c.get("turning"))
+    if c.get("_settled"):                  # the wind as the model settles to over open sea (settle_profile.py)
+        import settle_profile
+        plines, ek = settle_profile.lines(c["_settled"], prof["u10"])
+        print(f"  inflow: settled sea wind from {c['_settled']} (upper wind {ek['G']:.2f} m/s, surface turned {ek['turn']:+.1f} deg)")
     geo = None
     if reg.get("coriolis") and not ek and c.get("coriolis", True):
         geo = geostrophic(prof["u10"], prof.get("points"))
@@ -222,7 +226,7 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="si
 
 
 def main():
-    args = [a for i, a in enumerate(sys.argv[1:]) if not a.startswith("--") and sys.argv[i] not in ("--scale", "--end", "--stage")]
+    args = [a for i, a in enumerate(sys.argv[1:]) if not a.startswith("--") and sys.argv[i] not in ("--scale", "--end", "--stage", "--variant", "--settled")]
     stage = arg("--stage", "single")
     synthetic = "--synthetic" in sys.argv
     scale = float(arg("--scale", 1.0))
@@ -235,6 +239,10 @@ def main():
             c[k] = dict(c.get(k) or {}, **v) if isinstance(v, dict) and isinstance(c.get(k), dict) else v
         print(f"  variant settings: {arg('--variant')}")
     c["direction"] = float(c["direction"])
+    if arg("--settled"):
+        if not c.get("turning"):
+            sys.exit("--settled needs the balanced set-up (turning latitude)")
+        c["_settled"] = arg("--settled")
     bn.LAI_TREE = c.get("lai_tree", bn.LAI_TREE)
     bn.CD_CANOPY = c.get("cd_canopy", bn.CD_CANOPY)
     dx, dz = reg["dx"], reg["dz"]
