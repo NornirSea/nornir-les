@@ -879,7 +879,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.69.1', APP_DATE = '18 Dec 2026';
+const APP_VERSION = '1.69.2', APP_DATE = '18 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1009,13 +1009,14 @@ function wfLocal(name, ll) {
 // OBS.feed: URL of a licensed live observations feed, JSON {stations: [{id, name, lat, lon, h (m above ground), t (ISO time),
 // d (deg, 10-min mean), w (kn, 10-min mean), g (kn, gust), cal (optional factor: measured / modelled at the station)}]}. Off (null) for everyone until the licence is in place; for
 // testing it can be set on one device with localStorage 'nornir.obsFeed'.
-// How it works (Hobart region model): each direction's model gives the wind at the station's spot and height, turned and
+// How it works (SE Tasmania model): each direction's model gives the wind at the station's spot and height, turned and
 // slowed by the land just as the station is. The reading's direction picks the model (or blend of the two) whose wind at
 // the station matches it, so a station's own lean (eg Hobart reading 20-30 deg off the water) is allowed for; the speed is
-// set so the model shows the station's 10-minute wind there. Only for the current hour; readings over 90 minutes old are
+// set so the model shows the station's 10-minute wind there: the reading sets the model's inflow wind directly, through
+// that station's own spot (no other place, such as Sandy Bay, comes into it). Only for the current hour; readings over 90 minutes old are
 // ignored (the forecast is used instead) and their age is always shown.
 const OBS = { feed: (() => { try { return localStorage.getItem('nornir.obsFeed'); } catch (e) { return null; } })(), data: null, at: 0 };
-function wfAt(name, lat, lon, h) {          // a modelled direction's wind at a station: {r: share of the anchor wind, d: from}
+function wfAt(name, lat, lon, h) {          // a modelled direction's wind at a station: {r: share of the inflow wind (or anchor wind, if the model has one), d: from}
   const run = D?.wfRuns?.find(x => 'WF' + Math.round(x.r.direction) === name); if (!run) return null;
   const d = run.d, key = `${lat},${lon},${h}`; run.st = run.st || {};
   if (key in run.st) return run.st[key];
@@ -1050,7 +1051,7 @@ function obsMatch(st) {
 }
 function obsApply() {
   const box = $('obsBox'); if (!box) return false;
-  box.hidden = !(OBS.feed && D?.wf?.anchor);
+  box.hidden = !(OBS.feed && D?.wf);       // (1.69.2) any Windfield model: the station's own reading sets the inflow wind (no anchor needed)
   const id = $('obsSel').value, st = id && OBS.data?.stations?.find(x => String(x.id) === id);
   if (box.hidden || !id) { $('obsNote').textContent = ''; return false; }
   if (!st) { $('obsNote').textContent = 'No reading from this station yet.'; return false; }
