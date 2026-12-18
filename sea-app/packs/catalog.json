@@ -1,4 +1,6 @@
 {
+ "beta_models_note": "Windfield models every signed-in account sees during the beta (as well as its own orders)",
+ "beta_models": ["d49152429807"],
  "levels": [
   "free",
   "venue",
