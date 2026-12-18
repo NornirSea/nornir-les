@@ -917,7 +917,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.74.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.75.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -983,22 +983,59 @@ async function loadMyModels() {             // the finished Windfield models thi
 const b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 // a Windfield model in Nornir Sea: each wind direction comes on its own grid, turned to face that wind; all of them are
 // resampled (nearest cell, at the model's own spacing) onto one north-up grid over the model's area, 10 m above the surface
-async function loadWF(o) {
+// The SE Tasmania model and Windfield models load one direction at a time (1.75.0): the one the forecast shows for now
+// first, then any other direction only when the forecast or the person turns to it. Each comes on its own grid, turned to
+// face its wind; all are resampled (nearest cell, at the model's own spacing) onto one north-up grid over the model's
+// area (its bbox), 10 m above the surface. Directions once loaded stay on the device for offline use (sw.js).
+async function wfFetch(run) {
+  if (run.d) return run.d;
+  if (!run.p) run.p = fetch(WFBASE + run.r.file + '?v=' + run.v).then(r => { if (!r.ok) throw new Error(`${pt(run.r.direction)} model: ${r.status}`); return r.json(); })
+    .then(d => (run.d = d)).catch(e => { run.p = null; throw e; });
+  return run.p;
+}
+async function loadWF(o, want) {
   const v = encodeURIComponent(o.done || o.id);              // a new publish of the model gets a new address, so saved copies never go stale
-  const runs = await Promise.all(o.runs.map(async r => ({ r, d: await (await fetch(WFBASE + r.file + '?v=' + v)).json() })));
   const lat0 = (o.bbox[1] + o.bbox[3]) / 2, lon0 = (o.bbox[0] + o.bbox[2]) / 2, kx = RE * Math.cos(lat0 * deg) * deg, ky = RE * deg;
   const EN = ([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * ky];
-  let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
-  for (const { d } of runs) for (const c of d.corners) { const [e, n] = EN(c); e0 = Math.min(e0, e); e1 = Math.max(e1, e); n0 = Math.min(n0, n); n1 = Math.max(n1, n); }
-  let res = Math.min(...runs.map(x => x.d.dx)); while ((e1 - e0) / res * (n1 - n0) / res > 700 * 700) res *= 1.25;
+  const [e0, n0] = EN([o.bbox[0], o.bbox[1]]), [e1, n1] = EN([o.bbox[2], o.bbox[3]]);
+  let res = Math.min(...o.runs.map(r => r.dx || 100)); while ((e1 - e0) / res * (n1 - n0) / res > 700 * 700) res *= 1.25;
   nx = Math.ceil((e1 - e0) / res); ny = Math.ceil((n1 - n0) / res); N = nx * ny;
   isW = new Uint8Array(N); dem = new Uint16Array(N);
+  const runs = o.runs.map(r => ({ r, d: null, EN, v }));
   D = { nx, ny, res, E0: e0, N1: n1, lat0, lon0, ref: [((e0 + e1) / 2), ((n0 + n1) / 2)], landHigh: false, cases: [], lines: [], wf: o,
-    wfRuns: runs.map(({ r, d }) => ({ r, d, EN })), wfTop: Math.min(...runs.map(x => Math.max(...(x.d.heights || [10])))) };
+    wfRuns: runs, wfTop: Math.min(...o.runs.map(r => Math.max(...(r.heights || [10])))) };
+  D.cases = runs.map(({ r }) => ({ name: 'WF' + Math.round(r.direction), label: `${pt(r.direction)} (${d3(r.direction)}°)`, dir_from: r.direction }))
+    .sort((a, b) => a.dir_from - b.dir_from);
+  const first = runs.reduce((b, x) => angd(want ?? 0, x.r.direction) < angd(want ?? 0, b.r.direction) ? x : b);
+  await wfFetch(first);
   C = wfCases(10);
-  D.cases = Object.values(C).map(({ name, label, dir_from }) => ({ name, label, dir_from })).sort((a, b) => a.dir_from - b.dir_from);
-  if (!C[S.cur]) S.cur = D.cases[0].name;
+  if (!C[S.cur]) S.cur = 'WF' + Math.round(first.r.direction);
   paths = { minor: new Path2D(), index: new Path2D() }; labels = [];
+}
+// a direction that isn't loaded yet: fetch it and add it to every height already built
+async function wfLoadDir(name) {
+  const run = D?.wfRuns?.find(x => 'WF' + Math.round(x.r.direction) === name), d0 = D; if (!run) return false;
+  await wfFetch(run); if (D !== d0) return false;
+  for (const h of Object.keys(CH).filter(k => /^\d+$/.test(k))) CH[h][name] = CH[h][name] || wfCases(+h, run)[name];
+  C[name] = C[name] || CH[HT()]?.[name] || wfCases(HT(), run)[name];
+  return true;
+}
+let WFWANT = null;
+function wfLater(name, user, keepFlow) {       // show a direction once it has loaded (the map stays on the last one meanwhile)
+  WFWANT = name; const d0 = D;
+  $('caseNote').textContent = `loading the ${caseLabel(name)} model…`;
+  wfLoadDir(name).then(ok => { if (ok && D === d0 && WFWANT === name) { $('caseNote').textContent = ''; setCase(name, user, keepFlow); } })
+    .catch(() => { if (WFWANT === name) $('caseNote').textContent = `The ${caseLabel(name)} model didn't load${navigator.onLine ? '' : ' (offline: only the directions you have already looked at are saved)'}.`; });
+}
+// the direction to load first: the forecast's for now, else the one last shown, else the slider
+async function wfFirstDir() {
+  if (S.dirFollow) {
+    let F = VFC?.hours?.length ? VFC : null;
+    if (!F && VFC_EARLY) F = await Promise.race([VFC_EARLY, new Promise(r => setTimeout(() => r(null), 5000))]);
+    const now = Date.now(), h = F?.hours?.findLast(x => x.ms <= now) || F?.hours?.[0], d = h && (h[S.model]?.d ?? h.ecmwf?.d);
+    if (d != null) return d;
+  }
+  const c = store('cur'); return /^WF\d+$/.test(c || '') ? +c.slice(2) : (S.mdir ?? 0);
 }
 const VCACHE = new Map();                   // venues opened this session, ready to switch back to at once
 // a Windfield model's directions at one height: each comes on its own grid, turned to face its wind, with levels at
@@ -1023,7 +1060,7 @@ function wfAnchor(d, an, R0, Wt) {
 function wfLocal(name, ll) {
   const runs = D?.wfRuns; if (!runs || !ll) return null;
   const one = dir => {
-    const run = runs.find(x => Math.round(x.r.direction) === dir); if (!run) return null;
+    const run = runs.find(x => Math.round(x.r.direction) === dir); if (!run?.d) return null;
     const d = run.d; run.R0 = run.R0 || b64u8(d.ratio[0]); run.W = run.W || b64u8(d.water);
     if (run.anc == null) run.anc = D.wf.anchor ? wfAnchor(d, D.wf.anchor, run.R0, run.W) : 1;
     const key = ll[0].toFixed(3) + ',' + ll[1].toFixed(3); run.loc = run.loc || {};
@@ -1057,7 +1094,7 @@ function wfLocal(name, ll) {
 // ignored (the forecast is used instead) and their age is always shown.
 const OBS = { feed: (() => { try { return localStorage.getItem('nornir.obsFeed'); } catch (e) { return null; } })(), data: null, at: 0 };
 function wfAt(name, lat, lon, h) {          // a modelled direction's wind at a station: {r: share of the inflow wind (or anchor wind, if the model has one), d: from}
-  const run = D?.wfRuns?.find(x => 'WF' + Math.round(x.r.direction) === name); if (!run) return null;
+  const run = D?.wfRuns?.find(x => 'WF' + Math.round(x.r.direction) === name); if (!run?.d) return null;
   const d = run.d, key = `${lat},${lon},${h}`; run.st = run.st || {};
   if (key in run.st) return run.st[key];
   run.R0 = run.R0 || b64u8(d.ratio[0]); run.W = run.W || b64u8(d.water);
@@ -1119,9 +1156,10 @@ async function obsPoll() {
   sel.value = (OBS.data.stations || []).some(x => String(x.id) === cur) ? cur : '';
   if (sel.value && S.sel === nowIdx()) selectHour(S.sel, false);
 }
-function wfCases(h) {
+function wfCases(h, only) {                   // the loaded directions at height h (or just `only`)
   const out = {};
-  for (const run of D.wfRuns) {
+  for (const run of only ? [only] : D.wfRuns) {
+    if (!run.d) continue;
     const { r, d, EN } = run;
     const hs = d.heights || [10], Rs = d.ratio.map(b64u8), Ds = d.dir.map(b64u8), Wt = b64u8(d.water), [TL, TR, , BL] = d.corners.map(EN);
     if (run.anc == null) run.anc = D.wf.anchor ? wfAnchor(d, D.wf.anchor, Rs[0], Wt) : 1;
@@ -1193,7 +1231,7 @@ for (const b of $('hts').children) b.onclick = () => { if (!b.disabled) setHeigh
 // shows both areas' edges as overlapping rectangles. Until models share one grid, the map shows the nearest model.
 const BLEND = false;
 function dirCase(d) {
-  const cs = D.cases.filter(c => c.name !== 'WNW_T' && c.name !== 'SE_SEABREEZE' && C[c.name]);
+  const cs = D.cases.filter(c => c.name !== 'WNW_T' && c.name !== 'SE_SEABREEZE' && (C[c.name] || D.wf));   // a model's directions load when first needed
   if (!cs.length) return null;
   let best = null, lo = null, hi = null;
   for (const c of cs) { const a = angd(d, c.dir_from), cw = (c.dir_from - d + 720) % 360, ccw = (d - c.dir_from + 720) % 360;
@@ -1229,7 +1267,7 @@ function driveDir(v, ms, user) {
   k = k || dirCase(d);
   if (k && k !== S.cur) setCase(k, user, user);
   $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}<small>° ${pt(d)}</small>`;
-  const what = k ? (C[k].mix ? `a blend of the ${caseLabel(C[k].mix[0])} and ${caseLabel(C[k].mix[1])} models` : `the ${caseLabel(k)} model`) : '';
+  const what = k ? (C[k]?.mix ? `a blend of the ${caseLabel(C[k].mix[0])} and ${caseLabel(C[k].mix[1])} models` : `the ${caseLabel(k)} model`) : '';
   $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: ${FCP ? 'the venue ' : ''}forecast` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HT()} m.`
     : `No model within 22.5° of ${d3(d)}°, so the map stays on ${caseLabel(S.cur)}.`;
 }
@@ -1252,7 +1290,7 @@ async function chooseVenue(key) {
   else {
     D = null;
     const m = /^wf:/.test(key) && WF.mine.find(x => 'wf:' + x.id === key);
-    if (m) { try { await loadWF(m); } catch (e) { console.warn('Windfield model not loaded', e); D = null; } }
+    if (m) { try { await loadWF(m, await wfFirstDir()); } catch (e) { console.warn('Windfield model not loaded', e); D = null; } }
     else if (!/^wf:/.test(key)) { const pk = CAT.packs.find(p => p.kind === 'les' && allowed(p)); if (pk) await loadLES(pk); }
     if (D) { CH = { h: 10, 10: C }; VCACHE.set(key, { D, C, nx, ny, N, dem, isW, paths, labels, CH }); }
   }
@@ -1334,6 +1372,7 @@ function venueMenu() {                      // the Venue dropdown
 async function load() {
   KEEP.push('packs/catalog.json?v=' + APP_VERSION, 'access.json?v=' + APP_VERSION, 'forecast.json?v=' + APP_VERSION);
   try { CAT = await (await fetch('packs/catalog.json?v=' + APP_VERSION)).json(); } catch (e) { throw new Error('the pack list did not load'); }
+  VFC_EARLY = fetchForecast(...fcHome(), true).catch(() => null);      // early, so the wind model can load the direction it shows for now
   try { ACCESS = await (await fetch('access.json?v=' + APP_VERSION)).json(); } catch (e) { ACCESS = null; }
   const profs = ACCESS?.profiles || (ACCESS?.grants ? { owner: { name: 'Owner', grants: ACCESS.grants } } : { free: { name: 'Free user', grants: [] } });
   const asked = new URLSearchParams(location.search).get('as');          // ?as=<profile> picks a test login from a link
@@ -2651,7 +2690,7 @@ const FMODELS = [['ecmwf', 'ecmwf_ifs025', 'ECMWF 25 km'], ['ecmwf9', 'ecmwf_ifs
 const fmName = k => (FMODELS.find(m => m[0] === k) || FMODELS[0])[2];
 if (!FMODELS.some(m => m[0] === S.model)) S.model = 'ecmwf';
 const fmtLL = ll => `${Math.abs(ll[1]).toFixed(2)}°${ll[1] < 0 ? 'S' : 'N'} ${Math.abs(ll[0]).toFixed(2)}°${ll[0] < 0 ? 'W' : 'E'}`;
-let FC = { hours: [], src: '' }, VFC = FC, FCP = null;                          // FCP: tapped forecast point [lon, lat], null = the venue
+let FC = { hours: [], src: '' }, VFC = FC, FCP = null, VFC_EARLY = null;     // VFC_EARLY: the venue forecast, asked for as the app starts                          // FCP: tapped forecast point [lon, lat], null = the venue
 const FCACHE = new Map();
 let FCBOAT = false, BOATFC = null, FCHERE = false;                // FCBOAT: the forecast follows the boat while GPS is on; BOATFC: where it last moved to
 function boatForecast(lo, la) {
@@ -2683,7 +2722,7 @@ function trimHours(F) {                      // the eight hours before now (so a
 }
 const nowIdx = () => Math.max(0, FC.hours.findLastIndex(h => h.ms <= Date.now()));   // the card for the current hour (two past hours sit before it)
 async function getForecast() {
-  try { VFC = trimHours(await fetchForecast(...fcHome(), true)); }
+  try { const e = VFC_EARLY && await VFC_EARLY; VFC_EARLY = null; VFC = trimHours(e || await fetchForecast(...fcHome(), true)); }
   catch (e) {
     VFC = !SAVEDFC ? { src: 'Offline · no saved forecast', hours: [] } : trimHours({ tz: HOB, tza: '', src: `Saved ${SAVEDFC.issued} · offline`, live: false,
       at: hobartMs(SAVEDFC.issued.replace(' ', 'T')), hours: SAVEDFC.hours.map(h => ({ ms: hobartMs(h.t),
@@ -2856,7 +2895,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('fmMenu
 addEventListener('resize', () => { if (!$('fmMenu').hidden) fmClose(); });
 $('fcHome').onclick = () => { if (watch == null) return; FCBOAT = true; BOATFC = null; fcLabel(); if (S.gps) boatForecast(S.gps.lon, S.gps.lat); };
 // ---------- wind controls
-function setCase(name, user, keepFlow) { if (!D || !C[name]) return; S.cur = name; if (!/^MIX/.test(name)) store('cur', name);
+function setCase(name, user, keepFlow) { if (!D) return;
+  if (!C[name]) { if (D.wf && D.wfRuns.some(x => 'WF' + Math.round(x.r.direction) === name)) wfLater(name, user, keepFlow); return; }
+  WFWANT = null; S.cur = name; if (!/^MIX/.test(name)) store('cur', name);
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
   $('caseNote').textContent = C[name].mix ? '· blend' : `· ${caseLabel(name)} model`; if (!keepFlow) seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
   if (user) { paintField(); updateReadouts(); } }
