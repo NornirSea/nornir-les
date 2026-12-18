@@ -166,6 +166,9 @@ def building_heights(polys, frame, synthetic, log=print):
     with rasterio.open(LIST_CHM) as ds:
         a = ds.read(1)
         tr, crs = ds.transform, ds.crs
+    if not polys:                          # eg a test circle over open sea: no buildings, an empty building mask
+        log("  building heights: no buildings")
+        return np.zeros(0, float), (a, tr, crs, np.zeros(a.shape, np.uint8))
     shapes = []
     for k, (ring, _) in enumerate(polys):
         g = transform_geom("EPSG:4326", crs, {"type": "Polygon", "coordinates": [ring.tolist()]})
