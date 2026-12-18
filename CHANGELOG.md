@@ -6,6 +6,9 @@
   shows about 18 kn typical and up to about 23 kn.
 - Speed and download size: no change.
 
+## Windfield (19 Dec 2026) · commit 36a749b
+- Creating a Windfield account now needs a tick in "I agree to the Terms and Privacy Policy" (it used to say that creating an account meant agreeing). The agreement and its date are kept with the account, the same as in Nornir Sea.
+
 ## Website (19 Dec 2026): privacy policy
 - Privacy policy: Resend sends Nornir's sign-up and sign-in emails from its Tokyo, Japan servers.
 
