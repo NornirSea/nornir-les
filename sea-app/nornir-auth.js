@@ -77,9 +77,10 @@ const NA = (() => {
     // a one-off sign-in link by email, for an existing account
     async emailLink(email) { await call('otp', {query: '?redirect_to=' + encodeURIComponent(back()), body: {email, create_user: false}}); },
     // sign in with Google: off to Google and back here with the sign-in in the address (see fromLink)
-    // (Google won't show its sign-in page inside a frame, eg a test viewer page: then the whole window goes there instead)
+    // (Google won't show its sign-in page inside a frame, eg a test viewer page: then it opens in a new window, and the
+    // app comes back signed in there, leaving the page around the frame as it was)
     google() { const url = `${URL0}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back())}`;
-      if (window.top !== window) { try { window.top.location.href = url; return; } catch (e) { if (window.open(url, '_blank')) return; } }
+      if (window.top !== window) { if (window.open(url, '_blank')) return; try { window.top.location.href = url; return; } catch (e) {} }
       location.assign(url); },
     // which outside sign-in services are switched on in Supabase, e.g. {google: true}
     async providers() { try { return (await call('settings', {method: 'GET'})).external || {}; } catch (e) { return {}; } },
