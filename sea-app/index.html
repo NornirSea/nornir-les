@@ -680,8 +680,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <label class="tog" style="margin-top:12px">Model follows forecast<input type="checkbox" id="follow"></label>
         <div class="lbl" style="margin-top:14px">WIND DIRECTION <span id="caseNote"></span></div>
         <div class="row"><div class="big" id="dirv">–</div><input type="range" id="mdir" min="0" max="359" step="1" value="292" aria-label="Wind direction in degrees (where the wind comes from)"></div>
-        <div class="lbl" style="margin-top:14px" id="refLbl">REFERENCE WIND <span>mid-river, Sandy Bay–Bellerive</span></div>
-        <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Reference wind in knots"></div>
+        <div class="lbl" style="margin-top:14px" id="refLbl">WIND SPEED <span>the model's inflow wind, 10 m</span></div>
+        <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Inflow wind in knots"></div>
         <p class="note" id="localNote" hidden></p>
         <div id="obsBox" hidden><label class="tog">Follow a weather station<select id="obsSel" aria-label="Weather station to follow"><option value="">Off</option></select></label>
         <p class="note" id="obsNote"></p></div>
@@ -879,7 +879,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.69.2', APP_DATE = '18 Dec 2026';
+const APP_VERSION = '1.70.0', APP_DATE = '18 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1304,9 +1304,12 @@ async function load() {
   const sb = CAT.packs.find(p => p.kind === 'tides-detail' && allowed(p));
   if (sb) await loadSB(sb);
 }
+// (1.70.0) the slider is the model's inflow wind for every model. The Hobart reach directions are stored as shares of the
+// wind mid-river at John Garrow; each direction's r10 (John Garrow's share of the inflow wind, 10 m) turns them into shares
+// of the inflow wind, at 10 m and at 50 m
 function lesCase(c, sp, dr) {
-  const rel = new Float32Array(N).fill(NaN), ue = new Float32Array(N), vn = new Float32Array(N), valid = [];
-  for (let g = 0; g < N; g++) { if (sp[g] === 255) continue; const r = sp[g] / 100, a = dr[g] / 256 * 2 * Math.PI;
+  const rel = new Float32Array(N).fill(NaN), ue = new Float32Array(N), vn = new Float32Array(N), valid = [], f = c.r10 || 1;
+  for (let g = 0; g < N; g++) { if (sp[g] === 255) continue; const r = sp[g] / 100 * f, a = dr[g] / 256 * 2 * Math.PI;
     rel[g] = r; ue[g] = -Math.sin(a) * r; vn[g] = -Math.cos(a) * r; valid.push(g); }
   return { ...c, rel, ue, vn, valid };
 }
@@ -1477,7 +1480,7 @@ function harm(c, off, th) { let v = c[off]; for (let i = 0; i < TD.w.length; i++
 const etaStation = ms => TD ? harm(TD.eta, 0, (ms - TD.epochMs) / 3.6e6) : 0;
 const etaAt = ms => (S.tideAt && tasEta(S.tideAt[0], S.tideAt[1], ms)) ?? (TD ? etaStation(ms) : tasEta(CAT.home.lon, CAT.home.lat, ms) ?? 0);   // without the Storm Bay pack: the statewide model at Hobart
 function refWindUV() {               // reference wind (m/s), toward east/north, for the wind-driven current
-  const fd = fcAt(S.sel)?.d, to = ((D ? C[S.cur].dir_from : fd ?? 0) + 180) * Math.PI / 180, s = S.kn * 0.5144; return [Math.sin(to) * s, Math.cos(to) * s];
+  const fd = fcAt(S.sel)?.d, to = ((D ? C[S.cur].dir_from : fd ?? 0) + 180) * Math.PI / 180, s = S.kn * (D ? C[S.cur].r10 || 1 : 1) * 0.5144;   // the wind mid-river (inflow x r10), as before 1.70.0 return [Math.sin(to) * s, Math.cos(to) * s];
 }
 function currentAt(ti, ms) {          // tide cell index -> [east, north] m/s
   const j = TD.idx[ti]; if (j < 0) return null;
@@ -1820,7 +1823,7 @@ function draw() {
   } else tideLayer(false);
   sx.setTransform(dpr, 0, 0, dpr, 0, 0); sx.clearRect(0, 0, W, H);
   if ($('lTide').checked) tideArrows(sx);
-  if (D && !D.wf) { const [rx, ry] = G2S(...EN2G(D.ref[0], D.ref[1]));
+  if (false) { const [rx, ry] = G2S(...EN2G(D.ref[0], D.ref[1]));   // (1.70.0) no reference point: the slider is the inflow wind
   sx.strokeStyle = '#fff'; sx.fillStyle = '#0b0f13'; sx.lineWidth = 2;
   sx.beginPath(); sx.moveTo(rx, ry - 7); sx.lineTo(rx + 7, ry); sx.lineTo(rx, ry + 7); sx.lineTo(rx - 7, ry); sx.closePath(); sx.fill(); sx.stroke();
   sx.font = '600 12px "Barlow Condensed",sans-serif'; sx.lineWidth = 3; sx.strokeStyle = '#0b0f13'; sx.strokeText('REF', rx + 10, ry + 4); sx.fillStyle = '#fff'; sx.fillText('REF', rx + 10, ry + 4); }
@@ -2419,7 +2422,7 @@ function seaPop() {                            // wind, current and tide at the 
   const row = (k, v) => `<div class="wr">${k}<span>${v}</span></div>`, dir3 = d => d3(Math.round(d));
   let html = '';
   if (q && q.kn != null) html = `<div class="wk">${q.kn.toFixed(1)}<small>kn</small></div><div class="wd">from ${dir3(q.dir)}° ${pt(q.dir)}</div>`
-    + row(D.wf ? 'OF INFLOW WIND' : 'OF REFERENCE', `${Math.round(q.rel * 100)}%`);
+    + row('OF INFLOW WIND', `${Math.round(q.rel * 100)}%`);
   else if (q || D) html = `<div class="wd" style="margin-top:0">Outside the ${D.wf ? 'Windfield' : 'venue'} model</div>`;
   else {
     // the tapped spot's own wind: from the hour cards when they're for this spot (tapping moves them here); when the cards follow
@@ -2476,7 +2479,7 @@ function updateReadouts() {
   if (S.probe) { const q = sample(S.probe[0] + .5, S.probe[1] + .5);
     if (q) { const where = q.water ? `on the water, ${HT()} m` : D.wf ? `over land, ${HT()} m above ground` : `over land ${Math.round(q.elev)} m up, ${D.landHigh ? Math.max(50, HT()) : HT()} m above ground`;
       const cur = q.cur ? ` · ${q.curSrc === 'tas' ? 'tidal current (statewide model)' : 'current'} ${(Math.hypot(...q.cur) * 1.944).toFixed(2)} kn to ${d3((Math.atan2(q.cur[0], q.cur[1]) * 180 / Math.PI + 360) % 360)}°` : '';
-      $('probe').innerHTML = q.kn != null ? `<b>${q.kn.toFixed(1)} kn</b> from ${d3(q.dir)}° ${pt(q.dir)} · ${Math.round(q.rel * 100)}% of ${D.wf ? (D.wf.anchor ? 'the wind on ' + D.wf.anchor.label : 'the inflow wind') : 'reference'}<br><span style="color:var(--mute)">${where}${cur}</span>`
+      $('probe').innerHTML = q.kn != null ? `<b>${q.kn.toFixed(1)} kn</b> from ${d3(q.dir)}° ${pt(q.dir)} · ${Math.round(q.rel * 100)}% of ${D.wf?.anchor ? 'the wind on ' + D.wf.anchor.label : 'the inflow wind'}<br><span style="color:var(--mute)">${where}${cur}</span>`
         : `Outside the ${C[S.cur].name} wind model${cur}`; } else $('probe').textContent = 'No wind or current data here'; }
 }
 // ---------- tide panel
@@ -2717,7 +2720,7 @@ function selectHour(i, scroll) {
   const h = FC.hours[i]; if (!h) return; S.sel = i; S.t = h.ms; const f = h[S.model] || {};
   // v: the forecast that drives the venue model: the venue's own, or (the Hobart region model, which spans 130 km) the
   // forecast at the boat or the tapped spot when that is inside the model
-  const local = !!(FCP && D?.wf?.anchor && wfLocal(S.cur, FCP) != null), v = FCP && !local ? vfcAt(h.ms) : f;
+  const local = !!(FCP && D?.wf && wfLocal(S.cur, FCP) != null), v = FCP && !local ? vfcAt(h.ms) : f;
   windFree(h, f);
   driveDir(v, h.ms, false);
   LOCALKN = null;
