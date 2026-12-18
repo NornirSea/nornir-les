@@ -727,7 +727,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="seg" id="cases" hidden></div>
         </div>
         <details class="info" id="modelInfo"><summary>Model info</summary>
-<p class="note" id="brandSub" style="color:var(--ink)">Hobart reach · large-eddy simulation over LiDAR terrain</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Currents: CSIRO TASSE Storm Bay model; elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
+<p class="note" id="brandSub" style="color:var(--ink)">Sailing wind, tides and currents</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Currents: CSIRO TASSE Storm Bay model; elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
         </details>
       </section>
       <section class="card show" id="pTide">
@@ -917,7 +917,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.73.1', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.74.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1241,7 +1241,11 @@ S.dirFollow = S.follow;
 // "Model follows forecast": one switch for both the wind direction (which model) and the speed. Moving either slider by
 // hand turns it off.
 function followOff() { S.follow = S.dirFollow = false; store('vfollow', false); $('follow').checked = false; LOCALKN = null; localNote(); }
+// one model across the area: the SE Tasmania 100 m model (shared with every account in the beta) is the default; the old
+// Hobart reach venue (the 50 m Derwent model) was retired on 19 Dec 2026 and 'hobart' saved on a device now means the default
+function defaultVenue() { const m = WF.mine.find(x => (CAT.beta_models || []).includes(x.id)) || WF.mine[0]; return m ? 'wf:' + m.id : 'forecast'; }
 async function chooseVenue(key) {
+  if (!key || key === 'hobart') key = defaultVenue();
   if (key === 'forecast') { D = null; VENUE = null; return; }      // the worldwide forecast: no venue model
   const hit = VCACHE.get(key);
   if (hit) ({ D, C, nx, ny, N, dem, isW, paths, labels, CH } = hit);
@@ -1265,7 +1269,7 @@ function applyVenue() {                     // the Wind panel and title for the 
   $('windVenue').hidden = fcOnly; $('windVenue').classList.toggle('locked', !D); $('windFree').hidden = false; $('wfRead').hidden = false;
   const signedIn = typeof NA !== 'undefined' && NA.user();
   $('venueLock').hidden = !!D || fcOnly;
-  $('venueLockT').textContent = signedIn ? 'Your account doesn\'t include the Hobart reach wind model at the moment.' : 'Sign in or create a free account to use the Hobart reach wind model. Nornir Sea is in beta and accounts are free.';
+  $('venueLockT').textContent = signedIn ? 'This wind model didn\'t load. Check your connection, or pick another model.' : 'Sign in or create a free account to use the wind models. Nornir Sea is in beta and accounts are free.';
   $('venueLockB').hidden = !!signedIn; $('venueLockB').onclick = () => openAcct();
   $('refLbl').innerHTML = D?.wf ? (D.wf.anchor ? `WIND SPEED <span>on ${D.wf.anchor.label}, 10 m</span>` : 'WIND SPEED <span>the model\'s inflow wind, 10 m</span>') : REF0;
   $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : fcOnly ? 'Worldwide forecast wind (ECMWF), tides and currents' : 'Sailing wind, tides and currents';
@@ -1316,14 +1320,14 @@ $('venueList').addEventListener('click', e => {
 document.addEventListener('pointerdown', e => { if (!$('venueList').hidden && !e.target.closest('.vpick')) vpOpen(false); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('venueList').hidden) { vpOpen(false); $('venuePick').focus(); } });
 function venueMenu() {                      // the Venue dropdown
-  const hob = CAT.packs.find(p => p.kind === 'les'), cur = store('venue') || 'hobart', signed = typeof NA !== 'undefined' && NA.user();
+  let cur = store('venue') || defaultVenue(); if (cur === 'hobart') cur = defaultVenue(); const signed = typeof NA !== 'undefined' && NA.user();
   const o = (v, t, dis) => `<option value="${v}"${dis ? ' disabled' : ''}${v === cur ? ' selected' : ''}>${t}</option>`;
-  $('venueSel').innerHTML = `<optgroup label="Forecast">${o('forecast', 'Forecast · worldwide')}</optgroup><optgroup label="Tuned venues">${o('hobart', `${hob ? 'Hobart reach (Derwent)' : 'Hobart'} · AUS`)}</optgroup>`
-    + `<optgroup label="Coming soon">${SOON.map(([n, c], i) => o('soon' + i, `${n} · ${c} · coming soon`, true)).join('')}</optgroup>`
-    + `<optgroup label="My models (Windfield)">${!signed ? o('-', 'Sign in to see your Windfield models', true)
+  $('venueSel').innerHTML = `<optgroup label="Forecast">${o('forecast', 'Forecast · worldwide')}</optgroup>`
+    + `<optgroup label="Wind models">${!signed ? o('-', 'Sign in to see the wind models', true)
       : WF.mine.length ? WF.mine.map(m => o('wf:' + m.id, `${m.name} · ${m.runs.length} direction${m.runs.length > 1 ? 's' : ''}`)).join('')
-      : o('-', WF.error ? 'Could not load your Windfield models' : 'No finished Windfield models yet', true)}</optgroup>`;
-  if (!/^wf:/.test(cur) || WF.mine.some(m => 'wf:' + m.id === cur)) $('venueSel').value = D?.wf ? 'wf:' + D.wf.id : cur; else $('venueSel').value = 'hobart';
+      : o('-', WF.error ? 'Could not load the wind models' : 'No wind models yet', true)}</optgroup>`
+    + `<optgroup label="Coming soon">${SOON.map(([n, c], i) => o('soon' + i, `${n} · ${c} · coming soon`, true)).join('')}</optgroup>`;
+  $('venueSel').value = D?.wf ? 'wf:' + D.wf.id : (cur === 'forecast' || WF.mine.some(m => 'wf:' + m.id === cur)) ? cur : 'forecast';
   $('venueSel').onchange = () => switchVenue($('venueSel').value);
   vpRender();
 }
@@ -1339,8 +1343,8 @@ async function load() {
   GRANTS = PROFILE ? profs[PROFILE].grants || [] : await accountGrants();
   try { SAVEDFC = await (await fetch('forecast.json?v=' + APP_VERSION)).json(); } catch (e) { SAVEDFC = null; }
   await loadMyModels();
-  const want = store('venue') || 'hobart';
-  await chooseVenue(want); if (!D && want !== 'hobart' && want !== 'forecast') await chooseVenue('hobart');
+  let want = store('venue'); if (!want || want === 'hobart') { want = defaultVenue(); store('venue', want); }
+  await chooseVenue(want); if (!D && want !== 'forecast' && want !== defaultVenue()) { want = defaultVenue(); store('venue', want); await chooseVenue(want); }
   const sb = CAT.packs.find(p => p.kind === 'tides-detail' && allowed(p));
   if (sb) await loadSB(sb);
 }
@@ -2889,7 +2893,7 @@ function windLayersOn() {
 }
 function tModelLock() {                          // the Storm Bay model comes with the Hobart reach venue (signed in, with access)
   const o = $('tModel').querySelector('option[value=sb]'), ok = !!TD;
-  o.disabled = !ok; o.textContent = ok ? 'Storm Bay model (CSIRO, 150-450 m)' : 'Storm Bay model (CSIRO, 150-450 m) · with Hobart reach';
+  o.disabled = !ok; o.textContent = ok ? 'Storm Bay model (CSIRO, 150-450 m)' : 'Storm Bay model (CSIRO, 150-450 m) · sign in';
   if (!ok && TMODEL === 'sb') TMODEL = 'tas';
   $('tModel').value = TMODEL; driftNote();
   if (!TD) setTideAt(S.tideAt || null);

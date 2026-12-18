@@ -1,6 +1,8 @@
 {
  "beta_models_note": "Windfield models every signed-in account sees during the beta (as well as its own orders)",
- "beta_models": ["d49152429807"],
+ "beta_models": [
+  "d49152429807"
+ ],
  "levels": [
   "free",
   "venue",
@@ -12,46 +14,6 @@
   "lat": -42.886
  },
  "packs": [
-  {
-   "id": "hobart-reach",
-   "name": "Hobart reach (Derwent)",
-   "level": "venue",
-   "kind": "les",
-   "file": "packs/hobart-reach/les.json",
-   "bytes": 3903727,
-   "bbox": [
-    147.121,
-    -42.9903,
-    147.5051,
-    -42.7583
-   ],
-   "made": "2026-12-10 20:57",
-   "cases": [
-    "N_S",
-    "NNW_S",
-    "NW_S",
-    "WNW",
-    "SW",
-    "S",
-    "WSW_P",
-    "SSE_S",
-    "SE_S",
-    "WNW_T",
-    "SE_SEABREEZE"
-   ],
-   "about": "Large-eddy wind models over LiDAR terrain and buildings, one per wind direction, tuned against local sensors.",
-   "credit": "Wind: PALM model over Geoscience Australia LiDAR (CC BY 4.0) and theLIST buildings (CC BY 3.0 AU).",
-   "heights": {
-    "10": {
-     "file": "packs/hobart-reach/les.json",
-     "bytes": 3903727
-    },
-    "50": {
-     "file": "packs/hobart-reach/les-50.json",
-     "bytes": 3264477
-    }
-   }
-  },
   {
    "id": "storm-bay",
    "name": "South-east Tasmania tides (Storm Bay model)",
@@ -86,5 +48,6 @@
    "about": "Tidal currents and tide heights from the CSIRO national tidal model (AUSTEn), cells about 2 km across.",
    "credit": "Tides: CSIRO AUSTEn national tidal model (Griffin, Herzfeld & Hemer), CC BY-SA 4.0."
   }
- ]
+ ],
+ "retired_note": "19 Dec 2026: the Hobart reach venue (hobart-reach, the 50 m Derwent model) was taken out of the app: one SE Tasmania 100 m model across the whole area. Its pack files are kept on the site."
 }
