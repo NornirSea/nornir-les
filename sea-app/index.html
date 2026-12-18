@@ -152,7 +152,6 @@ html.night .fcNow.away{color:#0a0101}
 .rail button[aria-pressed=true]{border-color:var(--sig)}.rail button[aria-pressed=true] svg{stroke:var(--sig)}
 #locBtn.away svg{opacity:.5}   /* tracking, but you've moved the map off the boat: tap to go back to it */
 .trkBtns{display:flex;gap:8px;margin-top:14px}.trkBtns .btn{flex:1}.trkBtns+.trkBtns{margin-top:8px}
-#trkName{flex:1;min-width:0;max-width:240px;text-align:right}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-8px);z-index:60;max-width:min(90vw,420px);
   background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -620,10 +619,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 <div class="fmMenu" id="fmMenu" role="listbox" aria-label="Forecast model" hidden></div>
 <dialog id="trkDlg" class="acctDlg" aria-labelledby="trkTitle">
   <div class="acctHead"><h2 id="trkTitle">Stop tracking?</h2></div>
-  <p class="note" style="margin-top:0" id="trkMsg">GPS turns off and your track stops recording. Save it to keep it under Saved › Tracks.</p>
-  <div class="field" id="trkNameRow"><span>Track name</span><input id="trkName" aria-label="Track name" maxlength="60" autocomplete="off"></div>
-  <div class="trkBtns"><button class="btn on" id="trkKeep" type="button">Keep tracking</button></div>
-  <div class="trkBtns"><button class="btn" id="trkSaveStop" type="button">Stop and save</button><button class="btn" id="trkStop" type="button">Stop, don't save</button></div>
+  <p class="note" style="margin-top:0" id="trkMsg">GPS turns off and your track stops recording. It's already saved under Saved › Tracks.</p>
+  <div class="trkBtns"><button class="btn on" id="trkKeep" type="button">Keep tracking</button><button class="btn" id="trkStop" type="button">Stop tracking</button></div>
 </dialog>
 <dialog id="acctDlg" class="acctDlg" aria-labelledby="acctTitle">
   <div class="acctHead"><h2 id="acctTitle">Nornir account</h2><button class="acctX" id="acctX" type="button" aria-label="Close">✕</button></div>
@@ -763,7 +760,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <section class="card" id="pSaved">
         <div class="lbl">SAVED</div>
         <div class="seg" id="svTabs" role="tablist"><button type="button" data-s="svpTracks" aria-pressed="true">Tracks</button><button type="button" data-s="svpWpts" aria-pressed="false">Waypoints</button><button type="button" data-s="svpCharts" aria-pressed="false" aria-label="Offline charts">Charts</button></div>
-        <div class="svPane" id="svpTracks"><div id="svTracks"><p class="note" style="margin-top:0">Tracks you save when you stop tracking show here.</p></div></div>
+        <div class="svPane" id="svpTracks"><div id="svTracks"><p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p></div></div>
         <div class="svPane" id="svpWpts" hidden><p class="note" style="margin-top:0">Your saved waypoints will show here.</p></div>
         <div class="svPane" id="svpCharts" hidden><div class="svH">OFFLINE CHARTS</div><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div>
       </section>
@@ -911,11 +908,11 @@ const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('mod
   h: [10, 50, 100].includes(+store('height')) ? +store('height') : 10, dirFollow: true, mdir: +(store('mdir') ?? 292),
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 // the boat's track (see GPS below): [lon, lat, time] points, kept on this device
-const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: null, saved: 0 };
+const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: null, saved: 0, id: null, name: '', skip: false, put: 0 };
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.77.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.78.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1971,14 +1968,10 @@ function draw() {
       lx = p.x; ly = p.y; n++; }
     if (S.gps) { const p = map.project([S.gps.lon, S.gps.lat]); sx.lineTo(p.x, p.y); }
     sx.strokeStyle = 'rgba(255,255,255,.9)'; sx.lineWidth = 5; sx.stroke(); sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 2.5; sx.stroke(); }
-  if (S.gps && S.gps.cog != null && S.gps.sog != null && S.gps.sog >= 0.3) {    // speed and course: an arrow out the front, longer the faster you go
-    const p = map.project([S.gps.lon, S.gps.lat]), a = (S.gps.cog - 90 - map.getBearing()) * deg, L = Math.min(170, 30 + 11 * S.gps.sog);
-    const ex = p.x + Math.cos(a) * L, ey = p.y + Math.sin(a) * L;
-    sx.lineCap = 'round';
-    for (const [c, w] of [['#fff', 6], ['#0b0f13', 3]]) { sx.strokeStyle = c; sx.lineWidth = w; sx.beginPath(); sx.moveTo(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18); sx.lineTo(ex, ey);
-      sx.moveTo(ex + Math.cos(a + 2.6) * 11, ey + Math.sin(a + 2.6) * 11); sx.lineTo(ex, ey); sx.lineTo(ex + Math.cos(a - 2.6) * 11, ey + Math.sin(a - 2.6) * 11); sx.stroke(); }
-    const t = `${S.gps.sog.toFixed(1)} kn`, tx = ex + Math.cos(a) * 16, ty = ey + Math.sin(a) * 16 + 5;
-    sx.font = '700 15px "Barlow Condensed",sans-serif'; sx.textAlign = 'center'; sx.lineWidth = 4; sx.strokeStyle = '#fff'; sx.strokeText(t, tx, ty); sx.fillStyle = '#0b0f13'; sx.fillText(t, tx, ty); sx.textAlign = 'start'; }
+  if (S.gps && S.gps.cog != null && S.gps.sog != null && S.gps.sog >= 0.3) {    // course: one fine orange line straight ahead, out past the edge of the screen
+    const p = map.project([S.gps.lon, S.gps.lat]), a = (S.gps.cog - 90 - map.getBearing()) * deg, L = 3 * Math.hypot(innerWidth, innerHeight);
+    sx.lineCap = 'butt'; sx.beginPath(); sx.moveTo(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18); sx.lineTo(p.x + Math.cos(a) * L, p.y + Math.sin(a) * L);
+    sx.strokeStyle = 'rgba(255,255,255,.75)'; sx.lineWidth = 3.5; sx.stroke(); sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 1.5; sx.stroke(); }
   if (S.gps) { const p = map.project([S.gps.lon, S.gps.lat]), X = p.x, Y = p.y, a = ((S.gps.cog ?? 0) - 90 - map.getBearing()) * deg;
     sx.fillStyle = '#ff6a1a'; sx.strokeStyle = '#fff'; sx.lineWidth = 2.5; sx.beginPath();
     sx.moveTo(X + Math.cos(a) * 18, Y + Math.sin(a) * 18); sx.lineTo(X + Math.cos(a + 2.5) * 12, Y + Math.sin(a + 2.5) * 12); sx.lineTo(X + Math.cos(a - 2.5) * 12, Y + Math.sin(a - 2.5) * 12); sx.closePath(); sx.fill(); sx.stroke(); }
@@ -3038,7 +3031,7 @@ function gpsStart() {
   if (!navigator.geolocation) { $('gpsNote').textContent = 'This browser has no GPS access.'; return; }
   $('gpsBtn').textContent = 'Starting…';
   setTimeout(wakeOn, 0); FCBOAT = true; BOATFC = null;
-  TRK.pts = []; trkSave(); S.follow_gps = true; locUI();       // a new tracking session starts a new track, centred on the boat
+  TRK.pts = []; trkNew(); trkSave(); S.follow_gps = true; locUI();       // a new tracking session starts a new track, centred on the boat
   watch = navigator.geolocation.watchPosition(p => {
     const la = p.coords.latitude, lo = p.coords.longitude, [gx, gy] = D ? LL2G(lo, la) : [0, 0];
     let sog = p.coords.speed != null && !isNaN(p.coords.speed) ? p.coords.speed * 1.944 : null, cog = p.coords.heading != null && !isNaN(p.coords.heading) ? p.coords.heading : null;
@@ -3065,7 +3058,17 @@ function gpsStart() {
 // tracking: one tap starts it (GPS on, the map follows the boat, the track is drawn). Moving the map only pauses the
 // centring: it goes back to the boat 20 s after you stop touching the map, or straight away when you tap the button.
 // Stopping always asks first.
-function trkSave() { try { store('track', TRK.pts.length > 20000 ? TRK.pts.slice(-20000) : TRK.pts); } catch (e) {} TRK.saved = Date.now(); }
+function trkSave() { try { store('track', TRK.pts.length > 20000 ? TRK.pts.slice(-20000) : TRK.pts); } catch (e) {} TRK.saved = Date.now(); trkPut(); }
+// every track saves itself under Saved > Tracks while it records (each time the track is kept, and when you stop or leave
+// the app), so there's nothing to save at the end. Renaming it in the list while tracking keeps the new name; deleting it
+// there stops this track being saved again.
+async function trkPut() { if (!TRK.id || TRK.skip || TRK.pts.length < 2) return;
+  const pts = TRK.pts.slice(), first = !TRK.put; TRK.put = Date.now();
+  try { await svPut({ id: TRK.id, name: TRK.name, pts, ...trkStats(pts) });
+    if (first && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    if (!$('svTracks').querySelector('input, .warn')) svList(); } catch (e) {} }
+function trkNew() { const t = Date.now(); TRK.id = 't' + t; TRK.skip = false; TRK.put = 0;
+  TRK.name = 'Sail ' + new Date(t).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); }
 function trkAdd(lo, la, t, acc) {              // a point every 10 m moved (or 30 s), ignoring poor fixes
   if (acc != null && acc > 40) return;
   const q = TRK.pts[TRK.pts.length - 1];
@@ -3078,18 +3081,14 @@ function locUI() { const on = watch != null; $('locBtn').setAttribute('aria-pres
 function trkAway() { S.follow_gps = false; locUI(); clearTimeout(TRK.back); TRK.back = setTimeout(trkBack, 20000); }
 function trkBack() { if (watch == null) return; clearTimeout(TRK.back); S.follow_gps = true; locUI(); followBoat(500);
   FCBOAT = true; BOATFC = null; fcLabel(); if (S.gps) boatForecast(S.gps.lon, S.gps.lat); }   // tracking: the hour cards switch to the boat's forecast
-function askStop() { const d = $('trkDlg'); if (d.open) return; const has = TRK.pts.length > 1;
-  $('trkNameRow').hidden = $('trkSaveStop').hidden = !has; $('trkStop').textContent = has ? "Stop, don't save" : 'Stop tracking';
-  $('trkMsg').textContent = has ? 'GPS turns off and your track stops recording. Save it to keep it under Saved › Tracks.' : 'GPS turns off. Nothing has been recorded yet, so there is no track to save.';
-  if (has) $('trkName').value = 'Sail ' + new Date(TRK.pts[0][2]).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+function askStop() { const d = $('trkDlg'); if (d.open) return; trkSave();
+  $('trkMsg').textContent = TRK.pts.length > 1 && !TRK.skip ? "GPS turns off and your track stops recording. It's already saved under Saved › Tracks." : 'GPS turns off. Nothing has been recorded yet.';
   d.showModal(); }
 $('trkKeep').onclick = () => { $('trkDlg').close(); trkBack(); };
-$('trkStop').onclick = () => { $('trkDlg').close(); trkSave(); gpsStop(); };
-$('trkSaveStop').onclick = async () => { const pts = TRK.pts.slice(), name = $('trkName').value.trim() || $('trkName').placeholder || 'Track';
-  $('trkDlg').close(); trkSave(); gpsStop();
-  try { await svPut({ id: 't' + pts[0][2] + '-' + Date.now(), name, pts, ...trkStats(pts) }); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    svList(); toast(`Track saved: ${name}`); }
-  catch (e) { toast("Couldn't save the track on this device. It stays on the map."); } };
+$('trkStop').onclick = () => { $('trkDlg').close(); const saved = TRK.pts.length > 1 && !TRK.skip; trkSave(); TRK.id = null; gpsStop();
+  if (saved) toast(`Track saved: ${TRK.name}`); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && watch != null) trkSave(); });
+addEventListener('pagehide', () => { if (watch != null) trkSave(); });
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 3500); }
 // Saved: Tracks, Waypoints and Offline charts as tabs along the top; tapping one drops its list down below (one at a
@@ -3118,7 +3117,7 @@ function durTxt(ms) { const m = Math.round(ms / 60000), h = Math.floor(m / 60); 
 async function svList() { const box = $('svTracks'); let L = [];
   try { L = await svAll(); } catch (e) { box.innerHTML = '<p class="note" style="margin-top:0">Saved tracks are not available in this browser.</p>'; return; }
   L.sort((a, b) => b.t0 - a.t0);
-  if (!L.length) { box.innerHTML = '<p class="note" style="margin-top:0">Tracks you save when you stop tracking show here.</p>'; return; }
+  if (!L.length) { box.innerHTML = '<p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p>'; return; }
   box.innerHTML = L.map(t => `<div class="svItem${SHOWN && SHOWN.id === t.id ? ' on' : ''}" data-id="${esc(t.id)}">
     <div class="svTop"><b>${esc(t.name)}</b></div>
     <div class="svSub">${new Date(t.t0).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}<br>${t.nm.toFixed(1)} nm · ${durTxt(t.t1 - t.t0)} · avg ${t.kn.toFixed(1)} kn</div>
@@ -3140,11 +3139,11 @@ $('svTracks').onclick = async e => { const b = e.target.closest('button[data-a]'
   } else if (b.dataset.a === 'ren') {
     const top = it.querySelector('.svTop'), inp = document.createElement('input'); inp.value = t.name; inp.maxLength = 60; inp.setAttribute('aria-label', 'Track name');
     top.replaceChild(inp, top.querySelector('b')); inp.focus(); inp.select(); let done = false;
-    const fin = async ok => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v && v !== t.name) { t.name = v; try { await svPut(t); } catch (e) {} } svList(); };
+    const fin = async ok => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v && v !== t.name) { t.name = v; if (t.id === TRK.id) TRK.name = v; try { await svPut(t); } catch (e) {} } svList(); };
     inp.onkeydown = k => { if (k.key === 'Enter') fin(true); else if (k.key === 'Escape') fin(false); }; inp.onblur = () => fin(true);
   } else if (b.dataset.a === 'del') {
     if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = 'Delete?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('warn'); b.textContent = 'Delete'; } }, 4000); return; }
-    try { await svDel(t.id); } catch (e) {} if (SHOWN && SHOWN.id === t.id) { SHOWN = null; draw(); } svList(); } };
+    if (t.id === TRK.id) TRK.skip = true; try { await svDel(t.id); } catch (e) {} if (SHOWN && SHOWN.id === t.id) { SHOWN = null; draw(); } svList(); } };
 svList();
 $('gpsBtn').onclick = () => watch == null ? (gpsStart(), trkBack()) : askStop();
 // tracking keeps the boat in the middle of the screen itself (beside the panel column on wide screens), not shifted up by the cards or left by the buttons
