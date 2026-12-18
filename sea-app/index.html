@@ -68,6 +68,12 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .acct .row2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.acct .row2 .btn{flex:1}
 .acct .bad{color:#ff6b5a}.acct .ok{color:#9be36d}.acct [hidden],#testBox[hidden]{display:none}
 .acct .lnk{background:none;border:0;color:var(--mute);text-decoration:underline;padding:4px 0;cursor:pointer;font:inherit;font-size:13px}
+.acct .row2 input,.acct .row2 .sel{flex:1;min-width:0;width:auto}.acct .aMode{margin:4px 0 2px}.acct .sel{width:100%;margin-top:6px}.acct .lbl{margin-top:12px}
+.acct .chk{display:flex;gap:9px;align-items:flex-start;margin-top:10px;font-size:14px;line-height:1.35;cursor:pointer}
+.acct .chk input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--sig)}.acct .chk a{color:inherit}
+.acct .gBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;background:#fff;color:#1f1f1f;border-color:#dadce0;font-weight:600}
+.acct .gBtn svg{width:18px;height:18px}
+.acct .aOr{display:flex;align-items:center;gap:10px;margin:12px 0 6px;color:var(--mute);font-size:12px}.acct .aOr::before,.acct .aOr::after{content:'';flex:1;height:1px;background:var(--line)}
 /* timeline */
 .fc{display:flex;flex-direction:column;min-height:0;flex:1}
 .fchead{display:flex;flex-direction:column;gap:8px}
@@ -623,12 +629,20 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="acct" id="acct">
           <p class="note" id="acctLead" style="margin-top:0"></p>
           <form id="aForm" novalidate>
+            <button class="btn gBtn" id="aGoogle" type="button" hidden><svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg><span>Continue with Google</span></button>
+            <div class="aOr" id="aOr" hidden><span>or with your email</span></div>
+            <div class="seg aMode"><button type="button" id="aModeIn" aria-pressed="true">Sign in</button><button type="button" id="aModeUp" aria-pressed="false">Create account</button></div>
+            <div class="row2 aNames" id="aNames" hidden><input id="aFirst" autocomplete="given-name" autocapitalize="words" placeholder="First name" aria-label="First name"><input id="aLast" autocomplete="family-name" autocapitalize="words" placeholder="Last name" aria-label="Last name"></div>
             <input id="aEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Email" aria-label="Email">
-            <input id="aPw" type="password" autocomplete="current-password" placeholder="Password (10+ characters)" aria-label="Password">
-            <div class="row2"><button class="btn on" id="aIn" type="submit">Sign in</button><button class="btn" id="aUp" type="button">Create account</button></div>
+            <input id="aPw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+            <div id="aUpBits" hidden>
+              <label class="chk"><input type="checkbox" id="aTerms"><span>I agree to the <a href="/legal/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/legal/privacy.html" target="_blank" rel="noopener">Privacy Policy</a></span></label>
+              <label class="chk"><input type="checkbox" id="aNews"><span>Send me Nornir news and updates (optional)</span></label>
+            </div>
+            <div class="row2"><button class="btn on" id="aGo" type="submit">Sign in</button></div>
             <button class="lnk" id="aLink" type="button">Email me a sign-in link instead</button>
           </form>
-          <div class="row2" id="aOutRow" hidden><button class="btn" id="aOut" type="button">Sign out</button></div>
+          <div class="row2" id="aOutRow" hidden><button class="btn" id="aMine" type="button">Your details</button><button class="btn" id="aOut" type="button">Sign out</button></div>
           <p class="note bad" id="aErr" role="alert" hidden></p>
           <p class="note ok" id="aOk" role="status" hidden></p>
         </div>
@@ -636,6 +650,29 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
           <div class="lbl" style="margin-top:14px">TEST LOGIN <span>staff only</span></div>
           <select id="profile" class="sel" aria-label="Test login"></select>
         </div>
+</dialog>
+<dialog id="obDlg" class="acctDlg" aria-labelledby="obTitle">
+  <div class="acctHead"><h2 id="obTitle">Tell us about your sailing</h2><button class="acctX" id="obX" type="button" aria-label="Close">✕</button></div>
+  <form class="acct" id="obForm" novalidate>
+    <div id="obNeed" hidden>
+      <p class="note" style="margin-top:0">A couple of things to finish your account.</p>
+      <div class="row2"><input id="obFirst" autocomplete="given-name" autocapitalize="words" placeholder="First name" aria-label="First name"><input id="obLast" autocomplete="family-name" autocapitalize="words" placeholder="Last name" aria-label="Last name"></div>
+      <label class="chk" id="obTermsL"><input type="checkbox" id="obTerms"><span>I agree to the <a href="/legal/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/legal/privacy.html" target="_blank" rel="noopener">Privacy Policy</a></span></label>
+      <label class="chk" id="obNewsL"><input type="checkbox" id="obNews"><span>Send me Nornir news and updates (optional)</span></label>
+    </div>
+    <p class="note" id="obLead" style="margin-top:0">Optional, and it helps us make Nornir Sea better for you. You can change it any time under Account.</p>
+    <div class="lbl">HOME WATERS</div>
+    <select class="sel" id="obHome" aria-label="Home waters"><option value="">Choose…</option><option>Tasmania</option><option>Victoria</option><option>New South Wales</option><option>Queensland</option><option>South Australia</option><option>Western Australia</option><option>Northern Territory</option><option>New Zealand North Island</option><option>New Zealand South Island</option><option>Somewhere else</option></select>
+    <div class="lbl">YOUR BOAT</div>
+    <input id="obBoat" autocapitalize="words" placeholder="Boat name" aria-label="Boat name">
+    <div class="row2"><select class="sel" id="obHull" aria-label="Hull type"><option value="mono">Monohull</option><option value="multi">Multihull</option></select><input id="obLen" inputmode="decimal" placeholder="Length (m)" aria-label="Boat length in metres"></div>
+    <div class="lbl">YOU SAIL MOSTLY</div>
+    <div class="seg" id="obStyle"><button type="button" data-v="racing" aria-pressed="false">Racing</button><button type="button" data-v="cruising" aria-pressed="false">Cruising</button><button type="button" data-v="both" aria-pressed="false">Both</button></div>
+    <div class="lbl">HOW DID YOU HEAR ABOUT NORNIR?</div>
+    <select class="sel" id="obHeard" aria-label="How did you hear about Nornir"><option value="">Choose…</option><option>A friend</option><option>My sailing club</option><option>Social media</option><option>Search</option><option>Something else</option></select>
+    <div class="row2"><button class="btn on" id="obSave" type="submit">Save</button><button class="btn" id="obSkip" type="button">Skip for now</button></div>
+    <p class="note bad" id="obErr" role="alert" hidden></p>
+  </form>
 </dialog>
 <div class="app">
   <div class="col" id="colL">
@@ -734,7 +771,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       </section>
       <section class="card show" id="pBoat">
         <div class="lbl">BOAT</div>
-        <div class="field"><span>Boat</span><input id="bName" value="Oceanis 300" aria-label="Boat name"></div>
+        <div class="field"><span>Boat</span><input id="bName" placeholder="Boat name" aria-label="Boat name"></div>
         <div class="field"><span>Length (m)</span><input id="bLen" inputmode="decimal" placeholder="9.1" aria-label="Boat length overall in metres"></div>
         <div class="field"><span>Hulls</span><select class="sel" id="bHull" aria-label="Hull type"><option value="mono">Monohull</option><option value="multi">Multihull</option></select></div>
         <div class="field"><span>Draft (m)</span><input id="bDraft" inputmode="decimal" placeholder="1.6" aria-label="Draft in metres"></div>
@@ -880,7 +917,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.72.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.73.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3029,7 +3066,7 @@ function followBoat(ms) { if (!S.gps || !map) return; const p = map.getPadding()
   map.easeTo({ center: [S.gps.lon, S.gps.lat], offset: [p.left ? 0 : ((p.right || 0) - (p.left || 0)) / 2, ((p.bottom || 0) - (p.top || 0)) / 2], duration: ms }); }
 $('locBtn').onclick = () => { if (watch == null) { gpsStart(); trkBack(); } else if (!S.follow_gps) trkBack(); else askStop(); };
 // boat
-$('bName').value = store('bName') || 'Oceanis 300'; $('bDraft').value = store('bDraft') || '';
+$('bName').value = store('bName') || ''; $('bDraft').value = store('bDraft') || '';
 $('bName').onchange = () => store('bName', $('bName').value); $('bDraft').onchange = () => store('bDraft', $('bDraft').value);
 $('bLen').value = store('bLen') || ''; $('bHull').value = store('bHull') || 'mono';
 $('bLen').onchange = () => { store('bLen', $('bLen').value); plRender(); }; $('bHull').onchange = () => { store('bHull', $('bHull').value); plRender(); };
@@ -3515,24 +3552,100 @@ function acctPanel() {
   const say = (id, t) => { $(id).textContent = t || ''; $(id).hidden = !t; };
   $('aForm').hidden = !!u; $('aOutRow').hidden = !u; say('aErr'); say('aOk');
   const end = ACC.info && new Date(ACC.info.ends), d = end && end.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', timeZone: TZ });
-  $('acctLead').textContent = !u ? 'Nornir Sea is in beta and free to use. Sign in, or create an account with your email: one account for all Nornir apps.'
+  $('acctLead').textContent = !u ? 'Nornir Sea is in beta and free to use. Sign in or create a free account: one account for all Nornir apps.'
     : `Signed in as ${u.email}.` + (BETA_ALL ? ' Everything is free during the beta.' : ACC.info?.plan === 'beta' ? ' Free during the beta.' : !end ? '' : end > Date.now() ? ` ${ACC.info.plan === 'trial' ? 'Free' : 'Access'} until ${d}.` : ` Your access ended on ${d}.`);
   const err = t => say('aErr', t), busy = (b, t) => { b.disabled = !!t; if (t) { b.dataset.was = b.textContent; b.textContent = t; } else if (b.dataset.was) b.textContent = b.dataset.was; };
   const vals = () => { const e = $('aEmail').value.trim(), p = $('aPw').value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { err('Please enter your email address.'); return null; } return [e, p]; };
-  $('aForm').onsubmit = async ev => { ev.preventDefault(); err(); const v = vals(); if (!v) return; if (!v[1]) return err('Please enter your password.');
-    busy($('aIn'), 'One moment…'); try { await NA.signIn(v[0], v[1]); location.reload(); } catch (e) { err(e.message); busy($('aIn')); } };
-  $('aUp').onclick = async () => { err(); const v = vals(); if (!v) return; if (v[1].length < 10) return err('Use at least 10 characters for the password.');
-    busy($('aUp'), 'One moment…');
-    try { const r = await NA.signUp(v[0], v[1]);
-      if (r.confirm) { say('aOk', `We've emailed a link to ${v[0]}. Open it on this device to finish making your account. Check your junk folder if it hasn't arrived in a few minutes.`); busy($('aUp')); }
+  let up = false;                                   // the form: signing in, or making an account
+  const mode = m => { up = m; $('aModeIn').setAttribute('aria-pressed', !up); $('aModeUp').setAttribute('aria-pressed', up);
+    $('aNames').hidden = $('aUpBits').hidden = !up; $('aLink').hidden = up; $('aGo').textContent = up ? 'Create account' : 'Sign in';
+    $('aPw').placeholder = up ? 'Password (10+ characters)' : 'Password'; $('aPw').autocomplete = up ? 'new-password' : 'current-password'; err(); say('aOk'); };
+  $('aModeIn').onclick = () => mode(false); $('aModeUp').onclick = () => mode(true); mode(false);
+  if (!u && NA.providers) NA.providers().then(x => { $('aGoogle').hidden = $('aOr').hidden = !x.google; });   // shown once Google is switched on in Supabase
+  $('aGoogle').onclick = () => { $('aGoogle').disabled = true; NA.google(); };
+  $('aForm').onsubmit = async ev => { ev.preventDefault(); err(); const v = vals(); if (!v) return;
+    if (!up) { if (!v[1]) return err('Please enter your password.');
+      busy($('aGo'), 'One moment…'); try { await NA.signIn(v[0], v[1]); location.reload(); } catch (e) { err(e.message); busy($('aGo')); } return; }
+    const f = $('aFirst').value.trim(), l = $('aLast').value.trim(), now = new Date().toISOString();
+    if (!f || !l) return err('Please enter your first and last name.');
+    if (v[1].length < 10) return err('Use at least 10 characters for the password.');
+    if (!$('aTerms').checked) return err('Please tick the box to agree to the Terms and Privacy Policy.');
+    busy($('aGo'), 'One moment…');
+    try { const r = await NA.signUp(v[0], v[1], { first_name: f, last_name: l, terms_at: now, terms_version: TERMS_V, news: $('aNews').checked, news_at: now });
+      if (r.confirm) { say('aOk', `We've emailed a link to ${v[0]}. Open it on this device to finish making your account. Check your junk folder if it hasn't arrived in a few minutes.`); busy($('aGo')); }
       else location.reload();
-    } catch (e) { err(e.message); busy($('aUp')); } };
+    } catch (e) { err(e.message); busy($('aGo')); } };
   $('aLink').onclick = async () => { err(); const v = vals(); if (!v) return; busy($('aLink'), 'Sending…');
     try { await NA.emailLink(v[0]); say('aOk', `If there's a Nornir account for ${v[0]}, a sign-in link is on its way. Open it on this device.`); } catch (e) { err(e.message); }
     busy($('aLink')); };
-  $('aOut').onclick = async () => { await NA.signOut(); store('acc', null); location.reload(); };
+  $('aOut').onclick = async () => { await NA.signOut(); store('acc', null); store('obDone', null); location.reload(); };
+  $('aMine').onclick = () => { $('acctDlg').close(); openDetails(false, null, true); };
 }
+// ---------- your details: finishing an account (name and terms, for Google sign-ins), then once, the optional sailing
+// questions. Kept with the account (Supabase user_metadata); the boat fills this device's boat settings.
+const TERMS_V = '2026-12';
+let OB = {};
+async function checkDetails() {
+  if (typeof NA === 'undefined' || !NA.user() || !NA.me) return;
+  const id = NA.user().id; if (store('obDone') === id) return;
+  let m; try { m = await NA.me(); } catch (e) { return; }          // no signal: ask another time
+  if (!m) return;
+  syncBoat(m);
+  const need = !m.terms_at || !m.first_name || !m.last_name;
+  if (!need && m.onboarded) { store('obDone', id); return; }
+  openDetails(need, m, false);
+}
+function syncBoat(m) {                     // the account's boat fills this device's boat settings where they are empty
+  if (m.boat_name && !$('bName').value) { $('bName').value = m.boat_name; store('bName', m.boat_name); }
+  if (m.boat_length && !$('bLen').value) { $('bLen').value = m.boat_length; store('bLen', m.boat_length); }
+  if (m.boat_hull && !store('bHull')) { $('bHull').value = m.boat_hull; store('bHull', m.boat_hull); }
+}
+async function openDetails(need, m, edit) {
+  const d = $('obDlg'), bad = t => { $('obErr').textContent = t || ''; $('obErr').hidden = !t; };
+  if (!m) { try { m = await NA.me(); } catch (e) { m = null; } }
+  OB = m || {};
+  const full = String(OB.full_name || OB.name || '').trim().split(/\s+/).filter(Boolean);   // Google gives a full name
+  $('obFirst').value = OB.first_name || full[0] || ''; $('obLast').value = OB.last_name || full.slice(1).join(' ');
+  $('obNeed').hidden = !(need || edit); $('obNeed').querySelector('.note').hidden = !need;
+  $('obTermsL').hidden = !!OB.terms_at; $('obTerms').checked = false;
+  $('obNewsL').hidden = !(edit || OB.news === undefined); $('obNews').checked = !!OB.news;
+  $('obTitle').textContent = need ? 'Finish your account' : edit ? 'Your details' : 'Tell us about your sailing';
+  $('obLead').hidden = edit; $('obLead').style.marginTop = need ? '14px' : '0';
+  $('obLead').textContent = need ? 'The rest is optional, and helps us make Nornir Sea better for you.' : 'Optional, and it helps us make Nornir Sea better for you. You can change it any time under Account.';
+  $('obSkip').hidden = need || edit; $('obX').hidden = need;
+  $('obHome').value = OB.home_waters || ''; $('obBoat').value = OB.boat_name || $('bName').value;
+  $('obHull').value = OB.boat_hull || $('bHull').value || 'mono'; $('obLen').value = OB.boat_length || $('bLen').value;
+  for (const b of $('obStyle').children) b.setAttribute('aria-pressed', b.dataset.v === OB.sail_style);
+  $('obHeard').value = OB.heard || '';
+  bad(m ? '' : 'Could not reach your account just now. Check your connection and try again.');
+  d.dataset.need = need ? '1' : ''; if (!d.open) d.showModal();
+}
+for (const b of $('obStyle').children) b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true';
+  for (const x of $('obStyle').children) x.setAttribute('aria-pressed', false); b.setAttribute('aria-pressed', on); };
+$('obDlg').addEventListener('cancel', e => { if ($('obDlg').dataset.need) e.preventDefault(); });     // finishing the account can't be dismissed
+$('obX').onclick = () => $('obDlg').close();
+$('obSkip').onclick = async () => { $('obDlg').close(); try { await NA.saveMeta({ onboarded: 'skipped' }); store('obDone', NA.user().id); } catch (e) {} };
+$('obForm').onsubmit = async ev => { ev.preventDefault();
+  const bad = t => { $('obErr').textContent = t || ''; $('obErr').hidden = !t; }; bad();
+  const now = new Date().toISOString(), x = {};
+  if (!$('obNeed').hidden) {
+    const f = $('obFirst').value.trim(), l = $('obLast').value.trim();
+    if (!f || !l) return bad('Please enter your first and last name.');
+    x.first_name = f; x.last_name = l;
+    if (!$('obTermsL').hidden) { if (!$('obTerms').checked) return bad('Please tick the box to agree to the Terms and Privacy Policy.'); x.terms_at = now; x.terms_version = TERMS_V; }
+    if (!$('obNewsL').hidden && (OB.news === undefined || $('obNews').checked !== !!OB.news)) { x.news = $('obNews').checked; x.news_at = now; }
+  }
+  Object.assign(x, { home_waters: $('obHome').value, boat_name: $('obBoat').value.trim(), boat_hull: $('obHull').value, boat_length: $('obLen').value.trim(),
+    sail_style: $('obStyle').querySelector('[aria-pressed=true]')?.dataset.v || '', heard: $('obHeard').value, onboarded: 'done' });
+  $('obSave').disabled = true;
+  try { OB = await NA.saveMeta(x); PL.me = OB; } catch (e) { $('obSave').disabled = false; return bad(e.message); }
+  $('obSave').disabled = false;
+  if (x.boat_name) { $('bName').value = x.boat_name; store('bName', x.boat_name); }          // this device's boat follows
+  if (x.boat_length) { $('bLen').value = x.boat_length; store('bLen', x.boat_length); }
+  $('bHull').value = x.boat_hull; store('bHull', x.boat_hull); if (typeof plRender === 'function') plRender();
+  store('obDone', NA.user().id); $('obDlg').close();
+};
 // back from an emailed link (account confirmed, or a sign-in link): reload so the account's packs load
 NA.fromLink().then(t => { if (t) location.reload(); }).catch(e => { $('aErr').textContent = e.message; $('aErr').hidden = false; });
 
@@ -3587,6 +3700,7 @@ if (GATE) {
   if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
   makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); startHere(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
   tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); await getForecast(); selectHour(nowIdx(), false); keepOffline();
+  checkDetails();
 }).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
 }
 </script>

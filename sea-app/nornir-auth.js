@@ -67,14 +67,22 @@ const NA = (() => {
   return {
     AuthError, user, onChange: f => { subs.add(f); return () => subs.delete(f); },
     // new account: Supabase emails a link to confirm the address (no session until it is opened)
-    async signUp(email, password) {
-      const j = await call('signup', {query: '?redirect_to=' + encodeURIComponent(back()), body: {email, password}});
+    // data: kept with the account (user_metadata), e.g. {first_name, last_name, terms_at, terms_version, news}
+    async signUp(email, password, data) {
+      const j = await call('signup', {query: '?redirect_to=' + encodeURIComponent(back()), body: data ? {email, password, data} : {email, password}});
       if (j.access_token) return {user: keep(j), confirm: false};
       return {user: null, confirm: true};
     },
     async signIn(email, password) { return keep(await call('token', {query: '?grant_type=password', body: {email, password}})); },
     // a one-off sign-in link by email, for an existing account
     async emailLink(email) { await call('otp', {query: '?redirect_to=' + encodeURIComponent(back()), body: {email, create_user: false}}); },
+    // sign in with Google: off to Google and back here with the sign-in in the address (see fromLink)
+    google() { location.assign(`${URL0}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back())}`); },
+    // which outside sign-in services are switched on in Supabase, e.g. {google: true}
+    async providers() { try { return (await call('settings', {method: 'GET'})).external || {}; } catch (e) { return {}; } },
+    // add to what's kept with the account (user_metadata); returns all of it
+    async saveMeta(data) { const t = await token(); if (!t) throw new AuthError('Please sign in first.');
+      const j = await call('user', {method: 'PUT', token: t, body: {data}}); return j.user_metadata || data; },
     async forgot(email) { await call('recover', {query: '?redirect_to=' + encodeURIComponent(back()), body: {email}}); },
     async setPassword(password) { const t = await token(); if (!t) throw new AuthError('Please sign in first.'); await call('user', {method: 'PUT', token: t, body: {password}}); },
     // the person's name for notes (first name and last name, kept with the account): {first_name, last_name} or {}
