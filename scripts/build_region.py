@@ -155,7 +155,7 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="si
          f"    outflow_damping_factor = 0.05, outflow_damping_width = {bs.OUTFLOW_FLAT:.1f},",
          f"    rayleigh_damping_height = {start + 300:.1f}, rayleigh_damping_factor = 0.01,",
          "/",
-         "&plant_canopy_parameters", f"    canopy_mode = 'read_from_file', canopy_drag_coeff = {bn.CD_CANOPY},", "/",
+         *(["&plant_canopy_parameters", f"    canopy_mode = 'read_from_file', canopy_drag_coeff = {bn.CD_CANOPY},", "/"] if c.get("_canopy", True) else []),
          *(["&stg_par", f"    boundary_layer_depth = {c['stg']['bl_depth']:.1f},", "/"] if c.get("stg") else []),
          "&runtime_parameters",
          f"    end_time = {end:.1f},",
@@ -301,6 +301,9 @@ def main():
                    top=math.floor(eb["top"] / dz) * dz, dt=eb["dt"])
         if not (INFLOW_EDGE < box["x0"] and box["x1"] < L - OUTFLOW_EDGE and SIDE_EDGE < box["y0"] and box["y1"] < W - SIDE_EDGE):
             sys.exit(f"the 50 m box {box} reaches outside the circle's grid")
+    c["_canopy"] = bool(np.asarray(fl["lad"]).any())   # PALM stops if its tree model is on with no trees (eg open-sea tests)
+    if not c["_canopy"]:
+        print("  no trees, buildings or bridge in the circle: tree model off")
     vert = write_namelists(outdir, run, c, root, sr, reg["inflow_profile"], sensors, reg, box, stage)
     inflow = dict(reg["inflow_profile"], **({"u10": float(c["u10"])} if c.get("u10") else {}))
     info = dict(run=run, case=f"{region}/{dname}", region=region, direction=c["direction"], nested=False, regional=True,
