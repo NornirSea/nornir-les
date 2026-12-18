@@ -8,7 +8,7 @@ direction (measured upper winds, stable air where measured). Extra outputs:
   - the wind at every sensor every 2 s (sensor masks)
   - mask 1: 10-min snapshots near the surface for the speed maps
   - a gust map: u, v on the first level every 2 s over the whole grid for the last `gust_window` seconds
-  - the wind on the edges of a box over the racing water (`edge_box`), so a 50 m grid can be run inside it
+  - optionally (`edge_box`, not used by SE Tasmania since 19 Dec 2026) the wind on the edges of a box over the racing water, for a 50 m grid inside it
     later (offline nesting) without running the 100 m grid again
 
 usage:
@@ -253,8 +253,9 @@ def main():
     tag = "" if scale == 1.0 else f"_s{int(round(scale * 100))}"
     run = f"{region}_{dname.lower()}{tag}" + ("_pre" if stage == "pre" else "")
     os.makedirs(outdir, exist_ok=True)
-    # a shrunken test circle is centred on the 50 m box (the Hobart reach), so the sensors and the box are inside it
-    cll = reg["centre"] if scale == 1.0 or not reg.get("edge_box") else reg["edge_box"]["centre"]
+    # a shrunken test circle is centred on the Hobart reach (small_test_centre), so the Derwent sensors are inside it
+    small = reg.get("small_test_centre") or (reg.get("edge_box") or {}).get("centre")
+    cll = reg["centre"] if scale == 1.0 or not small else small
     if c.get("test_centre"):               # set-up tests: a test circle somewhere else (eg over open sea), no 50 m box
         cll = [float(v) for v in c["test_centre"]]
     centre = dict(lat=cll[0], lon=cll[1])

@@ -1129,7 +1129,7 @@
  },
  "regional": {
   "setas": {
-   "note": "south-east Tasmania at 100 m: one grid over a circle, 16 directions, edges of a 50 m box over the racing water saved for a later 50 m run",
+   "note": "south-east Tasmania at 100 m: one grid over a circle, 16 directions, 100 m everywhere",
    "centre": [
     -43.135,
     147.458
@@ -1148,16 +1148,11 @@
     "z0": 0.05,
     "cap_height": 600.0
    },
-   "edge_box": {
-    "centre": [
-     -42.877,
-     147.348
-    ],
-    "size": 16000.0,
-    "top": 1600.0,
-    "dt": 10.0,
-    "note": "50 m box over the Hobart reach racing water, the 12.8 km Hobart grid plus margin"
-   },
+   "small_test_centre": [
+    -42.877,
+    147.348
+   ],
+   "small_test_centre_note": "free shrunken test circles (scale < 1) are centred on the Hobart reach, so the Derwent sensors are inside them. 19 Dec 2026: the 50 m box over the Hobart reach (edge_box, kept for a later 50 m run) was removed: the model is 100 m across the whole area.",
    "directions": {
     "N": {
      "direction": 0.0,
