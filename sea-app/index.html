@@ -879,7 +879,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.70.0', APP_DATE = '18 Dec 2026';
+const APP_VERSION = '1.70.1', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2747,9 +2747,9 @@ function windFree(h, f) {                   // the Wind panel: the forecast for 
 }
 
 $('nowBtn').onclick = () => selectHour(nowIdx(), true);
-let FCVIEW = store('fcView') === 'graph' ? 'graph' : 'cards';
-function setFcView(v) {
-  FCVIEW = v; store('fcView', v); const g = v === 'graph';
+let FCVIEW = store('fcView2') === 'cards' ? 'cards' : 'graph';    // the graph unless cards were picked ('fcView2': everyone starts on the graph once)
+function setFcView(v, user) {
+  FCVIEW = v; if (user) store('fcView2', v); const g = v === 'graph';
   $('colM').classList.toggle('graph', g); $('sgraph').hidden = !g;
   $('fcView').setAttribute('aria-pressed', g); $('fcView').querySelector('span').textContent = g ? 'Cards' : 'Graph';
   $('fcView').setAttribute('aria-label', g ? 'Show the hours as cards' : 'Show the hours as a graph');
@@ -2757,7 +2757,7 @@ function setFcView(v) {
   if (g) windCurve(); else requestAnimationFrame(() => { dialFx(); if (FC.hours[S.sel]) selectHour(S.sel, false); });
   setTimeout(mapPad, 50);
 }
-$('fcView').onclick = e => { e.stopPropagation(); setFcView(FCVIEW === 'graph' ? 'cards' : 'graph'); };
+$('fcView').onclick = e => { e.stopPropagation(); setFcView(FCVIEW === 'graph' ? 'cards' : 'graph', true); };
 setFcView(FCVIEW);
 $('fcNow').onclick = e => { e.stopPropagation(); selectHour(nowIdx(), true); };
 $('hours').addEventListener('click', e => { const b = e.target.closest('.hr'); if (b) selectHour(+b.dataset.i, DIALQ.matches); });
