@@ -66,8 +66,9 @@ const NA = (() => {
   return {
     AuthError, user, onChange: f => { subs.add(f); return () => subs.delete(f); },
     // new account: Supabase emails a link to confirm the address (no session until it is opened)
-    async signUp(email, password) {
-      const j = await call('signup', {query: '?redirect_to=' + encodeURIComponent(back()), body: {email, password}});
+    // data: kept with the account (user_metadata), e.g. {terms_at, terms_version}
+    async signUp(email, password, data) {
+      const j = await call('signup', {query: '?redirect_to=' + encodeURIComponent(back()), body: data ? {email, password, data} : {email, password}});
       if (j.access_token) return {user: keep(j), confirm: false};
       return {user: null, confirm: true};
     },

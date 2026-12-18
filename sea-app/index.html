@@ -664,9 +664,6 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     <p class="note" id="obLead" style="margin-top:0">Optional, and it helps us make Nornir Sea better for you. You can change it any time under Account.</p>
     <div class="lbl">HOME WATERS</div>
     <select class="sel" id="obHome" aria-label="Home waters"><option value="">Choose…</option><option>Tasmania</option><option>Victoria</option><option>New South Wales</option><option>Queensland</option><option>South Australia</option><option>Western Australia</option><option>Northern Territory</option><option>New Zealand North Island</option><option>New Zealand South Island</option><option>Somewhere else</option></select>
-    <div class="lbl">YOUR BOAT</div>
-    <input id="obBoat" autocapitalize="words" placeholder="Boat name" aria-label="Boat name">
-    <div class="row2"><select class="sel" id="obHull" aria-label="Hull type"><option value="mono">Monohull</option><option value="multi">Multihull</option></select><input id="obLen" inputmode="decimal" placeholder="Length (m)" aria-label="Boat length in metres"></div>
     <div class="lbl">YOU SAIL MOSTLY</div>
     <div class="seg" id="obStyle"><button type="button" data-v="racing" aria-pressed="false">Racing</button><button type="button" data-v="cruising" aria-pressed="false">Cruising</button><button type="button" data-v="both" aria-pressed="false">Both</button></div>
     <div class="lbl">HOW DID YOU HEAR ABOUT NORNIR?</div>
@@ -918,7 +915,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.76.5', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.77.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3034,7 +3031,7 @@ function wakeOff() { if (WL) WL.release().catch(() => {}); WL = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wakeOn(); });
 document.addEventListener('visibilitychange', () => {        // back after 15 min or more: start from where you are, as on opening
   if (document.visibilityState === 'hidden') { HIDDEN_AT = Date.now(); return; }
-  if (!HIDDEN_AT || Date.now() - HIDDEN_AT < 15 * 60e3 || watch != null || !map || !CAT || GATE) return;
+  if (!HIDDEN_AT || Date.now() - HIDDEN_AT < 15 * 60e3 || watch != null || !map || !CAT || GATE || TERMSGATE) return;
   VIEWED = false; FCTAP = false; startHere(); });
 function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; S.follow_gps = false; clearTimeout(TRK.back); locUI(); FCBOAT = false; BOATFC = null; fcLabel(); GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
 function gpsStart() {
@@ -3676,7 +3673,7 @@ function acctPanel() {
 const TERMS_V = '2026-12';
 let OB = {};
 async function checkDetails() {
-  if (typeof NA === 'undefined' || !NA.user() || !NA.me) return;
+  if (typeof NA === 'undefined' || !NA.user() || !NA.me || TERMSGATE) return;      // (finishing the account is already on screen)
   const id = NA.user().id; if (store('obDone') === id) return;
   let m; try { m = await NA.me(); } catch (e) { return; }          // no signal: ask another time
   if (!m) return;
@@ -3703,8 +3700,7 @@ async function openDetails(need, m, edit) {
   $('obLead').hidden = edit; $('obLead').style.marginTop = need ? '14px' : '0';
   $('obLead').textContent = need ? 'The rest is optional, and helps us make Nornir Sea better for you.' : 'Optional, and it helps us make Nornir Sea better for you. You can change it any time under Account.';
   $('obSkip').hidden = need || edit; $('obX').hidden = need;
-  $('obHome').value = OB.home_waters || ''; $('obBoat').value = OB.boat_name || $('bName').value;
-  $('obHull').value = OB.boat_hull || $('bHull').value || 'mono'; $('obLen').value = OB.boat_length || $('bLen').value;
+  $('obHome').value = OB.home_waters || '';
   for (const b of $('obStyle').children) b.setAttribute('aria-pressed', b.dataset.v === OB.sail_style);
   $('obHeard').value = OB.heard || '';
   bad(m ? '' : 'Could not reach your account just now. Check your connection and try again.');
@@ -3725,17 +3721,31 @@ $('obForm').onsubmit = async ev => { ev.preventDefault();
     if (!$('obTermsL').hidden) { if (!$('obTerms').checked) return bad('Please tick the box to agree to the Terms and Privacy Policy.'); x.terms_at = now; x.terms_version = TERMS_V; }
     if (!$('obNewsL').hidden && (OB.news === undefined || $('obNews').checked !== !!OB.news)) { x.news = $('obNews').checked; x.news_at = now; }
   }
-  Object.assign(x, { home_waters: $('obHome').value, boat_name: $('obBoat').value.trim(), boat_hull: $('obHull').value, boat_length: $('obLen').value.trim(),
+  Object.assign(x, { home_waters: $('obHome').value,     // the boat is set later, under the boat settings
     sail_style: $('obStyle').querySelector('[aria-pressed=true]')?.dataset.v || '', heard: $('obHeard').value, onboarded: 'done' });
   if (!NA.saveMeta) return bad('The app has just updated: close it and open it again, then save your details.');
   $('obSave').disabled = true;
   try { OB = await NA.saveMeta(x); PL.me = OB; } catch (e) { $('obSave').disabled = false; return bad(e.message); }
   $('obSave').disabled = false;
-  if (x.boat_name) { $('bName').value = x.boat_name; store('bName', x.boat_name); }          // this device's boat follows
-  if (x.boat_length) { $('bLen').value = x.boat_length; store('bLen', x.boat_length); }
-  $('bHull').value = x.boat_hull; store('bHull', x.boat_hull); if (typeof plRender === 'function') plRender();
+  if (OB.terms_at && OB.first_name && OB.last_name) store('termsOk', NA.user().id);
   store('obDone', NA.user().id); $('obDlg').close();
+  if (TERMSGATE) location.reload();             // the account is finished: open the app properly (location, the wind model)
 };
+// Nobody uses Nornir Sea without having agreed to the terms, however they signed up: an email sign-up ticks the box on the
+// form; a Google sign-in (or an account made before the box existed) gets "Finish your account" first, over the app, and it
+// can't be closed or skipped. Once agreed, this device remembers it (termsOk), so it isn't asked again, even offline.
+let TERMSGATE = false;
+async function termsGate() {
+  TERMSGATE = true; const id = NA.user().id, d = $('obDlg'); d.classList.add('gate');
+  let m = null; try { m = await NA.me(); } catch (e) {}
+  if (m && m.terms_at && m.first_name && m.last_name) {             // already agreed (eg on the sign-up form)
+    store('termsOk', id); TERMSGATE = false; d.classList.remove('gate');
+    if (map && !VIEWED) startHere();
+    return;
+  }
+  await openDetails(true, m, false);
+  if (!m) $('obErr').textContent = 'Connect to the internet to finish setting up your account.';
+}
 // back from an emailed link (account confirmed, or a sign-in link): reload so the account's packs load
 NA.fromLink().then(t => { if (t) location.reload(); }).catch(e => { $('aErr').textContent = e.message; $('aErr').hidden = false; });
 
@@ -3771,6 +3781,7 @@ if (GATE) {
   const d = $('acctDlg'); d.classList.add('gate'); $('acctX').hidden = true; $('acctTitle').textContent = 'Welcome to Nornir Sea';
   d.addEventListener('cancel', e => e.preventDefault()); d.showModal();
 }
+if (!GATE && typeof NA !== 'undefined' && NA.user() && store('termsOk') !== NA.user().id && !store('tester')) termsGate();
 load().then(async () => {
   $('loading').remove();
   applyVenue();
@@ -3791,7 +3802,7 @@ load().then(async () => {
   for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
   if (!window.maplibregl) throw new Error('the map library did not load');
   if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
-  makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); if (!GATE) startHere(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
+  makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); if (!GATE && !TERMSGATE) startHere(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
   tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); await getForecast(); selectHour(nowIdx(), false); keepOffline();
   setTimeout(wfPrefetch, 500);
   checkDetails();

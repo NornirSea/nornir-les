@@ -284,6 +284,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 }
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
 @media (prefers-reduced-motion:reduce){.tog input::after{transition:none}}
+.aterms{display:flex!important;gap:9px;align-items:flex-start;margin:10px 0 4px;font-size:14px;line-height:1.35;cursor:pointer}.aterms[hidden]{display:none!important}.aterms input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--sig)}.aterms a{color:inherit}
 </style>
 </head>
 <body>
@@ -309,6 +310,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   <form id="aForm" novalidate>
     <label id="aEmailL">Email<input id="aEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"></label>
     <label id="aPwL">Password<input id="aPw" type="password" autocomplete="current-password"></label>
+    <label class="aterms" id="aTermsL" hidden><input type="checkbox" id="aTerms"> <span>I agree to the <a href="../legal/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="../legal/privacy.html" target="_blank" rel="noopener">Privacy Policy</a></span></label>
     <p class="bad" id="aErr" role="alert" hidden></p>
     <p class="aok" id="aOk" role="status" hidden></p>
     <button class="btn go" id="aGo" type="submit">Sign in</button>
@@ -430,7 +432,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 </main>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
 <script src="../mapbox.js"></script>
-<script src="../nornir-auth.js"></script>
+<script src="../nornir-auth.js?a=2"></script>
 <script>
 'use strict';
 // ------------------------------------------------------------ settings shared with scripts/studio_build.py (keep in step)
@@ -1014,7 +1016,7 @@ async function loadMyOrders() {
 const ACC = {view: 'in', back: null};
 const AV = {   // the dialog's views: title, lead text, which boxes show, button, links
   in: {t: 'Sign in', email: 1, pw: 'current-password', go: 'Sign in', links: [['forgot', 'Forgot your password?'], ['link', 'Email me a sign-in link instead'], ['up', 'New to Nornir? Create an account']]},
-  up: {t: 'Create your account', lead: 'One account for all Nornir apps. Use at least 10 characters for the password. Creating an account means you agree to the terms of use and privacy policy (links in the menu).', email: 1, pw: 'new-password', go: 'Create account', links: [['in', 'Already have an account? Sign in']]},
+  up: {t: 'Create your account', lead: 'One account for all Nornir apps. Use at least 10 characters for the password.', email: 1, pw: 'new-password', go: 'Create account', links: [['in', 'Already have an account? Sign in']]},
   link: {t: 'Email me a link', lead: 'We\'ll email you a link that signs you in, no password needed.', email: 1, go: 'Send the link', links: [['in', 'Back to sign in']]},
   forgot: {t: 'Forgot your password?', lead: 'We\'ll email you a link to choose a new one.', email: 1, go: 'Send the link', links: [['in', 'Back to sign in']]},
   sent: {t: 'Check your email', links: [['in', 'Back to sign in']]},
@@ -1025,7 +1027,7 @@ function acctView(v, lead, ok) {
   const c = AV[v]; ACC.view = v;
   $('aTitle').textContent = c.t;
   $('aLead').textContent = lead || (v === 'me' ? `Signed in as ${NA.user()?.email || ''}.` : c.lead || ''); $('aLead').hidden = !$('aLead').textContent;
-  $('aEmailL').hidden = !c.email; $('aPwL').hidden = !c.pw;
+  $('aEmailL').hidden = !c.email; $('aPwL').hidden = !c.pw; $('aTermsL').hidden = v !== 'up'; $('aTerms').checked = false;
   if (c.pw) { $('aPw').autocomplete = c.pw; $('aPwL').firstChild.textContent = v === 'newpw' ? 'New password' : 'Password'; $('aPw').value = ''; }
   $('aGo').hidden = !c.go; $('aGo').textContent = c.go || ''; $('aGo').disabled = false;
   $('aGo').className = v === 'me' ? 'btn' : 'btn go';
@@ -1065,11 +1067,12 @@ $('aForm').onsubmit = async e => {
   if (AV[v].email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Please enter your email address.');
   if (AV[v].pw && !pw) return err('Please enter your password.');
   if ((v === 'up' || v === 'newpw') && pw.length < 10) return err('Use at least 10 characters for the password.');
+  if (v === 'up' && !$('aTerms').checked) return err('Please tick the box to agree to the Terms and Privacy Policy.');
   $('aGo').disabled = true; const was = $('aGo').textContent; $('aGo').textContent = 'One moment…';
   try {
     if (v === 'in') { await NA.signIn(email, pw); closeAcct(); }
     else if (v === 'up') {
-      const r = await NA.signUp(email, pw);
+      const r = await NA.signUp(email, pw, { terms_at: new Date().toISOString(), terms_version: '2026-12' });
       if (r.confirm) acctView('sent', `We've emailed a link to ${email}. Open it on this device to finish making your account. (Check your junk folder if it hasn't arrived in a few minutes.)`);
       else closeAcct();
     }
