@@ -879,7 +879,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.70.1', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.71.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1861,15 +1861,18 @@ function draw() {
     sx.fillStyle = 'rgba(30,136,229,.18)'; sx.beginPath(); sx.arc(p.x, p.y, 16, 0, 7); sx.fill();
     sx.fillStyle = '#1e88e5'; sx.strokeStyle = '#fff'; sx.lineWidth = 2.5; sx.beginPath(); sx.arc(p.x, p.y, 7, 0, 7); sx.fill(); sx.stroke(); }
 }
-// on opening: the map starts where you are (the browser asks the first time; this doesn't start tracking). If the location
-// is refused or doesn't come, or you move the map before it arrives, the map stays where it was (the venue's area).
-let HERE = null, VIEWED = false;
+// on opening: the map starts where you are and the forecast is for where you are (the browser asks the first time; this
+// doesn't start tracking). If the location is refused or doesn't come, the map stays on the venue's area and the forecast
+// on the venue. Moving the map, or tapping a spot for its forecast, before the location arrives keeps your choice.
+// Coming back to the app after 15 min away counts as opening it again.
+let HERE = null, VIEWED = false, FCTAP = false, HIDDEN_AT = 0;
 function startHere() {
   if (!navigator.geolocation) return;
   const go = () => navigator.geolocation.getCurrentPosition(p => {
     HERE = [p.coords.longitude, p.coords.latitude];
     if (map && !VIEWED && watch == null) map.jumpTo({ center: HERE, zoom: 12 });
-    if (map) draw(); }, () => {}, { enableHighAccuracy: false, maximumAge: 300000, timeout: 15000 });
+    if (watch == null && !FCTAP) setForecastAt(HERE, true);
+    if (map) draw(); }, () => {}, { enableHighAccuracy: false, maximumAge: 300000, timeout: 30000 });
   if (navigator.permissions?.query) navigator.permissions.query({ name: 'geolocation' }).then(st => { if (st.state !== 'denied') go(); }, go); else go();
 }
 // current arrows, on the top layer and pinned to fixed points on the map (they move with it when you pan);
@@ -2605,7 +2608,7 @@ if (!FMODELS.some(m => m[0] === S.model)) S.model = 'ecmwf';
 const fmtLL = ll => `${Math.abs(ll[1]).toFixed(2)}°${ll[1] < 0 ? 'S' : 'N'} ${Math.abs(ll[0]).toFixed(2)}°${ll[0] < 0 ? 'W' : 'E'}`;
 let FC = { hours: [], src: '' }, VFC = FC, FCP = null;                          // FCP: tapped forecast point [lon, lat], null = the venue
 const FCACHE = new Map();
-let FCBOAT = false, BOATFC = null;                // FCBOAT: the forecast follows the boat while GPS is on; BOATFC: where it last moved to
+let FCBOAT = false, BOATFC = null, FCHERE = false;                // FCBOAT: the forecast follows the boat while GPS is on; BOATFC: where it last moved to
 function boatForecast(lo, la) {
   if (!FCBOAT) return;
   if (BOATFC && Math.hypot((lo - BOATFC[0]) * Math.cos(la * deg), la - BOATFC[1]) * 111.2 < 5) return;   // moved less than 5 km
@@ -2651,7 +2654,7 @@ async function pointForecast(ll) {
   const F = trimHours(await fetchForecast(ll[0], ll[1], false)); FCACHE.set(key, F); return F;
 }
 function fcLabel() {
-  const ll = FCP, t = FCBOAT ? 'MY BOAT' : ll ? fmtLL(ll) : 'HOBART';
+  const ll = FCP, t = FCBOAT ? 'MY BOAT' : ll ? (FCHERE ? 'MY LOCATION' : fmtLL(ll)) : 'HOBART';
   $('fcPlace').textContent = t; $('fcPlace2').textContent = t;
   const gpsOn = watch != null, show = !!ll || FCBOAT;
   $('fcWhere').hidden = !show;
@@ -2662,15 +2665,16 @@ function fcLabel() {
   $('fcSrc').textContent = (FC.src || '') + (TZA ? ` · times in ${TZA}` : ''); fcFresh();
 }
 let FCT = 0;
-async function setForecastAt(ll) {                // the forecast follows taps anywhere in the world (and the boat, see FCBOAT); null = the venue
+async function setForecastAt(ll, here) {          // the forecast follows taps anywhere in the world (and the boat, see FCBOAT; here = your location on opening); null = the venue
   const keep = FC.hours[S.sel]?.ms, my = ++FCT;
+  if (!here) FCTAP = true;
   if (!ll) { FCP = null; FC = VFC; }
   else {
     const near = Math.hypot((ll[0] - CAT.home.lon) * Math.cos(ll[1] * deg), ll[1] - CAT.home.lat) * 111.2 < 5;   // within 5 km of the venue point
     if (near) { FCP = null; FC = VFC; }
     else {
       $('fcSrc').textContent = 'loading…';
-      try { const F = await pointForecast(ll); if (my !== FCT) return; FCP = ll; FC = F; }
+      try { const F = await pointForecast(ll); if (my !== FCT) return; FCP = ll; FC = F; FCHERE = !!here; }
       catch (e) { if (my !== FCT) return; $('fcSrc').textContent = 'No forecast here right now (offline?)'; $('fcSrc').hidden = false; return; }
     }
   }
@@ -2902,6 +2906,10 @@ async function wakeOn() {
 }
 function wakeOff() { if (WL) WL.release().catch(() => {}); WL = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wakeOn(); });
+document.addEventListener('visibilitychange', () => {        // back after 15 min or more: start from where you are, as on opening
+  if (document.visibilityState === 'hidden') { HIDDEN_AT = Date.now(); return; }
+  if (!HIDDEN_AT || Date.now() - HIDDEN_AT < 15 * 60e3 || watch != null || !map || !CAT) return;
+  VIEWED = false; FCTAP = false; startHere(); });
 function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; S.follow_gps = false; clearTimeout(TRK.back); locUI(); FCBOAT = false; BOATFC = null; fcLabel(); GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
 function gpsStart() {
   if (!navigator.geolocation) { $('gpsNote').textContent = 'This browser has no GPS access.'; return; }
