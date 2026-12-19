@@ -215,6 +215,12 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 #pWind #dirv{min-width:84px}
 /* the Sea panel's own parts */
 /* Places and Saved lists */
+.plGrpD{border-top:1px solid var(--line)}.plGrpD:first-child,.plLay+.plGrpD{border-top:0}
+.tp .plGrpD>summary.plReg{list-style:none;display:flex;align-items:center;gap:8px;margin:0;min-height:36px;padding:0 2px;cursor:pointer}
+.plGrpD>summary::-webkit-details-marker{display:none}
+.plGrpD>summary .plCnt{font:600 11px var(--num);letter-spacing:0;color:var(--mute);background:var(--panel2);border-radius:8px;padding:1px 7px;margin-left:auto}
+.plGrpD>summary::after{content:'›';color:var(--mute);font-size:18px;line-height:1;transition:transform .15s}.plGrpD[open]>summary::after{transform:rotate(90deg)}
+.plGrpD[open]{padding-bottom:4px}.plGrpD .plItem{animation:svDrop .18s ease-out}
 .tp .plItem>summary{min-height:36px;padding:2px}.tp .plItem>summary b{font-size:14px}
 .tp .svItem{padding:7px 0 6px}.tp .svBtns .btn{min-height:28px;font-size:13px}
 #pTide .tdTop{justify-content:space-between;margin-top:2px}
@@ -977,7 +983,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.95.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.96.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3638,7 +3644,7 @@ const LAYERS = [
   { group: 'RAMPS, JETTIES AND MARINAS', items: [{ id: 'ramp', name: 'Boat ramps', soon: true }, { id: 'jetty', name: 'Jetties', soon: true }, { id: 'mar', name: 'Marinas', soon: true }] },
 ];
 const LAYER = Object.fromEntries(LAYERS.flatMap(g => g.items).map(l => [l.id, l]));
-const PL = { on: new Set(store('plLayers') || ['moor']), open: null, notes: new Map(), me: undefined, fc: new Map() };
+const PL = { on: new Set(store('plLayers') || ['moor']), exp: new Set(), open: null, notes: new Map(), me: undefined, fc: new Map() };
 const plAll = () => PLACES.filter(p => PL.on.has(p.layer));
 const plFind = id => PLACES.find(p => p.id === id);
 const fmtNoteDay = ms => new Intl.DateTimeFormat('en-AU', { timeZone: HOB, day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
@@ -3653,15 +3659,24 @@ function plRender() {
   $('plDropTxt').textContent = names.length ? names.join(', ') : 'Choose layers';
   for (const c of $('plMenu').querySelectorAll('input')) c.checked = PL.on.has(c.dataset.l);
   const list = plAll(); $('plNone').hidden = list.length > 0;
-  let html = '', reg = '', lay = '';
-  const lorder = Object.keys(LAYER), many = new Set(list.map(p => p.layer)).size > 1;
+  // (1.96.0) each area (Bruny Island, East Coast...) is folded, with how many places are in it: tap it to open. Areas you
+  // open stay open while the app is open, and the area holding an opened place (a tap on its pin) opens by itself
+  let html = '', lay = '';
+  const lorder = Object.keys(LAYER), many = new Set(list.map(p => p.layer)).size > 1, groups = [];
   for (const p of list.slice().sort((a, b) => lorder.indexOf(a.layer) - lorder.indexOf(b.layer) || a.region.localeCompare(b.region) || a.name.localeCompare(b.name))) {
-    if (p.layer !== lay) { lay = p.layer; reg = ''; if (many) html += `<div class="plLay">${esc(LAYER[lay].name.toUpperCase())}</div>`; }
-    if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg.toUpperCase())}</div>`; }
-    const warn = plLenMsg(p);
-    html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}</summary><div class="plBody"></div></details>`;
+    const g = groups[groups.length - 1];
+    if (g && g.lay === p.layer && g.reg === p.region) g.ps.push(p); else groups.push({ lay: p.layer, reg: p.region, ps: [p] });
+  }
+  for (const g of groups) {
+    if (g.lay !== lay) { lay = g.lay; if (many) html += `<div class="plLay">${esc(LAYER[lay].name.toUpperCase())}</div>`; }
+    const key = g.lay + '|' + g.reg, open = PL.exp.has(key) || g.ps.some(p => p.id === PL.open);
+    html += `<details class="plGrpD" data-g="${esc(key)}"${open ? ' open' : ''}><summary class="plReg">${esc(g.reg.toUpperCase())}<span class="plCnt">${g.ps.length}</span></summary>`;
+    for (const p of g.ps) { const warn = plLenMsg(p);
+      html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}</summary><div class="plBody"></div></details>`; }
+    html += '</details>';
   }
   $('plList').innerHTML = html;
+  for (const d of $('plList').querySelectorAll('.plGrpD')) d.addEventListener('toggle', () => { d.open ? PL.exp.add(d.dataset.g) : PL.exp.delete(d.dataset.g); });
   for (const d of $('plList').querySelectorAll('.plItem')) {
     d.addEventListener('toggle', () => { if (d.open) { PL.open = d.dataset.id; for (const o of $('plList').querySelectorAll('.plItem[open]')) if (o !== d) o.open = false; plBody(d); plSel(); }
       else if (PL.open === d.dataset.id) { PL.open = null; plSel(); } });
