@@ -1,63 +1,47 @@
 """Look at the outside data sources for waves and ocean currents (prints what's there; changes nothing)."""
-import json, urllib.request, datetime as dt, re
+import json, urllib.request, datetime as dt, re, collections, subprocess
 
-def get(u, n=None, rng=None):
+def get(u, rng=None):
     req = urllib.request.Request(u, headers={"Range": f"bytes={rng}"} if rng else {})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read() if n is None else r.read(n)
-
-print("== Open-Meteo marine")
-V = "wave_height,wave_direction,wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,secondary_swell_wave_height"
-for name, la, lo in [("Storm Bay", -43.10, 147.50), ("Derwent Sandy Bay", -42.905, 147.345), ("Bass Strait", -40.5, 146.0),
-                     ("Devonport heads", -41.16, 146.37), ("inland Tas", -42.0, 146.5)]:
-    for extra in ["", "&cell_selection=sea"]:
-        u = f"https://marine-api.open-meteo.com/v1/marine?latitude={la}&longitude={lo}&hourly={V}&timeformat=unixtime&timezone=auto&forecast_days=8&past_days=1{extra}"
-        try:
-            j = json.loads(get(u)); h = j.get("hourly", {})
-            i = len(h.get("time", [])) // 8
-            print(name, extra or "(default)", "grid", j.get("latitude"), j.get("longitude"), "n", len(h.get("time", [])),
-                  {k: h[k][i] for k in V.split(",") if k in h}, "units", j.get("hourly_units", {}).get("wave_height"))
-        except Exception as e:
-            print(name, extra, "ERROR", getattr(e, "read", lambda: b"")()[:200] or e)
-u = f"https://marine-api.open-meteo.com/v1/marine?latitude=-43.1&longitude=147.5&hourly=wave_height,swell_wave_height&models=ecmwf_wam,meteofrance_wave,ncep_gfswave025&forecast_days=2"
-try: j = json.loads(get(u)); print("models:", sorted(j["hourly"].keys()))
-except Exception as e: print("models ERROR", getattr(e, "read", lambda: b"")()[:300])
-
-print("== ECMWF open data waves")
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read()
 now = dt.datetime.now(dt.timezone.utc)
-for hb in range(6, 48, 6):
-    t = now - dt.timedelta(hours=hb); run = t.strftime("%Y%m%d") + f"{t.hour // 6 * 6:02d}"
-    for res in ["0p25"]:
-        for stream in ["wave", "scwv"]:
-            typ = "fc"
-            stem = f"https://data.ecmwf.int/forecasts/{run[:8]}/{run[8:]}z/ifs/{res}/{stream}/{run}0000-24h-{stream}-{typ}.index"
-            try:
-                idx = get(stem).decode().splitlines()
-                params = sorted({json.loads(l)["param"] for l in idx})
-                lens = {json.loads(l)["param"]: json.loads(l)["_length"] for l in idx}
-                print(run, res, stream, params, lens)
-            except Exception as e:
-                print(run, res, stream, "no", e)
-    break
-for hb in range(6, 48, 6):
+print("== ECMWF wave params")
+for hb in range(0, 48, 6):
     t = now - dt.timedelta(hours=hb); run = t.strftime("%Y%m%d") + f"{t.hour // 6 * 6:02d}"
     try:
-        idx = get(f"https://data.ecmwf.int/forecasts/{run[:8]}/{run[8:]}z/ifs/0p25/wave/{run}0000-144h-wave-fc.index").decode()
-        print("wave 144h ok for run", run); break
-    except Exception as e: print("wave 144h", run, e)
-
-print("== RTOFS on AWS")
-for d in range(0, 3):
-    day = (now - dt.timedelta(days=d)).strftime("%Y%m%d")
+        idx = [json.loads(l) for l in get(f"https://data.ecmwf.int/forecasts/{run[:8]}/{run[8:]}z/ifs/0p25/wave/{run}0000-24h-wave-fc.index").decode().splitlines()]
+        print(run, [(e["param"], e.get("levtype"), e["_length"]) for e in idx]); break
+    except Exception as e: print(run, e)
+for st in (0, 3, 90, 144, 150, 240):
+    try: get(f"https://data.ecmwf.int/forecasts/{run[:8]}/{run[8:]}z/ifs/0p25/wave/{run}0000-{st}h-wave-fc.index"); print("step", st, "ok")
+    except Exception as e: print("step", st, e)
+print("== RTOFS names")
+day = (now - dt.timedelta(days=1)).strftime("%Y%m%d")
+keys = []; tok = ""
+while True:
+    x = get(f"https://noaa-nws-rtofs-pds.s3.amazonaws.com/?list-type=2&prefix=rtofs.{day}/&max-keys=1000" + (f"&continuation-token={urllib.parse.quote(tok)}" if tok else "")).decode()
+    keys += re.findall(r"<Key>([^<]+)</Key>.*?<Size>(\d+)</Size>", x)
+    m = re.search(r"<NextContinuationToken>([^<]+)<", x)
+    if not m: break
+    tok = m.group(1)
+pat = collections.Counter(re.sub(r"[fn]\d{3}", "fNNN", k.split("/")[-1]) for k, s in keys)
+for p, n in sorted(pat.items()): print(n, p)
+for k, s in keys:
+    if "2ds" in k and "f024" in k: print(k, int(s) // 1_000_000, "MB")
+subprocess.run(["pip", "install", "--quiet", "netCDF4"])
+import netCDF4
+for nm in ["rtofs_glo_2ds_f024_diag.nc", "rtofs_glo_2ds_f024_prog.nc"]:
+    u = f"https://noaa-nws-rtofs-pds.s3.amazonaws.com/rtofs.{day}/{nm}"
     try:
-        x = get(f"https://noaa-nws-rtofs-pds.s3.amazonaws.com/?list-type=2&prefix=rtofs.{day}/&max-keys=1000").decode()
-        keys = re.findall(r"<Key>([^<]+)</Key><LastModified>([^<]+)</LastModified>.*?<Size>(\d+)</Size>", x)
-        print(day, len(keys), "files")
-        for k, m, s in keys:
-            if "2ds" in k and ("f024" in k or "n024" in k or "f192" in k or "f003" in k): print("  ", k, m, int(s) // 1_000_000, "MB")
-        if keys: break
-    except Exception as e: print(day, e)
-print("== RTOFS on NOMADS (OPeNDAP)")
-for p in ["https://nomads.ncep.noaa.gov/dods/rtofs", "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rtofs/prod/"]:
-    try: print(p, get(p, 3000).decode(errors="replace")[:1500])
-    except Exception as e: print(p, e)
+        open("/tmp/x.nc", "wb").write(get(u))
+        d = netCDF4.Dataset("/tmp/x.nc")
+        print(nm, {k: (v.dimensions, v.shape, getattr(v, "units", "")) for k, v in d.variables.items()})
+        if "Longitude" in d.variables:
+            lo = d["Longitude"][:]; la = d["Latitude"][:]
+            print(" lon range", float(lo.min()), float(lo.max()), " lat", float(la.min()), float(la.max()), "row0 lat", la[0, :3], "col lat", la[:3, 0], la[-3:, 0])
+            print(" lat along col 0 at rows 0, 1000, 2000, 2500, 3000:", [float(la[r, 0]) for r in (0, 1000, 2000, 2500, 3000)])
+            print(" lon along row 1500 cols 0..3, last:", lo[1500, :3], lo[1500, -2:])
+        for k in ("u_velocity", "v_velocity", "u_barotropic_velocity", "ssh", "sst"):
+            if k in d.variables: a = d[k][:]; print(" ", k, a.shape, "max", float(abs(a).max()), "fill", getattr(d[k], "_FillValue", None))
+    except Exception as e: print(nm, e)
