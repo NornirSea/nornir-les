@@ -925,7 +925,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.85.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.86.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2299,7 +2299,8 @@ let P = [], TP = [];
 // when the time, the model or the view changes. Fewer, slower lines on small screens.
 // (1.67.0) points every 0.12 s, drawn as curves through their midpoints so lines bend smoothly instead of in 11-20 px
 // straight pieces; 1.5x faster on screen, a little more again when zoomed out to the whole coast
-const TF = { n: () => Math.round(Math.min(620, Math.max(150, W * H / 1800))), every: .12, keep: 20, pxs: 100, key: '', view: '', z: null, wp: '' };
+// (1.86.0) shorter lines (12 points, about 1.4 s of travel, was 20) and more of them, so the whole view is covered
+const TF = { n: () => Math.round(Math.min(850, Math.max(180, W * H / 1300))), every: .12, keep: 12, pxs: 100, key: '', view: '', z: null, wp: '' };
 const tWorld = () => 512 * 2 ** map.getZoom(), tOrigin = () => maplibregl.MercatorCoordinate.fromLngLat(map.unproject([0, 0]));
 const tLL = p => [p.mx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * p.my))) * 180 / Math.PI];
 function tAdv(p, dt, wd, uvf = flowUV) {          // move one particle along the current; -> its speed in knots, or null off the model
@@ -2317,7 +2318,7 @@ function tRespawn(p, o, wd, uvf = flowUV) {
   let x = 0, y = 0;
   for (let k = 0; k < 24; k++) { x = Math.random() * W; y = Math.random() * H; if (!isWater(x, y)) continue;
     const uv = uvf(...tLL({ mx: o.x + x / wd, my: o.y + y / wd })); if (!uv) continue;
-    if (Math.random() < .2 + .8 * Math.min(1, Math.hypot(uv[0], uv[1]) * 1.944 / .3)) break; }
+    if (Math.random() < .55 + .45 * Math.min(1, Math.hypot(uv[0], uv[1]) * 1.944 / .3)) break; }    // (1.86.0) spread more evenly: slow water gets lines too (was .2 + .8)
   p.mx = o.x + x / wd; p.my = o.y + y / wd; p.h = [p.mx, p.my]; p.acc = 0; p.age = 0; p.stop = 0; p.kt = 0; p.fi = .25; p.fo = 1; p.life = 6 + Math.random() * 6;
   for (let k = 1; k < TF.keep; k++) { const q = { mx: p.mx, my: p.my }; if (tAdv(q, TF.every, wd, uvf) == null) break;
     // the grown trail stops at the shore too (it used to run on over a headland and was only hidden by the clip)
@@ -2418,7 +2419,7 @@ function flowRun(dt, moving, TP, St, uvf, key, shaded) {
     // brightness: fades in and out smoothly, along the line by each point's real age, and gently in near-still water
     // (a hard cut-off at a speed made slow lines blink on and off)
     const slow = Math.min(1, Math.max(0, (kt - .02) / .06)), fade = Math.min(1, p.age / p.fi, Math.max(0, p.life - p.age) / p.fo) * slow * slow * (3 - 2 * slow)
-      * (.45 + .55 * Math.min(1, kt / .5));                        // and fainter in slow water
+      * (.65 + .35 * Math.min(1, kt / .5));                        // and a little fainter in slow water (1.86.0: was .45 + .55)
     if (fade <= 0) continue;
     // the line through its recorded points and its head, drawn as curves through the midpoints of its pieces (each piece
     // from one midpoint to the next, bending at the recorded point between), so it has no corners
