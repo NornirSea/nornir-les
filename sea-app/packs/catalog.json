@@ -60,5 +60,17 @@
    "level": "venue",
    "name": "Ocean currents"
   }
- }
+ },
+ "test_models_note": "Models shown only to the accounts listed (SHA-256 of the sign-in email, lower case) in place of the model they replace: for checking a model before it goes to everyone",
+ "test_models": [
+  {
+   "id": "d50457055327",
+   "replaces": "d49152429807",
+   "for": [
+    "6c32c3334eabb6b4b0aee1bff55142418508bea735c9d9568124e61bc8fc0551",
+    "a574dfe7b7d070a78eb62077755e16616d8af862f8ed652325f5d3961c808320"
+   ],
+   "note": "SE Tasmania on the new 54 km circle, SE only (19 Dec 2026)"
+  }
+ ]
 }

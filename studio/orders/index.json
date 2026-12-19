@@ -778,6 +778,39 @@
    "issue": null,
    "done": "2026-12-16 07:09 UTC",
    "report": "d49737652273/report.pdf"
+  },
+  {
+   "id": "d50457055327",
+   "name": "SE Tasmania 100 m - new circle (test)",
+   "bbox": [
+    146.79252,
+    -43.62063,
+    148.12348,
+    -42.64937
+   ],
+   "directions": [
+    135
+   ],
+   "runs": [
+    {
+     "direction": 135.0,
+     "file": "d50457055327/135.json",
+     "dx": 100.0,
+     "heights": [
+      10.0,
+      30.0,
+      50.0
+     ],
+     "warnings": 0
+    }
+   ],
+   "issue": null,
+   "done": "2026-12-19 19:33 UTC",
+   "circle": {
+    "lat": -43.135,
+    "lon": 147.458,
+    "r_km": 54.0
+   }
   }
  ]
 }
