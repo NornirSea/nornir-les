@@ -215,8 +215,10 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 #pWind #dirv{min-width:84px}
 /* the Sea panel's own parts */
 /* Places and Saved lists */
-.plGrpD{border-top:1px solid var(--line)}.plGrpD:first-child,.plLay+.plGrpD{border-top:0}
-.tp .plGrpD>summary.plReg{list-style:none;display:flex;align-items:center;gap:8px;margin:0;min-height:36px;padding:0 2px;cursor:pointer}
+.plGrpD{border-top:1px solid var(--line)}.plGrpD:first-child{border-top:0}
+.tp .plGrpD>summary.plLay{list-style:none;display:flex;align-items:center;gap:8px;margin:0;min-height:40px;padding:0 2px;border-top:0;cursor:pointer;font-size:12.5px}
+.plGrpD>summary>img{flex:none;width:15px;height:19px}
+.tp .plGrpD .plReg{margin:10px 0 2px}   /* the areas inside a kind */
 .plGrpD>summary::-webkit-details-marker{display:none}
 .plGrpD>summary .plCnt{font:600 11px var(--num);letter-spacing:0;color:var(--mute);background:var(--panel2);border-radius:8px;padding:1px 7px;margin-left:auto}
 .plGrpD>summary::after{content:'›';color:var(--mute);font-size:18px;line-height:1;transition:transform .15s}.plGrpD[open]>summary::after{transform:rotate(90deg)}
@@ -983,7 +985,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.96.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.96.1', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3659,19 +3661,20 @@ function plRender() {
   $('plDropTxt').textContent = names.length ? names.join(', ') : 'Choose layers';
   for (const c of $('plMenu').querySelectorAll('input')) c.checked = PL.on.has(c.dataset.l);
   const list = plAll(); $('plNone').hidden = list.length > 0;
-  // (1.96.0) each area (Bruny Island, East Coast...) is folded, with how many places are in it: tap it to open. Areas you
-  // open stay open while the app is open, and the area holding an opened place (a tap on its pin) opens by itself
-  let html = '', lay = '';
-  const lorder = Object.keys(LAYER), many = new Set(list.map(p => p.layer)).size > 1, groups = [];
+  // (1.96.1) each kind of place (MAST moorings, yacht clubs...) is folded under its own heading with how many there are:
+  // tap it to open the list (by area inside). Kinds you open stay open while the app is open, and the kind holding an
+  // opened place (a tap on its pin) opens by itself
+  let html = '';
+  const lorder = Object.keys(LAYER), groups = [];
   for (const p of list.slice().sort((a, b) => lorder.indexOf(a.layer) - lorder.indexOf(b.layer) || a.region.localeCompare(b.region) || a.name.localeCompare(b.name))) {
     const g = groups[groups.length - 1];
-    if (g && g.lay === p.layer && g.reg === p.region) g.ps.push(p); else groups.push({ lay: p.layer, reg: p.region, ps: [p] });
+    if (g && g.lay === p.layer) g.ps.push(p); else groups.push({ lay: p.layer, ps: [p] });
   }
   for (const g of groups) {
-    if (g.lay !== lay) { lay = g.lay; if (many) html += `<div class="plLay">${esc(LAYER[lay].name.toUpperCase())}</div>`; }
-    const key = g.lay + '|' + g.reg, open = PL.exp.has(key) || g.ps.some(p => p.id === PL.open);
-    html += `<details class="plGrpD" data-g="${esc(key)}"${open ? ' open' : ''}><summary class="plReg">${esc(g.reg.toUpperCase())}<span class="plCnt">${g.ps.length}</span></summary>`;
+    const open = PL.exp.has(g.lay) || g.ps.some(p => p.id === PL.open); let reg = '';
+    html += `<details class="plGrpD" data-g="${esc(g.lay)}"${open ? ' open' : ''}><summary class="plLay"><img src="${LAYER[g.lay].icon}" alt="">${esc(LAYER[g.lay].name.toUpperCase())}<span class="plCnt">${g.ps.length}</span></summary>`;
     for (const p of g.ps) { const warn = plLenMsg(p);
+      if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg.toUpperCase())}</div>`; }
       html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}</summary><div class="plBody"></div></details>`; }
     html += '</details>';
   }
