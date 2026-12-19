@@ -960,7 +960,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.91.4', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.92.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2623,7 +2623,7 @@ async function glLoad(L, lv, day, tx, ty) {
     for (let o = 0; o < b.length; o += n) { let acc = 0; for (let i = 0; i < n; i++) { acc = (acc + b[o + i]) & 255; b[o + i] = acc; } }
     Object.assign(t, { b, n, ready: true });
     if (L.tiles.size > 220) L.tiles.delete(L.tiles.keys().next().value);
-    clearTimeout(L.t0); L.t0 = setTimeout(() => { draw(); seaCurrent(); }, 60);
+    clearTimeout(L.t0); L.t0 = setTimeout(() => { draw(); seaCurrent(); if (WPOP.pop) seaPop(); }, 60);
   } catch (e) { t.failed = true; }
 }
 // -> waves: [height m, from degrees, period s]; currents: [east, north] m/s; null where there's none (land) or not loaded
@@ -2798,7 +2798,23 @@ function sample(gx, gy) {
   r.cur = cur && (isW[g] || cur.src === 'tas') ? cur.uv : null; r.curSrc = cur && cur.src; return r;
 }
 const WPOP = { pop: null, quiet: false };
-function seaPop() {                            // wind, current and tide at the tapped spot; follows the time, wind speed and model
+// (1.92.0) the waves at the tapped spot, for the tap box: the marine forecast the hour cards have for this spot (with the
+// swell), else the wave map (ECMWF) while that's still loading. None on land, or where neither has waves (close inshore)
+function popWaves(row, dir3, wet) {
+  const ll = S.pll;
+  if (wet === undefined) { const q = map.project(ll); if (q.x >= 0 && q.y >= 0 && q.x < W && q.y < H) wet = isWater(q.x, q.y); }
+  if (wet === false) return '';
+  const fmt = (h, p, d) => `${h.toFixed(1)} m${p != null ? ` · ${Math.round(p)} s` : ''}${d != null ? ` · ${dir3(d)}° ${pt(d)}` : ''}`;
+  const here = FCP && Math.abs(FCP[0] - ll[0]) < 1e-7 && Math.abs(FCP[1] - ll[1]) < 1e-7, w = here && FC.hours[S.sel]?.wv;
+  if (w && w.h != null) {
+    let out = row('WAVES', fmt(w.h, w.p, w.d));
+    if (w.sw && w.sw[0] != null && w.sw[0] >= .05) out += row('SWELL', fmt(w.sw[0], w.sw[2], w.sw[1]));
+    return out;
+  }
+  const L = GL.waves, k = L.meta ? glStep(L, S.t) : -1, v = k >= 0 ? glAt(L, ll[0], ll[1], k, true) : null;
+  return v ? row('WAVES', fmt(v[0], v[2], v[1])) : '';
+}
+function seaPop() {                            // wind, current, tide and waves at the tapped spot; follows the time, wind speed and model
   if (!S.pll || !map) { if (WPOP.pop) { WPOP.quiet = true; WPOP.pop.remove(); WPOP.quiet = false; WPOP.pop = null; } $('probe').hidden = false; return; }
   const q = D && S.probe ? sample(S.probe[0] + .5, S.probe[1] + .5) : null, cur = q ? (q.cur ? { uv: q.cur, src: q.curSrc } : null) : currentLL(S.pll[0], S.pll[1], S.t);
   const eta = tasEta(S.pll[0], S.pll[1], S.t), up = eta != null && tasEta(S.pll[0], S.pll[1], S.t + 6e5) > eta, f = fcAt(S.sel);
@@ -2817,6 +2833,7 @@ function seaPop() {                            // wind, current and tide at the 
   if (cur) { const kt = Math.hypot(...cur.uv) * 1.944, set = (Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360;
     html += row('CURRENT', `${kt.toFixed(2)} kn to ${dir3(set)}°`); }
   if (eta != null) html += row('TIDE', `${eta >= 0 ? '+' : ''}${eta.toFixed(2)} m ${up ? '▲' : '▼'}`);
+  if (featOk('waves')) html += popWaves(row, dir3, q ? q.water : undefined);
   if (q) html += row('SURFACE', q.water ? 'water' : 'land');
   if (D) html += row('MODEL', `${caseLabel(S.cur)} ${d3(C[S.cur].dir_from)}° · ${HT()} m · ${D.wf ? D.wf.name : 'Hobart reach'}`);
   if (!html) html = '<div class="wd" style="margin:0">No wind or current data here</div>';
