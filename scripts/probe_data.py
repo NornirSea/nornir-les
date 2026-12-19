@@ -45,3 +45,8 @@ for d in (day + 1, day + 2):
     for lv, tx, ty in (("L1", 10, 4), ("L1", 11, 4), ("L2", 32, 13), ("L2", 33, 13), ("L2", 32, 12), ("L2", 33, 12)):
         try: tile(lv, tx, ty, d)
         except Exception as e: print("no", lv, d, tx, ty, e)
+# the files themselves, printed (artifacts can't be fetched from the cloud session)
+import base64
+for root, _, fs in os.walk("probe-out/waves"):
+    for fn in fs:
+        p = os.path.join(root, fn); print("FILE", os.path.relpath(p, "probe-out/waves"), base64.b64encode(open(p, "rb").read()).decode())
