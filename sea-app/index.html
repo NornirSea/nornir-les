@@ -132,6 +132,8 @@ html.night .fcNow.away{color:#0a0101}
 #map{position:absolute;inset:0}
 .maplibregl-ctrl-attrib{font:11px var(--txt)}
 .maplibregl-ctrl-bottom-right{bottom:62px}
+.maplibregl-ctrl-bottom-left{left:84px;bottom:6px;display:flex;flex-direction:column-reverse;gap:2px;pointer-events:none}
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl-scale{margin:0!important;background:rgba(11,15,19,.62);color:#eef3f6;border-color:rgba(238,243,246,.85);font:600 10px/1.4 var(--num);padding:0 4px}
 .inst{position:absolute;left:10px;right:64px;top:10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;pointer-events:none}
 .tile{background:rgba(11,15,19,.86);border:1px solid var(--line);border-radius:10px;padding:5px 9px 6px;backdrop-filter:blur(4px)}
 .tile b{display:block;font:600 12px var(--num);letter-spacing:.05em;color:var(--mute)}
@@ -208,7 +210,7 @@ html.night #colL .card,html.night #colM .card,html.night .panels .card{backgroun
 html.night #colM .hr{background-color:rgba(28,6,6,.78)!important;border-color:var(--line)!important;border-left-color:var(--c)!important}
 html.night #colM .hr[aria-current=true]{border-color:var(--sig)!important;border-left-color:var(--c)!important}
 html.night .grab i,html.night .fcGrab i{background:var(--mute)!important}
-html.night .loading,html.night .maplibregl-ctrl-attrib{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(1.08)}
+html.night .loading,html.night .maplibregl-ctrl-attrib,html.night .maplibregl-ctrl-scale{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(1.08)}
 html.night body{background:#0a0000}
 @media (max-width:900px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   body{overflow:auto}
@@ -360,6 +362,7 @@ html.night .vbuy{color:#0a0101}html.night .vlist{background:#140404!important;bo
 .acctX{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:none;color:var(--ink);font-size:15px;cursor:pointer}
 .acctX:hover,.acctX:focus-visible{border-color:var(--sig)}
 .tlMenu{display:none}
+.dmenu .ditem[hidden]{display:none}
 .tlDlg{width:min(92vw,420px)}.tlDlg .dmenu{padding:0;margin:0 -18px}.tlDlg .ditem{width:100%}
 #tlBoatBtn[aria-expanded=true] .dchev{transform:rotate(90deg)}
 #tlBoat .card{border:0;padding:4px 0 0;background:none}
@@ -391,11 +394,13 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .mapwrap{position:fixed;inset:0;border:0;border-radius:0}
   #colL{position:fixed;left:10px;top:10px;bottom:10px;width:300px;z-index:20}
   #colL .card,#colM .card{background:rgba(19,26,33,.8);border-color:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-  #colL .seg,#colM .seg,#tabs{background:rgba(11,15,19,.5)}
+  #colL .seg,#colM .seg{background:rgba(11,15,19,.5)}
+  #tabs{background:rgba(19,26,33,.8);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}   /* (1.89.0) as the panels above and below it (was see-through .5) */
   #colM .hr{background:rgba(24,33,42,.72);border-color:rgba(255,255,255,.1);border-left-color:var(--c)}   /* keep the wind-speed colour on the left */
   #colM .hr[aria-current=true]{border-color:var(--sig);border-left-color:var(--c)}
   .inst{left:calc(var(--ml, 0px) + 10px)}
   .probe,.mblogo{left:calc(var(--ml, 0px) + 10px)}
+  .maplibregl-ctrl-bottom-left{left:calc(var(--ml, 0px) + 84px);bottom:calc(var(--mb, 0px) + 6px)}
   .probe{bottom:calc(var(--mb, 0px) + 10px)}.mapwrap.mb .probe{bottom:calc(var(--mb, 0px) + 34px)}.mblogo{bottom:calc(var(--mb, 0px) + 10px)}
   .legs{bottom:calc(var(--mb, 0px) + 10px)}
   .maplibregl-ctrl-bottom-right{bottom:calc(var(--mb, 0px) + 62px)}
@@ -605,6 +610,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <div id="dBrand"></div>
   <nav class="dmenu">
     <button class="ditem" data-go id="dAcct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Account</button>
+    <a class="ditem cMail" href="mailto:hello@getnornir.com?subject=Nornir%20Sea"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>Get in touch</a>
+    <a class="ditem cFb" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24"><path d="M14 8.5V7c0-.8.5-1.3 1.3-1.3H17V2.5h-2.6C11.6 2.5 10 4.2 10 7v1.5H7.5v3.3H10V21.5h4v-9.7h2.7l.4-3.3H14z"/></svg>Nornir on Facebook</a>
     <button class="ditem" id="dSetBtn" aria-expanded="false" aria-controls="dSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings<i class="dchev" aria-hidden="true">›</i></button>
   </nav>
   <div id="dSet" hidden><div id="dBoat"></div></div>   <!-- Settings: boat details for now -->
@@ -616,6 +623,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <nav class="dmenu">
     <button class="ditem" id="tlAcct" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="tlAcctT">Sign in</span></button>
     <button class="ditem" id="tlBoatBtn" type="button" aria-expanded="false" aria-controls="tlBoat"><svg viewBox="0 0 24 24"><path d="M3 17h18l-2 4H5l-2-4zM12 3v13M12 4l7 10h-7"/></svg>Boat settings<i class="dchev" aria-hidden="true">›</i></button>
+    <a class="ditem cMail" href="mailto:hello@getnornir.com?subject=Nornir%20Sea"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>Get in touch</a>
+    <a class="ditem cFb" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24"><path d="M14 8.5V7c0-.8.5-1.3 1.3-1.3H17V2.5h-2.6C11.6 2.5 10 4.2 10 7v1.5H7.5v3.3H10V21.5h4v-9.7h2.7l.4-3.3H14z"/></svg>Nornir on Facebook</a>
   </nav>
   <div id="tlBoat" hidden></div>
 </dialog>
@@ -925,7 +934,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.88.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.89.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1238,6 +1247,10 @@ async function wfCaseSoft(run, h) {           // the same, a few milliseconds at
   for (;;) { if (it.next().done) break; if (performance.now() - t > 12) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } }
   return out['WF' + Math.round(run.r.direction)];
 }
+// (1.89.0) the menu's Get in touch (email to hello@getnornir.com, the app version in the subject) and Facebook links
+const FB_URL = '';                          // Nornir's Facebook page; the button shows once this is set
+for (const a of document.querySelectorAll('.cMail')) a.href = `mailto:hello@getnornir.com?subject=${encodeURIComponent('Nornir Sea ' + APP_VERSION)}`;
+for (const a of document.querySelectorAll('.cFb')) { a.hidden = !FB_URL; if (FB_URL) a.href = FB_URL; }
 // ---------- heights (10, 30 and 50 m; 1.88.0, were 10, 50 and 100 m) and the wind direction set by hand
 let CH = { h: 10 };                         // the venue's models at each height loaded so far ({ h: the height shown, 10: {...}, 50: {...} })
 function heightsHere() {
@@ -2263,6 +2276,9 @@ function makeMap() {
   map = new maplibregl.Map({ container: 'map', style: MB.on ? MB.blank(MBNAME[mapStyle()] || 'light') : STYLES[mapStyle()],
     transformRequest: MB.transformRequest, validateStyle: false, center: D ? G2LL(nx / 2, ny / 2) : [CAT.home.lon, CAT.home.lat], zoom: 11,
     maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true } });
+  // (1.89.0) a scale in metric and imperial, bottom left beside the map logo
+  map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-left');
+  map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'imperial' }), 'bottom-left');
   // the map credits sit behind a small (i) under the night-mode button on every device, closed until tapped
   const attrib = () => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (!a) return;
     if (a.parentElement !== document.querySelector('.rail')) document.querySelector('.rail').appendChild(a);
