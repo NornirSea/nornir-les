@@ -1,5 +1,6 @@
 ## Wind model runs (20 Dec 2026): land winds from the 100 m layer
 - Over land the model's lowest layers are near calm (on the 40 m-tall grid the hills are 40 m steps, and the first layers sit against them): the SE run of 19 Dec had land at 0.05 of the incoming wind at 10 m. The wind maps now take land from the 100 m layer, brought down to 10, 30 and 50 m the way wind slows over rough ground (roughness 0.3 m); water is unchanged. `post_case.py` (land_from_top), used by every new run.
+- SE run of 19 Dec rebuilt this way (free GitHub job): land median at 10 / 30 / 50 m now 0.40 / 0.52 / 0.58 of the incoming wind (was 0.05 / 0.24 / 0.37); water unchanged (0.94 / 1.04 / 1.09). The test model d50457055327 republished from it (a new address, so devices fetch the new file).
 - `les_aws.yml` action `remap` rebuilds a finished run's maps from its saved output on S3 (no new run; the 1.3 GB download is about US$0.15).
 
 ## SE Tasmania wind model (18 Dec 2026) · commit 14f113c
