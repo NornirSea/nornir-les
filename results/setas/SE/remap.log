@@ -1,0 +1,12 @@
+output files: ['setas_se_masked_M001.000.nc']
+instantaneous mask files: {1: 'setas_se_masked_M001.000.nc'}
+map file: setas_se_masked_M001.000.nc time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  30 time(s) in the map file
+  map levels 20, 60, 100 m -> 10, 30, 50 m
+  over land: from the 100 m level with z0 0.3 m
+  10.0 m above water: speed ratio median 0.94, 10-90% 0.74-1.00
+  10.0 m above land:  speed ratio median 0.40, 10-90% 0.12-0.64
+  30.0 m above water: speed ratio median 1.04, 10-90% 0.81-1.10
+  30.0 m above land:  speed ratio median 0.52, 10-90% 0.16-0.84
+  50.0 m above water: speed ratio median 1.09, 10-90% 0.85-1.15
+  50.0 m above land:  speed ratio median 0.58, 10-90% 0.18-0.93
