@@ -925,7 +925,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.84.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.85.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2272,7 +2272,7 @@ function makeMap() {
   map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); plMap(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
-  map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; });
+  map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; WARM = 1; });
   map.on('moveend', () => { fwUpdate(); draw(); });   // redraw with the coastline for where the map stopped     // tide lines are tied to the map, so they just move with it
   let wmT = 0;
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
@@ -2334,7 +2334,8 @@ function tideFlow(dt) {
     wOn = $('lWFlow').checked && featOk('waves') && GL.waves.meta && GL.waves.k >= 0;
   if (!tOn) TP = []; if (!cOn) CP = []; if (!wOn) WP2 = [];
   if (!(tOn || cOn || wOn) || !W || !map) return;
-  const moving = map.isMoving(); if (!moving) waterAt();
+  const moving = map.isMoving(), z = map.getZoom(); if (!moving) { waterAt(); tideFlow.z = z; }
+  if (moving && tideFlow.z != null && Math.abs(z - tideFlow.z) > .03) return;      // zooming: none, until the map stops
   if (tOn) TP = flowRun(dt, moving, TP, TF, flowUV, S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur, $('lTShade').checked);
   if (cOn) CP = flowRun(dt, moving, CP, CF, oceanUV, GL.currents.meta.run + '|' + GL.currents.k, $('lCShade').checked);
   if (wOn) waveCrests(dt, moving);
@@ -2349,6 +2350,8 @@ let WP2 = []; const WVF = { key: '' };
 function waveCrests(dt, moving) {
   const L = GL.waves, wd = tWorld(), o = tOrigin(), key = L.meta.run + '|' + L.k, bear = map.getBearing();
   if (WVF.key !== key) { WVF.key = key; WP2 = []; }
+  if (!moving && WVF.z != null && Math.abs(map.getZoom() - WVF.z) > .25) WP2 = [];     // zoomed: start afresh over the new view (shown at once)
+  if (!moving) WVF.z = map.getZoom();
   const look = p => { const ll = tLL(p), v = glAt(L, ll[0], ll[1]); if (!v || v[0] < .05) return false;
     p.h = v[0]; p.per = Math.min(18, v[2] || 6); p.a = ((v[1] + 180) - 90 - bear) * deg; p.t = 0; return true; };
   const spawn = p => { p.ok = false;
@@ -2390,7 +2393,7 @@ function flowRun(dt, moving, TP, St, uvf, key, shaded) {
       // ones left off it (all of them jumping at once looked like a flicker)
       const zoomed = St.z == null || Math.abs(z - St.z) > .25;
       for (const p of TP) { const sx = (p.mx - o.x) * wd, sy = (p.my - o.y) * wd;
-        if (zoomed || sx < 0 || sy < 0 || sx > W || sy > H) tRespawn(p, o, wd, uvf); }
+        if (zoomed || sx < 0 || sy < 0 || sx > W || sy > H) { tRespawn(p, o, wd, uvf); if (zoomed) { p.age = Math.random() * p.life * .7; p.fi = .05; } } }
       St.z = z;
     } else if (St.z == null) St.z = z;
     // the map's coastline for a new area can arrive a moment after the map stops (or not at all at first, when every
@@ -2442,9 +2445,21 @@ function flowRun(dt, moving, TP, St, uvf, key, shaded) {
 }
 const respawn = p => { const v = C[S.cur].valid, g = v[(Math.random() * v.length) | 0]; p.x = g % nx + Math.random(); p.y = ((g / nx) | 0) + Math.random(); p.age = (Math.random() * 30) | 0; };
 const seed = () => { P = Array.from({ length: 5000 }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
+// (1.85.0) after the map moves or zooms the wind streaks are wiped; when it stops they come back at once, full length
+// (about 14 frames run in one go), instead of growing back over the next second
+let WARM = 0;
 function step() {
   const venueFlow = $('lFlow').checked && W && P.length && map;
-  if (venueFlow) {
+  const reps = WARM && map && !map.isMoving() ? 14 : 1; if (reps > 1) WARM = 0;
+  for (let r = 0; r < reps; r++) {
+    if (venueFlow) venueStep();
+    fwFlow(venueFlow);
+  }
+  const now = performance.now(); tideFlow(Math.min(.05, (now - (step.last || now)) / 1000)); step.last = now;
+  requestAnimationFrame(step);
+}
+function venueStep() {
+  {
     px.setTransform(dpr, 0, 0, dpr, 0, 0);
     px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over';
     const c = C[S.cur], sp = 0.012 * S.kn * Math.max(.35, Math.min(2.5, 3 / gScale())), onW = new Path2D(), onL = new Path2D();
@@ -2460,9 +2475,6 @@ function step() {
     if (byCol) { px.lineWidth = 2.2; for (const b in bins) { px.strokeStyle = css(col(b * 1.25)); px.stroke(bins[b]); } }
     else { px.lineWidth = 1.3; px.strokeStyle = 'rgba(255,255,255,.9)'; px.stroke(onW); px.stroke(onL); }
   }
-  fwFlow(venueFlow);
-  const now = performance.now(); tideFlow(Math.min(.05, (now - (step.last || now)) / 1000)); step.last = now;
-  requestAnimationFrame(step);
 }
 // ---------- worldwide forecast wind: ECMWF open data tiles at wind/ (scripts/world_wind.py in nornir-les, published by the
 // website build). 0.5 degree for the world, 0.1 degree over Australia/NZ (and the Northwest Passage) from zoom 6. Every 3 h out
