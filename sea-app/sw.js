@@ -107,7 +107,7 @@ self.addEventListener('fetch', e => {
     // Windfield model files (one per wind direction), versioned by publish time: kept once downloaded
     if (/\/windfield\/orders\/[^/]+\/\d+\.json$/.test(u.pathname) && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, DATA)); return; }
     if (/\/packs\/.+\.json$/.test(u.pathname) && !/catalog\.json$/.test(u.pathname) && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, DATA)); return; }
-    if (/\/wind\/\d{10}\/.+\.bin$/.test(u.pathname)) { e.respondWith(cacheFirst(req, WIND, WIND_MAX)); return; }   // world wind tiles: one run never changes
+    if (/\/(wind|waves|currents)\/\d{10}\/.+\.bin$/.test(u.pathname)) { e.respondWith(cacheFirst(req, WIND, WIND_MAX)); return; }   // world wind, wave and current tiles: one run never changes
     if (/\.json$/.test(u.pathname)) { e.respondWith(netFirst(req, DATA, false)); return; }   // catalogue, logins, saved forecast
     e.respondWith(netFirst(req, APP, false).catch(async err => {         // the page itself: newest when online
       if (req.mode !== 'navigate') throw err;                            // offline: the saved page, whatever follows the ?

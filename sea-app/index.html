@@ -112,6 +112,7 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .skey{text-align:center;margin-top:0}
 .wkey.t i{border-top:2px solid var(--cur)}.wkey.wv i{border-top:2px solid var(--wave)}
 /* waves (Open-Meteo marine) under the wind reading, the hour cards and the graph */
+.cuHere{margin-top:8px;font:600 13px/1.35 var(--num);color:var(--mute)}.cuHere b{color:var(--cur);font-size:15px}.cuHere .src{font-size:11px}
 .wvRow{margin-top:8px;font:600 13px/1.35 var(--num);color:var(--mute)}.wvRow b{color:var(--wave);font-weight:700;font-size:15px}.wvRow .wvArr{display:inline-block;width:12px;height:12px;vertical-align:-1px;color:var(--wave)}.wvRow .wvArr svg{width:100%;height:100%}
 .chip.wave{color:var(--wave)}
 #colM.graph .hwrap,#colM.graph .hours{display:none!important}
@@ -750,8 +751,16 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
         </details>
+        <div class="lbl" style="margin-top:14px">OCEAN CURRENTS</div>
+        <div class="cuHere" id="cuHere" hidden></div>
+        <div id="cuCtl"><div class="seg pills" style="margin-top:6px"><button data-k="lCArr">Arrows</button><button data-k="lCShade">Shade</button></div>
+        <div class="pkey"><div>Ocean current, knots</div><div class="ramp" id="curamp"></div><div class="ticks" id="cuticks"></div></div></div>
+        <p class="src" id="cuNote" style="margin:6px 0 0"></p>
         <div class="lbl" style="margin-top:14px">WAVES</div>
-        <p class="note" style="margin-top:0">Wave forecasts are on the way: wave height, direction and period, worldwide, starting with ECMWF's wave model, then swell split from wind waves.</p>
+        <div id="wvCtl"><div class="seg pills"><button data-k="lWArr">Arrows</button><button data-k="lWShade">Shade</button></div>
+        <div class="pkey"><div>Wave height, metres</div><div class="ramp" id="wramp"></div><div class="ticks" id="wticks"></div></div></div>
+        <p class="src" id="wvNote" style="margin:6px 0 0"></p>
+        <p class="src" style="margin:4px 0 0">The forecast graph and cards also show the waves (swell and wind waves) where you tap, from Open-Meteo.</p>
       </section>
       <section class="card" id="pPlaces">
         <div class="lbl">PLACES</div>
@@ -821,7 +830,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div class="lbl">MAP</div>
       <div class="seg" id="styles"><button data-s="positron">Light</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
       <div class="lbl" style="margin-top:12px">LAYERS</div>
-      <div hidden><input type="checkbox" id="lColour"><input type="checkbox" id="lFlow"><input type="checkbox" id="lArrows"><input type="checkbox" id="lTide"><input type="checkbox" id="lTFlow"><input type="checkbox" id="lTShade"><input type="checkbox" id="lDrift"></div>
+      <div hidden><input type="checkbox" id="lColour"><input type="checkbox" id="lFlow"><input type="checkbox" id="lArrows"><input type="checkbox" id="lTide"><input type="checkbox" id="lTFlow"><input type="checkbox" id="lTShade"><input type="checkbox" id="lDrift"><input type="checkbox" id="lWShade"><input type="checkbox" id="lWArr"><input type="checkbox" id="lCShade"><input type="checkbox" id="lCArr"></div>
       <label class="tog">Terrain shading<input type="checkbox" id="lShade" checked></label>
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
       <label class="tog">Colour-blind friendly colours<input type="checkbox" id="lCB"></label>
@@ -916,7 +925,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.79.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.80.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1913,7 +1922,7 @@ function draw() {
   fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
   fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = C[S.cur];
-  fwDraw();
+  fwDraw(); glDraw();
   if (D && $('lArrows').checked) {
     const step = Math.max(2, Math.round(46 / sc)); fx.lineWidth = 1.6; fx.strokeStyle = darkMap() ? 'rgba(255,255,255,.85)' : 'rgba(20,33,43,.8)';
     for (let y = step >> 1; y < ny; y += step) for (let x = step >> 1; x < nx; x += step) { const g = y * nx + x; if (isNaN(c.rel[g])) continue;
@@ -2460,6 +2469,7 @@ function fwAt(lon, lat) {                // -> [u, v] m/s and gust (m/s) at a po
   return null;
 }
 function fwUpdate() {                    // after a move or a new time: fetch the tiles the view needs, then redraw
+  glUpdate(); if ($('cuHere')) { seaCurrent(); if (GL.waves.meta || GL.currents.meta) glNoteSoon(); }
   const m = FW.meta; if (!m || !map) { fwNote(); return; }
   const k = fwStepOf(S.t); if (k !== FW.k) { FW.k = k; draw(); }
   fwNote(); if (k < 0) return;
@@ -2471,6 +2481,133 @@ function fwUpdate() {                    // after a move or a new time: fetch th
     if (lv === 'L2' && list.length > 40) continue;            // too far out for the detail tiles
     for (const [tx, ty] of list) fwLoad(lv, day, tx, ty);
   }
+}
+// ---------- worldwide waves and ocean currents: tiles in the same layout as the wind (waves/ from scripts/world_waves.py,
+// ECMWF wave model, 0.5 / 0.25 degree, 3-hourly; currents/ from scripts/world_currents.py, NOAA RTOFS, 0.5 / 0.1 degree,
+// 6-hourly, no tide). Each is shaded and/or arrowed from the Sea panel; one shading at a time with the wind's.
+// Region-pack features (CAT.features): free for every account during the beta.
+const GL = { waves: { nf: 3, z2: 5, feat: 'waves' }, currents: { nf: 2, z2: 6, feat: 'currents' } };
+for (const k in GL) Object.assign(GL[k], { base: k, meta: null, tiles: new Map(), k: -1, l2: new Set(), cv: document.createElement('canvas') });
+const WSTOPS = [[0, [30, 60, 120]], [.5, [35, 110, 190]], [1, [40, 165, 205]], [1.5, [70, 200, 165]], [2, [150, 220, 110]], [3, [240, 210, 75]],
+  [4, [245, 150, 55]], [5, [230, 85, 55]], [7, [195, 50, 140]], [10, [120, 45, 180]]];
+const wcol = m => { m = Math.max(0, m); for (let i = 1; i < WSTOPS.length; i++) if (m <= WSTOPS[i][0]) { const [a, ca] = WSTOPS[i - 1], [b, cb] = WSTOPS[i], t = (m - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * t)); } return WSTOPS[WSTOPS.length - 1][1]; };
+async function glMeta() {
+  if (!FW.ok) return;
+  for (const L of Object.values(GL)) try { const r = await fetch(`${L.base}/latest.json`); L.missing = !r.ok; if (!r.ok) continue; const m = await r.json();
+    if (L.meta?.run !== m.run) L.tiles.clear(); L.meta = m; L.l2 = new Set(m.levels.L2.tiles); } catch (e) {}
+  glUpdate(); glUI();
+}
+const glOn = L => featOk(L.feat) && ($(L === GL.waves ? 'lWShade' : 'lCShade').checked || $(L === GL.waves ? 'lWArr' : 'lCArr').checked);
+const glLevels = L => map && map.getZoom() >= L.z2 ? ['L2', 'L1'] : ['L1'];
+function glStep(L, ms) { const m = L.meta; if (!m) return -1; const h = (ms - m.base_ms) / 3.6e6, half = (m.steps[1] - m.steps[0]) / 2 + .01;
+  let best = -1, bd = 1e9; m.steps.forEach((s, i) => { const d = Math.abs(s - h); if (d < bd) { bd = d; best = i; } }); return bd <= half ? best : -1; }
+async function glLoad(L, lv, day, tx, ty) {
+  const key = `${lv}/${day}/${tx}_${ty}`; if (L.tiles.has(key)) return;
+  const t = { ready: false }; L.tiles.set(key, t);
+  try {
+    const r = await fetch(`${L.base}/${L.meta.run}/${key}.bin`); if (!r.ok) throw 0;
+    const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), n = L.meta.levels[lv].n;
+    for (let o = 0; o < b.length; o += n) { let acc = 0; for (let i = 0; i < n; i++) { acc = (acc + b[o + i]) & 255; b[o + i] = acc; } }
+    Object.assign(t, { b, n, ready: true });
+    if (L.tiles.size > 220) L.tiles.delete(L.tiles.keys().next().value);
+    clearTimeout(L.t0); L.t0 = setTimeout(() => { draw(); seaCurrent(); }, 60);
+  } catch (e) { t.failed = true; }
+}
+// -> waves: [height m, from degrees, period s]; currents: [east, north] m/s; null where there's none (land) or not loaded
+function glAt(L, lon, lat, k = L.k, load) {
+  const m = L.meta; if (!m || k < 0 || lat > 90 || lat < -90) return null;
+  lon = ((lon + 180) % 360 + 360) % 360 - 180;
+  const day = Math.floor(k / m.chunk), h = k % m.chunk, f = m.fields, none = f.none;
+  for (const lv of load ? ['L2', 'L1'] : glLevels(L)) {
+    const LV = m.levels[lv], T = LV.tile, tx = Math.floor((lon + 180) / T), ty = Math.min(180 / T - 1, Math.floor((90 - lat) / T));
+    if (lv === 'L2' && !L.l2.has(tx + '_' + ty)) continue;
+    const t = L.tiles.get(`${lv}/${day}/${tx}_${ty}`); if (!t || !t.ready) { if (load && !t) glLoad(L, lv, day, tx, ty); continue; }
+    const n = t.n, n2 = n * n, o = h * L.nf * n2, b = t.b, fx = (lon - (-180 + tx * T)) / LV.res, fy = ((90 - ty * T) - lat) / LV.res;
+    const i = Math.min(n - 2, Math.max(0, Math.floor(fx))), j = Math.min(n - 2, Math.max(0, Math.floor(fy))), a = fx - i, c = fy - j;
+    let W = 0, s0 = 0, s1 = 0, s2 = 0;
+    for (const [kk, w] of [[j * n + i, (1 - a) * (1 - c)], [j * n + i + 1, a * (1 - c)], [(j + 1) * n + i, (1 - a) * c], [(j + 1) * n + i + 1, a * c]]) {
+      const v = b[o + kk]; if (v === none || w <= 0) continue; const dr = b[o + n2 + kk] * f.dir_step * deg;
+      if (L.nf === 3) { s0 += v * f.height_step * w; s1 += Math.sin(dr) * w; s2 += Math.cos(dr) * w; W += w; }
+      else { const sp = v * f.speed_step; s0 += sp * Math.sin(dr) * w; s1 += sp * Math.cos(dr) * w; W += w; }
+    }
+    if (W < .25) return null;          // mostly land here
+    if (L.nf === 3) { let p = 0, pw = 0;
+      for (const [kk, w] of [[j * n + i, (1 - a) * (1 - c)], [j * n + i + 1, a * (1 - c)], [(j + 1) * n + i, (1 - a) * c], [(j + 1) * n + i + 1, a * c]]) if (b[o + kk] !== none && w > 0) { p += b[o + 2 * n2 + kk] * f.period_step * w; pw += w; }
+      return [s0 / W, (Math.atan2(s1, s2) / deg + 360) % 360, pw ? p / pw : null]; }
+    return [s0 / W, s1 / W];
+  }
+  return null;
+}
+function glUpdate() {                   // after a move or a new time: fetch the tiles each switched-on layer needs
+  for (const L of Object.values(GL)) {
+    const m = L.meta; if (!m || !map) continue;
+    L.k = glStep(L, S.t); if (L.k < 0 || !glOn(L)) continue;
+    const day = Math.floor(L.k / m.chunk), b = map.getBounds(), w = b.getWest(), e = b.getEast(), sN = Math.min(89.9, b.getNorth()), sS = Math.max(-89.9, b.getSouth());
+    for (const lv of glLevels(L)) { const LV = m.levels[lv], T = LV.tile, nxT = 360 / T, list = [];
+      const x0 = Math.floor((w + 180) / T), x1 = Math.floor((e + 180) / T), y0 = Math.floor((90 - sN) / T), y1 = Math.min(180 / T - 1, Math.floor((90 - sS) / T));
+      for (let ty = y0; ty <= y1; ty++) for (let x = x0; x <= Math.min(x1, x0 + nxT - 1); x++) { const tx = ((x % nxT) + nxT) % nxT;
+        if (lv === 'L2' && !L.l2.has(tx + '_' + ty)) continue; list.push([tx, ty]); }
+      if (lv === 'L2' && list.length > 40) continue;
+      for (const [tx, ty] of list) glLoad(L, lv, day, tx, ty);
+    }
+  }
+}
+function glDraw() {                     // wave or current shading, then their arrows, on the field canvas (over the wind's)
+  if (!W) return;
+  const V = fwView();
+  for (const L of [GL.currents, GL.waves]) {
+    if (!L.meta || L.k < 0 || !featOk(L.feat)) continue;
+    const wv = L === GL.waves, shade = $(wv ? 'lWShade' : 'lCShade').checked, arrows = $(wv ? 'lWArr' : 'lCArr').checked;
+    if (shade) {
+      const g = 8, cw = Math.ceil(W / g), ch = Math.ceil(H / g); L.cv.width = cw; L.cv.height = ch;
+      const cx = L.cv.getContext('2d'), img = cx.createImageData(cw, ch), d = img.data;
+      for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+        const [lon, lat] = V.toLL((i + .5) * g, (j + .5) * g), v = glAt(L, lon, lat); if (!v) continue;
+        const c = wv ? wcol(v[0]) : tcol(Math.hypot(v[0], v[1]) * 1.944), o = (j * cw + i) * 4;
+        d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 185; }
+      cx.putImageData(img, 0, 0);
+      fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.imageSmoothingEnabled = true; fx.drawImage(L.cv, 0, 0, cw * g, ch * g); fx.restore();
+    }
+    if (arrows) {                      // waves: the way they travel (lilac); currents: the way they flow (blue), longer the stronger
+      const st = wv ? 58 : 46; fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.lineCap = 'round'; fx.lineJoin = 'round';
+      for (let y = st / 2; y < H; y += st) for (let x = st / 2 + (wv ? 0 : st / 2); x < W; x += st) {
+        const [lon, lat] = V.toLL(x, y), v = glAt(L, lon, lat); if (!v) continue;
+        let a, len;
+        if (wv) { a = (v[1] + 180 - 90 - map.getBearing()) * deg; len = 10 + Math.min(18, v[0] * 4); }
+        else { const kt = Math.hypot(v[0], v[1]) * 1.944; if (kt < .1) continue; a = (Math.atan2(v[0], v[1]) / deg - 90 - map.getBearing()) * deg; len = 8 + Math.min(22, kt * 9); }
+        const ex = x + Math.cos(a) * len / 2, ey = y + Math.sin(a) * len / 2, sx0 = x - Math.cos(a) * len / 2, sy0 = y - Math.sin(a) * len / 2;
+        for (const [c, lw] of [['rgba(11,15,19,.75)', 3.6], [wv ? '#c9b8ff' : '#5fe0ff', 1.8]]) { fx.strokeStyle = c; fx.lineWidth = lw; fx.beginPath();
+          fx.moveTo(sx0, sy0); fx.lineTo(ex, ey); fx.moveTo(ex - Math.cos(a - .5) * 6, ey - Math.sin(a - .5) * 6); fx.lineTo(ex, ey); fx.lineTo(ex - Math.cos(a + .5) * 6, ey - Math.sin(a + .5) * 6);
+          if (wv) { const mx = sx0 + Math.cos(a) * 4, my = sy0 + Math.sin(a) * 4; fx.moveTo(mx - Math.cos(a - .5) * 5, my - Math.sin(a - .5) * 5); fx.lineTo(mx, my); fx.lineTo(mx - Math.cos(a + .5) * 5, my - Math.sin(a + .5) * 5); }
+          fx.stroke(); } }
+      fx.restore();
+    }
+  }
+}
+function glUI() {                        // the Sea panel's waves and currents controls: locked, waiting for data, or the key and source
+  for (const L of Object.values(GL)) {
+    const wv = L === GL.waves, ok = featOk(L.feat), el = $(wv ? 'wvNote' : 'cuNote');
+    $(wv ? 'wvCtl' : 'cuCtl').hidden = !ok;
+    const end = L.meta ? new Date(L.meta.base_ms + L.meta.steps[L.meta.steps.length - 1] * 3.6e6) : null;
+    el.textContent = !ok ? `${wv ? 'Wave' : 'Ocean current'} maps come with a region pack.` : !L.meta ? (L.missing ? 'Not available right now. Try again later.' : 'Loading…')
+      : (L.k < 0 ? `Beyond this ${wv ? 'wave' : 'current'} forecast (to ${fmtD(+end)}). ` : '')
+        + (wv ? `ECMWF wave model, ${L.meta.run.slice(6, 8)}/${L.meta.run.slice(4, 6)} ${L.meta.run.slice(8)}:00 UTC run, every 3 h. Height of all the waves (significant height), with the way they travel. ${L.meta.credit}.`
+              : `NOAA RTOFS, ${L.meta.run.slice(6, 8)}/${L.meta.run.slice(4, 6)} run, every 6 h. Surface current from the ocean model, no tide (tidal currents are shown above). About 8 km detail around Australia and NZ. ${L.meta.credit}.`);
+  }
+  $('wramp').style.background = 'linear-gradient(90deg,' + [0, .5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7].map(v => `${css(wcol(v))} ${(v / 7 * 100).toFixed(1)}%`).join(',') + ')';
+  $('wticks').innerHTML = [0, 1, 2, 3, 4, 5, 6, '7+'].map(v => `<span>${v}</span>`).join('');
+  $('curamp').style.background = $('tramp').style.background; $('cuticks').innerHTML = $('tticks').innerHTML;
+  seaCurrent();
+}
+function seaCurrent() {                 // the ocean current where the forecast is (spot, boat, location or Hobart), for the selected time
+  const el = $('cuHere'); if (!el) return;
+  const L = GL.currents, ll = FCP || (S.gps ? [S.gps.lon, S.gps.lat] : fcHome());
+  if (!featOk(L.feat) || !L.meta) { el.hidden = true; return; }
+  const k = glStep(L, S.t), v = k >= 0 ? glAt(L, ll[0], ll[1], k, true) : null;
+  el.hidden = false;
+  if (!v) { el.innerHTML = k < 0 ? 'Ocean current: beyond the forecast' : 'Ocean current: none here (land, or close inshore)'; return; }
+  const kt = Math.hypot(v[0], v[1]) * 1.944, to = (Math.atan2(v[0], v[1]) / deg + 360) % 360;
+  el.innerHTML = `Ocean current <b>${kt.toFixed(1)} kn</b> toward ${d3(to)}° ${pt(to)} <span class="src">(${FCBOAT ? 'at the boat' : FCP ? (FCHERE ? 'where you are' : 'at the tapped spot') : 'off Hobart'}, no tide)</span>`;
 }
 function fwNote() {
   const el = $('fwNote'); if (!el) return;
@@ -3002,12 +3139,18 @@ $('follow').checked = S.follow; $('follow').onchange = () => { S.follow = S.dirF
   if (S.follow) selectHour(Math.max(0, S.sel), false); else { LOCALKN = null; localNote(); S.mdir = +$('mdir').value; store('mdir', S.mdir); driveDir(null, null, true); } };
 $('lColour').onchange = () => { paintField(); updLegend(); clearP(); };
 $('lArrows').onchange = draw; $('lTide').onchange = draw;
+// one shading at a time: the wind's, the waves' or the ocean currents' (the tide's sits on top, inshore)
+function shadeOnly(k) { for (const o of ['lColour', 'lWShade', 'lCShade']) if (o !== k && $(o).checked) { $(o).checked = false; store(pillKey(o), false);
+    document.querySelector(`.pills [data-k="${o}"]`)?.setAttribute('aria-pressed', false); if (o === 'lColour') { paintField(); updLegend(); clearP(); } } }
+for (const k of ['lWShade', 'lWArr', 'lCShade', 'lCArr']) $(k).onchange = () => { if ($(k).checked && /Shade/.test(k)) shadeOnly(k); glUpdate(); draw(); };
+{ const c0 = $('lColour').onchange; $('lColour').onchange = () => { if ($('lColour').checked) shadeOnly('lColour'); c0(); draw(); }; }
+var GLN = 0; function glNoteSoon() { clearTimeout(GLN); GLN = setTimeout(glUI, 300); }
 $('lTShade').onchange = () => { draw(); updLegend(); };
 $('lDrift').onchange = () => { draw(); updateReadouts(); };
 const clearP = () => { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); };
 $('lFlow').onchange = () => { clearP(); updLegend(); }; $('lTFlow').onchange = () => { TP = []; };
 // on/off buttons in the Wind and Tide panels drive the hidden switches; choices are remembered
-const PILLS = { lFlow: motionOK, lArrows: false, lColour: true, lTide: true, lTFlow: false, lTShade: false, lDrift: true };
+const PILLS = { lFlow: motionOK, lArrows: false, lColour: true, lTide: true, lTFlow: false, lTShade: false, lDrift: true, lWShade: false, lWArr: false, lCShade: false, lCArr: false };
 const pillKey = k => k === 'lTShade' ? 'L2_lTShade' : 'L_' + k;    // tide shade starts off again once
 for (const k in PILLS) { const v = store(pillKey(k)); $(k).checked = v == null ? PILLS[k] : !!v; }
 for (const b of document.querySelectorAll('.pills button[data-k]')) {
@@ -3815,7 +3958,7 @@ function fcFresh() {
 async function refreshForecast() {
   if (document.visibilityState !== 'visible' || !FC.at || Date.now() - FC.at < FC_EVERY) return fcFresh();
   const keep = FC.hours[S.sel]?.ms;
-  await getForecast(); fwMeta();
+  await getForecast(); fwMeta(); glMeta();
   const i = keep != null ? FC.hours.findIndex(h => h.ms === keep) : -1;
   selectHour(i >= 0 ? i : 0, false);
 }
@@ -3857,7 +4000,7 @@ load().then(async () => {
   if (!window.maplibregl) throw new Error('the map library did not load');
   if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
   makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); if (!GATE && !TERMSGATE) startHere(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
-  tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); await getForecast(); selectHour(nowIdx(), false); keepOffline();
+  tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); glMeta(); await getForecast(); selectHour(nowIdx(), false); keepOffline();
   setTimeout(wfPrefetch, 500);
   checkDetails();
 }).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
