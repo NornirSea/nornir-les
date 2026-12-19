@@ -837,7 +837,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     </div>
   </div>
   <div class="mapwrap" id="fig">
-    <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="ct"></canvas><canvas class="ov" id="cc"></canvas><canvas class="ov" id="cs"></canvas>
+    <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="ct"></canvas><canvas class="ov" id="cc"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="cs"></canvas>   <!-- (1.91.1) wind flow (cp) over the wave, tide and current streaks -->
     <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <button class="instBtn" id="instBtn" aria-label="Sailing instruments: speed, course, set and drift, tide against your course, timer" aria-expanded="false" aria-controls="inst"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M6.5 20h11"/></svg></button>
     <div class="inst" id="inst" hidden>
@@ -960,7 +960,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.91.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.91.1', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2265,7 +2265,8 @@ function redWater() {
     if (l['source-layer'] === 'waterway' && l.type === 'line') map.setPaintProperty(l.id, 'line-color', '#7a140c');
   }
 }
-// wind shading lives inside the map (under the coastline and labels) as a canvas layer over the model grid
+// wind shading lives inside the map (under the coastline and labels) as a canvas layer over the model grid; added just
+// under the labels, so always above the tide and ocean shading (which go in under it, 1.91.1)
 function addWindLayer() {
   if (!D || !map || !map.getStyle() || !off.width || !nx) return;
   const coords = [G2LL(0, 0), G2LL(nx, 0), G2LL(nx, ny), G2LL(0, ny)];
@@ -2287,8 +2288,9 @@ function tideLayer(show) {
     if (!src) { map.addSource('tideshade', { type: 'canvas', canvas: tsh, animate: false, coordinates: co }); src = map.getSource('tideshade'); }
     if (!map.getLayer('tideshade')) {
       const firstSym = map.getStyle().layers.find(l => l.type === 'symbol');
+      const below = map.getLayer('windshade1') ? 'windshade1' : map.getLayer('windshade') ? 'windshade' : firstSym?.id;   // (1.91.1) under the wind shading
       map.addLayer({ id: 'tideshade', type: 'raster', source: 'tideshade',
-        paint: { 'raster-opacity': TSHA / 255, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, firstSym?.id);
+        paint: { 'raster-opacity': TSHA / 255, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, below);
     } else map.setLayoutProperty('tideshade', 'visibility', 'visible');
     src.setCoordinates(co); src.play(); map.triggerRepaint(); map.once('render', () => src.pause());
   } catch (e) { console.warn('tide shading layer', e); }
@@ -2673,7 +2675,7 @@ function oceanLayer(show) {
     let src = map.getSource('oceanshade');
     if (!src) { map.addSource('oceanshade', { type: 'canvas', canvas: osh, animate: false, coordinates: co }); src = map.getSource('oceanshade'); }
     if (!map.getLayer('oceanshade')) {
-      const below = map.getLayer('tideshade') ? 'tideshade' : map.getStyle().layers.find(l => l.type === 'symbol')?.id;   // under the tide's shading
+      const below = ['tideshade', 'windshade1', 'windshade'].find(id => map.getLayer(id)) || map.getStyle().layers.find(l => l.type === 'symbol')?.id;   // under the tide's and the wind's shading
       map.addLayer({ id: 'oceanshade', type: 'raster', source: 'oceanshade', paint: { 'raster-opacity': .74, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, below);
     } else map.setLayoutProperty('oceanshade', 'visibility', 'visible');
     src.setCoordinates(co); src.play(); map.triggerRepaint(); map.once('render', () => src.pause());
