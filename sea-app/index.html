@@ -985,7 +985,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.97.1', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.97.2', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2529,7 +2529,7 @@ const respawn = p => {
   }
   p.x = p.y = -1; p.age = 0; p.wait = 8 + ((Math.random() * 16) | 0);
 };
-const vN = () => Math.round(Math.min(5000, Math.max(2000, W * H / 190)));   // streaks for the screen size (5000 on a tablet)
+const vN = () => Math.round(Math.min(5000, Math.max(2000, W * H / 190)));   // streaks for the screen size (5000 on a tablet); every wind flow (model and forecast) uses it
 const seed = () => { P = Array.from({ length: vN() }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
 // (1.85.0) after the map moves or zooms the wind streaks are wiped; when it stops they come back at once, full length
 // (about 14 frames run in one go), instead of growing back over the next second
@@ -2820,21 +2820,22 @@ function fwDraw() {                      // shading and arrows on the field canv
 function fwFlow(faded) {                 // forecast flow lines, on the same canvas as the venue model's (skipping its area)
   if (!FW.meta || FW.k < 0 || !W || !$('lFlow').checked || D) { FW.P = []; return; }
   if (!faded) { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
-  const V = fwView(), want = Math.round(Math.min(1400, Math.max(250, W * H / 1300))), shaded = $('lColour').checked;
+  // (1.97.2) the same streaks as the wind model's: as many (vN), as long-lived, the same speed on screen and line widths
+  const V = fwView(), want = vN(), shaded = $('lColour').checked;
   const spawn = p => { for (let t = 0; t < 4; t++) { p.x = Math.random() * W; p.y = Math.random() * H; const [lo, la] = V.toLL(p.x, p.y); if (!inVenue(lo, la)) break; }
     [p.lon, p.lat] = V.toLL(p.x, p.y); p.age = (Math.random() * 60) | 0; };
   while (FW.P.length < want) { const p = {}; spawn(p); FW.P.push(p); } if (FW.P.length > want) FW.P.length = want;
   const one = new Path2D(), bins = shaded ? null : {};
   for (const p of FW.P) {
-    const w = fwAt(p.lon, p.lat); if (!w || p.age++ > 80 || inVenue(p.lon, p.lat)) { spawn(p); continue; }
+    const w = fwAt(p.lon, p.lat); if (!w || p.age++ > 90 || inVenue(p.lon, p.lat)) { spawn(p); continue; }
     const [x0, y0] = V.toXY(p.lon, p.lat); if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5) { spawn(p); continue; }
-    const kn = Math.hypot(w[0], w[1]) * 1.944, sp = .04 * kn + .2, s = Math.hypot(w[0], w[1]) || 1;
+    const kn = Math.hypot(w[0], w[1]) * 1.944, sp = .036 * kn, s = Math.hypot(w[0], w[1]) || 1;   // px a frame: as the model's (.012 x 3 x knots)
     const x1 = x0 + w[0] / s * sp, y1 = y0 - w[1] / s * sp; [p.lon, p.lat] = V.toLL(x1, y1);
     const path = bins ? (bins[Math.round(Math.min(KMAX, kn) / 1.25)] ||= new Path2D()) : one; path.moveTo(x0, y0); path.lineTo(x1, y1);
   }
   px.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (bins) { px.lineWidth = 2; for (const b in bins) { px.strokeStyle = css(col(b * 1.25)); px.stroke(bins[b]); } }
-  else { px.lineWidth = 1.2; px.strokeStyle = 'rgba(255,255,255,.85)'; px.stroke(one); }
+  if (bins) { px.lineWidth = 2.2; for (const b in bins) { px.strokeStyle = css(col(b * 1.25)); px.stroke(bins[b]); } }
+  else { px.lineWidth = 1.3; px.strokeStyle = 'rgba(255,255,255,.9)'; px.stroke(one); }
 }
 // ---------- readouts
 function sample(gx, gy) {
