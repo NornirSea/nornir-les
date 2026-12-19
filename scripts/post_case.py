@@ -154,6 +154,40 @@ def gust_maps(info, build, job, out, res, u10):
         res["notes"].append(f"gust image skipped: {ex}")
 
 
+MAP_HEIGHTS = (10.0, 30.0, 50.0)       # the heights the app offers
+
+
+def at_heights(U, V, dz, targets=MAP_HEIGHTS):
+    """The map levels are the model's first grid levels above the ground: (k - 0.5) * dz for k = 1, 2, 3 (20, 60 and
+    100 m on a 40 m grid; 10, 30 and 50 m on a 20 m grid). -> U, V at the app's heights (10, 30, 50 m) and those heights.
+    Between levels: each wind component interpolated in log(height). Below the first level (10 m on a 40 m grid): the
+    speed follows the log profile set by the first two levels (so the local roughness and shelter carry through), kept
+    between 40% and 100% of the first level's, in the first level's direction. Up to (2 Dec 2026) the levels were just
+    labelled 10, 30, 50 m whatever the grid, which on the 40 m regional grid meant 20, 60 and 100 m."""
+    nk = U.shape[0]; zs = (np.arange(nk) + 0.5) * dz
+    if nk == len(targets) and np.allclose(zs, targets):
+        return U, V, list(targets)
+    lz = np.log(zs); Uo, Vo, out = [], [], []
+    s1 = np.hypot(U[0], V[0])
+    for z in targets:
+        if z > zs[-1] + 1e-6:
+            continue                                   # above the highest level: not offered
+        if z <= zs[0] + 1e-6:
+            if nk > 1:
+                s2 = np.hypot(U[1], V[1])
+                sz = s1 + (s2 - s1) * (math.log(z) - lz[0]) / (lz[1] - lz[0])
+                f = np.clip(np.where(s1 > 1e-6, sz / np.maximum(s1, 1e-6), 1.0), 0.4, 1.0)
+            else:
+                f = math.log(z / 0.03) / math.log(zs[0] / 0.03)
+            Uo.append(U[0] * f); Vo.append(V[0] * f)
+        else:
+            k = int(np.searchsorted(zs, z)) - 1; t = (math.log(z) - lz[k]) / (lz[k + 1] - lz[k])
+            Uo.append(U[k] + (U[k + 1] - U[k]) * t); Vo.append(V[k] + (V[k + 1] - V[k]) * t)
+        out.append(z)
+    print(f"  map levels {', '.join(f'{z:.0f}' for z in zs)} m -> {', '.join(f'{z:.0f}' for z in out)} m")
+    return np.array(Uo), np.array(Vo), out
+
+
 def main():
     build, job, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
@@ -227,13 +261,14 @@ def main():
             U, V = U[None], V[None]
         print(f"  {U.shape[0]} time(s) in the map file")
         U, V = np.nanmean(U, axis=0), np.nanmean(V, axis=0)       # time mean
+        U, V, zlev = at_heights(U, V, float(info["dz"]))
         spd, dirn, _, _ = geo(U, V, fr)
         water = np.load(os.path.join(build, wfile))
         ratio = spd / u10
         np.savez_compressed(os.path.join(out, "maps.npz"), speed_ratio=ratio.astype(np.float32),
                             direction=dirn.astype(np.float32), water=water.astype(np.float32),
-                            heights=np.array([10.0, 30.0, 50.0]), dx=info["dx"], frame=json.dumps(fr))
-        for k, zl in enumerate((10, 30, 50)[:ratio.shape[0]]):
+                            heights=np.array(zlev), dx=info["dx"], frame=json.dumps(fr))
+        for k, zl in enumerate(zlev):
             r = ratio[k]
             wm = (water > 0.5) & np.isfinite(r)
             if wm.any():

@@ -35,6 +35,9 @@ on:
       stages:
         description: "run: 2 = 200 m warm-up then 100 m (recommended), 1 = single run"
         default: "2"
+      variant:
+        description: "run: set-up JSON (as the free tests, region.yml); with \"settle\": true the inflow is settled first here (1 stage only)"
+        default: ""
       key:
         description: "status / collect / stop: run key (blank = latest)"
         default: ""
@@ -62,8 +65,16 @@ jobs:
       MARKET: ${{ github.event.inputs.market }}
       HOURS: ${{ github.event.inputs.limit_hours }}
       STAGES: ${{ github.event.inputs.stages }}
+      VARIANT: ${{ github.event.inputs.variant }}
+      SETTLE: ${{ contains(github.event.inputs.variant, '"settle"') }}
     steps:
       - uses: actions/checkout@v4
+      - name: System packages (for the settling run)
+        if: env.SETTLE == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran g++ make cmake coreutils libopenmpi-dev openmpi-bin \
+            libnetcdff-dev netcdf-bin libfftw3-dev python3-pip python3-venv flex bison
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -78,12 +89,42 @@ jobs:
         run: |
           [ -f data/list_chm_hobart.tif ] || { echo "LIST LiDAR heights missing - run the 'Prepare data' workflow first"; exit 1; }
           EXTRA=""; [ -n "$END" ] && EXTRA="--end $END"
+          VA=(); [ -n "$VARIANT" ] && VA=(--variant "$VARIANT")
+          if [ "$SETTLE" = "true" ] && [ "$STAGES" != "1" ]; then echo "settle: single-stage runs only (set stages to 1)"; exit 1; fi
           if [ "$STAGES" = "2" ]; then             # warm-up run at 200 m, then the 100 m run started from it
-            python scripts/build_region.py "$REGION" "$DIR" build/pre --scale "$SCALE" --stage pre $EXTRA
-            python scripts/build_region.py "$REGION" "$DIR" build/main --scale "$SCALE" --stage main $EXTRA
+            python scripts/build_region.py "$REGION" "$DIR" build/pre --scale "$SCALE" --stage pre $EXTRA "${VA[@]}"
+            python scripts/build_region.py "$REGION" "$DIR" build/main --scale "$SCALE" --stage main $EXTRA "${VA[@]}"
           else
-            python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $EXTRA
+            python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" $EXTRA "${VA[@]}"
           fi
+      - name: Restore PALM build (for the settling run)
+        if: env.SETTLE == 'true'
+        id: palm
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/palm_src
+            ~/palm
+            ~/.palm
+            ~/venv
+          key: palm-v25.10.1p2-noble-openmpi-v1
+      - name: Build PALM (if not cached)
+        if: env.SETTLE == 'true' && steps.palm.outputs.cache-hit != 'true'
+        run: bash scripts/build_palm.sh
+      - name: Settle the inflow wind here (a flat sea patch with no edges, about 15 min), then rebuild with it
+        if: env.SETTLE == 'true'
+        run: |
+          python scripts/settle_profile.py build build/case.json settle_build
+          PALM_CASE_LIMIT=6000 bash scripts/run_case.sh settle_build
+          SR=$(python -c "import json; print(json.load(open('settle_build/case.json'))['run'])")
+          python scripts/settle_profile.py extract settle_build "$HOME/palm/JOBS/$SR" settled.json
+          echo "--- settled.json"; cat settled.json
+          EXTRA=""; [ -n "$END" ] && EXTRA="--end $END"
+          rm -rf build
+          python scripts/build_region.py "$REGION" "$DIR" build --scale "$SCALE" --variant "$VARIANT" --settled settled.json $EXTRA
+          cp settled.json build/
+      - name: Pack the inputs
+        run: |
           tar -czf build.tgz -C build .
           ls -la build build.tgz
       - uses: aws-actions/configure-aws-credentials@v4

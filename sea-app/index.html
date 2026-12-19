@@ -713,7 +713,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div id="windVenue" style="margin-top:12px">
         <div class="mcTitle">MANUAL CONTROLS</div>
         <div class="lbl">HEIGHT <span>above the water or ground</span></div>
-        <div class="seg pills" id="hts"><button data-h="10" type="button">10 m</button><button data-h="50" type="button">50 m</button><button data-h="100" type="button">100 m</button></div>
+        <div class="seg pills" id="hts"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
         <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
         <label class="tog" style="margin-top:12px">Model follows forecast<input type="checkbox" id="follow"></label>
         <div class="lbl" style="margin-top:14px">WIND DIRECTION <span id="caseNote"></span></div>
@@ -918,14 +918,14 @@ function updLegend() {                // wind key when wind is shaded or its str
 
 let D, nx, ny, N, dem, isW, C = {}, shade, paths, labels, TD;
 const S = { cur: store('cur') || 'WNW', kn: store('kn') || 15, model: store('model') || 'ecmwf', follow: store('vfollow') ?? (store('follow') || store('dirFollow') !== false),
-  h: [10, 50, 100].includes(+store('height')) ? +store('height') : 10, dirFollow: true, mdir: +(store('mdir') ?? 292),
+  h: [10, 30, 50].includes(+store('height')) ? +store('height') : 10, dirFollow: true, mdir: +(store('mdir') ?? 292),
   t: Date.now(), sel: -1, probe: null, gps: null, gpsOn: false, follow_gps: false };
 // the boat's track (see GPS below): [lon, lat, time] points, kept on this device
 const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: null, saved: 0, id: null, name: '', skip: false, put: 0 };
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.87.5', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.88.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1238,11 +1238,11 @@ async function wfCaseSoft(run, h) {           // the same, a few milliseconds at
   for (;;) { if (it.next().done) break; if (performance.now() - t > 12) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } }
   return out['WF' + Math.round(run.r.direction)];
 }
-// ---------- heights (10, 50 and 100 m) and the wind direction set by hand
+// ---------- heights (10, 30 and 50 m; 1.88.0, were 10, 50 and 100 m) and the wind direction set by hand
 let CH = { h: 10 };                         // the venue's models at each height loaded so far ({ h: the height shown, 10: {...}, 50: {...} })
 function heightsHere() {
   if (!D) return [];
-  if (D.wf) return [10, 50, 100].filter(h => h === 10 || h <= D.wfTop + 0.1);
+  if (D.wf) return [10, 30, 50].filter(h => h === 10 || h <= D.wfTop + 0.1);
   const pk = CAT.packs.find(p => p.kind === 'les'); return pk?.heights ? Object.keys(pk.heights).map(Number) : [10];
 }
 const HT = () => (D && CH.h) || 10;
@@ -1269,9 +1269,9 @@ async function setHeight(h, user) {
 function htUI(msg) {
   const hs = heightsHere(), eh = HT();
   for (const b of $('hts').children) { const h = +b.dataset.h; b.disabled = !!D && !hs.includes(h); b.setAttribute('aria-pressed', h === eh); }
-  const miss = [50, 100].filter(h => !hs.includes(h));
+  const miss = [30, 50].filter(h => !hs.includes(h));
   $('htNote').textContent = msg || (!D ? '' : (S.h !== eh ? `${S.h} m isn't in this model, so the map shows ${eh} m. ` : '')
-    + (miss.length ? (D.wf ? `This model doesn't go up to ${miss.join(' or ')} m.` : '100 m comes with the new south-east Tasmania models.') : ''));
+    + (miss.length ? (D.wf ? `This model doesn't go up to ${miss.join(' or ')} m.` : `${miss.join(' and ')} m come with the new south-east Tasmania models.`) : ''));
   $('htNote').hidden = !$('htNote').textContent;
 }
 for (const b of $('hts').children) b.onclick = () => { if (!b.disabled) setHeight(+b.dataset.h, true); };
