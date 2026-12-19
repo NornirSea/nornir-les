@@ -23,6 +23,7 @@ S3 = "https://noaa-nws-rtofs-pds.s3.amazonaws.com"
 NONE = 255
 STEP = 0.02                                   # m/s per byte step: up to 5.08 m/s
 FILL = 5                                      # model cells the sea values are carried in over the model's land
+SET = "b"                                     # tile-set version: a new letter puts remade tiles at a new address, so no old copy is kept
 WANT = ("u_btrop", "v_btrop", "u-vel.", "v-vel.")
 
 
@@ -173,7 +174,7 @@ def main():
         plan[lv] = (tl, n, idx, far)
         print(f"  {lv}: {len(tl)} tiles, {len(lat)} points ({time.time() - t0:.0f} s)", flush=True)
     del tree
-    rd = os.path.join(a.out, run); os.makedirs(a.out, exist_ok=True)
+    rd = os.path.join(a.out, run + SET); os.makedirs(a.out, exist_ok=True)
     buf = {}; sizes = {"L1": 0, "L2": 0}; files = 0; peak = 0.0
 
     def flush(d):
@@ -224,7 +225,7 @@ def main():
         print(f"  +{s:3d}h done ({time.time() - t0:.0f} s), fastest so far {peak:.2f} m/s", flush=True)
 
     base = dt.datetime.strptime(run, "%Y%m%d%H").replace(tzinfo=dt.timezone.utc)
-    meta = dict(run=run, base_ms=int(base.timestamp() * 1000), steps=steps, chunk=chunk,
+    meta = dict(run=run, dir=run + SET, base_ms=int(base.timestamp() * 1000), steps=steps, chunk=chunk,
                 made=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                 fields=dict(order=["speed", "toward"], speed_step=STEP, none=NONE, dir_step=360 / 256, unit="m/s, degrees"),
                 levels=dict(L1=dict(L1, tiles="all", nx=360 // L1["tile"], ny=180 // L1["tile"]),

@@ -925,7 +925,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.87.4', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.87.5', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2635,7 +2635,7 @@ async function glLoad(L, lv, day, tx, ty) {
   const key = `${lv}/${day}/${tx}_${ty}`; if (L.tiles.has(key)) return;
   const t = { ready: false }; L.tiles.set(key, t);
   try {
-    const r = await fetch(`${L.base}/${L.meta.run}/${key}.bin`); if (!r.ok) throw 0;
+    const r = await fetch(`${L.base}/${L.meta.dir || L.meta.run}/${key}.bin`); if (!r.ok) throw 0;
     const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), n = L.meta.levels[lv].n;
     for (let o = 0; o < b.length; o += n) { let acc = 0; for (let i = 0; i < n; i++) { acc = (acc + b[o + i]) & 255; b[o + i] = acc; } }
     Object.assign(t, { b, n, ready: true });

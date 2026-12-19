@@ -68,7 +68,7 @@ else
 fi
 # /sea/app/currents/ : worldwide ocean current tiles (NOAA RTOFS), newest set only; made by world_currents.yml
 if [ -f currents-out/latest.json ]; then
-  RUN=$(python3 -c "import json; print(json.load(open('currents-out/latest.json'))['run'])")
+  RUN=$(python3 -c "import json; m = json.load(open('currents-out/latest.json')); print(m.get('dir') or m['run'])")
   mkdir -p "$A/currents" && cp currents-out/latest.json "$A/currents/" && cp -r "currents-out/$RUN" "$A/currents/"
   echo "World current tiles: run $RUN, $(find "$A/currents" -type f | wc -l) files, $(du -sh "$A/currents" | cut -f1)"
 else
