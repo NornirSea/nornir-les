@@ -985,7 +985,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.97.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.97.1', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1881,6 +1881,7 @@ function updAffine() {         // grid -> screen, from three projected corners (
   A = [(p1.x - p0.x) / nx, (p1.y - p0.y) / nx, (p2.x - p0.x) / ny, (p2.y - p0.y) / ny, p0.x, p0.y];
 }
 const G2S = (gx, gy) => [A[0] * gx + A[2] * gy + A[4], A[1] * gx + A[3] * gy + A[5]];
+const S2G = (x, y) => { const d = A[0] * A[3] - A[1] * A[2] || 1, X = x - A[4], Y = y - A[5]; return [(A[3] * X - A[2] * Y) / d, (A[0] * Y - A[1] * X) / d]; };   // screen -> grid
 const tcan = document.createElement('canvas'), tx = tcan.getContext('2d');
 const gScale = () => Math.hypot(A[0], A[1]);          // screen px per grid cell
 let NIGHT = !!store('night');
@@ -2518,8 +2519,18 @@ function waveCrests(dt, moving) {
   for (const [lv, P] of back) { tx2.strokeStyle = `rgba(${ink},${(lv / 10 * .35).toFixed(2)})`; tx2.lineWidth = 2.2; tx2.stroke(P); }
   for (const [lv, P] of front) { tx2.strokeStyle = `rgba(${ink},${(lv / 10 * .9).toFixed(2)})`; tx2.lineWidth = 1.6; tx2.stroke(P); }
 }
-const respawn = p => { const v = C[S.cur].valid, g = v[(Math.random() * v.length) | 0]; p.x = g % nx + Math.random(); p.y = ((g / nx) | 0) + Math.random(); p.age = (Math.random() * 30) | 0; };
-const seed = () => { P = Array.from({ length: 5000 }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
+// (1.97.1) the model's wind streaks start inside the view (they used to be spread over the whole model, so zoomed in
+// only a few were on screen): as many on screen at any zoom. A streak that finds no model in view waits a few frames
+const respawn = p => {
+  const c = C[S.cur];
+  if (W && H) for (let t = 0; t < 8; t++) {
+    const [gx, gy] = S2G(Math.random() * W, Math.random() * H);
+    if (gx >= 0 && gy >= 0 && gx < nx && gy < ny && !isNaN(c.rel[(gy | 0) * nx + (gx | 0)])) { p.x = gx; p.y = gy; p.age = (Math.random() * 30) | 0; p.wait = 0; return; }
+  }
+  p.x = p.y = -1; p.age = 0; p.wait = 8 + ((Math.random() * 16) | 0);
+};
+const vN = () => Math.round(Math.min(5000, Math.max(2000, W * H / 190)));   // streaks for the screen size (5000 on a tablet)
+const seed = () => { P = Array.from({ length: vN() }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
 // (1.85.0) after the map moves or zooms the wind streaks are wiped; when it stops they come back at once, full length
 // (about 14 frames run in one go), instead of growing back over the next second
 let WARM = 0;
@@ -2538,12 +2549,16 @@ function venueStep() {
   {
     px.setTransform(dpr, 0, 0, dpr, 0, 0);
     px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over';
-    const c = C[S.cur], sp = 0.012 * S.kn * Math.max(.35, Math.min(2.5, 3 / gScale())), onW = new Path2D(), onL = new Path2D();
+    const c = C[S.cur], sp = 0.012 * S.kn * Math.min(2.5, 3 / gScale()), onW = new Path2D(), onL = new Path2D();   // (1.97.1) the same speed on screen at every zoom (zoomed right in they used to race)
     const byCol = !$('lColour').checked, bins = byCol ? {} : null;     // shading off: each streak takes its wind colour
-    for (const p of P) { const g = (p.y | 0) * nx + (p.x | 0);
+    const n = vN(); while (P.length < n) { const p = {}; respawn(p); P.push(p); } if (P.length > n) P.length = n;
+    for (const p of P) {
+      if (p.wait) { if (--p.wait === 0) respawn(p); continue; }
+      const g = (p.y | 0) * nx + (p.x | 0);
       if (p.age++ > 90 || p.x < 0 || p.y < 0 || p.x >= nx || p.y >= ny || isNaN(c.rel[g])) { respawn(p); continue; }
-      const [x0, y0] = G2S(p.x, p.y); p.x += c.ue[g] * sp; p.y -= c.vn[g] * sp;
-      if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5) continue; const [x1, y1] = G2S(p.x, p.y);
+      const [x0, y0] = G2S(p.x, p.y);
+      if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5) { respawn(p); continue; }   // off screen: start again in view
+      p.x += c.ue[g] * sp; p.y -= c.vn[g] * sp; const [x1, y1] = G2S(p.x, p.y);
       let path;
       if (byCol) { const b = Math.round(Math.min(KMAX, c.rel[g] * S.kn) / 1.25); path = bins[b] || (bins[b] = new Path2D()); }
       else path = isW[g] ? onW : onL;
