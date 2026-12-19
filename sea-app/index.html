@@ -757,7 +757,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="pkey"><div>Ocean current, knots</div><div class="ramp" id="curamp"></div><div class="ticks" id="cuticks"></div></div></div>
         <p class="src" id="cuNote" style="margin:6px 0 0"></p>
         <div class="lbl" style="margin-top:14px">WAVES</div>
-        <div id="wvCtl"><div class="seg pills"><button data-k="lWArr">Arrows</button><button data-k="lWShade">Shade</button></div>
+        <div id="wvCtl"><div class="seg pills"><button data-k="lWFlow">Flow</button><button data-k="lWShade">Shade</button></div>
         <div class="pkey"><div>Wave height, metres</div><div class="ramp" id="wramp"></div><div class="ticks" id="wticks"></div></div></div>
         <p class="src" id="wvNote" style="margin:6px 0 0"></p>
         <p class="src" style="margin:4px 0 0">The forecast graph and cards also show the waves (swell and wind waves) where you tap, from Open-Meteo.</p>
@@ -830,7 +830,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div class="lbl">MAP</div>
       <div class="seg" id="styles"><button data-s="positron">Light</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
       <div class="lbl" style="margin-top:12px">LAYERS</div>
-      <div hidden><input type="checkbox" id="lColour"><input type="checkbox" id="lFlow"><input type="checkbox" id="lArrows"><input type="checkbox" id="lTide"><input type="checkbox" id="lTFlow"><input type="checkbox" id="lTShade"><input type="checkbox" id="lDrift"><input type="checkbox" id="lWShade"><input type="checkbox" id="lWArr"><input type="checkbox" id="lCShade"><input type="checkbox" id="lCArr"><input type="checkbox" id="lCFlow"></div>
+      <div hidden><input type="checkbox" id="lColour"><input type="checkbox" id="lFlow"><input type="checkbox" id="lArrows"><input type="checkbox" id="lTide"><input type="checkbox" id="lTFlow"><input type="checkbox" id="lTShade"><input type="checkbox" id="lDrift"><input type="checkbox" id="lWShade"><input type="checkbox" id="lWArr"><input type="checkbox" id="lCShade"><input type="checkbox" id="lCArr"><input type="checkbox" id="lCFlow"><input type="checkbox" id="lWFlow"></div>
       <label class="tog">Terrain shading<input type="checkbox" id="lShade" checked></label>
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
       <label class="tog">Colour-blind friendly colours<input type="checkbox" id="lCB"></label>
@@ -925,7 +925,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.81.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.82.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2330,13 +2330,43 @@ const CF = { key: '', view: '', z: null, wp: '' }; let CP = [];
 const oceanUV = (lon, lat) => glAt(GL.currents, lon, lat);
 function tideFlow(dt) {
   tx2.setTransform(dpr, 0, 0, dpr, 0, 0); tx2.clearRect(0, 0, W, H);
-  const tOn = $('lTFlow').checked, cOn = $('lCFlow').checked && featOk('currents') && GL.currents.meta && GL.currents.k >= 0;
-  if (!tOn) TP = []; if (!cOn) CP = [];
-  if (!(tOn || cOn) || !W || !map) return;
+  const tOn = $('lTFlow').checked, cOn = $('lCFlow').checked && featOk('currents') && GL.currents.meta && GL.currents.k >= 0,
+    wOn = $('lWFlow').checked && featOk('waves') && GL.waves.meta && GL.waves.k >= 0;
+  if (!tOn) TP = []; if (!cOn) CP = []; if (!wOn) WP2 = [];
+  if (!(tOn || cOn || wOn) || !W || !map) return;
   const moving = map.isMoving(); if (!moving) waterAt();
   if (tOn) TP = flowRun(dt, moving, TP, TF, flowUV, S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur, $('lTShade').checked);
   if (cOn) CP = flowRun(dt, moving, CP, CF, oceanUV, GL.currents.meta.run + '|' + GL.currents.k, $('lCShade').checked);
+  if (wOn) waveCrests(dt, moving);
   if (WLA && !moving) { tx2.globalAlpha = 1; tx2.globalCompositeOperation = 'destination-in'; tx2.drawImage(wl2, 0, 0, W, H); tx2.globalCompositeOperation = 'source-over'; }
+  tx2.globalAlpha = 1;
+}
+// wave flow (1.82.0), the way Windy and other wave maps animate a wave layer: short crest lines lying across the way the
+// waves travel, in sets of three like a wave train, moving with the waves. Longer crests for bigger waves, faster and
+// further apart for longer periods, a little bowed forward; they fade in and out and stop at the shore.
+let WP2 = []; const WVF = { key: '' };
+function waveCrests(dt, moving) {
+  const L = GL.waves, wd = tWorld(), o = tOrigin(), key = L.meta.run + '|' + L.k;
+  if (WVF.key !== key) { WVF.key = key; WP2 = []; }
+  const spawn = p => { p.ok = false; for (let t = 0; t < 14; t++) { const x = Math.random() * W, y = Math.random() * H; if (!isWater(x, y)) continue;
+      const q = { mx: o.x + x / wd, my: o.y + y / wd }, ll = tLL(q); if (!glAt(L, ll[0], ll[1])) continue; p.mx = q.mx; p.my = q.my; p.ok = true; break; }
+    p.age = 0; p.life = 4 + Math.random() * 4; };
+  const n = Math.round(Math.min(240, Math.max(50, W * H / 5600)));
+  while (WP2.length < n) { const p = {}; spawn(p); p.age = Math.random() * p.life; WP2.push(p); } WP2.length = n;
+  const ink = $('lWShade').checked || darkMap() ? '#fff' : '#0a2540'; tx2.lineCap = 'round'; tx2.strokeStyle = ink;
+  for (const p of WP2) {
+    let x = (p.mx - o.x) * wd, y = (p.my - o.y) * wd; const off = x < -40 || y < -40 || x > W + 40 || y > H + 40;
+    if (!moving && (!p.ok || (p.age += dt) > p.life || off)) { spawn(p); continue; }
+    if (!p.ok || off) continue;
+    const ll = tLL(p), v = glAt(L, ll[0], ll[1]); if (!v || v[0] < .05) { if (!moving) spawn(p); continue; }
+    const h = v[0], per = Math.min(18, v[2] || 6), a = ((v[1] + 180) - 90 - map.getBearing()) * deg, cx = Math.cos(a), cy = Math.sin(a);
+    if (!moving) { const d = (6 + 2.4 * per) * dt / wd; p.mx += cx * d; p.my += cy * d; x = (p.mx - o.x) * wd; y = (p.my - o.y) * wd; }
+    const len = 9 + 6 * Math.min(5, h), gap = 4 + .7 * per, bow = len * .13, nx_ = -cy, ny_ = cx;
+    const fade = Math.max(0, Math.min(1, p.age / .8, (p.life - p.age) / 1.2)) * (.55 + .45 * Math.min(1, h / 1.5));
+    tx2.lineWidth = 1.2 + .3 * Math.min(4, h);
+    for (let k = 0; k < 3; k++) { const ox = x - cx * gap * k, oy = y - cy * gap * k; tx2.globalAlpha = fade * (1 - k * .3) * .9;
+      tx2.beginPath(); tx2.moveTo(ox - nx_ * len / 2, oy - ny_ * len / 2); tx2.quadraticCurveTo(ox + cx * bow * 2, oy + cy * bow * 2, ox + nx_ * len / 2, oy + ny_ * len / 2); tx2.stroke(); }
+  }
   tx2.globalAlpha = 1;
 }
 function flowRun(dt, moving, TP, St, uvf, key, shaded) {
@@ -2432,9 +2462,18 @@ function step() {
 const FW = { meta: null, tiles: new Map(), k: -1, P: [], ok: typeof DecompressionStream !== 'undefined', l2: new Set(),
   cv: document.createElement('canvas'), t0: 0 };
 FW.cx = FW.cv.getContext('2d');
+// (1.82.0) the map's wind follows the forecast model picked: ECMWF at wind/, GFS at wind-gfs/, GEM at wind-gem/
+const fwBase = () => ({ gfs: 'wind-gfs', gem: 'wind-gem' })[S.model] || 'wind';
+FW.base = fwBase();
+function fwModel() {                    // the model was changed: drop the old model's tiles and load the new one's
+  if (fwBase() === FW.base) return;
+  FW.base = fwBase(); FW.meta = null; FW.tiles.clear(); FW.P = []; FW.k = -1; FW.missing = false; clearP(); draw(); fwMeta();
+}
 async function fwMeta() {
   if (!FW.ok) return;
-  try { const r = await fetch('wind/latest.json'); if (!r.ok) return; const m = await r.json();
+  const base = FW.base;
+  try { const r = await fetch(`${base}/latest.json`); if (base !== FW.base) return; FW.missing = !r.ok; if (!r.ok) { fwNote(); return; } const m = await r.json();
+    if (base !== FW.base) return;
     if (FW.meta?.run !== m.run) { FW.tiles.clear(); FW.P = []; }
     FW.meta = m; FW.l2 = new Set(m.levels.L2.tiles); fwUpdate(); } catch (e) {}
 }
@@ -2446,7 +2485,7 @@ async function fwLoad(lv, day, tx, ty) {
   const key = `${lv}/${day}/${tx}_${ty}`; if (FW.tiles.has(key)) return;
   const t = { ready: false, uv: [] }; FW.tiles.set(key, t);
   try {
-    const r = await fetch(`wind/${FW.meta.run}/${key}.bin`); if (!r.ok) throw 0;
+    const r = await fetch(`${FW.base}/${FW.meta.run}/${key}.bin`); if (!r.ok) throw 0;
     const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const n = FW.meta.levels[lv].n;
     for (let o = 0; o < b.length; o += n) { let acc = 0; for (let i = 0; i < n; i++) { acc = (acc + b[o + i]) & 255; b[o + i] = acc; } }   // rows were stored as differences
@@ -2507,7 +2546,7 @@ async function glMeta() {
     if (L.meta?.run !== m.run) L.tiles.clear(); L.meta = m; L.l2 = new Set(m.levels.L2.tiles); } catch (e) {}
   glUpdate(); glUI();
 }
-const glOn = L => featOk(L.feat) && ($(L === GL.waves ? 'lWShade' : 'lCShade').checked || $(L === GL.waves ? 'lWArr' : 'lCFlow').checked);
+const glOn = L => featOk(L.feat) && ($(L === GL.waves ? 'lWShade' : 'lCShade').checked || $(L === GL.waves ? 'lWFlow' : 'lCFlow').checked);
 const glLevels = L => map && map.getZoom() >= L.z2 ? ['L2', 'L1'] : ['L1'];
 function glStep(L, ms) { const m = L.meta; if (!m) return -1; const h = (ms - m.base_ms) / 3.6e6, half = (m.steps[1] - m.steps[0]) / 2 + .01;
   let best = -1, bd = 1e9; m.steps.forEach((s, i) => { const d = Math.abs(s - h); if (d < bd) { bd = d; best = i; } }); return bd <= half ? best : -1; }
@@ -2563,7 +2602,7 @@ function glUpdate() {                   // after a move or a new time: fetch the
   }
 }
 // wave or current shading inside the map like the tide's: cut to the water and under the coastline, labels and Places
-// icons (1.81.0; it used to be painted over the land as well). Wave arrows on the field canvas.
+// icons (1.81.0; it used to be painted over the land as well).
 const osh = document.createElement('canvas'), oshx = osh.getContext('2d'), om = document.createElement('canvas'), omx = om.getContext('2d');
 function oceanLayer(show) {
   if (!map || !map.getStyle()) return;
@@ -2584,7 +2623,7 @@ function glDraw() {
   const V = fwView(); let shaded = false;
   for (const L of [GL.currents, GL.waves]) {
     if (!L.meta || L.k < 0 || !featOk(L.feat)) continue;
-    const wv = L === GL.waves, shade = $(wv ? 'lWShade' : 'lCShade').checked, arrows = wv && $('lWArr').checked;
+    const wv = L === GL.waves, shade = $(wv ? 'lWShade' : 'lCShade').checked;
     if (shade && !shaded) {
       const g = 8, cw = Math.ceil(W / g), ch = Math.ceil(H / g); L.cv.width = cw; L.cv.height = ch;
       const cx = L.cv.getContext('2d'), img = cx.createImageData(cw, ch), d = img.data;
@@ -2598,18 +2637,6 @@ function glDraw() {
       om.width = osh.width; om.height = osh.height;
       if (fillWater(omx, dpr)) { oshx.globalCompositeOperation = 'destination-in'; oshx.drawImage(om, 0, 0); oshx.globalCompositeOperation = 'source-over'; }
       shaded = true;
-    }
-    if (arrows) {                      // waves: double arrows the way they travel (lilac)
-      const st = 58; fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.lineCap = 'round'; fx.lineJoin = 'round';
-      for (let y = st / 2; y < H; y += st) for (let x = st / 2; x < W; x += st) {
-        const [lon, lat] = V.toLL(x, y), v = glAt(L, lon, lat); if (!v) continue;
-        const a = (v[1] + 180 - 90 - map.getBearing()) * deg, len = 10 + Math.min(18, v[0] * 4);
-        const ex = x + Math.cos(a) * len / 2, ey = y + Math.sin(a) * len / 2, sx0 = x - Math.cos(a) * len / 2, sy0 = y - Math.sin(a) * len / 2;
-        for (const [c, lw] of [['rgba(11,15,19,.75)', 3.6], ['#c9b8ff', 1.8]]) { fx.strokeStyle = c; fx.lineWidth = lw; fx.beginPath();
-          fx.moveTo(sx0, sy0); fx.lineTo(ex, ey); fx.moveTo(ex - Math.cos(a - .5) * 6, ey - Math.sin(a - .5) * 6); fx.lineTo(ex, ey); fx.lineTo(ex - Math.cos(a + .5) * 6, ey - Math.sin(a + .5) * 6);
-          const mx = sx0 + Math.cos(a) * 4, my = sy0 + Math.sin(a) * 4; fx.moveTo(mx - Math.cos(a - .5) * 5, my - Math.sin(a - .5) * 5); fx.lineTo(mx, my); fx.lineTo(mx - Math.cos(a + .5) * 5, my - Math.sin(a + .5) * 5);
-          fx.stroke(); } }
-      fx.restore();
     }
   }
   oceanLayer(shaded);
@@ -2641,10 +2668,10 @@ function seaCurrent() {                 // the ocean current where the forecast 
 }
 function fwNote() {
   const el = $('fwNote'); if (!el) return;
-  const other = !['ecmwf', 'ecmwf9'].includes(S.model);
-  el.hidden = !FW.meta || !!D;
-  el.textContent = !FW.meta ? '' : FW.k < 0 ? 'Map wind: beyond the ECMWF map forecast (6 days).'
-    : `Map shading and flow: ECMWF open data, ${(['ecmwf', 'ecmwf9'].includes(S.model) ? '' : `while the cards show ${fmName(S.model)}, `)}every 3 h.`;
+  el.hidden = !!D || (!FW.meta && !FW.missing);
+  el.textContent = FW.missing ? `Map wind for ${fmName(S.model)} isn't available right now.` : !FW.meta ? ''
+    : FW.k < 0 ? `Map wind: beyond the ${fmName(S.model)} map forecast (6 days).`
+    : `Map shading and flow: ${fmName(S.model)}, every 3 h. ${FW.meta.credit || ''}`;
 }
 // screen <-> lon/lat for a flat, north-up map (no tilt or turn), worked out once per frame
 function fwView() {
@@ -2904,8 +2931,9 @@ for (const [svg, needTide] of [[$('tideCurve'), true], [$('windCurve'), false], 
 }
 // ---------- forecast: Open-Meteo at the forecast point (the venue until you tap the map; anywhere in Australia and NZ).
 // The venue's own forecast (VFC) always drives the venue wind model; the hour cards and the Wind panel show the tapped point.
-const FMODELS = [['ecmwf', 'ecmwf_ifs025', 'ECMWF 25 km'], ['ecmwf9', 'ecmwf_ifs', 'ECMWF 9 km'], ['gfs', 'gfs_seamless', 'GFS (USA)'],
-  ['icon', 'icon_seamless', 'ICON (Germany)'], ['ukmo', 'ukmo_seamless', 'UK Met Office'], ['gem', 'gem_seamless', 'GEM (Canada)']];
+// (1.82.0) only the models the map has wind tiles for, so the shading and flow lines always match the cards (ECMWF 9 km,
+// ICON and the UK Met Office are off for now)
+const FMODELS = [['ecmwf', 'ecmwf_ifs025', 'ECMWF'], ['gfs', 'gfs_seamless', 'GFS (USA)'], ['gem', 'gem_seamless', 'GEM (Canada)']];
 const fmName = k => (FMODELS.find(m => m[0] === k) || FMODELS[0])[2];
 if (!FMODELS.some(m => m[0] === S.model)) S.model = 'ecmwf';
 const fmtLL = ll => `${Math.abs(ll[1]).toFixed(2)}°${ll[1] < 0 ? 'S' : 'N'} ${Math.abs(ll[0]).toFixed(2)}°${ll[0] < 0 ? 'W' : 'E'}`;
@@ -3023,7 +3051,7 @@ function nearestCase(d, w, ms) {
   return best;
 }
 function renderHours() {
-  $('fcMod').innerHTML = ({ ecmwf: 'ECMWF 25', ecmwf9: 'ECMWF 9', gfs: 'GFS', icon: 'ICON', ukmo: 'UKMO', gem: 'GEM' }[S.model] || fmName(S.model))   // short, to fit the slim header (fixed names)
+  $('fcMod').innerHTML = ({ ecmwf: 'ECMWF', gfs: 'GFS', gem: 'GEM' }[S.model] || fmName(S.model))   // short, to fit the slim header (fixed names)
     + '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 4l3 3 3-3"/></svg>';
   $('fcMod').setAttribute('aria-label', `Forecast model: ${fmName(S.model)}. Change model`);
   let prev = null, day = '';
@@ -3132,7 +3160,7 @@ function dialFx() {                          // card width (five across), and ea
 $('fcModel').innerHTML = FMODELS.map(m => `<option value="${m[0]}">${m[2]}</option>`).join('');
 $('fcModel').onchange = () => { S.model = $('fcModel').value; store('model', S.model); renderHours();
   let i = Math.max(0, S.sel); if ((FC.hours[i]?.[S.model] || {}).w == null) i = Math.max(0, FC.hours.findIndex(h => (h[S.model] || {}).w != null));
-  selectHour(i, false); fwNote(); };
+  selectHour(i, false); fwModel(); fwNote(); };
 // the forecast model button on the hour panel: a short menu of the models, opening above or below the button, wherever there's room
 function fmClose() { $('fmMenu').hidden = true; $('fcMod').setAttribute('aria-expanded', 'false'); }
 $('fcMod').onclick = e => { e.stopPropagation(); const m = $('fmMenu');
@@ -3172,7 +3200,7 @@ $('lArrows').onchange = draw; $('lTide').onchange = draw;
 // one shading at a time: the wind's, the waves' or the ocean currents' (the tide's sits on top, inshore)
 function shadeOnly(k) { for (const o of ['lColour', 'lWShade', 'lCShade']) if (o !== k && $(o).checked) { $(o).checked = false; store(pillKey(o), false);
     document.querySelector(`.pills [data-k="${o}"]`)?.setAttribute('aria-pressed', false); if (o === 'lColour') { paintField(); updLegend(); clearP(); } } }
-for (const k of ['lWShade', 'lWArr', 'lCShade', 'lCFlow']) $(k).onchange = () => { if ($(k).checked && /Shade/.test(k)) shadeOnly(k); glUpdate(); draw(); };
+for (const k of ['lWShade', 'lWFlow', 'lCShade', 'lCFlow']) $(k).onchange = () => { if ($(k).checked && /Shade/.test(k)) shadeOnly(k); glUpdate(); draw(); };
 { const c0 = $('lColour').onchange; $('lColour').onchange = () => { if ($('lColour').checked) shadeOnly('lColour'); c0(); draw(); }; }
 var GLN = 0; function glNoteSoon() { clearTimeout(GLN); GLN = setTimeout(glUI, 300); }
 $('lTShade').onchange = () => { draw(); updLegend(); };
@@ -3180,10 +3208,10 @@ $('lDrift').onchange = () => { draw(); updateReadouts(); };
 const clearP = () => { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); };
 $('lFlow').onchange = () => { clearP(); updLegend(); }; $('lTFlow').onchange = () => { TP = []; };
 // on/off buttons in the Wind and Tide panels drive the hidden switches; choices are remembered
-const PILLS = { lFlow: motionOK, lArrows: false, lColour: true, lTide: false, lTFlow: motionOK, lTShade: false, lDrift: true, lWShade: false, lWArr: false, lCShade: false, lCArr: false, lCFlow: false };
+const PILLS = { lFlow: motionOK, lArrows: false, lColour: true, lTide: false, lTFlow: motionOK, lTShade: false, lDrift: true, lWShade: false, lWArr: false, lCShade: false, lCArr: false, lCFlow: false, lWFlow: false };
 const pillKey = k => k === 'lTShade' ? 'L2_lTShade' : k === 'lTFlow' ? 'L2_lTFlow' : 'L_' + k;    // tide shade started off again once; (1.81.0) tide flow lines on again once, in place of the arrows
 for (const k in PILLS) { const v = store(pillKey(k)); $(k).checked = v == null ? PILLS[k] : !!v; }
-for (const k of ['lArrows', 'lTide', 'lCArr']) $(k).checked = false;      // (1.81.0) no arrows for the wind, the tide or the ocean currents
+for (const k of ['lArrows', 'lTide', 'lCArr', 'lWArr']) $(k).checked = false;      // no arrows for the wind, the tide or the ocean currents (1.81.0), or the waves (1.82.0)
 for (const b of document.querySelectorAll('.pills button[data-k]')) {
   const inp = $(b.dataset.k), sync = () => b.setAttribute('aria-pressed', inp.checked); sync();
   b.onclick = () => { inp.checked = !inp.checked; store(pillKey(b.dataset.k), inp.checked); sync(); inp.onchange && inp.onchange(); };
