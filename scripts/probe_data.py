@@ -1,15 +1,11 @@
-"""Read back the published current tiles at coastal spots that used to be blank (prints only)."""
-import json, gzip, urllib.request, time
-B = "https://getnornir.com/sea/app"
-def get(u):
-    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "nornir-check"}), timeout=60) as r: return r.read()
-m = json.loads(get(f"{B}/currents/latest.json")); print("run", m["run"], "made", m["made"])
-L = m["levels"]["L2"]; T = L["tile"]; n = L["n"]
-for nm, lo, la in [("Banks Strait", 147.9, -40.75), ("Ringarooma Bay", 147.75, -40.9), ("Franklin Sound", 148.15, -40.25), ("off Bridport", 147.4, -40.95), ("Storm Bay", 147.5, -43.1), ("Derwent Hobart", 147.35, -42.9)]:
-    tx = int((lo + 180) // T); ty = int((90 - la) // T)
-    b = bytearray(gzip.decompress(get(f"{B}/currents/{m['run']}/L2/0/{tx}_{ty}.bin")))
-    for o in range(0, len(b), n):
-        acc = 0
-        for i in range(n): acc = (acc + b[o + i]) & 255; b[o + i] = acc
-    i = round((lo - (-180 + tx * T)) / L["res"]); j = round(((90 - ty * T) - la) / L["res"])
-    v = b[j * n + i]; print(f"{nm:16s}", "none" if v == 255 else f"{v*0.02*1.944:.2f} kn toward {b[n*n + j*n + i]*360/256:.0f}")
+"""RTOFS around Banks Strait: which model cells are sea (prints only)."""
+import sys, numpy as np
+sys.path.insert(0, "scripts")
+from world_currents import native_grid, fetch_step, find_day
+day = find_day(24); la, lo, ang = native_grid(day); u, v = fetch_step(day, 24)
+m = (la > -41.4) & (la < -39.4) & (lo > 146.4) & (lo < 149.0)
+jj, ii = np.where(m); j0, j1, i0, i1 = jj.min(), jj.max(), ii.min(), ii.max()
+print("rows", j0, j1, "cols", i0, i1, "lat step", la[j0 + 1, i0] - la[j0, i0], "lon step", lo[j0, i0 + 1] - lo[j0, i0])
+sub = np.isfinite(u[j0:j1 + 1, i0:i1 + 1])[::-1]
+print("sea # / land . (north at top, 146.4E..149E, 39.4S..41.4S, every 2nd cell)")
+for r in sub[::2]: print("".join("#" if x else "." for x in r[::2]))
