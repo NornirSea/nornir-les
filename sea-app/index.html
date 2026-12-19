@@ -169,7 +169,7 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .fmMenu button[aria-selected=true]{background:rgba(255,255,255,.08)}.fmMenu button[aria-selected=true]::after{content:"✓";color:var(--sig)}
 .fmMenu button:disabled{color:var(--mute);cursor:default}.fmMenu button small{font:500 12px var(--txt);color:var(--mute)}
 .svH{font:600 12px var(--num);letter-spacing:.06em;color:var(--mute);margin:14px 0 4px;display:flex;justify-content:space-between}.svH:first-of-type{margin-top:2px}
-#svTabs{margin:2px 0 10px}#svTabs button{font-size:14px;min-height:36px;white-space:nowrap}.svPane{animation:svDrop .18s ease-out}@keyframes svDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#svTabs{margin:2px 0 10px}#svTabs button{font-size:13px;min-height:28px;white-space:nowrap}.svPane{animation:svDrop .18s ease-out}@keyframes svDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .svItem{border-top:1px solid var(--line);padding:9px 0 8px}.svItem.on b{color:var(--cur)}
 .svTop{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.svTop b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .svTop span,.svSub{color:var(--mute);font-size:12.5px;white-space:nowrap}.svSub{margin-top:2px}
@@ -180,33 +180,44 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px);overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
 .lpop .tog{min-height:38px}
 .mcTitle{font:700 13px var(--num);letter-spacing:.12em;color:var(--sig);border-top:1px solid var(--line);padding-top:12px;margin-bottom:8px}
-/* (1.91.0) the Wind panel: compact and clean, headings highlighted in the signal orange with a muted note beside them */
-#pWind{padding:10px 12px 12px}
-#pWind .lbl{font:700 11.5px var(--num);letter-spacing:.1em;color:var(--sig);margin:12px 0 5px;align-items:baseline}
-#pWind .lbl:first-child,#pWind .mcTitle+.lbl{margin-top:0}
-#pWind .lbl span{font:500 11.5px var(--num);letter-spacing:.02em;color:var(--mute);text-align:right}
-#pWind .sel{min-height:32px;border-radius:9px;font-size:14.5px;padding:0 32px 0 11px;background-position:right 11px center}
+/* (1.91.0) the Wind panel's compact, clean style - (1.93.0) now every tab panel's (.tp): Wind, Sea, Places, Saved and Boat.
+   Headings in the signal orange with a muted note beside them; short boxes, small buttons and toggles, tight spacing */
+.tp{padding:10px 12px 12px}
+.tp .lbl,.tp .svH,.tp .plLay,.tp .plReg{font:700 11.5px var(--num);letter-spacing:.1em;color:var(--sig);margin:12px 0 5px;align-items:baseline}
+.tp .lbl:first-child,.tp .mcTitle+.lbl{margin-top:0}
+.tp .lbl span{font:500 11.5px var(--num);letter-spacing:.02em;color:var(--mute);text-align:right}
+.tp .sel{min-height:32px;border-radius:9px;font-size:14.5px;padding:0 32px 0 11px;background-position:right 11px center}
+.tp .seg{padding:3px;border-radius:9px;gap:3px}
+.tp .seg.pills button,.tp .seg button{min-height:28px;font-size:13px;border-radius:6px;padding:0 4px;white-space:nowrap}
+.tp .seg.pills+.seg.pills,.tp .seg.pills+.pkey{margin-top:6px}
+.tp .pkey{margin-top:7px;font-size:10.5px}.tp .ramp{height:6px;margin-top:3px}.tp .ticks{font-size:10.5px;margin-top:1px}
+.tp .mcTitle{font-size:11.5px;letter-spacing:.14em;padding-top:8px;margin:10px 0 6px}
+.tp .tog{min-height:28px;font-size:13px;margin-top:8px}
+.tp .tog input{width:34px;height:20px;border-radius:10px}.tp .tog input::after{top:3px;left:3px;width:14px;height:14px}.tp .tog input:checked::after{transform:translateX(14px)}
+.tp .tog+.lbl,#pWind #htNote+.tog{margin-top:10px}
+.tp .big{font-size:28px}.tp .big small{font-size:13px}
+.tp .row{gap:8px}.tp input[type=range]{height:24px}
+.tp .note,.tp .src{font-size:11.5px}.tp .note{margin-top:6px}
+.tp details.info{margin-top:10px}.tp details.info>summary{font-size:12px;padding:3px 9px}
+.tp .wcKey{text-align:center;font-size:10.5px;margin-top:-1px}
+.tp .btn{min-height:32px;font-size:13.5px;border-radius:8px}
+.tp .field{min-height:34px;font-size:13.5px}.tp .field input{padding:4px 8px}.tp .field .sel{min-height:28px;width:130px;font-size:13.5px}
+.tp .cuHere{margin-top:4px;font-size:12px}.tp .cuHere b{font-size:13.5px}
+/* the Wind panel's own parts */
 #pWind .fcCtl .lbl{margin-top:10px}
 #pWind .wfTop{flex-wrap:nowrap;margin-top:8px;gap:8px;align-items:center}
 #pWind .wfRead{gap:7px}#pWind .wfRead b{font-size:26px}#pWind .wfRead b small{font-size:12px}
 #pWind .wfSub{font-size:12px;line-height:1.2}
 #pWind .wfWhen{gap:3px;font-size:12.5px}#pWind .wfWhen #selHour{font-size:12.5px}
 #pWind .fcNow{min-height:17px;padding:1px 7px;font-size:9.5px;border-radius:8px}
-#windCurve{display:block;width:100%;height:auto;margin-top:2px}
-#pWind .wcKey{text-align:center;font-size:10.5px;margin-top:-1px}
-#pWind .seg{padding:3px;border-radius:9px;gap:3px}
-#pWind .seg.pills button,#pWind .seg button{min-height:28px;font-size:13px;border-radius:6px}
-#pWind .pkey{margin-top:7px;font-size:10.5px}#pWind .ramp{height:6px;margin-top:3px}#pWind .ticks{font-size:10.5px;margin-top:1px}
-#pWind .mcTitle{font-size:11.5px;letter-spacing:.14em;padding-top:8px;margin:10px 0 6px}
-#pWind #windPills{margin-top:6px}   /* (1.91.2) no heading above Flow / Shade: they sit just under the graph */
-#pWind .tog{min-height:28px;font-size:13px;margin-top:8px}
-#pWind .tog input{width:34px;height:20px;border-radius:10px}#pWind .tog input::after{top:3px;left:3px;width:14px;height:14px}#pWind .tog input:checked::after{transform:translateX(14px)}
-#pWind .tog+.lbl,#pWind #htNote+.tog{margin-top:10px}
-#pWind .big{font-size:28px}#pWind .big small{font-size:13px}
+#windCurve,#tideCurve{display:block;width:100%;height:auto;margin-top:2px}
+#pWind #windPills,#pTide #tidePills{margin-top:6px}   /* no heading above Flow / Shade: they sit just under the graph */
 #pWind #dirv{min-width:84px}
-#pWind .row{gap:8px}#pWind input[type=range]{height:24px}
-#pWind .note,#pWind .src{font-size:11.5px}#pWind .note{margin-top:6px}
-#pWind details.info{margin-top:10px}#pWind details.info>summary{font-size:12px;padding:3px 9px}
+/* the Sea panel's own parts */
+/* Places and Saved lists */
+.tp .plItem>summary{min-height:36px;padding:2px}.tp .plItem>summary b{font-size:14px}
+.tp .svItem{padding:7px 0 6px}.tp .svBtns .btn{min-height:28px;font-size:13px}
+#pTide .tdTop{justify-content:space-between;margin-top:2px}#pTide #tideTrend{font:600 13px var(--num)}#pTide #tideNext{text-align:right}
 .seg button:disabled{opacity:.35;cursor:default}
 #dirv{white-space:nowrap;flex:none;min-width:118px}#dirv small{margin-left:2px}#cases[hidden]{display:none}
 .seg.pills{grid-auto-flow:column}.seg.pills button{min-height:38px;font-size:15px}
@@ -718,7 +729,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true">Wind</button><button data-t="pTide" aria-pressed="false">Sea</button><button data-t="pBoat" aria-pressed="false">Boat</button><button data-t="pPlaces" aria-pressed="false">Places</button><button data-t="pSaved" aria-pressed="false">Saved</button></div>
     <div class="panels">
       <button class="grab" type="button" aria-label="Close"><i></i></button>
-      <section class="card show" id="pWind">
+      <section class="card show tp" id="pWind">
         <div class="lbl">SELECT MODEL</div>
         <select id="venueSel" class="sel" aria-label="Select model" hidden></select>
         <!-- the model picker: a list (not the phone's own picker) so venues you don't have can carry a Buy button -->
@@ -764,40 +775,38 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 <p class="note" id="brandSub" style="color:var(--ink)">Sailing wind</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
         </details>
       </section>
-      <section class="card show" id="pTide">
-        <div class="lbl">TIDE · <b id="tidePlace" style="font-weight:inherit">SULLIVANS COVE</b> <span id="tideWhen"></span></div>
-        <div class="src" id="tideWhere" hidden><span id="tideWhereT"></span></div>
-        <div class="row" style="justify-content:space-between"><div class="big" id="tideH">–<small>m</small></div><div style="text-align:right"><div id="tideTrend" style="font:600 18px var(--num)"></div><div class="src" id="tideNext"></div></div></div>
-        <svg id="tideCurve" viewBox="0 0 270 70" style="width:100%;height:auto;margin-top:6px" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
-        <div class="src" style="margin-top:-2px;text-align:center">Drag the curve to change the time</div>
-        <div class="lbl" style="margin-top:12px">CURRENT MODEL</div>
+      <section class="card show tp" id="pTide">
+        <div class="lbl">SELECT TIDE MODEL</div>
         <select id="tModel" class="sel" aria-label="Tidal current model">
-          <option value="sb">Storm Bay model (CSIRO, 150-450 m)</option>
-          <option value="tas">Statewide (CSIRO, ~2 km)</option>
+          <option value="sb">Storm Bay · 150–450 m</option>
+          <option value="tas">Statewide · about 2 km</option>
         </select>
-        <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
-        <div class="seg pills" id="tidePills"><button data-k="lTFlow">Flow</button><button data-k="lTShade">Shade</button></div>
-        <div class="seg pills" style="margin-top:6px"><button data-k="lDrift">+ Wind drift</button></div>
+        <div class="lbl"><b style="font-weight:inherit">TIDE · <i id="tidePlace" style="font-style:normal">SULLIVANS COVE</i></b> <span id="tideWhen"></span></div>
+        <div class="src" id="tideWhere" hidden><span id="tideWhereT"></span></div>
+        <div class="row tdTop"><div class="big" id="tideH">–<small>m</small></div><div><div id="tideTrend"></div><div class="src" id="tideNext"></div></div></div>
+        <svg id="tideCurve" viewBox="0 0 270 70" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
+        <div class="src wcKey">drag to change the time</div>
+        <div class="seg pills" id="tidePills"><button data-k="lTFlow">Flow</button><button data-k="lTShade">Shade</button><button data-k="lDrift">+ Wind drift</button></div>
         <div class="pkey"><div>Current, knots</div><div class="ramp" id="ktramp"></div><div class="ticks" id="ktticks"></div></div>
-        <details class="info"><summary>Info</summary>
-        <p class="note" style="margin-top:6px">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the statewide model covers all of Tasmania and Bass Strait more coarsely.</p>
-        <p class="note" id="driftNote" style="margin-top:6px">Wind drift is added to the Storm Bay model only, from how its surface current followed the wind over a year.</p>
+        <details class="info"><summary>Tide model info</summary>
+        <p class="note">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the statewide model covers all of Tasmania and Bass Strait more coarsely.</p>
+        <p class="note" id="driftNote">Wind drift is added to the Storm Bay model only, from how its surface current followed the wind over a year.</p>
         <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
         <p class="note" style="font-size:11px">Storm Bay currents: CSIRO TASSE Storm Bay model, CC BY 4.0.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
         </details>
-        <div class="lbl" style="margin-top:14px">OCEAN CURRENTS</div>
+        <div class="lbl">OCEAN CURRENTS</div>
         <div class="cuHere" id="cuHere" hidden></div>
         <div id="cuCtl"><div class="seg pills" style="margin-top:6px"><button data-k="lCFlow">Flow</button><button data-k="lCShade">Shade</button></div>
         <div class="pkey"><div>Ocean current, knots</div><div class="ramp" id="curamp"></div><div class="ticks" id="cuticks"></div></div></div>
         <p class="src" id="cuNote" style="margin:6px 0 0"></p>
-        <div class="lbl" style="margin-top:14px">WAVES</div>
+        <div class="lbl">WAVES</div>
         <div id="wvCtl"><div class="seg pills"><button data-k="lWFlow">Flow</button><button data-k="lWShade">Shade</button></div>
         <div class="pkey"><div>Wave height, metres</div><div class="ramp" id="wramp"></div><div class="ticks" id="wticks"></div></div></div>
         <p class="src" id="wvNote" style="margin:6px 0 0"></p>
-        <p class="src" style="margin:4px 0 0">The forecast graph and cards also show the waves (swell and wind waves) where you tap, from Open-Meteo.</p>
+        <p class="src" style="margin:4px 0 0">Tap the water for the waves and swell there. The forecast graph and cards show them too (Open-Meteo).</p>
       </section>
-      <section class="card" id="pPlaces">
+      <section class="card tp" id="pPlaces">
         <div class="lbl">PLACES</div>
         <div class="plDrop" id="plDrop"><button type="button" class="sel plDropBtn" id="plDropBtn" aria-haspopup="true" aria-expanded="false" aria-controls="plMenu"><span id="plDropTxt">Layers</span></button>
           <div class="plMenu" id="plMenu" role="group" aria-label="Layers to show" hidden></div></div>
@@ -805,14 +814,14 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div id="plList"></div>
         <p class="note" id="plFoot">Mooring details are from Marine and Safety Tasmania (MAST). Notes come from other sailors and are not checked by Nornir or MAST: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p>
       </section>
-      <section class="card" id="pSaved">
+      <section class="card tp" id="pSaved">
         <div class="lbl">SAVED</div>
         <div class="seg" id="svTabs" role="tablist"><button type="button" data-s="svpTracks" aria-pressed="true">Tracks</button><button type="button" data-s="svpWpts" aria-pressed="false">Waypoints</button><button type="button" data-s="svpCharts" aria-pressed="false" aria-label="Offline charts">Charts</button></div>
         <div class="svPane" id="svpTracks"><div id="svTracks"><p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p></div></div>
         <div class="svPane" id="svpWpts" hidden><p class="note" style="margin-top:0">Your saved waypoints will show here.</p></div>
         <div class="svPane" id="svpCharts" hidden><div class="svH">OFFLINE CHARTS</div><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div>
       </section>
-      <section class="card show" id="pBoat">
+      <section class="card show tp" id="pBoat">
         <div class="lbl">BOAT</div>
         <div class="field"><span>Boat</span><input id="bName" placeholder="Boat name" aria-label="Boat name"></div>
         <div class="field"><span>Length (m)</span><input id="bLen" inputmode="decimal" placeholder="9.1" aria-label="Boat length overall in metres"></div>
@@ -960,7 +969,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.92.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.93.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3304,7 +3313,7 @@ function windLayersOn() {
 }
 function tModelLock() {                          // the Storm Bay model comes with the Hobart reach venue (signed in, with access)
   const o = $('tModel').querySelector('option[value=sb]'), ok = !!TD;
-  o.disabled = !ok; o.textContent = ok ? 'Storm Bay model (CSIRO, 150-450 m)' : 'Storm Bay model (CSIRO, 150-450 m) · sign in';
+  o.disabled = !ok; o.textContent = ok ? 'Storm Bay · 150–450 m' : 'Storm Bay · 150–450 m · sign in';
   if (!ok && TMODEL === 'sb') TMODEL = 'tas';
   $('tModel').value = TMODEL; driftNote();
   if (!TD) setTideAt(S.tideAt || null);
