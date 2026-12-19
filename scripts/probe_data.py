@@ -37,7 +37,7 @@ for lv in ("L1", "L2"):
         for lo2 in range(284, 302):
             v = at(lo2 / 2, lat, lv); row.append("  .  " if v is None else f"{v[0]:5.1f}")
         print(f"{lat:6.1f}  " + " ".join(row))
-for name, lon, lat in (("Storm Bay", 147.5, -43.25), ("West of Macquarie Hbr", 144.5, -42.25), ("Bass Strait", 146.5, -39.75), ("Tasman Sea east of Maria", 148.5, -42.75)):
+for name, lon, lat in (("Storm Bay (outer)", 147.5, -43.25), ("Storm Bay (inner)", 147.25, -43.0), ("Derwent off Hobart", 147.35, -42.9), ("Derwent, New Norfolk", 147.06, -42.78), ("D'Entrecasteaux Channel", 147.2, -43.15), ("Frederick Henry Bay", 147.65, -42.95), ("Tamar mouth", 146.8, -41.1), ("Lake Pedder (inland)", 146.1, -42.95), ("Great Lake (inland)", 146.7, -41.9), ("West of Macquarie Hbr", 144.5, -42.25)):
     for lv in ("L2", "L1"):
         v = at(lon, lat, lv); print(f"{name:26s} {lv}: {'land/none' if v is None else f'{v[0]:.1f} m from {v[1]:.0f} deg, {v[2]:.1f} s'}")
 # the next two days' files too, so the local test can move through time
@@ -45,8 +45,3 @@ for d in (day + 1, day + 2):
     for lv, tx, ty in (("L1", 10, 4), ("L1", 11, 4), ("L2", 32, 13), ("L2", 33, 13), ("L2", 32, 12), ("L2", 33, 12)):
         try: tile(lv, tx, ty, d)
         except Exception as e: print("no", lv, d, tx, ty, e)
-# the files themselves, printed (artifacts can't be fetched from the cloud session)
-import base64
-for root, _, fs in os.walk("probe-out/waves"):
-    for fn in fs:
-        p = os.path.join(root, fn); print("FILE", os.path.relpath(p, "probe-out/waves"), base64.b64encode(open(p, "rb").read()).decode())
