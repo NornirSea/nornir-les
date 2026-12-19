@@ -1,0 +1,20 @@
+name: Build the sea mask (which 0.25-degree cells touch the sea)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet numpy rasterio pyshp
+      - run: python3 scripts/sea_mask.py build
+      - name: Commit the mask
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/sea_mask_025.npz
+          git commit -m "Sea mask: which 0.25-degree cells touch the sea (Natural Earth 1:10m ocean)" || echo "nothing to commit"
+          git pull --rebase --quiet && git push

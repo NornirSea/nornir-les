@@ -137,6 +137,9 @@ def main():
             open(os.path.join(d, f"{tx}_{ty}.bin"), "wb").write(z); sizes[lv] += len(z); files += 1
         buf.clear()
 
+    from sea_mask import sea_cells
+    SEA = sea_cells()
+    if SEA is not None and SEA.shape != (NJ, NI): SEA = None
     for i, s in enumerate(steps):
         f = get_fields(s)
         h, dg, p = f["swh"], f["mwd"], f["mwp"]
@@ -148,7 +151,9 @@ def main():
         from scipy.ndimage import distance_transform_edt
         land = ~np.isfinite(h)
         dist, (iy, ix) = distance_transform_edt(land, return_indices=True)
-        m = land & (dist <= FILL); fy, fx = iy[m], ix[m]; del dist, iy, ix
+        m = land & (dist <= FILL)
+        if SEA is not None: m &= SEA                     # only into cells that touch the real sea, not lakes (sea_mask.py)
+        fy, fx = iy[m], ix[m]; del dist, iy, ix
         h = h.copy(); dg = dg.copy(); p = p.copy(); h[m] = h[fy, fx]; dg[m] = dg[fy, fx]; p[m] = p[fy, fx]
         if i == 0: print(f"  filling {int(m.sum())} coastal cells from the nearest sea (up to {FILL} cells)", flush=True)
         full = fields(h, dg, p)

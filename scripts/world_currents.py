@@ -195,7 +195,10 @@ def main():
             from scipy.ndimage import distance_transform_edt
             land = ~(np.isfinite(ux) & np.isfinite(vy))      # u and v sit on different points of the model grid: their land differs
             dist, (iy, ix) = distance_transform_edt(land, return_indices=True)
-            m = land & (dist <= FILL); fill = (m, iy[m], ix[m]); del dist, iy, ix
+            m = land & (dist <= FILL)
+            from sea_mask import sea_at
+            m &= sea_at(la, lo).reshape(m.shape)          # (20 Dec 2026) only into cells that touch the real sea, not lakes
+            fill = (m, iy[m], ix[m]); del dist, iy, ix
             print(f"  filling {int(m.sum())} coastal model-land cells from the nearest sea", flush=True)
         m, fy, fx = fill
         ux = ux.copy(); vy = vy.copy(); ux[m] = ux[fy, fx]; vy[m] = vy[fy, fx]
