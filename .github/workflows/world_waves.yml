@@ -1,0 +1,57 @@
+name: Nornir Sea world waves (ECMWF open data tiles)
+
+# Twice a day, after each 00 and 12 UTC ECMWF run's 0.25 degree wave data is out, cut the newest run's wave height,
+# direction and period into small tiles for Nornir Sea's worldwide wave layer (scripts/world_waves.py, same layout as the wind).
+# The tiles are kept in this repository's Actions cache (nothing is committed) and the Nornir website build (site.yml) puts the
+# newest set at getnornir.com/sea/app/waves/. This job starts that build when it's done.
+# Data: ECMWF IFS open data, CC BY 4.0 (commercial use allowed with the credit shown in the app).
+
+on:
+  schedule:
+    - cron: "20 8,20 * * *"
+  workflow_dispatch:
+    inputs:
+      last_step:
+        description: "Last forecast hour (144 = 6 days; 21 = quick test)"
+        default: "144"
+      publish:
+        description: "Publish (save the tiles and rebuild the website)"
+        default: "true"
+
+permissions:
+  contents: read
+  actions: write          # save the tiles to the cache, tidy old sets, start the website build
+
+concurrency:
+  group: world-waves
+  cancel-in-progress: false
+
+jobs:
+  tiles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: pip install --quiet eccodes numpy scipy
+      - name: Cut the newest run into tiles
+        id: cut
+        run: |
+          python3 scripts/world_waves.py waves-out --last-step "${{ github.event.inputs.last_step || '144' }}"
+          RUN=$(python3 -c "import json; print(json.load(open('waves-out/latest.json'))['run'])")
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          du -sh waves-out; find waves-out -name '*.bin' | wc -l
+      - name: Keep the tiles for the website build
+        if: github.event_name == 'schedule' || github.event.inputs.publish == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: waves-out
+          key: sea-waves-${{ steps.cut.outputs.run }}-${{ github.run_id }}
+      - name: Drop older tile sets (keep the newest two) and rebuild the website
+        if: github.event_name == 'schedule' || github.event.inputs.publish == 'true'
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --key sea-waves- --sort created_at --order desc --limit 100 --json id -q '.[2:][].id' \
+            | while read -r id; do gh cache delete "$id" -R "$GITHUB_REPOSITORY" || true; done
+          gh workflow run site.yml -R "$GITHUB_REPOSITORY" --ref main

@@ -57,6 +57,12 @@ jobs:
           path: wind-out
           key: sea-wind-none
           restore-keys: sea-wind-
+      - name: Newest world wave tiles (from world_waves.yml)
+        uses: actions/cache/restore@v4
+        with:
+          path: waves-out
+          key: sea-waves-none
+          restore-keys: sea-waves-
       - name: Put the site together
         run: bash scripts/build_site.sh dist "$SITE_URL"
       - name: Publish to Cloudflare Pages
