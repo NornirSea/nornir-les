@@ -2,7 +2,7 @@
 // Keeps the app, its packs, the last live forecast and the map tiles you have looked at, so the app still works
 // when the signal drops. Esri satellite imagery is never stored (its terms don't allow offline copies).
 // Mapbox maps (getnornir.com) are kept on this device only, for at most 30 days, as Mapbox's terms allow.
-const VERSION = '1.56.1';                    // keep in step with APP_VERSION in index.html
+const VERSION = '1.89.3';                    // keep in step with APP_VERSION in index.html
 const APP = 'wf-app-' + VERSION;            // the app itself: replaced with each version
 const DATA = 'wf-data';                     // packs and forecasts: kept across versions (pack URLs carry ?v=)
 const MAP = 'wf-map';                       // basemap, sea marks and terrain tiles you have viewed
@@ -12,7 +12,7 @@ const WIND_MAX = 600;
 const CHART = 'wf-chart';                   // NZ chart bundles you have viewed
 const CHART_MAX = 400;
 
-const SHELL = ['./', 'index.html', 'maplibre-gl.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'nornir-auth.js', 'mapbox.js',
+const SHELL = ['./', 'index.html', 'maplibre-gl.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'favicon.svg', 'nornir-auth.js', 'mapbox.js',
   'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js'];
 
 self.addEventListener('install', e => {
