@@ -1,3 +1,6 @@
+## Data jobs (20 Dec 2026): waves reach the coast
+- `world_waves.py`: the wave model's cells are about 20-28 km, so it had no values within about a cell of the coast (inner Storm Bay, the Derwent, the Channel were blank). The nearest sea value (height, direction and period, not reduced) is now carried up to 3 cells in; the app cuts it to the map's water. Lakes within about 3 cells of the sea can pick up sea waves too.
+
 ## Windfield (20 Dec 2026): smooth hill shading
 - The hill shading's height tiles now stop at zoom 12 (about the data's own ~30 m cells), so zoomed in it blends smoothly instead of drawing each cell as a grey bevelled square (worst along shores). The Mapbox styles' own hill shading (the same squares) is switched off; Windfield's own shading covers the land. Fewer height tiles fetched when zoomed in.
 

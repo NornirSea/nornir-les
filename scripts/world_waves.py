@@ -25,6 +25,7 @@ RES = 0.25
 L1 = dict(res=0.5, tile=30, n=61)
 L2 = dict(res=0.25, tile=10, n=41)
 NONE = 255
+FILL = 3            # model cells (0.25 deg, about 20-28 km) the sea values are carried in towards the coast (20 Dec 2026)
 
 
 def run_dir(run):
@@ -140,6 +141,16 @@ def main():
         f = get_fields(s)
         h, dg, p = f["swh"], f["mwd"], f["mwp"]
         assert h.shape == (NJ, NI), h.shape
+        # (20 Dec 2026) the wave model's cells are about 20-28 km, so it has no values within about a cell of the coast:
+        # inner Storm Bay, the Derwent, the Channel and the like were blank. The nearest sea value (height, direction and
+        # period, unchanged - the user chose not to reduce them towards sheltered water) is carried up to FILL cells in;
+        # the app cuts the result to the map's own water. Worked out each step (sea ice can move the edge)
+        from scipy.ndimage import distance_transform_edt
+        land = ~np.isfinite(h)
+        dist, (iy, ix) = distance_transform_edt(land, return_indices=True)
+        m = land & (dist <= FILL); fy, fx = iy[m], ix[m]; del dist, iy, ix
+        h = h.copy(); dg = dg.copy(); p = p.copy(); h[m] = h[fy, fx]; dg[m] = dg[fy, fx]; p[m] = p[fy, fx]
+        if i == 0: print(f"  filling {int(m.sum())} coastal cells from the nearest sea (up to {FILL} cells)", flush=True)
         full = fields(h, dg, p)
         half = [x[::2, ::2] for x in full]          # 0.5 degree: every second point (waves are smooth at this scale)
         for lv, tl, grid in (("L1", L1_tiles, half), ("L2", L2_tiles, full)):
