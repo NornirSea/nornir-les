@@ -21,7 +21,7 @@
    COLOUR and TYPE: carbon ground, white numerals, signal orange for "act on this", cyan for current; Barlow Condensed.
    LAYOUT: controls | 24 h timeline | map on wide screens; map, timeline strip, tabbed controls on a phone. */
 :root{color-scheme:dark;--bg:#0b0f13;--panel:#131a21;--panel2:#18212a;--line:#24303b;--ink:#eef3f6;--mute:#8b9aa7;
-  --sig:#ff6a1a;--cur:#46d3f5;--good:#9be36d;--land:#3a4148;--landhigh:#7d858c;--r:14px;
+  --sig:#ff6a1a;--cur:#46d3f5;--wave:#b8a4ff;--good:#9be36d;--land:#3a4148;--landhigh:#7d858c;--r:14px;
   --num:"Barlow Condensed","Arial Narrow",sans-serif;--txt:"Barlow",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -110,7 +110,10 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .fcView[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
 .sgraph svg{display:block;width:100%;height:122px;margin-top:4px}
 .skey{text-align:center;margin-top:0}
-.wkey.t i{border-top:2px solid var(--cur)}
+.wkey.t i{border-top:2px solid var(--cur)}.wkey.wv i{border-top:2px solid var(--wave)}
+/* waves (Open-Meteo marine) under the wind reading, the hour cards and the graph */
+.wvRow{margin-top:8px;font:600 13px/1.35 var(--num);color:var(--mute)}.wvRow b{color:var(--wave);font-weight:700;font-size:15px}.wvRow .wvArr{display:inline-block;width:12px;height:12px;vertical-align:-1px;color:var(--wave)}.wvRow .wvArr svg{width:100%;height:100%}
+.chip.wave{color:var(--wave)}
 #colM.graph .hwrap,#colM.graph .hours{display:none!important}
 #colM.folded .sgraph{display:none}
 html.night .fcNow.away{color:#0a0101}
@@ -195,7 +198,7 @@ html.night .sel{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://ww
 /* night: panels and controls through a red filter (bright enough to read); the map itself switches to a dark style with red water */
 /* night: every panel, card and button turns red on near-black (no white light), by colour rather than a filter, so the wind
    colours on the hour cards, the keys and the map stay true; the map itself switches to a dark style with red water */
-html.night{--bg:#060000;--panel:#140404;--panel2:#1c0606;--line:#3e1010;--ink:#ff6a55;--mute:#a8473b;--sig:#ff3b22;--cur:#ff8a6a;--good:#e0705a}
+html.night{--bg:#060000;--panel:#140404;--panel2:#1c0606;--line:#3e1010;--ink:#ff6a55;--mute:#a8473b;--sig:#ff3b22;--cur:#ff8a6a;--wave:#e0a27a;--good:#e0705a}
 html.night body{color:var(--ink)}
 html.night .rail button,html.night .menuBtn,html.night .instBtn,html.night .tile,html.night .lpop,html.night #tabs,html.night .panels,html.night .drawer,
 html.night #colL .card,html.night #colM .card,html.night .panels .card,html.night .seg,html.night .sel,html.night input,html.night .btn,html.night .acctDlg{border-color:var(--line)!important}
@@ -547,7 +550,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colM .hr .dy{position:absolute;top:0;left:0;right:0;font:700 8.5px/9px var(--num);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
   #colM .hr .d{justify-self:auto}#colM .hr .d svg{width:16px;height:16px}#colM .hr .d .dg{display:none}
   #colM .hr .w{font-size:20px;margin:0}#colM .hr .w small{font-size:11px}
-  #colM .hr .m{margin:0;gap:0;font-size:10px;justify-content:center}#colM .hr .m .chip:not(.tide){display:none}#colM .hr .m .chip{padding:0 2px;white-space:nowrap;font-size:min(10px,calc(var(--hw) / 6.2))}
+  #colM .hr .m{margin:0;gap:0;font-size:10px;justify-content:center}#colM .hr .m .chip:not(.tide):not(.wave){display:none}#colM .hr .m .chip{padding:0 2px;white-space:nowrap;font-size:min(10px,calc(var(--hw) / 6.2))}
   #colM .hday{display:none}
   .hframe{display:block;position:absolute;pointer-events:none;border:2px solid var(--sig);border-radius:11px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 14px rgba(0,0,0,.35);z-index:2}
   #colM.folded .hframe{display:none}
@@ -695,10 +698,11 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
             <div class="wfRead" id="wfRead"><b id="wfKn">–<small>kn</small></b><span class="wfSub"><span id="wfGust"></span><span id="wfDir"></span></span></div>
             <div class="wfWhen"><div id="selHour"></div><button class="fcNow" id="nowBtn" type="button" aria-label="Back to the current hour">Now</button></div>
           </div>
+          <div class="wvRow" id="wvRow" hidden></div>
         </div>
         <div id="windFree" hidden><span id="wfWhen" hidden></span>
           <svg id="windCurve" viewBox="0 0 270 94" style="width:100%;height:auto;margin-top:4px" aria-label="Wind speed and gusts, 12 hours either side of the selected time: drag the graph left or right to change the time"></svg>
-          <div class="src" style="margin-top:-2px;text-align:center"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> · drag the graph to change the time</div>
+          <div class="src" style="margin-top:-2px;text-align:center"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span><span class="wkey wv" id="wvKey2" hidden> <i></i>waves</span> · drag the graph to change the time</div>
         </div>
         <div class="venueLock" id="venueLock" hidden><p class="note" id="venueLockT"></p><button class="btn on" id="venueLockB" type="button">Sign in</button></div>
         <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
@@ -785,7 +789,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       </div>
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
       <div class="sgraph" id="sgraph" hidden><svg id="stripCurve" viewBox="0 0 270 94" aria-label="Wind, gusts and tide, 12 hours either side of the selected time: drag left or right to change the time"></svg>
-        <div class="src skey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> <span class="wkey t"><i></i>tide</span></div></div>
+        <div class="src skey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> <span class="wkey t"><i></i>tide</span><span class="wkey wv" id="wvKey" hidden> <i></i>waves</span></div></div>
     </div>
   </div>
   <div class="mapwrap" id="fig">
@@ -912,7 +916,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.78.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.79.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2671,13 +2675,27 @@ function windGraph(svg, id, withTide) {
     + (fillW ? `<path d="${fillW}" fill="url(#${id}W)" opacity=".16"/>` : '')
     + `<path d="${path(G)}" fill="none" stroke="url(#${id}G)" stroke-width="1.6" stroke-dasharray="4 3"/>`
     + `<path d="${path(W)}" fill="none" stroke="url(#${id}W)" stroke-width="2.4"/>`
+    + waveLine(t0, span, n, X)
     + (withTide ? tideLine(t0, span, n, X) + stripRead(nowX, VW) : '')
     + `<path d="M${nowX} 2V76" style="stroke:var(--sig)" stroke-width="2"/>` + (w != null ? `<circle cx="${nowX}" cy="${Y(w)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>` : '');
 }
+// waves on the graphs: their own scale (the highest wave height labelled), a thin line behind the wind
+function wvLerp(t) { const hs = FC.all || FC.hours; let i = hs.findIndex(h => h.ms >= t); if (i < 0) return null;
+  const b = hs[i], a = hs[i - 1] || b, va = a.wv?.h, vb = b.wv?.h; if (va == null || vb == null) return null;
+  return a === b ? vb : va + (vb - va) * (t - a.ms) / (b.ms - a.ms); }
+function waveLine(t0, span, n, X) {
+  if (!featOk('waves')) return '';
+  const ys = []; for (let i = 0; i < n; i++) ys.push(wvLerp(t0 + span * i / (n - 1)));
+  const ok = ys.filter(v => v != null); if (ok.length < 2) return '';
+  const mx = Math.max(...ok), top = Math.max(1, mx * 1.25), Y = v => 72 - v / top * 50; let d = '', pen = false, im = 0;
+  ys.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; if (v === mx) im = i; });
+  return `<path d="${d}" fill="none" style="stroke:var(--wave)" stroke-width="1.5" opacity=".9"/>`
+    + `<text x="${Math.min(X(n - 1) - 14, Math.max(14, X(im))).toFixed(1)}" y="${(Y(mx) - 3).toFixed(1)}" style="fill:var(--wave)" font-size="8" text-anchor="middle" font-family="Barlow Condensed">${mx.toFixed(1)} m</text>`;
+}
 // the reading at the time line on the hour strip's graph: time, wind/gust and tide
 function stripRead(x, VW) {
-  const w = fcLerp(S.t, 'w'), g = fcLerp(S.t, 'g'), tide = TD || TT ? etaAt(S.t) : null;
-  const txt = `${fmtH(S.t)}${w != null ? ` · ${Math.round(w)}${g != null ? '/' + Math.round(g) : ''} kn` : ''}${tide != null ? ` · ${tide >= 0 ? '+' : ''}${tide.toFixed(1)} m` : ''}`;
+  const w = fcLerp(S.t, 'w'), g = fcLerp(S.t, 'g'), tide = TD || TT ? etaAt(S.t) : null, wv = featOk('waves') ? wvLerp(S.t) : null;
+  const txt = `${fmtH(S.t)}${w != null ? ` · ${Math.round(w)}${g != null ? '/' + Math.round(g) : ''} kn` : ''}${tide != null ? ` · tide ${tide >= 0 ? '+' : ''}${tide.toFixed(1)} m` : ''}${wv != null ? ` · waves ${wv.toFixed(1)} m` : ''}`;
   const right = x < VW * .62;
   return `<text x="${(right ? x + 5 : x - 5).toFixed(1)}" y="10" text-anchor="${right ? 'start' : 'end'}" style="fill:var(--ink)" font-size="10" font-weight="700" font-family="Barlow Condensed">${txt}</text>`;
 }
@@ -2733,17 +2751,40 @@ function boatForecast(lo, la) {
   BOATFC = [lo, la]; setForecastAt([lo, la]);
 }
 const fcHome = () => [CAT.home.lon, CAT.home.lat];
+// waves at the forecast point: Open-Meteo's marine forecast (its best wave model there, about 8 km): height, direction and
+// period of all the waves, and of the wind waves and the swell. Over land it has none. Always fetched (the venue forecast is
+// asked for before the account has loaded); shown only where the plan includes it: a region-pack feature (free in the beta).
+const featOk = k => allowed({ id: k, level: (CAT.features && CAT.features[k] && CAT.features[k].level) || 'venue' });
+const WV_VARS = 'wave_height,wave_direction,wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,secondary_swell_wave_height,secondary_swell_wave_direction,secondary_swell_wave_period';
+async function fetchWaves(lon, lat, venue) {
+  const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=${WV_VARS}&timezone=auto&timeformat=unixtime&forecast_days=8&past_days=1`;
+  try {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    const j = await (await fetch(url, { signal: ctl.signal })).json(); clearTimeout(tm);
+    if (j.error || !j.hourly) return null;
+    if (venue) KEEP.push(url);
+    const h = j.hourly, m = new Map(), r = v => v == null ? null : +v;
+    h.time.forEach((t, i) => { if (h.wave_height[i] == null) return;
+      m.set(t * 1000, { h: r(h.wave_height[i]), d: r(h.wave_direction[i]), p: r(h.wave_period[i]),
+        ww: [r(h.wind_wave_height[i]), r(h.wind_wave_direction[i]), r(h.wind_wave_period[i])],
+        sw: [r(h.swell_wave_height[i]), r(h.swell_wave_direction[i]), r(h.swell_wave_period[i])],
+        s2: [r(h.secondary_swell_wave_height?.[i]), r(h.secondary_swell_wave_direction?.[i]), r(h.secondary_swell_wave_period?.[i])] }); });
+    return m.size ? { at: [j.longitude, j.latitude], m } : null;
+  } catch (e) { return null; }
+}
 async function fetchForecast(lon, lat, venue) {
+  const WV = fetchWaves(lon, lat, venue);
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
     `&models=${FMODELS.map(m => m[1]).join(',')}&wind_speed_unit=kn&timezone=auto&timeformat=unixtime&forecast_days=8&past_days=1`;   // past_days: yesterday too, so the two hours before now are there just after midnight
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
   const res = await fetch(url, { signal: ctl.signal }), saved = res.headers.get('x-wf-saved'), j = await res.json(); clearTimeout(tm);
   if (j.error || !j.hourly) throw new Error(j.reason || 'no forecast');
   if (venue) KEEP.push(url);
-  const h = j.hourly, g = (k, m) => h[`${k}_${m}`] || [];
-  return { tz: j.timezone || HOB, tza: j.timezone_abbreviation || '', src: saved ? `Saved ${fmtD(Date.parse(saved))} ${fmtH(Date.parse(saved))} · offline` : 'Live · Open-Meteo', live: !saved, at: saved ? Date.parse(saved) : Date.now(),
+  const h = j.hourly, g = (k, m) => h[`${k}_${m}`] || [], wv = await WV;
+  return { wvAt: wv && wv.at, tz: j.timezone || HOB, tza: j.timezone_abbreviation || '', src: saved ? `Saved ${fmtD(Date.parse(saved))} ${fmtH(Date.parse(saved))} · offline` : 'Live · Open-Meteo', live: !saved, at: saved ? Date.parse(saved) : Date.now(),
     hours: h.time.map((t, i) => { const o = { ms: typeof t === 'number' ? t * 1000 : hobartMs(t) };
       for (const [k, om] of FMODELS) o[k] = { w: g('wind_speed_10m', om)[i], g: g('wind_gusts_10m', om)[i], d: g('wind_direction_10m', om)[i] };
+      if (wv) o.wv = wv.m.get(o.ms) || null;
       return o; }) };
 }
 function trimHours(F) {                      // the eight hours before now (so a wide dial is full on both sides), the current hour, then hourly for 48 hours and every 3 hours out to 7 days
@@ -2831,6 +2872,7 @@ function renderHours() {
       <span class="d">${f.d != null ? arrowSvg(f.d, 'currentColor') + `<span class="dg">${d3(f.d)}</span>` : ''}</span>
       <span class="m">${shift >= 10 ? `<span class="chip shift">shift ${Math.round(shift)}°</span>` : ''}
         ${(TD || TT) && (!FCP || (FCP[1] < -39 && FCP[0] > 143 && FCP[0] < 149.5)) ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
+        ${h.wv && h.wv.h != null && featOk('waves') ? `<span class="chip wave">${h.wv.h.toFixed(1)} m${h.wv.p != null ? ` ${Math.round(h.wv.p)}s` : ''}</span>` : ''}
         ${nc ? (nc[1] <= 22.5 ? `<span class="chip les">${caseLabel(nc[0])} model</span>` : `<span class="chip">no model</span>`) : ''}</span>
     </button>`; }).join('');
 }
@@ -2856,7 +2898,20 @@ function selectHour(i, scroll) {
   if (scroll || dial) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: dial ? 'center' : 'nearest', behavior: scroll ? 'smooth' : 'auto' });
   fwUpdate(); tidePanel(); paintField(); updateReadouts();
 }
+function wavePanel(h) {                    // the waves for the selected hour, under the wind reading
+  const on = featOk('waves') && FC.hours.some(x => x.wv), w = on && h && h.wv, el = $('wvRow');
+  $('wvKey').hidden = $('wvKey2').hidden = !on;
+  if (!w || w.h == null) { el.hidden = !on; el.innerHTML = on ? 'WAVES <b>–</b> no wave forecast for this hour' : ''; return; }
+  const arr = d => d == null ? '' : `<span class="wvArr">${arrowSvg(d, 'currentColor')}</span>`;
+  const part = (nm, q) => q && q[0] != null && q[0] >= 0.05 ? `${nm} ${q[0].toFixed(1)} m${q[2] != null ? ` ${Math.round(q[2])} s` : ''}${q[1] != null ? ` from ${pt(q[1])}` : ''}` : '';
+  const parts = [part('swell', w.sw), part('2nd swell', w.s2), part('wind waves', w.ww)].filter(Boolean);
+  el.hidden = false;
+  el.innerHTML = `WAVES <b>${w.h.toFixed(1)} m</b>${w.p != null ? ` · ${Math.round(w.p)} s` : ''}${w.d != null ? ` · from ${d3(w.d)}° ${pt(w.d)} ${arr(w.d)}` : ''}`
+    + (parts.length ? `<br>${parts.join(' · ')}` : '');
+  el.title = 'Open-Meteo marine forecast at about ' + (FC.wvAt ? fmtLL(FC.wvAt) : 'the nearest wave model point') + '. Coarse near the coast and inside rivers and bays.';
+}
 function windFree(h, f) {                   // the Wind panel: the forecast for the hour, and the wind graph around it
+  wavePanel(h);
   $('wfWhen').textContent = `${fmtD(h.ms)} ${fmtH(h.ms)}`;
   $('wfKn').innerHTML = f.w != null ? `${Math.round(f.w)}<small>kn</small>` : '–<small>kn</small>';
   $('wfDir').innerHTML = f.d != null ? `${d3(f.d)}° ${pt(f.d)}` : '';

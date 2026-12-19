@@ -49,5 +49,16 @@
    "credit": "Tides: CSIRO AUSTEn national tidal model (Griffin, Herzfeld & Hemer), CC BY-SA 4.0."
   }
  ],
- "retired_note": "19 Dec 2026: the Hobart reach venue (hobart-reach, the 50 m Derwent model) was taken out of the app: one SE Tasmania 100 m model across the whole area. Its pack files are kept on the site."
+ "retired_note": "19 Dec 2026: the Hobart reach venue (hobart-reach, the 50 m Derwent model) was taken out of the app: one SE Tasmania 100 m model across the whole area. Its pack files are kept on the site.",
+ "features_note": "Worldwide extras and the plan level that includes them (region pack = 'venue'); every account gets them during the beta",
+ "features": {
+  "waves": {
+   "level": "venue",
+   "name": "Waves (height, period, swell and wind waves)"
+  },
+  "currents": {
+   "level": "venue",
+   "name": "Ocean currents"
+  }
+ }
 }
