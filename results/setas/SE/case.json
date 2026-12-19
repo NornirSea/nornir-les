@@ -8,12 +8,12 @@
  "source": "real",
  "scale": 1.0,
  "frame": {
-  "lat0": -43.0525,
-  "lon0": 147.59,
-  "L": 147200.0,
-  "W": 140800.0,
-  "Xc": 73850.0,
-  "Yc": 70400.0,
+  "lat0": -43.135,
+  "lon0": 147.458,
+  "L": 115200.0,
+  "W": 115200.0,
+  "Xc": 57850.0,
+  "Yc": 57600.0,
   "xh": [
    -0.7071067811865476,
    0.7071067811865475
@@ -26,75 +26,59 @@
  "root": {
   "dx": 100.0,
   "dz": 40.0,
-  "nx": 1472,
-  "ny": 1408
+  "nx": 1152,
+  "ny": 1152
  },
  "dx": 100.0,
  "dz": 40.0,
  "circle": {
-  "lat": -43.0525,
-  "lon": 147.59,
-  "radius": 68000.0
+  "lat": -43.135,
+  "lon": 147.458,
+  "radius": 54000.0
  },
- "edge_box": {
-  "x0": 93600.0,
-  "x1": 109600.0,
-  "y0": 62500.0,
-  "y1": 78500.0,
-  "top": 1600.0,
-  "dt": 10.0
- },
+ "edge_box": null,
  "stats_root": {
-  "nx": 1472,
-  "ny": 1408,
-  "zt_max": 1385.1758569335936,
-  "lidar_share": 0.12342900815217392,
-  "water_share": 0.5311168323863636,
-  "lake_cells": 3920,
-  "lake_max_height": 1274.8363232421875,
-  "tree_share": 0.37212965893651184,
-  "building_cells": 48333,
-  "building_frontal_m2": 8898210.224866858,
+  "nx": 1152,
+  "ny": 1152,
+  "zt_max": 1293.3072802734375,
+  "lidar_share": 0.1861059871720679,
+  "water_share": 0.5139883535879629,
+  "lake_cells": 2379,
+  "lake_max_height": 985.7821734619141,
+  "tree_share": 0.4071504569347994,
+  "building_cells": 44619,
+  "building_frontal_m2": 8508698.350137703,
   "bridge": {
-   "length": 1350.66935607104,
+   "length": 1348.9481310163815,
    "piers": 29,
-   "top_max": 49.99370688054977,
+   "top_max": 49.91458835641254,
    "cells": 20
   },
   "canopy_levels": 2,
   "z0_land_median": 0.09999999680245637,
-  "paved_share": 0.023220378890810276
+  "paved_share": 0.03345103322723766
  },
  "vertical": {
   "nz_root": 64,
-  "root_stretch_start": 1800.0,
-  "root_top": 2846.084557099135,
+  "root_stretch_start": 1720.0,
+  "root_top": 2886.084557099135,
   "turning": {
-   "geostrophic": true,
-   "upper_wind": 17.28,
-   "surface_turned_deg": 8,
-   "upper_from": 127.0,
-   "level": 1453,
-   "level2": 3000
+   "upper_wind": 10.7086,
+   "surface_turned_deg": 8.69,
+   "upper_from": 126.31
   },
-  "end_time": 4200.0,
-  "skip_time": 1800.0,
+  "end_time": 9000.0,
+  "skip_time": 5400.0,
   "gust_masks": {
    "root": 2
   },
-  "gust_from": 2400.0,
-  "edge_masks": {
-   "west": 8,
-   "east": 9,
-   "south": 10,
-   "north": 11,
-   "top": 12
-  },
-  "masks": 12,
-  "stage": "main",
+  "gust_from": 7200.0,
+  "edge_masks": null,
+  "masks": 7,
+  "stage": "single",
   "stretch": {
    "dz": 40.0,
-   "start": 1800.0,
+   "start": 1720.0,
    "factor": 1.08,
    "dz_max": 120.0,
    "nz": 64
@@ -111,8 +95,8 @@
     4,
     10
    ],
-   "X": 105373.1744932944,
-   "Y": 68811.90420538922,
+   "X": 88265.90800692335,
+   "Y": 41931.23441947395,
    "ks": [
     1,
     2
@@ -130,8 +114,8 @@
     15,
     35
    ],
-   "X": 101739.62118514389,
-   "Y": 71448.04289181883,
+   "X": 84633.02607367073,
+   "Y": 44568.04448080146,
    "ks": [
     1,
     2
@@ -149,8 +133,8 @@
     46,
     61
    ],
-   "X": 102643.24780387092,
-   "Y": 69664.20936037299,
+   "X": 85537.24517301042,
+   "Y": 42784.80342996827,
    "ks": [
     1,
     2,
@@ -169,8 +153,8 @@
     46,
     61
    ],
-   "X": 102765.6878844854,
-   "Y": 69752.05369885552,
+   "X": 85659.5437079955,
+   "Y": 42872.50622282142,
    "ks": [
     1,
     2,
@@ -189,8 +173,8 @@
     4,
     10
    ],
-   "X": 97500.645090802,
-   "Y": 72423.58865702659,
+   "X": 80396.24664374131,
+   "Y": 45545.786910421666,
    "ks": [
     1,
     2
@@ -206,34 +190,20 @@
  },
  "setup": {
   "direction": 135.0,
-  "profile_points": [
-   [
-    100,
-    1.43,
-    0
-   ],
-   [
-    766,
-    1.67,
-    -7
-   ],
-   [
-    1453,
-    2.16,
-    -8
-   ],
-   [
-    3000,
-    3.1,
-    -15
-   ]
-  ],
-  "stable": {
-   "pt_surface": 287.25,
-   "gradient": 0.2,
-   "note": "measured (IFS) in this direction, hours with JG > 6 kn, 2025-26"
-  },
+  "profile_points": null,
+  "stable": null,
   "source": "tuned: as SE_S",
-  "profile_note": "15 Dec 2026: ordinary SE wind strengthening with height (shape of the measured S upper winds) with Earth's rotation, instead of the sea-breeze profile picked from surface SE hours, which faded over open sea in the model (free tests SE-A..F: sensor error 8% vs 14%, wind holds over open water)"
+  "profile_note": "15 Dec 2026: ordinary SE wind strengthening with height (shape of the measured S upper winds) with Earth's rotation, instead of the sea-breeze profile picked from surface SE hours, which faded over open sea in the model (free tests SE-A..F: sensor error 8% vs 14%, wind holds over open water)",
+  "turning": {
+   "latitude": -43.05
+  },
+  "inflow_z0": 0.0007,
+  "settle": true,
+  "stg": {
+   "z0": 0.0002,
+   "bl_depth": 800
+  },
+  "_settled": "settled.json",
+  "_canopy": true
  }
 }
