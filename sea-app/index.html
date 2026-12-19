@@ -114,7 +114,6 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .wkey.t i{border-top:2px solid var(--cur)}.wkey.wv i{border-top:2px solid var(--wave)}
 /* waves (Open-Meteo marine) under the wind reading, the hour cards and the graph */
 .cuHere{margin-top:8px;font:600 13px/1.35 var(--num);color:var(--mute)}.cuHere b{color:var(--cur);font-size:15px}.cuHere .src{font-size:11px}
-.wvRow{margin-top:8px;font:600 13px/1.35 var(--num);color:var(--mute)}.wvRow b{color:var(--wave);font-weight:700;font-size:15px}.wvRow .wvArr{display:inline-block;width:12px;height:12px;vertical-align:-1px;color:var(--wave)}.wvRow .wvArr svg{width:100%;height:100%}
 .chip.wave{color:var(--wave)}
 #colM.graph .hwrap,#colM.graph .hours{display:none!important}
 #colM.folded .sgraph{display:none}
@@ -181,6 +180,32 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px);overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
 .lpop .tog{min-height:38px}
 .mcTitle{font:700 13px var(--num);letter-spacing:.12em;color:var(--sig);border-top:1px solid var(--line);padding-top:12px;margin-bottom:8px}
+/* (1.91.0) the Wind panel: compact and clean, headings highlighted in the signal orange with a muted note beside them */
+#pWind{padding:10px 12px 12px}
+#pWind .lbl{font:700 11.5px var(--num);letter-spacing:.1em;color:var(--sig);margin:12px 0 5px;align-items:baseline}
+#pWind .lbl:first-child,#pWind .mcTitle+.lbl{margin-top:0}
+#pWind .lbl span{font:500 11.5px var(--num);letter-spacing:.02em;color:var(--mute);text-align:right}
+#pWind .sel{min-height:32px;border-radius:9px;font-size:14.5px;padding:0 32px 0 11px;background-position:right 11px center}
+#pWind .fcCtl .lbl{margin-top:10px}
+#pWind .wfTop{flex-wrap:nowrap;margin-top:8px;gap:8px;align-items:center}
+#pWind .wfRead{gap:7px}#pWind .wfRead b{font-size:26px}#pWind .wfRead b small{font-size:12px}
+#pWind .wfSub{font-size:12px;line-height:1.2}
+#pWind .wfWhen{gap:3px;font-size:12.5px}#pWind .wfWhen #selHour{font-size:12.5px}
+#pWind .fcNow{min-height:17px;padding:1px 7px;font-size:9.5px;border-radius:8px}
+#windCurve{display:block;width:100%;height:auto;margin-top:2px}
+#pWind .wcKey{text-align:center;font-size:10.5px;margin-top:-1px}
+#pWind .seg{padding:3px;border-radius:9px;gap:3px}
+#pWind .seg.pills button,#pWind .seg button{min-height:28px;font-size:13px;border-radius:6px}
+#pWind .pkey{margin-top:7px;font-size:10.5px}#pWind .ramp{height:6px;margin-top:3px}#pWind .ticks{font-size:10.5px;margin-top:1px}
+#pWind .mcTitle{font-size:11.5px;letter-spacing:.14em;padding-top:10px;margin:12px 0 8px}
+#pWind .tog{min-height:28px;font-size:13px;margin-top:8px}
+#pWind .tog input{width:34px;height:20px;border-radius:10px}#pWind .tog input::after{top:3px;left:3px;width:14px;height:14px}#pWind .tog input:checked::after{transform:translateX(14px)}
+#pWind .tog+.lbl,#pWind #htNote+.tog{margin-top:10px}
+#pWind .big{font-size:28px}#pWind .big small{font-size:13px}
+#pWind #dirv{min-width:84px}
+#pWind .row{gap:8px}#pWind input[type=range]{height:24px}
+#pWind .note,#pWind .src{font-size:11.5px}#pWind .note{margin-top:6px}
+#pWind details.info{margin-top:10px}#pWind details.info>summary{font-size:12px;padding:3px 9px}
 .seg button:disabled{opacity:.35;cursor:default}
 #dirv{white-space:nowrap;flex:none;min-width:118px}#dirv small{margin-left:2px}#cases[hidden]{display:none}
 .seg.pills{grid-auto-flow:column}.seg.pills button{min-height:38px;font-size:15px}
@@ -700,7 +725,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
           <div class="vlist" id="venueList" role="listbox" aria-label="Select model" hidden></div></div>
         <p class="src" id="vpNote" role="status" style="margin:6px 0 0" hidden></p>
         <div class="fcCtl">
-          <div class="lbl" style="margin-top:12px">SELECT FORECAST<i id="fcPlace2" hidden></i></div>
+          <div class="lbl">SELECT FORECAST<i id="fcPlace2" hidden></i></div>
           <select id="fcModel" class="sel" aria-label="Select forecast"></select>
           <div class="src" id="fcSrc" style="margin:4px 0 0" hidden></div>   <!-- only when offline, old or unavailable -->
           <div class="src" id="fcWhere" hidden><span id="fcWhereT" hidden></span><button class="lnk" id="fcHome" type="button">Follow my boat</button></div>
@@ -709,26 +734,25 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
             <div class="wfRead" id="wfRead"><b id="wfKn">–<small>kn</small></b><span class="wfSub"><span id="wfGust"></span><span id="wfDir"></span></span></div>
             <div class="wfWhen"><div id="selHour"></div><button class="fcNow" id="nowBtn" type="button" aria-label="Back to the current hour">Now</button></div>
           </div>
-          <div class="wvRow" id="wvRow" hidden></div>
         </div>
         <div id="windFree" hidden><span id="wfWhen" hidden></span>
-          <svg id="windCurve" viewBox="0 0 270 94" style="width:100%;height:auto;margin-top:4px" aria-label="Wind speed and gusts, 12 hours either side of the selected time: drag the graph left or right to change the time"></svg>
-          <div class="src" style="margin-top:-2px;text-align:center"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span><span class="wkey wv" id="wvKey2" hidden> <i></i>waves</span> · drag the graph to change the time</div>
+          <svg id="windCurve" viewBox="0 0 270 94" aria-label="Wind speed and gusts, 12 hours either side of the selected time: drag the graph left or right to change the time"></svg>
+          <div class="src wcKey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> · drag to change the time</div>
         </div>
         <div class="venueLock" id="venueLock" hidden><p class="note" id="venueLockT"></p><button class="btn on" id="venueLockB" type="button">Sign in</button></div>
-        <div class="lbl" style="margin-top:12px">SHOW ON MAP</div>
+        <div class="lbl">SHOW ON MAP</div>
         <div class="seg pills" id="windPills"><button data-k="lFlow">Flow</button><button data-k="lColour">Shade</button></div>
         <div class="pkey"><div>Wind, knots</div><div class="ramp" id="kramp"></div><div class="ticks" id="kticks"></div></div>
         <p class="src" id="fwNote" style="margin:6px 0 0" hidden></p>
-        <div id="windVenue" style="margin-top:12px">
+        <div id="windVenue">
         <div class="mcTitle">MANUAL CONTROLS</div>
         <div class="lbl">HEIGHT <span>above the water or ground</span></div>
         <div class="seg pills" id="hts"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
         <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
-        <label class="tog" style="margin-top:12px">Model follows forecast<input type="checkbox" id="follow"></label>
-        <div class="lbl" style="margin-top:14px">WIND DIRECTION <span id="caseNote"></span></div>
+        <label class="tog">Model follows forecast<input type="checkbox" id="follow"></label>
+        <div class="lbl">WIND DIRECTION <span id="caseNote"></span></div>
         <div class="row"><div class="big" id="dirv">–</div><input type="range" id="mdir" min="0" max="359" step="1" value="292" aria-label="Wind direction in degrees (where the wind comes from)"></div>
-        <div class="lbl" style="margin-top:14px" id="refLbl">WIND SPEED <span>the model's inflow wind, 10 m</span></div>
+        <div class="lbl" id="refLbl">WIND SPEED <span>inflow wind, 10 m</span></div>
         <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Inflow wind in knots"></div>
         <p class="note" id="localNote" hidden></p>
         <div id="obsBox" hidden><label class="tog">Follow a weather station<select id="obsSel" aria-label="Weather station to follow"><option value="">Off</option></select></label>
@@ -737,7 +761,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="seg" id="cases" hidden></div>
         </div>
         <details class="info" id="modelInfo"><summary>Model info</summary>
-<p class="note" id="brandSub" style="color:var(--ink)">Sailing wind, tides and currents</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Currents: CSIRO TASSE Storm Bay model; elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
+<p class="note" id="brandSub" style="color:var(--ink)">Sailing wind</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
         </details>
       </section>
       <section class="card show" id="pTide">
@@ -759,6 +783,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <p class="note" style="margin-top:6px">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the statewide model covers all of Tasmania and Bass Strait more coarsely.</p>
         <p class="note" id="driftNote" style="margin-top:6px">Wind drift is added to the Storm Bay model only, from how its surface current followed the wind over a year.</p>
         <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
+        <p class="note" style="font-size:11px">Storm Bay currents: CSIRO TASSE Storm Bay model, CC BY 4.0.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
         </details>
         <div class="lbl" style="margin-top:14px">OCEAN CURRENTS</div>
@@ -935,7 +960,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.90.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.91.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1374,10 +1399,10 @@ function applyVenue() {                     // the Wind panel and title for the 
   $('venueLock').hidden = !!D || fcOnly;
   $('venueLockT').textContent = signedIn ? 'This wind model didn\'t load. Check your connection, or pick another model.' : 'Sign in or create a free account to use the wind models. Nornir Sea is in beta and accounts are free.';
   $('venueLockB').hidden = !!signedIn; $('venueLockB').onclick = () => openAcct();
-  $('refLbl').innerHTML = D?.wf ? (D.wf.anchor ? `WIND SPEED <span>on ${D.wf.anchor.label}, 10 m</span>` : 'WIND SPEED <span>the model\'s inflow wind, 10 m</span>') : REF0;
-  $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : fcOnly ? 'Worldwide forecast wind (ECMWF), tides and currents' : 'Sailing wind, tides and currents';
+  $('refLbl').innerHTML = D?.wf ? (D.wf.anchor ? `WIND SPEED <span>on ${D.wf.anchor.label}, 10 m</span>` : 'WIND SPEED <span>inflow wind, 10 m</span>') : REF0;
+  $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : fcOnly ? 'Worldwide forecast wind' : 'Sailing wind';
   $('brandCredit').innerHTML = D && !D.wf ? CREDIT0 : (D?.wf ? 'Wind: Windfield model (PALM over Copernicus DEM, ESA WorldCover). ' : '')
-    + 'Currents: CSIRO TASSE Storm Bay model (CC BY 4.0); elsewhere CSIRO AUSTEn national tidal model (CC BY-SA 4.0). Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred"></span>.';
+    + 'Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred"></span>.';
   for (const el of document.querySelectorAll('.mapcred')) el.textContent = MB.on ? 'Mapbox, OpenStreetMap, OpenSeaMap, Mapzen terrain' : 'OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain';
   venueMenu();
 }
@@ -2905,7 +2930,7 @@ function windGraph(svg, id, withTide) {
     + (fillW ? `<path d="${fillW}" fill="url(#${id}W)" opacity=".16"/>` : '')
     + `<path d="${path(G)}" fill="none" stroke="url(#${id}G)" stroke-width="1.6" stroke-dasharray="4 3"/>`
     + `<path d="${path(W)}" fill="none" stroke="url(#${id}W)" stroke-width="2.4"/>`
-    + waveLine(t0, span, n, X)
+    + (id === 'wc' ? '' : waveLine(t0, span, n, X))      // (1.91.0) the Wind panel's graph is wind only
     + (withTide ? tideLine(t0, span, n, X) + stripRead(nowX, VW) : '')
     + `<path d="M${nowX} 2V76" style="stroke:var(--sig)" stroke-width="2"/>` + (w != null ? `<circle cx="${nowX}" cy="${Y(w)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>` : '');
 }
@@ -3129,17 +3154,8 @@ function selectHour(i, scroll) {
   if (scroll || dial) $('hours').querySelector(`.hr[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: dial ? 'center' : 'nearest', behavior: scroll ? 'smooth' : 'auto' });
   fwUpdate(); tidePanel(); paintField(); updateReadouts();
 }
-function wavePanel(h) {                    // the waves for the selected hour, under the wind reading
-  const on = featOk('waves') && FC.hours.some(x => x.wv), w = on && h && h.wv, el = $('wvRow');
-  $('wvKey').hidden = $('wvKey2').hidden = !on;
-  if (!w || w.h == null) { el.hidden = !on; el.innerHTML = on ? 'WAVES <b>–</b> no wave forecast for this hour' : ''; return; }
-  const arr = d => d == null ? '' : `<span class="wvArr">${arrowSvg(d, 'currentColor')}</span>`;
-  const part = (nm, q) => q && q[0] != null && q[0] >= 0.05 ? `${nm} ${q[0].toFixed(1)} m${q[2] != null ? ` ${Math.round(q[2])} s` : ''}${q[1] != null ? ` from ${pt(q[1])}` : ''}` : '';
-  const parts = [part('swell', w.sw), part('2nd swell', w.s2), part('wind waves', w.ww)].filter(Boolean);
-  el.hidden = false;
-  el.innerHTML = `WAVES <b>${w.h.toFixed(1)} m</b>${w.p != null ? ` · ${Math.round(w.p)} s` : ''}${w.d != null ? ` · from ${d3(w.d)}° ${pt(w.d)} ${arr(w.d)}` : ''}`
-    + (parts.length ? `<br>${parts.join(' · ')}` : '');
-  el.title = 'Open-Meteo marine forecast at about ' + (FC.wvAt ? fmtLL(FC.wvAt) : 'the nearest wave model point') + '. Coarse near the coast and inside rivers and bays.';
+function wavePanel(h) {                    // (1.91.0) the Wind panel is wind only: waves show on the hour strip's graph and cards
+  $('wvKey').hidden = !(featOk('waves') && FC.hours.some(x => x.wv));
 }
 function windFree(h, f) {                   // the Wind panel: the forecast for the hour, and the wind graph around it
   wavePanel(h);
