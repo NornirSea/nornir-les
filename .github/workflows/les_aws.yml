@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "run, status, collect or stop"
+        description: "run, status, collect, stop or remap (rebuild the wind maps from a finished run's saved output)"
         default: "status"
       direction:
         description: "run: direction key (N, NNE ... NNW)"
@@ -194,6 +194,28 @@ jobs:
             aws ec2 describe-instances --instance-ids "$ID" --query 'Reservations[0].Instances[0].[InstanceId,State.Name,InstanceType,LaunchTime,StateReason.Message]' --output text 2>&1 || true
           fi
           case "$ACTION" in
+            remap)
+              # rebuild maps.npz and map_10m.png from the run's saved map output with the current post_case.py (no PALM);
+              # the 1.3 GB download from S3 is the only cost (about US$0.15)
+              pip install --quiet numpy scipy netCDF4 matplotlib || exit 1
+              mkdir -p rb/build rb/job/OUTPUT rb/out
+              aws s3 cp "$S3/build.tgz" rb/build.tgz --only-show-errors && tar -xzf rb/build.tgz -C rb/build || { echo "no build.tgz"; exit 1; }
+              MAIN=rb/build; [ -d rb/build/main ] && MAIN=rb/build/main
+              RUN=$(python3 -c "import json; print(json.load(open('$MAIN/case.json'))['run'])")
+              aws s3 cp "$S3/output/${RUN}_masked_M001.000.nc" rb/job/OUTPUT/ --only-show-errors || { echo "no map output on S3"; exit 1; }
+              ls -la rb/job/OUTPUT
+              python3 scripts/post_case.py "$MAIN" rb/job rb/out --maps-only > rb/out/remap.log 2>&1; RC=$?
+              cat rb/out/remap.log; [ $RC -eq 0 ] && [ -s rb/out/maps.npz ] || { echo "remap failed"; exit 1; }
+              aws s3 cp "$S3/launch.json" rb/launch.json --only-show-errors
+              DEST=$(python3 -c "import json; l=json.load(open('rb/launch.json')); print(f\"results/{l['region']}/{l['direction']}\" + ('' if l.get('scale', '1') == '1' else f\"_s{l['scale']}\"))")
+              mkdir -p "$DEST" && cp rb/out/maps.npz rb/out/map_10m.png rb/out/remap.log "$DEST/"
+              aws s3 cp rb/out/maps.npz "$S3/results/maps.npz" --only-show-errors; aws s3 cp rb/out/map_10m.png "$S3/results/map_10m.png" --only-show-errors
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add "$DEST"
+              git commit -m "Regional LES maps rebuilt: $KEY" || echo "nothing to commit"
+              git pull --rebase --quiet && git push
+              ;;
             status)
               echo "== status"; aws s3 cp "$S3/status.txt" - 2>/dev/null || echo "(no status yet - the machine is still setting up)"
               echo "== end of the PALM log"; aws s3 cp "$S3/log_tail.txt" - 2>/dev/null | grep -v '^\s*$' | tail -40 || true

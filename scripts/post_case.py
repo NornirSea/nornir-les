@@ -155,9 +155,27 @@ def gust_maps(info, build, job, out, res, u10):
 
 
 MAP_HEIGHTS = (10.0, 30.0, 50.0)       # the heights the app offers
+Z0_LAND = 0.3                           # land roughness for the wind under the top map level: bush, farms and towns (m)
 
 
-def at_heights(U, V, dz, targets=MAP_HEIGHTS):
+def land_from_top(U, V, zs, out, land, z0=Z0_LAND):
+    """(20 Dec 2026) Over land the model's lowest layers are not usable: on a 40 m grid the hills are 40 m steps, and
+    the first layers sit against them (and in the ground's drag), so the wind there is near calm (SE run 19 Dec: land
+    median 0.05 of the inflow at 10 m). Over land, each map height takes the top map level's wind (100 m on a 40 m grid,
+    clear of the steps; it still carries the ridges and the shelter behind hills), brought down with the log profile over
+    rough ground: speed x ln(z / z0) / ln(z_top / z0), in the top level's direction. Water is left as it is."""
+    if land is None or U.shape[0] < 3 or land.shape != U.shape[1:]:
+        return out
+    zt = zs[-1]
+    for i, z in enumerate(out["z"]):
+        if z > zt + 1e-6:
+            continue
+        f = math.log(z / z0) / math.log(zt / z0)
+        out["U"][i] = np.where(land, U[-1] * f, out["U"][i]); out["V"][i] = np.where(land, V[-1] * f, out["V"][i])
+    return out
+
+
+def at_heights(U, V, dz, targets=MAP_HEIGHTS, land=None):
     """The map levels are the model's first grid levels above the ground: (k - 0.5) * dz for k = 1, 2, 3 (20, 60 and
     100 m on a 40 m grid; 10, 30 and 50 m on a 20 m grid). -> U, V at the app's heights (10, 30, 50 m) and those heights.
     Between levels: each wind component interpolated in log(height). Below the first level (10 m on a 40 m grid): the
@@ -185,11 +203,16 @@ def at_heights(U, V, dz, targets=MAP_HEIGHTS):
             Uo.append(U[k] + (U[k + 1] - U[k]) * t); Vo.append(V[k] + (V[k + 1] - V[k]) * t)
         out.append(z)
     print(f"  map levels {', '.join(f'{z:.0f}' for z in zs)} m -> {', '.join(f'{z:.0f}' for z in out)} m")
+    if land is not None:
+        o = land_from_top(U, V, zs, dict(U=Uo, V=Vo, z=out), land)
+        Uo, Vo = o["U"], o["V"]
+        print(f"  over land: from the {zs[-1]:.0f} m level with z0 {Z0_LAND} m")
     return np.array(Uo), np.array(Vo), out
 
 
 def main():
     build, job, out = sys.argv[1:4]
+    maps_only = "--maps-only" in sys.argv[4:]          # rebuild maps.npz and the map image only (from a saved run)
     os.makedirs(out, exist_ok=True)
     global NEST
     info = json.load(open(os.path.join(build, "case.json")))
@@ -206,7 +229,7 @@ def main():
     # ---------------- sensors: instantaneous masks every 2 s
     inst = {mask_number(f): f for f in mask_files(job, av=False)}
     print("instantaneous mask files:", {k: os.path.basename(v) for k, v in inst.items()})
-    for s in info["sensors"]:
+    for s in ([] if maps_only else info["sensors"]):
         m = s.get("mask")
         if m is None or m not in inst:
             print(f"  {s['name']}: no mask output")
@@ -261,9 +284,9 @@ def main():
             U, V = U[None], V[None]
         print(f"  {U.shape[0]} time(s) in the map file")
         U, V = np.nanmean(U, axis=0), np.nanmean(V, axis=0)       # time mean
-        U, V, zlev = at_heights(U, V, float(info["dz"]))
-        spd, dirn, _, _ = geo(U, V, fr)
         water = np.load(os.path.join(build, wfile))
+        U, V, zlev = at_heights(U, V, float(info["dz"]), land=(water < 0.5) if water.shape == U.shape[1:] else None)
+        spd, dirn, _, _ = geo(U, V, fr)
         ratio = spd / u10
         np.savez_compressed(os.path.join(out, "maps.npz"), speed_ratio=ratio.astype(np.float32),
                             direction=dirn.astype(np.float32), water=water.astype(np.float32),
@@ -274,6 +297,10 @@ def main():
             if wm.any():
                 print(f"  {zl} m above water: speed ratio median {np.nanmedian(r[wm]):.2f}, "
                       f"10-90% {np.nanpercentile(r[wm], 10):.2f}-{np.nanpercentile(r[wm], 90):.2f}")
+            lm = (water < 0.5) & np.isfinite(r)
+            if lm.any():
+                print(f"  {zl} m above land:  speed ratio median {np.nanmedian(r[lm]):.2f}, "
+                      f"10-90% {np.nanpercentile(r[lm], 10):.2f}-{np.nanpercentile(r[lm], 90):.2f}")
         try:
             import matplotlib; matplotlib.use("Agg")
             import matplotlib.pyplot as plt
@@ -292,6 +319,8 @@ def main():
         nc.close()
     else:
         res["notes"].append("no map output")
+    if maps_only:
+        return
 
     if nested:
         rs = [f for f in mask_files(job, av=False, nest="") if mask_number(f) == 1]
