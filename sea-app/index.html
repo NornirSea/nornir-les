@@ -935,7 +935,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.89.3', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.90.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2310,59 +2310,27 @@ function makeMap() {
 // particles: white over water, dark over land (light maps)
 const motionOK = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!motionOK) $('lFlow').checked = false;
-let P = [], TP = [];
-// tide flow lines: each particle drifts with the current (positions in Mercator units, so the lines stay put on the map
-// when you pan) and its line is its own path over the last ~2 s, redrawn from scratch every frame: nothing is left behind
-// when the time, the model or the view changes. Fewer, slower lines on small screens.
-// (1.67.0) points every 0.12 s, drawn as curves through their midpoints so lines bend smoothly instead of in 11-20 px
-// straight pieces; 1.5x faster on screen, a little more again when zoomed out to the whole coast
-// (1.86.0) shorter lines (12 points, about 1.4 s of travel, was 20) and more of them, so the whole view is covered
-const TF = { n: () => Math.round(Math.min(850, Math.max(180, W * H / 1300))), every: .12, keep: 12, pxs: 100, key: '', view: '', z: null, wp: '' };
+let P = [];
+// map helpers for the wave dashes (positions in Mercator units, so they stay put on the map when you pan)
 const tWorld = () => 512 * 2 ** map.getZoom(), tOrigin = () => maplibregl.MercatorCoordinate.fromLngLat(map.unproject([0, 0]));
 const tLL = p => [p.mx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * p.my))) * 180 / Math.PI];
-function tAdv(p, dt, wd, uvf = flowUV) {          // move one particle along the current; -> its speed in knots, or null off the model
-  const uv = uvf(...tLL(p)); if (!uv) return null;
-  const sp = Math.hypot(uv[0], uv[1]), kt = sp * 1.944, zb = 1 + .06 * Math.min(5, Math.max(0, 9 - map.getZoom()));
-  // speed on screen close to proportional to the current (kt^0.8), and slower still below 0.15 kn: near-still water gives
-  // short, slow lines and a strong stream long ones
-  if (sp > 1e-4) { const d = TF.pxs * zb * Math.pow(Math.min(kt, 3), .8) * Math.sqrt(Math.min(1, kt / .15)) * dt / wd; p.mx += uv[0] / sp * d; p.my -= uv[1] / sp * d; }
-  return kt;
-}
-// a new line on the water, its trail already grown (it fades in). Only where the model has a current, and more often where
-// the current is strong enough to see: scattering lines evenly put most of them in near-still water or off the model, where
-// they were hardly visible, so the view took 6-12 s to fill
-function tRespawn(p, o, wd, uvf = flowUV) {
-  let x = 0, y = 0;
-  for (let k = 0; k < 24; k++) { x = Math.random() * W; y = Math.random() * H; if (!isWater(x, y)) continue;
-    const uv = uvf(...tLL({ mx: o.x + x / wd, my: o.y + y / wd })); if (!uv) continue;
-    if (Math.random() < .55 + .45 * Math.min(1, Math.hypot(uv[0], uv[1]) * 1.944 / .3)) break; }    // (1.86.0) spread more evenly: slow water gets lines too (was .2 + .8)
-  p.mx = o.x + x / wd; p.my = o.y + y / wd; p.h = [p.mx, p.my]; p.acc = 0; p.age = 0; p.stop = 0; p.kt = 0; p.fi = .25; p.fo = 1; p.life = 6 + Math.random() * 6;
-  for (let k = 1; k < TF.keep; k++) { const q = { mx: p.mx, my: p.my }; if (tAdv(q, TF.every, wd, uvf) == null) break;
-    // the grown trail stops at the shore too (it used to run on over a headland and was only hidden by the clip)
-    const sx = (q.mx - o.x) * wd, sy = (q.my - o.y) * wd; if (!isWater(sx, sy)) { p.stop = 1; break; }
-    p.mx = q.mx; p.my = q.my; p.h.push(p.mx, p.my); }
-  if (p.stop) { p.fo = .5; p.life = 1.5; }
-}
-// the flow lines for the tidal currents (Tide panel) and the ocean currents (Sea panel), on the same sheet, cut at the shore
-const CF = { key: '', view: '', z: null, wp: '' }; let CP = [];
-const oceanUV = (lon, lat) => glAt(GL.currents, lon, lat);
 function tideFlow(dt) {
   tx2.setTransform(dpr, 0, 0, dpr, 0, 0); tx2.clearRect(0, 0, W, H);
-  const tOn = $('lTFlow').checked, wOn = $('lWFlow').checked && featOk('waves') && GL.waves.meta && GL.waves.k >= 0;
-  if (!tOn) TP = []; if (!wOn) WP2 = [];
-  if (!(tOn || wOn) || !W || !map) return;
+  const wOn = $('lWFlow').checked && featOk('waves') && GL.waves.meta && GL.waves.k >= 0;
+  if (!wOn) WP2 = [];
+  if (!wOn || !W || !map) return;
   const moving = map.isMoving(), z = map.getZoom(); if (!moving) { waterAt(); tideFlow.z = z; }
   if (moving && tideFlow.z != null && Math.abs(z - tideFlow.z) > .03) return;      // zooming: none, until the map stops
-  if (tOn) TP = flowRun(dt, moving, TP, TF, flowUV, S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur, $('lTShade').checked);
   if (wOn) waveCrests(dt, moving);
   if (WLA && !moving) { tx2.globalAlpha = 1; tx2.globalCompositeOperation = 'destination-in'; tx2.drawImage(wl2, 0, 0, W, H); tx2.globalCompositeOperation = 'source-over'; }
   tx2.globalAlpha = 1;
 }
-// ocean current flow (1.87.0), the way Windy draws currents: thousands of tiny particles over the whole sea, each leaving a
-// short fading streak (the streak canvas fades a little every frame), moving at a speed on screen set by the current and
-// the same at every zoom, so a zoomed-out view is evenly full like a zoomed-in one. Brighter where the current is stronger;
-// they stop at the shore. (1.81.0-1.86.0 used the tide's long lines, which left big gaps when zoomed out.)
-const OF = { P: [], clear: 1, key: '' }, OUV = new Float32Array(2);
+// current flow lines, the way Windy draws currents (ocean 1.87.0; the tide's flow the same from 1.90.0): thousands of tiny
+// particles over the water, each leaving a short fading streak (the streak canvas fades a little every frame), moving at
+// a speed on screen set by the current and the same at every zoom, so a zoomed-out view is evenly full like a zoomed-in
+// one. Brighter where the current is stronger; they stop at the shore. ONE engine draws every current layer - the tidal
+// currents (Tide, Flow) and the ocean currents (Sea, Flow) - so any change here changes them all alike.
+const OF = { clear: 1, f: 0, sets: { tide: { P: [] }, ocean: { P: [] } } }, OUV = new Float32Array(2);
 function cuTileUV(t, h) {               // east, north (m/s) for one hour of a current tile, NaN on land, worked out once
   t.uv = t.uv || []; if (t.uv[h]) return t.uv[h];
   const f = GL.currents.meta.fields, n2 = t.n * t.n, o = h * 2 * n2, b = t.b, e = new Float32Array(n2), nn = new Float32Array(n2);
@@ -2390,25 +2358,58 @@ function cuAt(lon, lat) {               // -> OUV filled with east, north m/s, o
   }
   return false;
 }
-function oceanFlow() {
-  const on = $('lCFlow').checked && featOk('currents') && GL.currents.meta && GL.currents.k >= 0 && W && map;
-  if (!on || map.isMoving()) { if (OF.clear || !on) { ccx.setTransform(1, 0, 0, 1, 0, 0); ccx.clearRect(0, 0, cc.width, cc.height); OF.clear = on ? 1 : 0; OF.P = []; } return; }
-  const key = GL.currents.meta.run + '|' + GL.currents.k; if (OF.key !== key) { OF.key = key; OF.P = []; OF.clear = 1; }
+// the tidal currents for the streaks, sampled on a 5 px screen grid (worked out a cell at a time, as particles reach it,
+// and blended between cells): the tide model's own lookup is too slow for thousands of particles every frame
+const TFG = { key: '', s: 5, cw: 0, ch: 0, u: null, v: null, st: null, V: null };
+function tgCell(q, i, j) {
+  if (!TFG.st[q]) { const uv = flowUV(...TFG.V.toLL(i * TFG.s, j * TFG.s)); if (uv) { TFG.u[q] = uv[0]; TFG.v[q] = uv[1]; TFG.st[q] = 1; } else TFG.st[q] = 2; }
+  return TFG.st[q] === 1;
+}
+function tideAt(lon, lat, x, y) {        // -> OUV filled with east, north m/s, or false (land, off the tide model)
+  const fx = x / TFG.s, fy = y / TFG.s, i = Math.floor(fx), j = Math.floor(fy);
+  if (i < 0 || j < 0 || i >= TFG.cw - 1 || j >= TFG.ch - 1) return false;
+  const a = fx - i, c = fy - j, q = j * TFG.cw + i; let w = 0, se = 0, sn = 0, ww;
+  ww = (1 - a) * (1 - c); if (ww > 0 && tgCell(q, i, j)) { se += TFG.u[q] * ww; sn += TFG.v[q] * ww; w += ww; }
+  ww = a * (1 - c); if (ww > 0 && tgCell(q + 1, i + 1, j)) { se += TFG.u[q + 1] * ww; sn += TFG.v[q + 1] * ww; w += ww; }
+  ww = (1 - a) * c; if (ww > 0 && tgCell(q + TFG.cw, i, j + 1)) { se += TFG.u[q + TFG.cw] * ww; sn += TFG.v[q + TFG.cw] * ww; w += ww; }
+  ww = a * c; if (ww > 0 && tgCell(q + TFG.cw + 1, i + 1, j + 1)) { se += TFG.u[q + TFG.cw + 1] * ww; sn += TFG.v[q + TFG.cw + 1] * ww; w += ww; }
+  if (w < .25) return false;
+  OUV[0] = se / w; OUV[1] = sn / w; return true;
+}
+function curFlows() {
+  const tOn = $('lTFlow').checked && !!(TD || TT), cOn = $('lCFlow').checked && featOk('currents') && GL.currents.meta && GL.currents.k >= 0;
+  const on = (tOn || cOn) && W && map, T = OF.sets.tide, O = OF.sets.ocean;
+  if (!on || map.isMoving()) { if (OF.clear || !on) { ccx.setTransform(1, 0, 0, 1, 0, 0); ccx.clearRect(0, 0, cc.width, cc.height); OF.clear = on ? 1 : 0; T.P = []; O.P = []; } return; }
+  if (!tOn) T.P = []; if (!cOn) O.P = [];
   waterAt();
-  const V = fwView(), n = Math.round(Math.min(5500, Math.max(1000, W * H / 200))), light = $('lCShade').checked || $('lWShade').checked || $('lColour').checked || darkMap();
+  // both on: they share the particles (each gets 60%), so the frame takes no longer and the water isn't twice as busy
+  const V = fwView(), n = Math.round(Math.min(5500, Math.max(1000, W * H / 200)) * (tOn && cOn ? .6 : 1));
+  if (tOn) {                             // a new time, tide model or view: the tide grid starts afresh (the streaks carry on along the new current)
+    const gk = [S.t, TMODEL, $('lDrift').checked, S.kn, S.cur, TT ? 1 : 0, V.a.x, V.a.y, V.c.x, V.c.y, W, H].join('|');
+    if (TFG.key !== gk) { TFG.key = gk; TFG.V = V; TFG.cw = Math.ceil(W / TFG.s) + 2; TFG.ch = Math.ceil(H / TFG.s) + 2;
+      TFG.u = new Float32Array(TFG.cw * TFG.ch); TFG.v = new Float32Array(TFG.cw * TFG.ch); TFG.st = new Uint8Array(TFG.cw * TFG.ch); }
+  }
+  // white over the tide, current or wave shading and on dark maps; dark navy otherwise - over the wind shading too, so the
+  // current stands apart from the white wind streaks (1.90.0; the ocean streaks were white there before)
+  const light = $('lTShade').checked || $('lCShade').checked || $('lWShade').checked || darkMap();
   const ink = light ? '255,255,255' : '10,37,64';
-  const spawn = p => { for (let t = 0; t < 6; t++) { p.x = Math.random() * W; p.y = Math.random() * H; if (!isWater(p.x, p.y)) continue;
-      [p.lon, p.lat] = V.toLL(p.x, p.y); if (cuAt(p.lon, p.lat)) break; } p.age = (Math.random() * 50) | 0; };
-  while (OF.P.length < n) { const p = {}; spawn(p); OF.P.push(p); } if (OF.P.length > n) OF.P.length = n;
+  const sets = []; if (tOn) sets.push([T, tideAt]); if (cOn) sets.push([O, (lon, lat) => cuAt(lon, lat)]);
+  // a particle that finds no current where it lands (off the model, mostly) waits a few frames before trying again, so a
+  // view that is mostly land or off the model isn't searched thousands of times a frame
+  const spawn = (p, at) => { for (let t = 0; t < 6; t++) { p.x = Math.random() * W; p.y = Math.random() * H; if (!isWater(p.x, p.y)) continue;
+      [p.lon, p.lat] = V.toLL(p.x, p.y); if (at(p.lon, p.lat, p.x, p.y)) { p.age = (Math.random() * 50) | 0; p.wait = 0; return; } }
+    p.wait = 10 + ((Math.random() * 20) | 0); };
+  for (const [St, at] of sets) { while (St.P.length < n) { const p = {}; spawn(p, at); St.P.push(p); } if (St.P.length > n) St.P.length = n; }
   const reps = OF.clear ? 14 : 1;               // straight after a move: the streaks are there at once, full length
   ccx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (OF.clear) { ccx.clearRect(0, 0, W, H); OF.clear = 0; }
   for (let r = 0; r < reps; r++) {
     ccx.globalCompositeOperation = 'destination-out'; ccx.fillStyle = 'rgba(0,0,0,.038)'; ccx.fillRect(0, 0, W, H); ccx.globalCompositeOperation = 'source-over';
     const bins = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
-    for (const p of OF.P) {
-      if (p.age++ > 60 || !cuAt(p.lon, p.lat)) { spawn(p); continue; }
-      const [x0, y0] = V.toXY(p.lon, p.lat); if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5 || !isWater(x0, y0)) { spawn(p); continue; }
+    for (const [St, at] of sets) for (const p of St.P) {
+      if (p.wait) { if (--p.wait === 0) spawn(p, at); continue; }
+      if (p.age++ > 60) { spawn(p, at); continue; }
+      const [x0, y0] = V.toXY(p.lon, p.lat); if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5 || !isWater(x0, y0) || !at(p.lon, p.lat, x0, y0)) { spawn(p, at); continue; }
       const e = OUV[0], nn = OUV[1], s = Math.hypot(e, nn), kt = s * 1.944; if (s < 1e-4) continue;
       const st = .128 + .544 * Math.min(3, kt),   // (1.87.4) 20% slower again than 1.87.3 (.16 + .68 kt), streaks kept as long by fading slower
        x1 = x0 + e / s * st, y1 = y0 - nn / s * st; [p.lon, p.lat] = V.toLL(x1, y1);
@@ -2457,69 +2458,6 @@ function waveCrests(dt, moving) {
   for (const [lv, P] of back) { tx2.strokeStyle = `rgba(${ink},${(lv / 10 * .35).toFixed(2)})`; tx2.lineWidth = 2.2; tx2.stroke(P); }
   for (const [lv, P] of front) { tx2.strokeStyle = `rgba(${ink},${(lv / 10 * .9).toFixed(2)})`; tx2.lineWidth = 1.6; tx2.stroke(P); }
 }
-function flowRun(dt, moving, TP, St, uvf, key, shaded) {
-  // while the map is moving, the water outline isn't rebuilt every frame (that was what slowed panning and zooming):
-  // the lines stand still and ride along with the map (they used to keep flowing with no shoreline check, so they could
-  // run onto the land), and are sorted out once it stops
-  const wd = tWorld(), o = tOrigin(), z = map.getZoom();
-  if (St.key !== key) { St.key = key; TP = []; }                 // new time or model: start the lines afresh
-  if (!moving) {
-    const view = o.x.toFixed(7) + ',' + o.y.toFixed(7) + ',' + z.toFixed(3);
-    if (St.view && St.view !== view) {
-      // zoomed: spread every line over the new view at once. Panned: keep the lines still on screen and only move the
-      // ones left off it (all of them jumping at once looked like a flicker)
-      const zoomed = St.z == null || Math.abs(z - St.z) > .25;
-      for (const p of TP) { const sx = (p.mx - o.x) * wd, sy = (p.my - o.y) * wd;
-        if (zoomed || sx < 0 || sy < 0 || sx > W || sy > H) { tRespawn(p, o, wd, uvf); if (zoomed) { p.age = Math.random() * p.life * .7; p.fi = .05; } } }
-      St.z = z;
-    } else if (St.z == null) St.z = z;
-    // the map's coastline for a new area can arrive a moment after the map stops (or not at all at first, when every
-    // point counts as water): each time more arrives, any line now on land moves to the water
-    if (St.wp !== WPkey) for (const p of TP) { const sx = (p.mx - o.x) * wd, sy = (p.my - o.y) * wd;
-      if (!isWater(sx, sy)) tRespawn(p, o, wd, uvf); }
-    St.view = view; St.wp = WPkey;
-  }
-  const n = TF.n(); while (TP.length < n) { const p = {}; tRespawn(p, o, wd, uvf); p.age = Math.random() * p.life; TP.push(p); } TP.length = n;
-  const bins = {};
-  for (const p of TP) {
-    const sx_ = (p.mx - o.x) * wd, sy_ = (p.my - o.y) * wd, off = sx_ < -60 || sy_ < -60 || sx_ > W + 60 || sy_ > H + 60;
-    if (moving) { if (off) continue; }                              // off screen while moving: wait for the map to stop
-    else if ((p.age += dt) > p.life || off) { tRespawn(p, o, wd, uvf); continue; }
-    let kt = p.kt || 0;
-    if (!p.stop && !moving) {                        // reaching the shore or the model's edge: stop and fade out, don't vanish
-      kt = isWater(sx_, sy_) ? tAdv(p, dt, wd, uvf) : null;
-      if (kt != null && !isWater((p.mx - o.x) * wd, (p.my - o.y) * wd)) kt = null;     // this step would end on land
-      if (kt == null) { p.stop = 1; p.fo = .5; p.life = Math.min(p.life, p.age + .5); kt = p.kt || 0; } else p.kt = kt;
-    }
-    if (!moving && (p.acc += dt) >= TF.every) { p.acc = 0; p.h.push(p.mx, p.my); if (p.h.length > TF.keep * 2) p.h.splice(0, 2); }
-    // brightness: fades in and out smoothly, along the line by each point's real age, and gently in near-still water
-    // (a hard cut-off at a speed made slow lines blink on and off)
-    const slow = Math.min(1, Math.max(0, (kt - .02) / .06)), fade = Math.min(1, p.age / p.fi, Math.max(0, p.life - p.age) / p.fo) * slow * slow * (3 - 2 * slow)
-      * (.65 + .35 * Math.min(1, kt / .5));                        // and a little fainter in slow water (1.86.0: was .45 + .55)
-    if (fade <= 0) continue;
-    // the line through its recorded points and its head, drawn as curves through the midpoints of its pieces (each piece
-    // from one midpoint to the next, bending at the recorded point between), so it has no corners
-    const pts = p.h.length / 2, c = 0, span = (TF.keep - 1) * TF.every;
-    const X = i => ((i < pts ? p.h[2 * i] : p.mx) - o.x) * wd, Y = i => ((i < pts ? p.h[2 * i + 1] : p.my) - o.y) * wd;
-    let mx0 = X(0), my0 = Y(0);
-    for (let i = 1; i <= pts; i++) {
-      const age = i < pts ? (pts - 1 - i) * TF.every + p.acc : 0;   // how long ago this piece's newer end was recorded
-      const a = Math.round(fade * Math.max(0, 1 - age / span) * 12);
-      const xb = X(i), yb = Y(i), last = i === pts, xa = X(i - 1), ya = Y(i - 1);
-      const mx1 = last ? xb : (xa + xb) / 2, my1 = last ? yb : (ya + yb) / 2;
-      if (a > 0) { const k = c * 16 + a, P2 = bins[k] || (bins[k] = new Path2D()); P2.moveTo(mx0, my0);
-        if (i === 1) P2.lineTo(mx1, my1); else P2.quadraticCurveTo(xa, ya, mx1, my1); }
-      mx0 = mx1; my0 = my1;
-    }
-  }
-  // over the shading: white. Without it: one colour that stands out from the sea (dark navy on the light map, white on
-  // the dark and satellite maps); the colour by speed was lost on blue water
-  const darkMap = mapStyle() !== 'positron' || document.documentElement.classList.contains('night');
-  const ink = shaded || darkMap ? '#fff' : '#0a2540';
-  tx2.lineCap = 'butt'; tx2.lineJoin = 'miter'; tx2.lineWidth = shaded ? 1.4 : 1.7; tx2.strokeStyle = ink;
-  for (const k in bins) { tx2.globalAlpha = .92 * ((k % 16) / 12); tx2.stroke(bins[k]); }
-  return TP;
-}
 const respawn = p => { const v = C[S.cur].valid, g = v[(Math.random() * v.length) | 0]; p.x = g % nx + Math.random(); p.y = ((g / nx) | 0) + Math.random(); p.age = (Math.random() * 30) | 0; };
 const seed = () => { P = Array.from({ length: 5000 }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
 // (1.85.0) after the map moves or zooms the wind streaks are wiped; when it stops they come back at once, full length
@@ -2533,7 +2471,7 @@ function step() {
     fwFlow(venueFlow);
   }
   const now = performance.now(); tideFlow(Math.min(.05, (now - (step.last || now)) / 1000)); step.last = now;
-  oceanFlow();
+  curFlows();
   requestAnimationFrame(step);
 }
 function venueStep() {
@@ -3304,7 +3242,7 @@ var GLN = 0; function glNoteSoon() { clearTimeout(GLN); GLN = setTimeout(glUI, 3
 $('lTShade').onchange = () => { draw(); updLegend(); };
 $('lDrift').onchange = () => { draw(); updateReadouts(); };
 const clearP = () => { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); };
-$('lFlow').onchange = () => { clearP(); updLegend(); }; $('lTFlow').onchange = () => { TP = []; };
+$('lFlow').onchange = () => { clearP(); updLegend(); }; $('lTFlow').onchange = () => { OF.sets.tide.P = []; };
 // on/off buttons in the Wind and Tide panels drive the hidden switches; choices are remembered
 const PILLS = { lFlow: motionOK, lArrows: false, lColour: true, lTide: false, lTFlow: motionOK, lTShade: false, lDrift: true, lWShade: false, lWArr: false, lCShade: false, lCArr: false, lCFlow: false, lWFlow: false };
 const pillKey = k => k === 'lTShade' ? 'L2_lTShade' : k === 'lTFlow' ? 'L2_lTFlow' : 'L_' + k;    // tide shade started off again once; (1.81.0) tide flow lines on again once, in place of the arrows
@@ -3330,7 +3268,7 @@ function tModelLock() {                          // the Storm Bay model comes wi
 }
 $('tModel').value = TMODEL;
 const driftNote = () => { $('driftNote').hidden = TMODEL === 'tas'; };
-$('tModel').onchange = () => { TMODEL = $('tModel').value; store('tModel', TMODEL); driftNote(); TP = []; draw(); updateReadouts(); };
+$('tModel').onchange = () => { TMODEL = $('tModel').value; store('tModel', TMODEL); driftNote(); draw(); updateReadouts(); };
 driftNote(); updLegend();
 // ---------- map buttons
 $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut(); $('fitBtn').onclick = fitView;
