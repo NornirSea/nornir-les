@@ -192,7 +192,7 @@ def main():
         # nearest sea value up to FILL cells (about 30 km) into them; the app cuts the result to the real coastline.
         if fill is None:
             from scipy.ndimage import distance_transform_edt
-            land = ~np.isfinite(ux)
+            land = ~(np.isfinite(ux) & np.isfinite(vy))      # u and v sit on different points of the model grid: their land differs
             dist, (iy, ix) = distance_transform_edt(land, return_indices=True)
             m = land & (dist <= FILL); fill = (m, iy[m], ix[m]); del dist, iy, ix
             print(f"  filling {int(m.sum())} coastal model-land cells from the nearest sea", flush=True)
