@@ -1,3 +1,8 @@
+## Data jobs (20 Dec 2026): coastal fill stays out of lakes
+- New `scripts/sea_mask.py` and a manual workflow (`sea_mask.yml`, free) build `data/sea_mask_025.npz` (13 kB): which 0.25-degree squares of the world contain any real sea, from the Natural Earth 1:10m ocean (public domain, worldwide). Built once; re-run only if the source changes.
+- `world_waves.py` and `world_currents.py` now carry sea values in only to squares that touch the sea, so estuaries and bays keep their values and inland lakes stay blank. Checked on the live run: Lake Pedder (was 2.1 m of Southern Ocean swell) and Great Lake now blank; Storm Bay, the Derwent off Hobart, the Channel, Frederick Henry Bay and the Tamar mouth still filled. The upper Derwent (New Norfolk) is blank in the detail tiles.
+- No app change: same speed and download size (world wave tiles 14.0 MB per run, currents 17.7 MB, about as before).
+
 ## Data jobs (20 Dec 2026): waves reach the coast
 - `world_waves.py`: the wave model's cells are about 20-28 km, so it had no values within about a cell of the coast (inner Storm Bay, the Derwent, the Channel were blank). The nearest sea value (height, direction and period, not reduced) is now carried up to 3 cells in; the app cuts it to the map's water. Lakes within about 3 cells of the sea can pick up sea waves too.
 
