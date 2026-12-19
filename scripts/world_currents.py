@@ -22,6 +22,7 @@ from world_wind import get, q, qd, pack, REGIONS, L1, L2
 S3 = "https://noaa-nws-rtofs-pds.s3.amazonaws.com"
 NONE = 255
 STEP = 0.02                                   # m/s per byte step: up to 5.08 m/s
+FILL = 5                                      # model cells the sea values are carried in over the model's land
 WANT = ("u_btrop", "v_btrop", "u-vel.", "v-vel.")
 
 
@@ -182,8 +183,20 @@ def main():
             open(os.path.join(dd, f"{tx}_{ty}.bin"), "wb").write(z); sizes[lv] += len(z); files += 1
         buf.clear()
 
+    fill = None
     for i, s in enumerate(steps):
         ux, vy = fetch(s)
+        # the ocean model's coastline is coarse (about 7 km cells): cells along the shore, narrow channels and shallow
+        # bays count as land there, which left blank blocks around islands (Banks Strait, the Furneaux Group). Carry the
+        # nearest sea value up to FILL cells (about 30 km) into them; the app cuts the result to the real coastline.
+        if fill is None:
+            from scipy.ndimage import distance_transform_edt
+            land = ~np.isfinite(ux)
+            dist, (iy, ix) = distance_transform_edt(land, return_indices=True)
+            m = land & (dist <= FILL); fill = (m, iy[m], ix[m]); del dist, iy, ix
+            print(f"  filling {int(m.sum())} coastal model-land cells from the nearest sea", flush=True)
+        m, fy, fx = fill
+        ux = ux.copy(); vy = vy.copy(); ux[m] = ux[fy, fx]; vy[m] = vy[fy, fx]
         ux, vy = ux.ravel(), vy.ravel()
         ue = ux * ca - vy * sa; vn = ux * sa + vy * ca           # grid x/y -> east/north
         for lv, (tl, n, idx, far) in plan.items():
