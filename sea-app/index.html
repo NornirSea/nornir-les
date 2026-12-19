@@ -925,7 +925,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.83.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.84.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2341,45 +2341,41 @@ function tideFlow(dt) {
   if (WLA && !moving) { tx2.globalAlpha = 1; tx2.globalCompositeOperation = 'destination-in'; tx2.drawImage(wl2, 0, 0, W, H); tx2.globalCompositeOperation = 'source-over'; }
   tx2.globalAlpha = 1;
 }
-// wave flow, like Windy's wave and swell layers (1.83.0): thin animated wave fronts. Each is one crest line lying across
-// the way the waves travel and bending with the wave field (its shape follows the local direction along its length), drifting
-// slowly forward and fading in and out. Longer and brighter for bigger waves, faster for longer periods; many of them spread
-// over the water so together they read as a field of swell lines. Stops at the shore. (1.82.0 drew sets of three short bows.)
+// wave flow, like Windy's wave and swell layers (1.84.0): lots of very short, flat dashes lying along the wave crests (across
+// the way the waves travel), spread thickly over the water and creeping slowly forward, each fading in and out. A bright
+// front edge with a soft shadow behind gives them the little raised look of Windy's. Slightly longer for bigger waves,
+// a little faster for longer periods; they stop at the shore. (1.83.0 drew long wave-front lines, 1.82.0 bowed sets of three.)
 let WP2 = []; const WVF = { key: '' };
 function waveCrests(dt, moving) {
   const L = GL.waves, wd = tWorld(), o = tOrigin(), key = L.meta.run + '|' + L.k, bear = map.getBearing();
   if (WVF.key !== key) { WVF.key = key; WP2 = []; }
-  const dirAt = (mx, my) => { const ll = tLL({ mx, my }), v = glAt(L, ll[0], ll[1]); return v && v[0] >= .05 ? v : null; };
-  const shape = p => {                 // the crest: from its middle, step sideways both ways, turning with the waves' direction
-    const v = dirAt(p.mx, p.my); if (!v) return false;
-    p.h = v[0]; p.per = Math.min(18, v[2] || 6); p.a = ((v[1] + 180) - 90 - bear) * deg;
-    const len = 18 + 9 * Math.min(4, p.h), st = len / 8, pts = [[0, 0]];
-    for (const sgn of [1, -1]) { let x = 0, y = 0, a = p.a;
-      for (let k = 0; k < 4; k++) { const nx_ = -Math.sin(a) * sgn, ny_ = Math.cos(a) * sgn; x += nx_ * st; y += ny_ * st;
-        const q = dirAt(p.mx + x / wd, p.my + y / wd); if (!q) break; a = ((q[1] + 180) - 90 - bear) * deg;
-        sgn > 0 ? pts.push([x, y]) : pts.unshift([x, y]); } }
-    p.pts = pts; p.t = 0; return pts.length >= 3; };
+  const look = p => { const ll = tLL(p), v = glAt(L, ll[0], ll[1]); if (!v || v[0] < .05) return false;
+    p.h = v[0]; p.per = Math.min(18, v[2] || 6); p.a = ((v[1] + 180) - 90 - bear) * deg; p.t = 0; return true; };
   const spawn = p => { p.ok = false;
-    for (let t = 0; t < 14; t++) { const x = Math.random() * W, y = Math.random() * H; if (!isWater(x, y)) continue;
-      p.mx = o.x + x / wd; p.my = o.y + y / wd; if (shape(p)) { p.ok = true; break; } }
-    p.age = 0; p.life = 3 + Math.random() * 3; };
-  const n = Math.round(Math.min(380, Math.max(80, W * H / 2800)));
+    for (let t = 0; t < 10; t++) { const x = Math.random() * W, y = Math.random() * H; if (!isWater(x, y)) continue;
+      p.mx = o.x + x / wd; p.my = o.y + y / wd; if (look(p)) { p.ok = true; break; } }
+    p.age = 0; p.life = 1.8 + Math.random() * 2.2; };
+  const n = Math.round(Math.min(1800, Math.max(300, W * H / 650)));
   while (WP2.length < n) { const p = {}; spawn(p); p.age = Math.random() * p.life; WP2.push(p); } WP2.length = n;
-  tx2.lineCap = 'round'; tx2.lineJoin = 'round'; tx2.strokeStyle = $('lWShade').checked || darkMap() ? '#fff' : '#0a2540';
+  const light = $('lWShade').checked || darkMap(), ink = light ? '255,255,255' : '10,37,64';
+  tx2.lineCap = 'butt';
+  const front = new Map(), back = new Map();           // dashes batched by brightness: two strokes per level
   for (const p of WP2) {
-    const x = (p.mx - o.x) * wd, y = (p.my - o.y) * wd, off = x < -60 || y < -60 || x > W + 60 || y > H + 60;
+    const x = (p.mx - o.x) * wd, y = (p.my - o.y) * wd, off = x < -20 || y < -20 || x > W + 20 || y > H + 20;
     if (!moving && (!p.ok || (p.age += dt) > p.life || off)) { spawn(p); continue; }
     if (!p.ok || off) continue;
-    if (!moving) { const d = (4 + 1.8 * p.per) * dt / wd; p.mx += Math.cos(p.a) * d; p.my += Math.sin(p.a) * d;
-      if ((p.t += dt) > .3 && !shape(p)) { p.ok = false; continue; } }
-    const X = (p.mx - o.x) * wd, Y = (p.my - o.y) * wd;
-    const fade = Math.max(0, Math.min(1, p.age / .6, (p.life - p.age) / 1)) * (.35 + .65 * Math.min(1, p.h / 2));
-    tx2.globalAlpha = fade * .9; tx2.lineWidth = 1.1 + .25 * Math.min(4, p.h);
-    tx2.beginPath(); const q = p.pts; tx2.moveTo(X + q[0][0], Y + q[0][1]);
-    for (let i = 1; i < q.length - 1; i++) tx2.quadraticCurveTo(X + q[i][0], Y + q[i][1], X + (q[i][0] + q[i + 1][0]) / 2, Y + (q[i][1] + q[i + 1][1]) / 2);
-    tx2.lineTo(X + q[q.length - 1][0], Y + q[q.length - 1][1]); tx2.stroke();
+    if (!moving) { const d = (2.5 + .7 * p.per) * dt / wd; p.mx += Math.cos(p.a) * d; p.my += Math.sin(p.a) * d;
+      if ((p.t += dt) > .5 && !look(p)) { p.ok = false; continue; } }
+    const X = (p.mx - o.x) * wd, Y = (p.my - o.y) * wd, cx = Math.cos(p.a), cy = Math.sin(p.a);
+    const half = (7 + 1.4 * Math.min(4, p.h)) / 2, nx_ = -cy * half, ny_ = cx * half;
+    const lv = Math.round(10 * Math.max(0, Math.min(1, p.age / .4, (p.life - p.age) / .7)) * (.45 + .55 * Math.min(1, p.h / 1.5)));
+    if (!lv) continue;
+    const F = front.get(lv) || front.set(lv, new Path2D()).get(lv), B = back.get(lv) || back.set(lv, new Path2D()).get(lv);
+    F.moveTo(X - nx_, Y - ny_); F.lineTo(X + nx_, Y + ny_);
+    B.moveTo(X - nx_ - cx * 2, Y - ny_ - cy * 2); B.lineTo(X + nx_ - cx * 2, Y + ny_ - cy * 2);
   }
-  tx2.globalAlpha = 1;
+  for (const [lv, P] of back) { tx2.strokeStyle = `rgba(${ink},${(lv / 10 * .35).toFixed(2)})`; tx2.lineWidth = 2.2; tx2.stroke(P); }
+  for (const [lv, P] of front) { tx2.strokeStyle = `rgba(${ink},${(lv / 10 * .9).toFixed(2)})`; tx2.lineWidth = 1.6; tx2.stroke(P); }
 }
 function flowRun(dt, moving, TP, St, uvf, key, shaded) {
   // while the map is moving, the water outline isn't rebuilt every frame (that was what slowed panning and zooming):
