@@ -960,7 +960,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.91.3', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.91.4', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2325,10 +2325,11 @@ function makeMap() {
     if (plTap(e)) return;                          // a tap on a mooring (Places) opens its box
     plDeselect(); if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }   // a tap anywhere else lets go of it   // a tap that closes a menu only closes it; tap again for the wind and current box
     S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
-    if (isWater(e.point.x, e.point.y)) {        // the tide panel follows taps on the water: the Sullivans Cove gauge within 3 km of it, else the statewide model
+    const wet = isWater(e.point.x, e.point.y);
+    if (wet) {        // the tide panel follows taps on the water: the Sullivans Cove gauge within 3 km of it, else the statewide model
       const nearGauge = Math.hypot((e.lngLat.lng - 147.3353) * Math.cos(42.886 * deg), e.lngLat.lat + 42.8858) * 111.2 < 3;
       if (nearGauge) setTideAt(null); else if (tasEta(e.lngLat.lng, e.lngLat.lat, S.t) != null) setTideAt(S.pll); }
-    FCBOAT = false; setForecastAt(S.pll);
+    FCBOAT = false; setForecastAt(S.pll, false, wet);
     if (typeof sheet === 'function') sheet(false);
     draw(); updateReadouts(); });
   map.on('dragstart', () => { if (watch != null) trkAway(); });
@@ -2933,7 +2934,7 @@ function windGraph(svg, id, withTide) {
     + `<path d="${path(G)}" fill="none" stroke="url(#${id}G)" stroke-width="1.6" stroke-dasharray="4 3"/>`
     + `<path d="${path(W)}" fill="none" stroke="url(#${id}W)" stroke-width="2.4"/>`
     + (id === 'wc' ? '' : waveLine(t0, span, n, X))      // (1.91.0) the Wind panel's graph is wind only
-    + (withTide ? tideLine(t0, span, n, X) + stripRead(nowX, VW) : '')
+    + (withTide ? (fcTideOK() ? tideLine(t0, span, n, X) : '') + stripRead(nowX, VW) : '')   // (1.91.4) no tide line for a pin on land
     + `<path d="M${nowX} 2V76" style="stroke:var(--sig)" stroke-width="2"/>` + (w != null ? `<circle cx="${nowX}" cy="${Y(w)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>` : '');
 }
 // waves on the graphs: their own scale (the highest wave height labelled), a thin line behind the wind
@@ -2951,7 +2952,7 @@ function waveLine(t0, span, n, X) {
 }
 // the reading at the time line on the hour strip's graph: time, wind/gust and tide
 function stripRead(x, VW) {
-  const w = fcLerp(S.t, 'w'), g = fcLerp(S.t, 'g'), tide = TD || TT ? etaAt(S.t) : null, wv = featOk('waves') ? wvLerp(S.t) : null;
+  const w = fcLerp(S.t, 'w'), g = fcLerp(S.t, 'g'), tide = fcTideOK() ? etaAt(S.t) : null, wv = featOk('waves') ? wvLerp(S.t) : null;
   const txt = `${fmtH(S.t)}${w != null ? ` · ${Math.round(w)}${g != null ? '/' + Math.round(g) : ''} kn` : ''}${tide != null ? ` · tide ${tide >= 0 ? '+' : ''}${tide.toFixed(1)} m` : ''}${wv != null ? ` · waves ${wv.toFixed(1)} m` : ''}`;
   const right = x < VW * .62;
   return `<text x="${(right ? x + 5 : x - 5).toFixed(1)}" y="10" text-anchor="${right ? 'start' : 'end'}" style="fill:var(--ink)" font-size="10" font-weight="700" font-family="Barlow Condensed">${txt}</text>`;
@@ -3081,14 +3082,21 @@ function fcLabel() {
   $('fcWhere').hidden = $('fcHome').hidden;            // just the Follow my boat link now (the panel stays uncluttered)
   $('fcSrc').textContent = (FC.src || '') + (TZA ? ` · times in ${TZA}` : ''); fcFresh();
 }
-let FCT = 0;
-async function setForecastAt(ll, here) {          // the forecast follows taps anywhere in the world (and the boat, see FCBOAT; here = your location on opening); null = the venue
+let FCT = 0, FCTIDE = true;                     // FCTIDE (1.91.4): the forecast spot has a tide (on the water, inside a tide model)
+// does the forecast spot have a tide? wet: is it on the water (true / false, or undefined: work it out if it's on screen)
+function tideSpot(ll, wet) {
+  if (wet === undefined && map) { const q = map.project(ll); if (q.x >= 0 && q.y >= 0 && q.x < W && q.y < H) wet = isWater(q.x, q.y); }
+  if (wet === false) return false;                                   // a pin on land: no tide
+  return TT ? tasEta(ll[0], ll[1], S.t) != null : ll[1] < -39 && ll[0] > 143 && ll[0] < 149.5;   // no statewide model: Tasmania
+}
+const fcTideOK = () => !!(TD || TT) && (!FCP || FCTIDE);
+async function setForecastAt(ll, here, wet) {          // the forecast follows taps anywhere in the world (and the boat, see FCBOAT; here = your location on opening); null = the venue
   const keep = FC.hours[S.sel]?.ms, my = ++FCT;
   if (!here) FCTAP = true;
   if (!ll) { FCP = null; FC = VFC; }
   else {
     $('fcSrc').textContent = 'loading…';           // every tap, your location and the boat get their own forecast, Hobart included
-    try { const F = await pointForecast(ll); if (my !== FCT) return; FCP = ll; FC = F; FCHERE = !!here; }
+    try { const F = await pointForecast(ll); if (my !== FCT) return; FCP = ll; FC = F; FCHERE = !!here; FCTIDE = tideSpot(ll, wet); }
     catch (e) { if (my !== FCT) return; $('fcSrc').textContent = 'No forecast here right now (offline?)'; $('fcSrc').hidden = false; return; }
   }
   setTZ(); fcLabel(); fcFresh(); renderHours();
@@ -3129,7 +3137,7 @@ function renderHours() {
       <span class="w">${Math.round(f.w)}<small>/${Math.round(f.g ?? f.w)}</small></span>
       <span class="d">${f.d != null ? arrowSvg(f.d, 'currentColor') + `<span class="dg">${d3(f.d)}</span>` : ''}</span>
       <span class="m">${shift >= 10 ? `<span class="chip shift">shift ${Math.round(shift)}°</span>` : ''}
-        ${(TD || TT) && (!FCP || (FCP[1] < -39 && FCP[0] > 143 && FCP[0] < 149.5)) ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
+        ${fcTideOK() ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
         ${h.wv && h.wv.h != null && featOk('waves') ? `<span class="chip wave">${h.wv.h.toFixed(1)} m${h.wv.p != null ? ` ${Math.round(h.wv.p)}s` : ''}</span>` : ''}
         ${nc ? (nc[1] <= 22.5 ? `<span class="chip les">${caseLabel(nc[0])} model</span>` : `<span class="chip">no model</span>`) : ''}</span>
     </button>`; }).join('');
