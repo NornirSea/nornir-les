@@ -217,7 +217,9 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 /* Places and Saved lists */
 .tp .plItem>summary{min-height:36px;padding:2px}.tp .plItem>summary b{font-size:14px}
 .tp .svItem{padding:7px 0 6px}.tp .svBtns .btn{min-height:28px;font-size:13px}
-#pTide .tdTop{justify-content:space-between;margin-top:2px}#pTide #tideTrend{font:600 13px var(--num)}#pTide #tideNext{text-align:right}
+#pTide .tdTop{justify-content:space-between;margin-top:2px}
+#seaTabs{margin:0 0 10px}.seaPane{animation:svDrop .18s ease-out}   /* (1.94.0) Tide / Waves / Currents along the top of the Sea panel */
+.seaPane>.lbl:first-child{margin-top:0}#pTide #tideTrend{font:600 13px var(--num)}#pTide #tideNext{text-align:right}
 .seg button:disabled{opacity:.35;cursor:default}
 #dirv{white-space:nowrap;flex:none;min-width:118px}#dirv small{margin-left:2px}#cases[hidden]{display:none}
 .seg.pills{grid-auto-flow:column}.seg.pills button{min-height:38px;font-size:15px}
@@ -776,6 +778,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         </details>
       </section>
       <section class="card show tp" id="pTide">
+        <div class="seg seaTabs" id="seaTabs" role="tablist" aria-label="Sea"><button type="button" data-p="seaTide" aria-pressed="true">Tide</button><button type="button" data-p="seaWaves" aria-pressed="false">Waves</button><button type="button" data-p="seaCur" aria-pressed="false">Currents</button></div>
+        <div class="seaPane" id="seaTide">
         <div class="lbl">SELECT TIDE MODEL</div>
         <select id="tModel" class="sel" aria-label="Tidal current model">
           <option value="sb">Storm Bay · 150–450 m</option>
@@ -795,16 +799,21 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <p class="note" style="font-size:11px">Storm Bay currents: CSIRO TASSE Storm Bay model, CC BY 4.0.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
         </details>
-        <div class="lbl">OCEAN CURRENTS</div>
-        <div class="cuHere" id="cuHere" hidden></div>
-        <div id="cuCtl"><div class="seg pills" style="margin-top:6px"><button data-k="lCFlow">Flow</button><button data-k="lCShade">Shade</button></div>
-        <div class="pkey"><div>Ocean current, knots</div><div class="ramp" id="curamp"></div><div class="ticks" id="cuticks"></div></div></div>
-        <p class="src" id="cuNote" style="margin:6px 0 0"></p>
+        </div>
+        <div class="seaPane" id="seaWaves" hidden>
         <div class="lbl">WAVES</div>
         <div id="wvCtl"><div class="seg pills"><button data-k="lWFlow">Flow</button><button data-k="lWShade">Shade</button></div>
         <div class="pkey"><div>Wave height, metres</div><div class="ramp" id="wramp"></div><div class="ticks" id="wticks"></div></div></div>
         <p class="src" id="wvNote" style="margin:6px 0 0"></p>
         <p class="src" style="margin:4px 0 0">Tap the water for the waves and swell there. The forecast graph and cards show them too (Open-Meteo).</p>
+        </div>
+        <div class="seaPane" id="seaCur" hidden>
+        <div class="lbl">OCEAN CURRENTS</div>
+        <div class="cuHere" id="cuHere" hidden></div>
+        <div id="cuCtl"><div class="seg pills" style="margin-top:6px"><button data-k="lCFlow">Flow</button><button data-k="lCShade">Shade</button></div>
+        <div class="pkey"><div>Ocean current, knots</div><div class="ramp" id="curamp"></div><div class="ticks" id="cuticks"></div></div></div>
+        <p class="src" id="cuNote" style="margin:6px 0 0"></p>
+        </div>
       </section>
       <section class="card tp" id="pPlaces">
         <div class="lbl">PLACES</div>
@@ -969,7 +978,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.93.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.94.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3443,6 +3452,16 @@ function svShow(id) {
   for (const p of document.querySelectorAll('#pSaved .svPane')) p.hidden = p.id !== id;
   store('svTab', id || '');
 }
+// (1.94.0) Sea: Tide, Waves and Currents along the top; each shows its own section (the map layers stay as they are set)
+function seaShow(id) {
+  if (!$(id)) id = 'seaTide';
+  for (const b of $('seaTabs').children) b.setAttribute('aria-pressed', b.dataset.p === id);
+  for (const p of document.querySelectorAll('#pTide .seaPane')) p.hidden = p.id !== id;
+  store('seaTab', id);
+  if (id === 'seaTide') tidePanel();             // the curve takes the panel's width, so draw it once it shows
+}
+$('seaTabs').onclick = e => { const b = e.target.closest('button[data-p]'); if (b) seaShow(b.dataset.p); };
+seaShow(store('seaTab') || 'seaTide');
 $('svTabs').onclick = e => { const b = e.target.closest('button[data-s]'); if (!b) return;
   svShow(b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.s); };
 { const t = store('svTab'); svShow(t === '' ? null : ['svpTracks', 'svpWpts', 'svpCharts'].includes(t) ? t : 'svpTracks'); }
