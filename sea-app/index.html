@@ -802,7 +802,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     </div>
   </div>
   <div class="mapwrap" id="fig">
-    <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="ct"></canvas><canvas class="ov" id="cs"></canvas>
+    <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="ct"></canvas><canvas class="ov" id="cc"></canvas><canvas class="ov" id="cs"></canvas>
     <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <button class="instBtn" id="instBtn" aria-label="Sailing instruments: speed, course, set and drift, tide against your course, timer" aria-expanded="false" aria-controls="inst"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M6.5 20h11"/></svg></button>
     <div class="inst" id="inst" hidden>
@@ -925,7 +925,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.86.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.87.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1796,7 +1796,7 @@ function currentLL(lon, lat, ms) {     // -> {uv:[east, north] m/s, src} or null
 }
 
 // ---------- map: MapLibre basemap, our layers drawn on canvases kept in step with it
-const fig = $('fig'), cf = $('cf'), cp = $('cp'), cs = $('cs'), ct = $('ct'), fx = cf.getContext('2d'), px = cp.getContext('2d'), sx = cs.getContext('2d'), tx2 = ct.getContext('2d');
+const fig = $('fig'), cf = $('cf'), cp = $('cp'), cs = $('cs'), ct = $('ct'), cc = $('cc'), ccx = cc.getContext('2d'), fx = cf.getContext('2d'), px = cp.getContext('2d'), sx = cs.getContext('2d'), tx2 = ct.getContext('2d');
 const off = document.createElement('canvas'), ox = off.getContext('2d');
 const off1 = document.createElement('canvas'), ox1 = off1.getContext('2d');   // one pixel per model cell, for zoomed-out views
 let dpr = 1, W = 0, H = 0, map = null, A = [1, 0, 0, 1, 0, 0], styleName = store('style2') || 'positron';
@@ -2046,7 +2046,7 @@ function mapPad() {                           // the part of the map not covered
   if (map) map.setPadding(p);
 }
 function resize() { mapPad(); sizeInstBtn(); const r = fig.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
-  for (const c of [cf, cp, ct, cs]) { c.width = W * dpr; c.height = H * dpr; } if (map) { map.resize(); draw(); } }
+  for (const c of [cf, cp, ct, cc, cs]) { c.width = W * dpr; c.height = H * dpr; } if (map) { map.resize(); draw(); } }
 // base maps: the Mapbox styles (mapbox.js) on getnornir.com; the earlier free maps where there is no Mapbox token
 const MBNAME = {positron: 'light', dark: 'dark', satellite: 'satellite'};
 function applyStyle() {
@@ -2272,7 +2272,7 @@ function makeMap() {
   map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); plMap(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
-  map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; WARM = 1; });
+  map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; WARM = 1; OF.clear = 1; });
   map.on('moveend', () => { fwUpdate(); draw(); });   // redraw with the coastline for where the map stopped     // tide lines are tied to the map, so they just move with it
   let wmT = 0;
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
@@ -2331,17 +2331,75 @@ const CF = { key: '', view: '', z: null, wp: '' }; let CP = [];
 const oceanUV = (lon, lat) => glAt(GL.currents, lon, lat);
 function tideFlow(dt) {
   tx2.setTransform(dpr, 0, 0, dpr, 0, 0); tx2.clearRect(0, 0, W, H);
-  const tOn = $('lTFlow').checked, cOn = $('lCFlow').checked && featOk('currents') && GL.currents.meta && GL.currents.k >= 0,
-    wOn = $('lWFlow').checked && featOk('waves') && GL.waves.meta && GL.waves.k >= 0;
-  if (!tOn) TP = []; if (!cOn) CP = []; if (!wOn) WP2 = [];
-  if (!(tOn || cOn || wOn) || !W || !map) return;
+  const tOn = $('lTFlow').checked, wOn = $('lWFlow').checked && featOk('waves') && GL.waves.meta && GL.waves.k >= 0;
+  if (!tOn) TP = []; if (!wOn) WP2 = [];
+  if (!(tOn || wOn) || !W || !map) return;
   const moving = map.isMoving(), z = map.getZoom(); if (!moving) { waterAt(); tideFlow.z = z; }
   if (moving && tideFlow.z != null && Math.abs(z - tideFlow.z) > .03) return;      // zooming: none, until the map stops
   if (tOn) TP = flowRun(dt, moving, TP, TF, flowUV, S.t + '|' + TMODEL + '|' + $('lDrift').checked + '|' + S.kn + '|' + S.cur, $('lTShade').checked);
-  if (cOn) CP = flowRun(dt, moving, CP, CF, oceanUV, GL.currents.meta.run + '|' + GL.currents.k, $('lCShade').checked);
   if (wOn) waveCrests(dt, moving);
   if (WLA && !moving) { tx2.globalAlpha = 1; tx2.globalCompositeOperation = 'destination-in'; tx2.drawImage(wl2, 0, 0, W, H); tx2.globalCompositeOperation = 'source-over'; }
   tx2.globalAlpha = 1;
+}
+// ocean current flow (1.87.0), the way Windy draws currents: thousands of tiny particles over the whole sea, each leaving a
+// short fading streak (the streak canvas fades a little every frame), moving at a speed on screen set by the current and
+// the same at every zoom, so a zoomed-out view is evenly full like a zoomed-in one. Brighter where the current is stronger;
+// they stop at the shore. (1.81.0-1.86.0 used the tide's long lines, which left big gaps when zoomed out.)
+const OF = { P: [], clear: 1, key: '' }, OUV = new Float32Array(2);
+function cuTileUV(t, h) {               // east, north (m/s) for one hour of a current tile, NaN on land, worked out once
+  t.uv = t.uv || []; if (t.uv[h]) return t.uv[h];
+  const f = GL.currents.meta.fields, n2 = t.n * t.n, o = h * 2 * n2, b = t.b, e = new Float32Array(n2), nn = new Float32Array(n2);
+  for (let i = 0; i < n2; i++) { const v = b[o + i]; if (v === f.none) { e[i] = nn[i] = NaN; continue; }
+    const sp = v * f.speed_step, dr = b[o + n2 + i] * f.dir_step * deg; e[i] = sp * Math.sin(dr); nn[i] = sp * Math.cos(dr); }
+  return t.uv[h] = [e, nn];
+}
+function cuAt(lon, lat) {               // -> OUV filled with east, north m/s, or false (land, no tile yet)
+  const L = GL.currents, m = L.meta, k = L.k; if (!m || k < 0 || lat > 89 || lat < -89) return false;
+  lon = ((lon + 180) % 360 + 360) % 360 - 180;
+  const day = Math.floor(k / m.chunk), h = k % m.chunk;
+  for (const lv of glLevels(L)) {
+    const LV = m.levels[lv], T = LV.tile, tx = Math.floor((lon + 180) / T), ty = Math.min(180 / T - 1, Math.floor((90 - lat) / T));
+    if (lv === 'L2' && !L.l2.has(tx + '_' + ty)) continue;
+    const t = L.tiles.get(`${lv}/${day}/${tx}_${ty}`); if (!t || !t.ready) continue;
+    const [E, N] = cuTileUV(t, h), n = t.n, fx = (lon - (-180 + tx * T)) / LV.res, fy = ((90 - ty * T) - lat) / LV.res;
+    const i = Math.min(n - 2, Math.max(0, fx | 0)), j = Math.min(n - 2, Math.max(0, fy | 0)), a = fx - i, c = fy - j, k0 = j * n + i;
+    let w = 0, se = 0, sn = 0, q, ww;
+    q = k0; ww = (1 - a) * (1 - c); if (E[q] === E[q]) { se += E[q] * ww; sn += N[q] * ww; w += ww; }
+    q = k0 + 1; ww = a * (1 - c); if (E[q] === E[q]) { se += E[q] * ww; sn += N[q] * ww; w += ww; }
+    q = k0 + n; ww = (1 - a) * c; if (E[q] === E[q]) { se += E[q] * ww; sn += N[q] * ww; w += ww; }
+    q = k0 + n + 1; ww = a * c; if (E[q] === E[q]) { se += E[q] * ww; sn += N[q] * ww; w += ww; }
+    if (w < .25) return false;
+    OUV[0] = se / w; OUV[1] = sn / w; return true;
+  }
+  return false;
+}
+function oceanFlow() {
+  const on = $('lCFlow').checked && featOk('currents') && GL.currents.meta && GL.currents.k >= 0 && W && map;
+  if (!on || map.isMoving()) { if (OF.clear || !on) { ccx.setTransform(1, 0, 0, 1, 0, 0); ccx.clearRect(0, 0, cc.width, cc.height); OF.clear = on ? 1 : 0; OF.P = []; } return; }
+  const key = GL.currents.meta.run + '|' + GL.currents.k; if (OF.key !== key) { OF.key = key; OF.P = []; OF.clear = 1; }
+  waterAt();
+  const V = fwView(), n = Math.round(Math.min(5500, Math.max(1000, W * H / 200))), light = $('lCShade').checked || $('lWShade').checked || $('lColour').checked || darkMap();
+  const ink = light ? '255,255,255' : '10,37,64';
+  const spawn = p => { for (let t = 0; t < 6; t++) { p.x = Math.random() * W; p.y = Math.random() * H; if (!isWater(p.x, p.y)) continue;
+      [p.lon, p.lat] = V.toLL(p.x, p.y); if (cuAt(p.lon, p.lat)) break; } p.age = (Math.random() * 50) | 0; };
+  while (OF.P.length < n) { const p = {}; spawn(p); OF.P.push(p); } if (OF.P.length > n) OF.P.length = n;
+  const reps = OF.clear ? 14 : 1;               // straight after a move: the streaks are there at once, full length
+  ccx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (OF.clear) { ccx.clearRect(0, 0, W, H); OF.clear = 0; }
+  for (let r = 0; r < reps; r++) {
+    ccx.globalCompositeOperation = 'destination-out'; ccx.fillStyle = 'rgba(0,0,0,.11)'; ccx.fillRect(0, 0, W, H); ccx.globalCompositeOperation = 'source-over';
+    const bins = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+    for (const p of OF.P) {
+      if (p.age++ > 60 || !cuAt(p.lon, p.lat)) { spawn(p); continue; }
+      const [x0, y0] = V.toXY(p.lon, p.lat); if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5 || !isWater(x0, y0)) { spawn(p); continue; }
+      const e = OUV[0], nn = OUV[1], s = Math.hypot(e, nn), kt = s * 1.944; if (s < 1e-4) continue;
+      const st = .2 + .75 * Math.min(2.5, kt), x1 = x0 + e / s * st, y1 = y0 - nn / s * st; [p.lon, p.lat] = V.toLL(x1, y1);
+      const P2 = bins[kt < .25 ? 0 : kt < .6 ? 1 : kt < 1.2 ? 2 : 3]; P2.moveTo(x0, y0); P2.lineTo(x1, y1);
+    }
+    ccx.lineWidth = 1.1; ccx.lineCap = 'round';
+    bins.forEach((P2, i) => { ccx.strokeStyle = `rgba(${ink},${[.45, .6, .75, .9][i]})`; ccx.stroke(P2); });
+  }
+  if (WLA && (reps > 1 || (OF.f = (OF.f || 0) + 1) % 6 === 0)) { ccx.globalCompositeOperation = 'destination-in'; ccx.drawImage(wl2, 0, 0, W, H); ccx.globalCompositeOperation = 'source-over'; }   // tidy the shore every 6th frame (streaks only start on the water)
 }
 // wave flow, like Windy's wave and swell layers (1.84.0): lots of very short, flat dashes lying along the wave crests (across
 // the way the waves travel), spread thickly over the water and creeping slowly forward, each fading in and out. A bright
@@ -2361,7 +2419,7 @@ function waveCrests(dt, moving) {
     p.age = 0; p.life = 1.8 + Math.random() * 2.2; };
   const n = Math.round(Math.min(1800, Math.max(300, W * H / 650)));
   while (WP2.length < n) { const p = {}; spawn(p); p.age = Math.random() * p.life; WP2.push(p); } WP2.length = n;
-  const light = $('lWShade').checked || darkMap(), ink = light ? '255,255,255' : '10,37,64';
+  const light = $('lWShade').checked || $('lCShade').checked || $('lColour').checked || darkMap(), ink = light ? '255,255,255' : '10,37,64';   // white over any shading
   tx2.lineCap = 'butt';
   const front = new Map(), back = new Map();           // dashes batched by brightness: two strokes per level
   for (const p of WP2) {
@@ -2457,6 +2515,7 @@ function step() {
     fwFlow(venueFlow);
   }
   const now = performance.now(); tideFlow(Math.min(.05, (now - (step.last || now)) / 1000)); step.last = now;
+  oceanFlow();
   requestAnimationFrame(step);
 }
 function venueStep() {
