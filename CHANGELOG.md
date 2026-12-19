@@ -6,6 +6,9 @@
   shows about 18 kn typical and up to about 23 kn.
 - Speed and download size: no change.
 
+## Data jobs (19 Dec 2026, later)
+- world_wind_models.yml (new, four times a day at :15 past 05, 11, 17, 23 UTC): scripts/world_wind_model.py cuts the newest GFS (NOAA AWS, 0.25 degree, by byte range from the .idx files) and GEM global (MSC Datamart, 0.15 degree) runs' 10 m wind and gust into the same tiles as the ECMWF wind: the world at 0.5 degree, the model's own grid around Australia/NZ and the Northwest Passage, every 3 h to 6 days. GFS about 970 files / 28 MB (20 s), GEM about 1,740 files / 38 MB (70 s). Cached as sea-gfs-* / sea-gem-* (not sea-wind-*, so the ECMWF job's tidy-up leaves them alone) and published at /sea/app/wind-gfs/ and /wind-gem/.
+
 ## Data jobs (19 Dec 2026)
 - world_waves.yml (new, twice a day, 08:20 and 20:20 UTC): scripts/world_waves.py cuts the newest 00/12 UTC ECMWF wave run (open data, 0.25 degree: wave height, mean direction, mean period) into tiles every 3 h to 6 days: the world at 0.5 degree, 0.25 degree around Australia/NZ and the Northwest Passage. About 970 files, 15 MB; takes under a minute.
 - world_currents.yml (new, daily at 21:35 UTC): scripts/world_currents.py reads NOAA Global RTOFS's surface archives (AWS open data, 1/12 degree: barotropic + top-layer velocity, turned east/north on the model's curved Arctic grid) every 6 h to 6 days into tiles: the world at 0.5 degree, 0.1 degree around Australia/NZ and the Northwest Passage. About 2,050 files, 21 MB; takes about 6 minutes (25 x 440 MB downloads). Checked against known currents: the East Australian Current runs south at 1-2.5 kn, the Agulhas south-west at about 3.5 kn, the Beaufort Gyre west.
