@@ -785,7 +785,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
           <option value="sb">Storm Bay · 150–450 m</option>
           <option value="tas">Statewide · about 2 km</option>
         </select>
-        <div class="lbl"><b style="font-weight:inherit">TIDE · <i id="tidePlace" style="font-style:normal">SULLIVANS COVE</i></b> <span id="tideWhen"></span></div>
+        <div class="lbl"><b style="font-weight:inherit">TIDE<i id="tidePlace" style="font-style:normal"></i></b> <span id="tideWhen"></span></div>
         <div class="src" id="tideWhere" hidden><span id="tideWhereT"></span></div>
         <div class="row tdTop"><div class="big" id="tideH">–<small>m</small></div><div><div id="tideTrend"></div><div class="src" id="tideNext"></div></div></div>
         <svg id="tideCurve" viewBox="0 0 270 70" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
@@ -978,7 +978,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.94.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.94.1', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2903,7 +2903,7 @@ function updateReadouts() {
 // ---------- tide panel
 function setTideAt(ll) {                     // the tide panel follows the last spot tapped on the water (null: Sullivans Cove)
   S.tideAt = ll; const at = !!ll;
-  $('tidePlace').textContent = at ? `${Math.abs(ll[1]).toFixed(3)}°S ${ll[0].toFixed(3)}°E` : TD ? 'SULLIVANS COVE' : 'HOBART';
+  $('tidePlace').textContent = at ? ` · ${Math.abs(ll[1]).toFixed(3)}°S ${ll[0].toFixed(3)}°E` : '';   // (1.94.1) no place name for the default (it was SULLIVANS COVE / HOBART)
   $('tideWhere').hidden = !(at || !TD); $('tideWhereT').textContent = at || !TD ? 'Tide here from the statewide model (CSIRO AUSTEn, about 2 km cells).' : '';
   tidePanel(); renderHours(); for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === S.sel);
 }
