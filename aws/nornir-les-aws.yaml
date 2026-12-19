@@ -10,7 +10,7 @@ Parameters:
     Default: hello@jurimegarrity.com
   MonthlyBudgetUSD:
     Type: Number
-    Default: 250
+    Default: 600
 
 Resources:
   GitHubOIDC:
