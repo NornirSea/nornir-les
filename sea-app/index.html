@@ -509,7 +509,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .panels{overflow-x:hidden}                         /* the next panel slides in from the side during a swipe */
   .panels .card{background:rgba(19,26,33,.82);border-color:rgba(255,255,255,.1)}
   .panels .grab{display:flex}
-  .maplibregl-ctrl-bottom-right{bottom:calc(var(--mb, 0px) + 8px)}
+  .maplibregl-ctrl-bottom-right{bottom:calc(var(--mb, 0px) + 8px);right:22px}   /* (1.97.3) lined up with the hour cards' right edge below it */
   .mblogo{bottom:calc(var(--mb, 0px) + 8px)}
 }
 @media (prefers-reduced-motion:reduce){.panels{transition:none}}
@@ -985,7 +985,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.97.2', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.97.3', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2346,7 +2346,7 @@ function makeMap() {
     a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); };
   map.once('load', attrib); map.once('idle', attrib);
   map.touchZoomRotate.disableRotation();
-  map.on('style.load', () => { WMgen++; satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); plMap(); });
+  map.on('style.load', () => { WMgen++; for (const l of map.getStyle().layers) if (MB.roadNumber(l)) map.setLayoutProperty(l.id, 'visibility', 'none'); satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); plMap(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
   map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; WARM = 1; OF.clear = 1; });
@@ -2870,8 +2870,7 @@ function seaPop() {                            // wind, current, tide and waves 
   let html = '';
   if (q && q.kn != null) html = `<div class="wk">${q.kn.toFixed(1)}<small>kn</small></div><div class="wd">from ${dir3(q.dir)}° ${pt(q.dir)}</div>`
     + row('OF INFLOW WIND', `${Math.round(q.rel * 100)}%`);
-  else if (q || D) html = `<div class="wd" style="margin-top:0">Outside the ${D.wf ? 'Windfield' : 'venue'} model</div>`;
-  else {
+  else {   // (1.97.3) outside the wind model too (it used to say "Outside the Windfield model"): the forecast wind there
     // the tapped spot's own wind: from the hour cards when they're for this spot (tapping moves them here); when the cards follow
     // the boat instead, from the worldwide map wind (ECMWF) at the spot
     const m = FCBOAT && fwAt(S.pll[0], S.pll[1]), w = m ? { w: Math.hypot(m[0], m[1]) * 1.944, d: (Math.atan2(-m[0], -m[1]) * 180 / Math.PI + 360) % 360, g: m[2] * 1.944 } : f;
@@ -2883,7 +2882,7 @@ function seaPop() {                            // wind, current, tide and waves 
   if (eta != null) html += row('TIDE', `${eta >= 0 ? '+' : ''}${eta.toFixed(2)} m ${up ? '▲' : '▼'}`);
   if (featOk('waves')) html += popWaves(row, dir3, q ? q.water : undefined);
   if (q) html += row('SURFACE', q.water ? 'water' : 'land');
-  if (D) html += row('MODEL', `${caseLabel(S.cur)} ${d3(C[S.cur].dir_from)}° · ${HT()} m · ${D.wf ? D.wf.name : 'Hobart reach'}`);
+  if (D && q && q.kn != null) html += row('MODEL', `${caseLabel(S.cur)} ${d3(C[S.cur].dir_from)}° · ${HT()} m · ${D.wf ? D.wf.name : 'Hobart reach'}`);   // only inside the model
   if (!html) html = '<div class="wd" style="margin:0">No wind or current data here</div>';
   if (!WPOP.pop) {
     WPOP.pop = new maplibregl.Popup({ className: 'wpop', maxWidth: '250px', focusAfterOpen: false, offset: 8, closeOnClick: false });   // a tap elsewhere moves the box there; its × closes it

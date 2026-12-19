@@ -28,8 +28,11 @@ MB.DROP = ['created', 'modified', 'owner', 'id', 'visibility', 'protected', 'dra
 MB.clean = (prev, st) => {
   if (!st?.owner && !String(st?.sprite || '').startsWith('mapbox://')) return st;
   st = {...st}; for (const k of MB.DROP) delete st[k];
-  st.layers = st.layers.map(l => { const {slot, ...rest} = l; return rest; }); return st;
+  st.layers = st.layers.map(l => { const {slot, ...rest} = l; return rest; }).filter(l => !MB.roadNumber(l)); return st;
 };
+// (20 Dec 2026) no road numbers (the A6 / B66 shields): too big and no use on the water. Also used on the free maps
+MB.roadNumber = l => l.type === 'symbol' && (/shield|road-number|road_number|road-exit|highway-number|highway_number/i.test(l.id)
+  || /shield/i.test(JSON.stringify(l.layout?.['icon-image'] || '')));
 // load a style through clean() (the map's first style can't be cleaned, so maps start blank and call this)
 MB.set = (map, name) => map.setStyle(MB.style(name), {transformStyle: MB.clean, validate: false});
 // the Mapbox wordmark their terms ask for, in the map's corner
