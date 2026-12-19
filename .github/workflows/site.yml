@@ -69,6 +69,18 @@ jobs:
           path: currents-out
           key: sea-currents-none
           restore-keys: sea-currents-
+      - name: Newest GFS wind tiles (from world_wind_models.yml)
+        uses: actions/cache/restore@v4
+        with:
+          path: gfs-out
+          key: sea-gfs-none
+          restore-keys: sea-gfs-
+      - name: Newest GEM wind tiles (from world_wind_models.yml)
+        uses: actions/cache/restore@v4
+        with:
+          path: gem-out
+          key: sea-gem-none
+          restore-keys: sea-gem-
       - name: Put the site together
         run: bash scripts/build_site.sh dist "$SITE_URL"
       - name: Publish to Cloudflare Pages

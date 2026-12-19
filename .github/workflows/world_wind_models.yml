@@ -1,0 +1,72 @@
+name: Nornir Sea world wind, other models (GFS, GEM tiles)
+
+# Four times a day, cut the newest GFS (NOAA, 0.25 degree) and GEM global (Environment Canada, 0.15 degree) runs' 10 m wind
+# and gust into tiles in the same layout as the ECMWF wind (scripts/world_wind_model.py), so the app's map shading and flow
+# lines follow the forecast model picked. Kept in this repository's Actions cache (nothing is committed); the website
+# build (site.yml) puts the newest sets at getnornir.com/sea/app/wind-gfs/ and /wind-gem/ and is started from here.
+# Data: NOAA open data (public domain); MSC open data (Open Government Licence - Canada), credited in the app.
+
+on:
+  schedule:
+    - cron: "15 5,11,17,23 * * *"
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Models (space-separated: gfs gem)"
+        default: "gfs gem"
+      last_step:
+        description: "Last forecast hour (144 = 6 days; 12 = quick test)"
+        default: "144"
+      publish:
+        description: "Publish (save the tiles and rebuild the website)"
+        default: "true"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: world-wind-models
+  cancel-in-progress: false
+
+jobs:
+  tiles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [gfs, gem]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: This model wanted?
+        id: want
+        run: |
+          W="${{ github.event.inputs.models || 'gfs gem' }}"
+          case " $W " in *" ${{ matrix.model }} "*) echo "go=1" >> "$GITHUB_OUTPUT";; *) echo "go=0" >> "$GITHUB_OUTPUT";; esac
+      - uses: actions/checkout@v4
+        if: steps.want.outputs.go == '1'
+      - name: Tools
+        if: steps.want.outputs.go == '1'
+        run: pip install --quiet eccodes numpy scipy
+      - name: Cut the newest run into tiles
+        if: steps.want.outputs.go == '1'
+        id: cut
+        run: |
+          python3 scripts/world_wind_model.py ${{ matrix.model }} out --last-step "${{ github.event.inputs.last_step || '144' }}"
+          RUN=$(python3 -c "import json; print(json.load(open('out/latest.json'))['run'])")
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          mv out ${{ matrix.model }}-out; du -sh ${{ matrix.model }}-out; find ${{ matrix.model }}-out -name '*.bin' | wc -l
+      - name: Keep the tiles for the website build
+        if: steps.want.outputs.go == '1' && (github.event_name == 'schedule' || github.event.inputs.publish == 'true')
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ matrix.model }}-out
+          key: sea-${{ matrix.model }}-${{ steps.cut.outputs.run }}-${{ github.run_id }}
+      - name: Drop older tile sets (keep the newest two) and rebuild the website
+        if: steps.want.outputs.go == '1' && (github.event_name == 'schedule' || github.event.inputs.publish == 'true')
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --key sea-${{ matrix.model }}- --sort created_at --order desc --limit 100 --json id -q '.[2:][].id' \
+            | while read -r id; do gh cache delete "$id" -R "$GITHUB_REPOSITORY" || true; done
+          gh workflow run site.yml -R "$GITHUB_REPOSITORY" --ref main
