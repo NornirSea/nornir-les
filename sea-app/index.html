@@ -783,18 +783,17 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="lbl">SELECT TIDE MODEL</div>
         <select id="tModel" class="sel" aria-label="Tidal current model">
           <option value="sb">Storm Bay · 150–450 m</option>
-          <option value="tas">Statewide · about 2 km</option>
+          <option value="tas">TAS statewide · about 2 km</option>
         </select>
         <div class="lbl"><b style="font-weight:inherit">TIDE<i id="tidePlace" style="font-style:normal"></i></b> <span id="tideWhen"></span></div>
         <div class="src" id="tideWhere" hidden><span id="tideWhereT"></span></div>
         <div class="row tdTop"><div class="big" id="tideH">–<small>m</small></div><div><div id="tideTrend"></div><div class="src" id="tideNext"></div></div></div>
         <svg id="tideCurve" viewBox="0 0 270 70" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
         <div class="src wcKey">drag to change the time</div>
-        <div class="seg pills" id="tidePills"><button data-k="lTFlow">Flow</button><button data-k="lTShade">Shade</button><button data-k="lDrift">+ Wind drift</button></div>
+        <div class="seg pills" id="tidePills"><button data-k="lTFlow">Flow</button><button data-k="lTShade">Shade</button></div>
         <div class="pkey"><div>Current, knots</div><div class="ramp" id="ktramp"></div><div class="ticks" id="ktticks"></div></div>
         <details class="info"><summary>Tide model info</summary>
         <p class="note">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the statewide model covers all of Tasmania and Bass Strait more coarsely.</p>
-        <p class="note" id="driftNote">Wind drift is added to the Storm Bay model only, from how its surface current followed the wind over a year.</p>
         <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
         <p class="note" style="font-size:11px">Storm Bay currents: CSIRO TASSE Storm Bay model, CC BY 4.0.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
@@ -978,7 +977,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.94.1', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.95.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3305,10 +3304,10 @@ $('lDrift').onchange = () => { draw(); updateReadouts(); };
 const clearP = () => { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); };
 $('lFlow').onchange = () => { clearP(); updLegend(); }; $('lTFlow').onchange = () => { OF.sets.tide.P = []; };
 // on/off buttons in the Wind and Tide panels drive the hidden switches; choices are remembered
-const PILLS = { lFlow: motionOK, lArrows: false, lColour: true, lTide: false, lTFlow: motionOK, lTShade: false, lDrift: true, lWShade: false, lWArr: false, lCShade: false, lCArr: false, lCFlow: false, lWFlow: false };
+const PILLS = { lFlow: motionOK, lArrows: false, lColour: true, lTide: false, lTFlow: motionOK, lTShade: false, lDrift: false, lWShade: false, lWArr: false, lCShade: false, lCArr: false, lCFlow: false, lWFlow: false };
 const pillKey = k => k === 'lTShade' ? 'L2_lTShade' : k === 'lTFlow' ? 'L2_lTFlow' : 'L_' + k;    // tide shade started off again once; (1.81.0) tide flow lines on again once, in place of the arrows
 for (const k in PILLS) { const v = store(pillKey(k)); $(k).checked = v == null ? PILLS[k] : !!v; }
-for (const k of ['lArrows', 'lTide', 'lCArr', 'lWArr']) $(k).checked = false;      // no arrows for the wind, the tide or the ocean currents (1.81.0), or the waves (1.82.0)
+for (const k of ['lArrows', 'lTide', 'lCArr', 'lWArr', 'lDrift']) $(k).checked = false;      // no arrows for the wind, the tide or the ocean currents (1.81.0), or the waves (1.82.0); no wind drift on the tide (1.95.0): the tide models show the tide alone
 for (const b of document.querySelectorAll('.pills button[data-k]')) {
   const inp = $(b.dataset.k), sync = () => b.setAttribute('aria-pressed', inp.checked); sync();
   b.onclick = () => { inp.checked = !inp.checked; store(pillKey(b.dataset.k), inp.checked); sync(); inp.onchange && inp.onchange(); };
@@ -3328,7 +3327,7 @@ function tModelLock() {                          // the Storm Bay model comes wi
   if (!TD) setTideAt(S.tideAt || null);
 }
 $('tModel').value = TMODEL;
-const driftNote = () => { $('driftNote').hidden = TMODEL === 'tas'; };
+const driftNote = () => {};                  // (1.95.0) wind drift is gone from the tide, and its note with it
 $('tModel').onchange = () => { TMODEL = $('tModel').value; store('tModel', TMODEL); driftNote(); draw(); updateReadouts(); };
 driftNote(); updLegend();
 // ---------- map buttons
