@@ -985,7 +985,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.97.5', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.98.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2182,29 +2182,27 @@ function addContours() {
   if (!map.getLayer('cont')) map.addLayer({ id: 'cont', type: 'raster', source: 'cont', layout: { visibility: $('lCont').checked ? 'visible' : 'none' }, paint: { 'raster-fade-duration': 0 } }, above);
 }
 function addTerrain() {               // elevation tiles: hillshade (not on satellite)
-  if (!map.getSource('dem')) map.addSource('dem', { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
+  // (1.98.0) the height tiles stop at zoom 12, about the size of the data's own cells (~30 m): past that the map stretches
+  // them and the shading blends smoothly between cells. Fetched to zoom 14 (as up to 1.97.5, and in the map styles' own
+  // shading), each ~30 m cell came as a flat block with a lit edge and a dark edge - the grey squares along every shore
+  if (!map.getSource('dem')) map.addSource('dem', { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 12,
     tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
     attribution: 'Terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen, AWS</a>' });
   if (map.getLayer('shade') || styleName === 'satellite') return;
-  const own = map.getStyle().layers.filter(l => l.type === 'hillshade' && l.source !== 'dem');      // the Mapbox styles bring their own
-  if (own.length) { for (const l of own) { map.setLayoutProperty(l.id, 'visibility', $('lShade').checked ? 'visible' : 'none'); shadeFade(l.id); } return; }
-  // below the map's water (the elevation tiles include the seabed, which showed as blurry grey squares on the water
-  // when zoomed in); on maps without water layers, below the first labels as before
-  const L = map.getStyle().layers, under = L.find(l => l['source-layer'] === 'water' && l.type === 'fill') || L.find(l => l.type === 'symbol');
-  map.addLayer({ id: 'shade', type: 'hillshade', source: 'dem', layout: { visibility: $('lShade').checked ? 'visible' : 'none' },
-    paint: { 'hillshade-exaggeration': .45, 'hillshade-shadow-color': darkMap() ? '#000' : '#5a5a5a', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315 } }, under?.id);
-  shadeFade('shade');
-}
-// (1.97.5) the hill shading fades out as you zoom in past street level (gone by zoom 15.5). Zoomed right in, the shading
-// showed the elevation data's single cells as grey bevelled squares, worst along the shore where the height jumps from
-// sea to land ("grey squares on the water's edge"). The hills still show at every zoom a sailor uses for the land around
-// them, and the contour lines stay at every zoom
-function shadeFade(id) {
-  try {
-    const e = map.getPaintProperty(id, 'hillshade-exaggeration');
-    if (e === undefined || typeof e === 'number') map.setPaintProperty(id, 'hillshade-exaggeration', ['interpolate', ['linear'], ['zoom'], 13.5, e ?? .5, 15.5, 0]);
-    else map.setLayerZoomRange(id, map.getLayer(id).minzoom || 0, 15.5);     // the style already varies it with zoom: just stop it at 15.5
-  } catch (err) { try { map.setLayerZoomRange(id, 0, 15); } catch (e2) {} }
+  // the map styles' own hill shading reads Mapbox's height tiles to zoom 14 (the squares): it is switched off and ours goes
+  // in its place, with its colours and strength, so the map looks the same but smooth
+  const L = map.getStyle().layers, own = L.filter(l => l.type === 'hillshade' && l.source !== 'dem');
+  for (const l of own) map.setLayoutProperty(l.id, 'visibility', 'none');
+  const P = own.length ? (map.getStyle().layers.find(l => l.id === own[0].id).paint || {}) : {};
+  const paint = { 'hillshade-exaggeration': .45, 'hillshade-shadow-color': darkMap() ? '#000' : '#5a5a5a', 'hillshade-highlight-color': '#fff', 'hillshade-illumination-direction': 315 };
+  for (const k of ['hillshade-exaggeration', 'hillshade-shadow-color', 'hillshade-highlight-color', 'hillshade-accent-color', 'hillshade-illumination-direction', 'hillshade-illumination-anchor'])
+    if (P[k] !== undefined) paint[k] = P[k];
+  // where the style's own shading was; otherwise below the map's water (the elevation tiles include the seabed), or below
+  // the first labels on maps without water layers
+  const under = own[0] || L.find(l => l['source-layer'] === 'water' && l.type === 'fill') || L.find(l => l.type === 'symbol');
+  try { map.addLayer({ id: 'shade', type: 'hillshade', source: 'dem', layout: { visibility: $('lShade').checked ? 'visible' : 'none' }, paint }, under?.id); }
+  catch (e) { delete paint['hillshade-accent-color']; delete paint['hillshade-illumination-anchor'];
+    map.addLayer({ id: 'shade', type: 'hillshade', source: 'dem', layout: { visibility: $('lShade').checked ? 'visible' : 'none' }, paint }, under?.id); }
 }
 function addSeamarks() {
   if (!map.getSource('seamark')) map.addSource('seamark', { type: 'raster', tiles: ['https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18,
@@ -3395,7 +3393,7 @@ $('lCB').onchange = () => { store('cbColours', $('lCB').checked); STOPS = $('lCB
   updLegend(); renderHours(); for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === S.sel);
   clearP(); paintField(); updateReadouts(); draw(); };
 $('lCont').onchange = () => { store('contours', $('lCont').checked); if (map?.getLayer('cont')) map.setLayoutProperty('cont', 'visibility', $('lCont').checked ? 'visible' : 'none'); };
-$('lShade').onchange = () => { for (const l of map.getStyle().layers) if (l.type === 'hillshade') map.setLayoutProperty(l.id, 'visibility', $('lShade').checked ? 'visible' : 'none'); };
+$('lShade').onchange = () => { if (map.getLayer('shade')) map.setLayoutProperty('shade', 'visibility', $('lShade').checked ? 'visible' : 'none'); };   // ours only: the style's own stays off (1.98.0)
 function sizeInstBtn() {                       // the instruments button is as tall as the tiles it opens
   const inst = $('inst'), was = inst.hidden; if (was) { inst.style.visibility = 'hidden'; inst.hidden = false; }
   const h = Math.round(inst.querySelector('.tile').getBoundingClientRect().height);

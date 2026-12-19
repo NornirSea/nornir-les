@@ -1,3 +1,6 @@
+## Windfield (20 Dec 2026): smooth hill shading
+- The hill shading's height tiles now stop at zoom 12 (about the data's own ~30 m cells), so zoomed in it blends smoothly instead of drawing each cell as a grey bevelled square (worst along shores). The Mapbox styles' own hill shading (the same squares) is switched off; Windfield's own shading covers the land. Fewer height tiles fetched when zoomed in.
+
 ## Wind model runs (20 Dec 2026): land winds from the 100 m layer
 - Over land the model's lowest layers are near calm (on the 40 m-tall grid the hills are 40 m steps, and the first layers sit against them): the SE run of 19 Dec had land at 0.05 of the incoming wind at 10 m. The wind maps now take land from the 100 m layer, brought down to 10, 30 and 50 m the way wind slows over rough ground (roughness 0.3 m); water is unchanged. `post_case.py` (land_from_top), used by every new run.
 - SE run of 19 Dec rebuilt this way (free GitHub job): land median at 10 / 30 / 50 m now 0.40 / 0.52 / 0.58 of the incoming wind (was 0.05 / 0.24 / 0.37); water unchanged (0.94 / 1.04 / 1.09). The test model d50457055327 republished from it (a new address, so devices fetch the new file).

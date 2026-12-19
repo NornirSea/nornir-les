@@ -628,8 +628,12 @@ function addLayers() {
   const L = map.getStyle().layers;
   // (Mapbox Streets layer names: structure, aeroway, building, road)
   const above = (L.find(l => ['structure', 'road', 'building', 'aeroway'].includes(l['source-layer'])) || L.find(l => l.type === 'symbol'))?.id;
-  if (!map.getSource('dem')) map.addSource('dem', {type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
+  // (20 Dec 2026) height tiles to zoom 12, about the data's own ~30 m cells: past that the map blends smoothly between cells.
+  // To zoom 14 each cell came as a flat block with a lit and a dark edge (grey squares along the shores). The map styles'
+  // own hill shading reads Mapbox's tiles to zoom 14 (the same squares), so it is switched off; ours is the hill shading
+  if (!map.getSource('dem')) map.addSource('dem', {type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 12,
     tiles: ['demland://{z}/{x}/{y}'], attribution: 'Terrain: Mapzen, AWS'});
+  for (const l of L) if (l.type === 'hillshade' && l.source !== 'dem') map.setLayoutProperty(l.id, 'visibility', 'none');
   map.addSource('field', {type: 'image', url: field?.url || blankPng(), coordinates: field?.coords || [[0, 1], [1, 1], [1, 0], [0, 0]]});
   map.addLayer({id: 'field', type: 'raster', source: 'field', layout: {visibility: 'none'},
     paint: {'raster-opacity': +$('op').value, 'raster-fade-duration': 0, 'raster-resampling': 'linear'}}, above);
