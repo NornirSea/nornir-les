@@ -113,7 +113,7 @@ def main():
         def get_fields(s):
             h = 1.5 + 1.2 * np.sin(np.radians(lo * 3 + s)) * np.cos(np.radians(la)) + 0 * la
             h[land] = np.nan
-            return {"swh": h, "mwd": 200 + 0 * h, "mwp": 9 + 0 * h}
+            return {"swh": h, "mwd": 200 + 40 * np.sin(np.radians(lo * 4 + la * 3)) + 0 * h, "mwp": 9 + 0 * h}
     else:
         pool = ThreadPoolExecutor(8)
         futs = {s: pool.submit(fetch_step, run, s) for s in steps}

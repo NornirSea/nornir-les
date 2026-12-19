@@ -925,7 +925,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.82.0', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.83.0', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2341,31 +2341,43 @@ function tideFlow(dt) {
   if (WLA && !moving) { tx2.globalAlpha = 1; tx2.globalCompositeOperation = 'destination-in'; tx2.drawImage(wl2, 0, 0, W, H); tx2.globalCompositeOperation = 'source-over'; }
   tx2.globalAlpha = 1;
 }
-// wave flow (1.82.0), the way Windy and other wave maps animate a wave layer: short crest lines lying across the way the
-// waves travel, in sets of three like a wave train, moving with the waves. Longer crests for bigger waves, faster and
-// further apart for longer periods, a little bowed forward; they fade in and out and stop at the shore.
+// wave flow, like Windy's wave and swell layers (1.83.0): thin animated wave fronts. Each is one crest line lying across
+// the way the waves travel and bending with the wave field (its shape follows the local direction along its length), drifting
+// slowly forward and fading in and out. Longer and brighter for bigger waves, faster for longer periods; many of them spread
+// over the water so together they read as a field of swell lines. Stops at the shore. (1.82.0 drew sets of three short bows.)
 let WP2 = []; const WVF = { key: '' };
 function waveCrests(dt, moving) {
-  const L = GL.waves, wd = tWorld(), o = tOrigin(), key = L.meta.run + '|' + L.k;
+  const L = GL.waves, wd = tWorld(), o = tOrigin(), key = L.meta.run + '|' + L.k, bear = map.getBearing();
   if (WVF.key !== key) { WVF.key = key; WP2 = []; }
-  const spawn = p => { p.ok = false; for (let t = 0; t < 14; t++) { const x = Math.random() * W, y = Math.random() * H; if (!isWater(x, y)) continue;
-      const q = { mx: o.x + x / wd, my: o.y + y / wd }, ll = tLL(q); if (!glAt(L, ll[0], ll[1])) continue; p.mx = q.mx; p.my = q.my; p.ok = true; break; }
-    p.age = 0; p.life = 4 + Math.random() * 4; };
-  const n = Math.round(Math.min(240, Math.max(50, W * H / 5600)));
+  const dirAt = (mx, my) => { const ll = tLL({ mx, my }), v = glAt(L, ll[0], ll[1]); return v && v[0] >= .05 ? v : null; };
+  const shape = p => {                 // the crest: from its middle, step sideways both ways, turning with the waves' direction
+    const v = dirAt(p.mx, p.my); if (!v) return false;
+    p.h = v[0]; p.per = Math.min(18, v[2] || 6); p.a = ((v[1] + 180) - 90 - bear) * deg;
+    const len = 18 + 9 * Math.min(4, p.h), st = len / 8, pts = [[0, 0]];
+    for (const sgn of [1, -1]) { let x = 0, y = 0, a = p.a;
+      for (let k = 0; k < 4; k++) { const nx_ = -Math.sin(a) * sgn, ny_ = Math.cos(a) * sgn; x += nx_ * st; y += ny_ * st;
+        const q = dirAt(p.mx + x / wd, p.my + y / wd); if (!q) break; a = ((q[1] + 180) - 90 - bear) * deg;
+        sgn > 0 ? pts.push([x, y]) : pts.unshift([x, y]); } }
+    p.pts = pts; p.t = 0; return pts.length >= 3; };
+  const spawn = p => { p.ok = false;
+    for (let t = 0; t < 14; t++) { const x = Math.random() * W, y = Math.random() * H; if (!isWater(x, y)) continue;
+      p.mx = o.x + x / wd; p.my = o.y + y / wd; if (shape(p)) { p.ok = true; break; } }
+    p.age = 0; p.life = 3 + Math.random() * 3; };
+  const n = Math.round(Math.min(380, Math.max(80, W * H / 2800)));
   while (WP2.length < n) { const p = {}; spawn(p); p.age = Math.random() * p.life; WP2.push(p); } WP2.length = n;
-  const ink = $('lWShade').checked || darkMap() ? '#fff' : '#0a2540'; tx2.lineCap = 'round'; tx2.strokeStyle = ink;
+  tx2.lineCap = 'round'; tx2.lineJoin = 'round'; tx2.strokeStyle = $('lWShade').checked || darkMap() ? '#fff' : '#0a2540';
   for (const p of WP2) {
-    let x = (p.mx - o.x) * wd, y = (p.my - o.y) * wd; const off = x < -40 || y < -40 || x > W + 40 || y > H + 40;
+    const x = (p.mx - o.x) * wd, y = (p.my - o.y) * wd, off = x < -60 || y < -60 || x > W + 60 || y > H + 60;
     if (!moving && (!p.ok || (p.age += dt) > p.life || off)) { spawn(p); continue; }
     if (!p.ok || off) continue;
-    const ll = tLL(p), v = glAt(L, ll[0], ll[1]); if (!v || v[0] < .05) { if (!moving) spawn(p); continue; }
-    const h = v[0], per = Math.min(18, v[2] || 6), a = ((v[1] + 180) - 90 - map.getBearing()) * deg, cx = Math.cos(a), cy = Math.sin(a);
-    if (!moving) { const d = (6 + 2.4 * per) * dt / wd; p.mx += cx * d; p.my += cy * d; x = (p.mx - o.x) * wd; y = (p.my - o.y) * wd; }
-    const len = 9 + 6 * Math.min(5, h), gap = 4 + .7 * per, bow = len * .13, nx_ = -cy, ny_ = cx;
-    const fade = Math.max(0, Math.min(1, p.age / .8, (p.life - p.age) / 1.2)) * (.55 + .45 * Math.min(1, h / 1.5));
-    tx2.lineWidth = 1.2 + .3 * Math.min(4, h);
-    for (let k = 0; k < 3; k++) { const ox = x - cx * gap * k, oy = y - cy * gap * k; tx2.globalAlpha = fade * (1 - k * .3) * .9;
-      tx2.beginPath(); tx2.moveTo(ox - nx_ * len / 2, oy - ny_ * len / 2); tx2.quadraticCurveTo(ox + cx * bow * 2, oy + cy * bow * 2, ox + nx_ * len / 2, oy + ny_ * len / 2); tx2.stroke(); }
+    if (!moving) { const d = (4 + 1.8 * p.per) * dt / wd; p.mx += Math.cos(p.a) * d; p.my += Math.sin(p.a) * d;
+      if ((p.t += dt) > .3 && !shape(p)) { p.ok = false; continue; } }
+    const X = (p.mx - o.x) * wd, Y = (p.my - o.y) * wd;
+    const fade = Math.max(0, Math.min(1, p.age / .6, (p.life - p.age) / 1)) * (.35 + .65 * Math.min(1, p.h / 2));
+    tx2.globalAlpha = fade * .9; tx2.lineWidth = 1.1 + .25 * Math.min(4, p.h);
+    tx2.beginPath(); const q = p.pts; tx2.moveTo(X + q[0][0], Y + q[0][1]);
+    for (let i = 1; i < q.length - 1; i++) tx2.quadraticCurveTo(X + q[i][0], Y + q[i][1], X + (q[i][0] + q[i + 1][0]) / 2, Y + (q[i][1] + q[i + 1][1]) / 2);
+    tx2.lineTo(X + q[q.length - 1][0], Y + q[q.length - 1][1]); tx2.stroke();
   }
   tx2.globalAlpha = 1;
 }
