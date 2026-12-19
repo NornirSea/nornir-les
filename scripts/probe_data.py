@@ -18,9 +18,9 @@ def at(base, lon, lat, ms):
         vals = [b[o + f * n * n] for f in range(nf)]
         return lv, m["run"], m["steps"][k], vals, m["fields"]
 now = time.time() * 1000
-for nm, lo, la in [("Storm Bay", 147.5, -43.1), ("Bass Strait", 146.0, -40.5), ("off Sydney (EAC)", 153.6, -33.9), ("Southern Ocean", 140, -50),
+for nm, lo, la in [("EAC 27S", 153.9, -27.0), ("EAC 29S", 153.9, -29.0), ("EAC 30.5S", 153.6, -30.5), ("Agulhas 34S", 26.5, -34.5), ("Agulhas 35S", 25.5, -35.0), ("Kuroshio 31N", 133.5, 31.5)] if True else [("Storm Bay", 147.5, -43.1), ("Bass Strait", 146.0, -40.5), ("off Sydney (EAC)", 153.6, -33.9), ("Southern Ocean", 140, -50),
                    ("Gulf Stream", -72.0, 37.0), ("inland Tas", 146.5, -42.0), ("Beaufort Sea", -140, 72)]:
-    for base in ("waves", "currents"):
+    for base in ("currents",):
         try:
             lv, run, st, v, f = at(base, lo, la, now)
             if base == "waves": txt = "land/none" if v[0] == 255 else f"{v[0]*0.1:.1f} m from {v[1]*360/256:.0f} deg, {v[2]*0.25:.1f} s"
