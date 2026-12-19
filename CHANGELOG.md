@@ -6,6 +6,11 @@
   shows about 18 kn typical and up to about 23 kn.
 - Speed and download size: no change.
 
+## Wind model runs (19 Dec 2026)
+- les_aws.yml takes a set-up (variant) like the free tests; with "settle": true it settles the inflow wind on GitHub first (a flat sea patch, about 15 min, free) and builds the run with it (single stage only), so the paid machine only runs the model itself.
+- post_case.py makes the maps at the true 10, 30 and 50 m from the model's grid levels ((k - 0.5) x dz: 20, 60 and 100 m on the regional 40 m grid), instead of labelling the first three levels 10, 30 and 50 m.
+- First paid run on the 54 km circle: SE, settled sea wind + light inflow turbulence, 9,000 s, single stage (approved by Juri, about US$32). AWS monthly spend limit raised to US$600.
+
 ## Data jobs (19 Dec 2026, later)
 - world_wind_models.yml (new, four times a day at :15 past 05, 11, 17, 23 UTC): scripts/world_wind_model.py cuts the newest GFS (NOAA AWS, 0.25 degree, by byte range from the .idx files) and GEM global (MSC Datamart, 0.15 degree) runs' 10 m wind and gust into the same tiles as the ECMWF wind: the world at 0.5 degree, the model's own grid around Australia/NZ and the Northwest Passage, every 3 h to 6 days. GFS about 970 files / 28 MB (20 s), GEM about 1,740 files / 38 MB (70 s). Cached as sea-gfs-* / sea-gem-* (not sea-wind-*, so the ECMWF job's tidy-up leaves them alone) and published at /sea/app/wind-gfs/ and /wind-gem/.
 
