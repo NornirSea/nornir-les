@@ -60,7 +60,7 @@ else
 fi
 # /sea/app/waves/ : worldwide wave forecast tiles (ECMWF open data), newest set only; made by world_waves.yml
 if [ -f waves-out/latest.json ]; then
-  RUN=$(python3 -c "import json; print(json.load(open('waves-out/latest.json'))['run'])")
+  RUN=$(python3 -c "import json; m = json.load(open('waves-out/latest.json')); print(m.get('dir') or m['run'])")
   mkdir -p "$A/waves" && cp waves-out/latest.json "$A/waves/" && cp -r "waves-out/$RUN" "$A/waves/"
   echo "World wave tiles: run $RUN, $(find "$A/waves" -type f | wc -l) files, $(du -sh "$A/waves" | cut -f1)"
 else

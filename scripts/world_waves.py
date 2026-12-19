@@ -25,6 +25,7 @@ RES = 0.25
 L1 = dict(res=0.5, tile=30, n=61)
 L2 = dict(res=0.25, tile=10, n=41)
 NONE = 255
+SET = "b"           # tile-set version: a new letter puts remade tiles at a new address, so devices don't keep an old copy (b: sea-mask fill, 20 Dec 2026)
 FILL = 3            # model cells (0.25 deg, about 20-28 km) the sea values are carried in towards the coast (20 Dec 2026)
 
 
@@ -125,7 +126,7 @@ def main():
                 out[k] = to_grid(v, lo0, dlo)
             return out
     os.makedirs(a.out, exist_ok=True)
-    rd = os.path.join(a.out, run)
+    rd = os.path.join(a.out, run + SET)
     L1_tiles = list(tiles_for(L1)); L2_tiles = list(tiles_for(L2))
     buf = {}; sizes = {"L1": 0, "L2": 0}; files = 0; t0 = time.time()
 
@@ -171,7 +172,7 @@ def main():
         print(f"  +{s:3d}h done ({time.time() - t0:.0f} s)", flush=True)
 
     base = dt.datetime.strptime(run, "%Y%m%d%H").replace(tzinfo=dt.timezone.utc)
-    meta = dict(run=run, base_ms=int(base.timestamp() * 1000), steps=steps, chunk=CHUNK,
+    meta = dict(run=run, dir=run + SET, base_ms=int(base.timestamp() * 1000), steps=steps, chunk=CHUNK,
                 made=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                 fields=dict(order=["height", "from", "period"], height_step=0.1, none=NONE, dir_step=360 / 256, period_step=0.25,
                             unit="m, degrees, s"),

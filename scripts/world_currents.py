@@ -23,7 +23,7 @@ S3 = "https://noaa-nws-rtofs-pds.s3.amazonaws.com"
 NONE = 255
 STEP = 0.02                                   # m/s per byte step: up to 5.08 m/s
 FILL = 5                                      # model cells the sea values are carried in over the model's land
-SET = "b"                                     # tile-set version: a new letter puts remade tiles at a new address, so no old copy is kept
+SET = "c"                                     # tile-set version: a new letter puts remade tiles at a new address, so no old copy is kept
 WANT = ("u_btrop", "v_btrop", "u-vel.", "v-vel.")
 
 

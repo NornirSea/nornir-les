@@ -13,7 +13,7 @@ k = min(range(len(m["steps"])), key=lambda i: abs(m["steps"][i] - h)); day, hh =
 print(f"now = +{h:.1f} h -> step {k} (+{m['steps'][k]} h), day file {day}, hour {hh}")
 f = m["fields"]; NONE = f["none"]
 def tile(lv, tx, ty, d=day):
-    p = f"{m['run']}/{lv}/{d}/{tx}_{ty}.bin"; raw = get(B + p)
+    p = f"{m.get('dir') or m['run']}/{lv}/{d}/{tx}_{ty}.bin"; raw = get(B + p)
     os.makedirs(os.path.dirname("probe-out/waves/" + p), exist_ok=True); open("probe-out/waves/" + p, "wb").write(raw)
     b = bytearray(gzip.decompress(raw)); n = m["levels"][lv]["n"]
     for o in range(0, len(b), n):
@@ -74,5 +74,5 @@ L = m["levels"]["L2"]
 print("        " + "".join(f"{x/4:7.2f}" for x in range(576, 597)))
 for jj in range(-162, -175, -1):
     print(f"{jj/4:7.2f} " + "".join(("    .  " if (v := at(x / 4, jj / 4, "L2")) is None else f"{v[0]:7.1f}") for x in range(576, 597)))
-r = urllib.request.urlopen(urllib.request.Request(B + f"{m['run']}/L2/{day}/32_13.bin", method="HEAD", headers={"User-Agent": "nornir-probe"}), timeout=30)
+r = urllib.request.urlopen(urllib.request.Request(B + f"{m.get('dir') or m['run']}/L2/{day}/32_13.bin", method="HEAD", headers={"User-Agent": "nornir-probe"}), timeout=30)
 print("\ntile headers:", {k: v for k, v in r.headers.items() if k.lower() in ("cache-control", "age", "last-modified", "cf-cache-status", "expires", "x-cache")})
