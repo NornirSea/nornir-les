@@ -925,7 +925,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.87.1', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.87.2', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2387,13 +2387,13 @@ function oceanFlow() {
   ccx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (OF.clear) { ccx.clearRect(0, 0, W, H); OF.clear = 0; }
   for (let r = 0; r < reps; r++) {
-    ccx.globalCompositeOperation = 'destination-out'; ccx.fillStyle = 'rgba(0,0,0,.085)'; ccx.fillRect(0, 0, W, H); ccx.globalCompositeOperation = 'source-over';
+    ccx.globalCompositeOperation = 'destination-out'; ccx.fillStyle = 'rgba(0,0,0,.06)'; ccx.fillRect(0, 0, W, H); ccx.globalCompositeOperation = 'source-over';
     const bins = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (const p of OF.P) {
       if (p.age++ > 60 || !cuAt(p.lon, p.lat)) { spawn(p); continue; }
       const [x0, y0] = V.toXY(p.lon, p.lat); if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5 || !isWater(x0, y0)) { spawn(p); continue; }
       const e = OUV[0], nn = OUV[1], s = Math.hypot(e, nn), kt = s * 1.944; if (s < 1e-4) continue;
-      const st = .2 + 1.25 * Math.min(3, kt),   // (1.87.1) faster where the current is strong, so its streaks are longer (was .2 + .75 kt)
+      const st = .2 + .85 * Math.min(3, kt),   // (1.87.2) a third slower in strong current than 1.87.1 (1.25 kt), streaks kept as long by fading slower
        x1 = x0 + e / s * st, y1 = y0 - nn / s * st; [p.lon, p.lat] = V.toLL(x1, y1);
       const P2 = bins[kt < .25 ? 0 : kt < .6 ? 1 : kt < 1.2 ? 2 : 3]; P2.moveTo(x0, y0); P2.lineTo(x1, y1);
     }
