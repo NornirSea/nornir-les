@@ -960,7 +960,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.91.2', APP_DATE = '19 Dec 2026';
+const APP_VERSION = '1.91.3', APP_DATE = '19 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2996,7 +2996,7 @@ for (const [svg, needTide] of [[$('tideCurve'), true], [$('windCurve'), false], 
 // The venue's own forecast (VFC) always drives the venue wind model; the hour cards and the Wind panel show the tapped point.
 // (1.82.0) only the models the map has wind tiles for, so the shading and flow lines always match the cards (ECMWF 9 km,
 // ICON and the UK Met Office are off for now)
-const FMODELS = [['ecmwf', 'ecmwf_ifs025', 'ECMWF'], ['gfs', 'gfs_seamless', 'GFS (USA)'], ['gem', 'gem_seamless', 'GEM (Canada)']];
+const FMODELS = [['ecmwf', 'ecmwf_ifs025', 'ECMWF'], ['gfs', 'gfs_seamless', 'GFS'], ['gem', 'gem_seamless', 'GEM']];
 const fmName = k => (FMODELS.find(m => m[0] === k) || FMODELS[0])[2];
 if (!FMODELS.some(m => m[0] === S.model)) S.model = 'ecmwf';
 const fmtLL = ll => `${Math.abs(ll[1]).toFixed(2)}°${ll[1] < 0 ? 'S' : 'N'} ${Math.abs(ll[0]).toFixed(2)}°${ll[0] < 0 ? 'W' : 'E'}`;
