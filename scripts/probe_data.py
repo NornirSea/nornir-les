@@ -1,21 +1,29 @@
-"""RTOFS: is the top-layer velocity in the surface archive the total or the part on top of the barotropic flow? (prints only)"""
-import sys, urllib.request, tarfile, numpy as np
-sys.path.insert(0, "scripts")
-from world_currents import S3, fields_in_b, read_a, native_grid, find_day
-from world_wind import get
-day = find_day(24); stem = f"{S3}/rtofs.{day}/rtofs_glo.t00z.f24.archs"
-idm, jdm, names = fields_in_b(get(stem + ".b").decode())
-with urllib.request.urlopen(stem + ".a.tgz", timeout=600) as r, tarfile.open(fileobj=r, mode="r|gz") as tf:
-    for m in tf:
-        if m.name.endswith(".a"): f = read_a(tf.extractfile(m), idm, jdm, names); break
-la, lo, ang = native_grid(day)
-ub, vb, u1, v1 = f["u_btrop"], f["v_btrop"], f["u-vel."], f["v-vel."]
-for nm, (u, v) in {"top layer only": (u1, v1), "barotropic only": (ub, vb), "sum": (ub + u1, vb + v1)}.items():
-    s = np.hypot(u, v); p = np.nanpercentile(s, [50, 99, 99.9]); j, i = np.unravel_index(np.nanargmax(s), s.shape)
-    print(f"{nm:16s} median {p[0]:.2f}  p99 {p[1]:.2f}  p99.9 {p[2]:.2f}  max {np.nanmax(s):.2f} m/s at {la[j, i]:.2f}, {lo[j, i]:.2f}")
-    for place, (a, b) in {"Gulf Stream 36-40N 70-74W": ((36, 40), (-74, -70)), "EAC 30-36S 152-156E": ((-36, -30), (152, 156)),
-                          "Bass Strait 39-41S 144-148E": ((-41, -39), (144, 148)), "Storm Bay 43-43.5S 147.3-147.8E": ((-43.5, -43), (147.3, 147.8))}.items():
-        m = (la > a[0]) & (la < a[1]) & (lo > b[0]) & (lo < b[1])
-        print(f"   {place}: max {np.nanmax(s[m]):.2f}, mean {np.nanmean(s[m]):.2f}")
-# the angle north of 47 N
-print("grid angle (deg) at rows 3000, 3200, cols 0, 1500, 3000:", np.degrees(ang[[3000, 3200]][:, [0, 1500, 3000]]).round(1))
+"""Read back the published wave and current tiles at a few known places (prints only)."""
+import json, gzip, urllib.request, math, time
+B = "https://getnornir.com/sea/app"
+def get(u):
+    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "nornir-check"}), timeout=60) as r: return r.read()
+def at(base, lon, lat, ms):
+    m = json.loads(get(f"{B}/{base}/latest.json")); h = (ms - m["base_ms"]) / 3.6e6
+    k = min(range(len(m["steps"])), key=lambda i: abs(m["steps"][i] - h)); day, hh = k // m["chunk"], k % m["chunk"]
+    for lv in ("L2", "L1"):
+        L = m["levels"][lv]; T = L["tile"]; tx = int((lon + 180) // T); ty = int((90 - lat) // T)
+        if lv == "L2" and f"{tx}_{ty}" not in L["tiles"]: continue
+        b = bytearray(gzip.decompress(get(f"{B}/{base}/{m['run']}/{lv}/{day}/{tx}_{ty}.bin"))); n = L["n"]
+        for o in range(0, len(b), n):
+            acc = 0
+            for i in range(n): acc = (acc + b[o + i]) & 255; b[o + i] = acc
+        i = round((lon - (-180 + tx * T)) / L["res"]); j = round(((90 - ty * T) - lat) / L["res"])
+        nf = len(m["fields"]["order"]); o = hh * nf * n * n + j * n + i
+        vals = [b[o + f * n * n] for f in range(nf)]
+        return lv, m["run"], m["steps"][k], vals, m["fields"]
+now = time.time() * 1000
+for nm, lo, la in [("Storm Bay", 147.5, -43.1), ("Bass Strait", 146.0, -40.5), ("off Sydney (EAC)", 153.6, -33.9), ("Southern Ocean", 140, -50),
+                   ("Gulf Stream", -72.0, 37.0), ("inland Tas", 146.5, -42.0), ("Beaufort Sea", -140, 72)]:
+    for base in ("waves", "currents"):
+        try:
+            lv, run, st, v, f = at(base, lo, la, now)
+            if base == "waves": txt = "land/none" if v[0] == 255 else f"{v[0]*0.1:.1f} m from {v[1]*360/256:.0f} deg, {v[2]*0.25:.1f} s"
+            else: txt = "land/none" if v[0] == 255 else f"{v[0]*0.02*1.944:.2f} kn toward {v[1]*360/256:.0f} deg"
+            print(f"{nm:18s} {base:8s} {lv} run {run} +{st}h: {txt}")
+        except Exception as e: print(nm, base, "ERROR", e)
