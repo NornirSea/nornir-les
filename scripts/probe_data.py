@@ -11,7 +11,7 @@ while True:
     if not m: break
     tok = m.group(1)
 fs = [(k.split("/")[-1], int(s)) for k, s in keys if "archs" in k]
-print(len(fs), "archs files; hours:", sorted({re.search(r"\.([fn]\d+)\.", k).group(1) for k, s in fs})[-30:])
-for k, s in fs[:4] + [x for x in fs if ".f024." in x[0] or ".f24." in x[0]]: print(k, s // 1_000_000, "MB")
+print(len(fs), "archs files; hours:", sorted({(re.search(r"\.([fn]\d+)\.", k) or re.search("(.*)", k)).group(1) for k, s in fs})[-40:])
+for k, s in fs[:4] + [x for x in fs if ".f024." in x[0] or ".f24." in x[0] or ".f72." in x[0] or ".f072." in x[0]]: print(k, s // 1_000_000, "MB")
 b = [k for k, s in fs if k.endswith(".b") and (".f024." in k or ".f24." in k)] or [k for k, s in fs if k.endswith(".b")]
 print("----", b[0]); print(get(f"https://noaa-nws-rtofs-pds.s3.amazonaws.com/rtofs.{day}/{b[0]}").decode()[:4000])
