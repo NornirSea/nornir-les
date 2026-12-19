@@ -6,6 +6,12 @@
   shows about 18 kn typical and up to about 23 kn.
 - Speed and download size: no change.
 
+## Data jobs (19 Dec 2026)
+- world_waves.yml (new, twice a day, 08:20 and 20:20 UTC): scripts/world_waves.py cuts the newest 00/12 UTC ECMWF wave run (open data, 0.25 degree: wave height, mean direction, mean period) into tiles every 3 h to 6 days: the world at 0.5 degree, 0.25 degree around Australia/NZ and the Northwest Passage. About 970 files, 15 MB; takes under a minute.
+- world_currents.yml (new, daily at 21:35 UTC): scripts/world_currents.py reads NOAA Global RTOFS's surface archives (AWS open data, 1/12 degree: barotropic + top-layer velocity, turned east/north on the model's curved Arctic grid) every 6 h to 6 days into tiles: the world at 0.5 degree, 0.1 degree around Australia/NZ and the Northwest Passage. About 2,050 files, 21 MB; takes about 6 minutes (25 x 440 MB downloads). Checked against known currents: the East Australian Current runs south at 1-2.5 kn, the Agulhas south-west at about 3.5 kn, the Beaufort Gyre west.
+- site.yml / build_site.sh publish the newest sets at /sea/app/waves/ and /sea/app/currents/ beside the wind, and the build log now counts the site's files (5,674 with all three; Cloudflare Pages' free limit is 20,000).
+- probe_data.yml: a print-only check of outside data sources (free).
+
 ## Windfield (19 Dec 2026) · commit 36a749b
 - Creating a Windfield account now needs a tick in "I agree to the Terms and Privacy Policy" (it used to say that creating an account meant agreeing). The agreement and its date are kept with the account, the same as in Nornir Sea.
 
