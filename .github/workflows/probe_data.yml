@@ -10,3 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/probe_data.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe-out
+          path: probe-out
+          retention-days: 3
