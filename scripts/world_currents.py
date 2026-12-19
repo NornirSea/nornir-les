@@ -132,6 +132,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out"); ap.add_argument("--day"); ap.add_argument("--last-step", type=int, default=144)
     ap.add_argument("--every", type=int, default=6)
+    ap.add_argument("--debug", help="lon,lat: print how the L2 value there is made")
     ap.add_argument("--fake", action="store_true", help="a made-up curved grid and currents, no download (for testing)")
     a = ap.parse_args()
     warnings.filterwarnings('ignore', category=RuntimeWarning)
@@ -203,6 +204,14 @@ def main():
             e = np.nanmean(ue[idx], axis=1) if idx.shape[1] > 1 else ue[idx[:, 0]]
             nn = np.nanmean(vn[idx], axis=1) if idx.shape[1] > 1 else vn[idx[:, 0]]
             sp = np.hypot(e, nn); none = ~np.isfinite(sp) | far
+            if a.debug and lv == "L2":
+                dlo, dla = map(float, a.debug.split(","))
+                for t, (tx, ty, west, north) in enumerate(tl):
+                    if west <= dlo < west + L2["tile"] and north - L2["tile"] < dla <= north:
+                        q_ = t * n * n + round((north - dla) / L2["res"]) * n + round((dlo - west) / L2["res"])
+                        k_ = idx[q_, 0]
+                        print(f"  debug {a.debug}: tile {tx}_{ty} point {q_} model point {k_} ({la.ravel()[k_]:.3f}, {lo.ravel()[k_]:.3f}) "
+                              f"far {bool(far[q_])} u {ux[k_]} v {vy[k_]} e {e[q_]} n {nn[q_]} none {bool(none[q_])} filled-here {bool(m.ravel()[k_])}", flush=True)
             peak = max(peak, float(np.nanmax(np.where(none, 0, sp))))
             to = (np.degrees(np.arctan2(e, nn)) + 360) % 360
             sq = q(np.nan_to_num(sp), STEP, NONE - 1); sq[none] = NONE
