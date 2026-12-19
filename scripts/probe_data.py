@@ -45,3 +45,34 @@ for d in (day + 1, day + 2):
     for lv, tx, ty in (("L1", 10, 4), ("L1", 11, 4), ("L2", 32, 13), ("L2", 33, 13), ("L2", 32, 12), ("L2", 33, 12)):
         try: tile(lv, tx, ty, d)
         except Exception as e: print("no", lv, d, tx, ty, e)
+
+# (20 Dec 2026) what the APP shows over Tasmania's lakes: the same blend as glAt in the app (the 4 surrounding points,
+# land points left out, nothing if under a quarter of the weight is sea), on the zoomed-out (L1) and zoomed-in (L2) tiles
+def app_at(lon, lat, lv):
+    L = m["levels"][lv]; T = L["tile"]; tx = int((lon + 180) // T); ty = int((90 - lat) // T)
+    if lv == "L2" and f"{tx}_{ty}" not in L["tiles"]: return None
+    key = (lv, tx, ty)
+    if key not in cache: cache[key] = tile(lv, tx, ty)
+    b, n = cache[key]; n2 = n * n; o = hh * 3 * n2
+    fx = (lon - (-180 + tx * T)) / L["res"]; fy = ((90 - ty * T) - lat) / L["res"]
+    i = min(n - 2, max(0, int(fx))); j = min(n - 2, max(0, int(fy))); a = fx - i; c = fy - j; W = s = 0
+    for kk, w in ((j * n + i, (1 - a) * (1 - c)), (j * n + i + 1, a * (1 - c)), ((j + 1) * n + i, (1 - a) * c), ((j + 1) * n + i + 1, a * c)):
+        v = b[o + kk]
+        if v != NONE and w > 0: s += v * f["height_step"] * w; W += w
+    return None if W < .25 else s / W
+LAKES = (("Lake Pedder", 146.17, -42.93), ("Lake Gordon", 146.05, -42.72), ("Great Lake", 146.73, -41.88), ("Arthurs Lake", 146.88, -41.98),
+         ("Lake St Clair", 146.18, -42.08), ("Lake King William", 146.25, -42.2), ("Lake Echo", 146.63, -42.17), ("Lake Sorell", 147.17, -42.1),
+         ("Lake Crescent", 147.15, -42.17), ("Meadowbank Lake", 146.85, -42.6), ("Lake Burbury", 145.65, -42.1), ("Lake Pieman", 145.4, -41.68),
+         ("Lake Rosebery", 145.55, -41.75), ("Lake Mackintosh", 145.63, -41.7), ("Lake Rowallan", 146.2, -41.75), ("Lake Barrington", 146.27, -41.35),
+         ("Lake Trevallyn", 147.1, -41.45), ("Lake Leake", 147.8, -42.0), ("Tooms Lake", 147.78, -42.23), ("Lake Parangana", 146.15, -41.65))
+print("\nwhat the app shows on lakes (m): zoomed out (L1) / zoomed in (L2)")
+for nm, lo, la in LAKES:
+    a1, a2 = app_at(lo, la, "L1"), app_at(lo, la, "L2")
+    print(f"  {nm:18s} {'-' if a1 is None else f'{a1:.1f}':>5s} / {'-' if a2 is None else f'{a2:.1f}':>5s}")
+print("\nL2 at every 0.25 deg (what the tiles hold), '.' = none")
+L = m["levels"]["L2"]
+print("        " + "".join(f"{x/4:7.2f}" for x in range(576, 597)))
+for jj in range(-162, -175, -1):
+    print(f"{jj/4:7.2f} " + "".join(("    .  " if (v := at(x / 4, jj / 4, "L2")) is None else f"{v[0]:7.1f}") for x in range(576, 597)))
+r = urllib.request.urlopen(urllib.request.Request(B + f"{m['run']}/L2/{day}/32_13.bin", method="HEAD", headers={"User-Agent": "nornir-probe"}), timeout=30)
+print("\ntile headers:", {k: v for k, v in r.headers.items() if k.lower() in ("cache-control", "age", "last-modified", "cf-cache-status", "expires", "x-cache")})
