@@ -63,6 +63,12 @@ jobs:
           path: waves-out
           key: sea-waves-none
           restore-keys: sea-waves-
+      - name: Newest world ocean current tiles (from world_currents.yml)
+        uses: actions/cache/restore@v4
+        with:
+          path: currents-out
+          key: sea-currents-none
+          restore-keys: sea-currents-
       - name: Put the site together
         run: bash scripts/build_site.sh dist "$SITE_URL"
       - name: Publish to Cloudflare Pages

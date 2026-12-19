@@ -66,6 +66,15 @@ if [ -f waves-out/latest.json ]; then
 else
   echo "No world wave tiles yet (world_waves.yml hasn't saved a set)"
 fi
+# /sea/app/currents/ : worldwide ocean current tiles (NOAA RTOFS), newest set only; made by world_currents.yml
+if [ -f currents-out/latest.json ]; then
+  RUN=$(python3 -c "import json; print(json.load(open('currents-out/latest.json'))['run'])")
+  mkdir -p "$A/currents" && cp currents-out/latest.json "$A/currents/" && cp -r "currents-out/$RUN" "$A/currents/"
+  echo "World current tiles: run $RUN, $(find "$A/currents" -type f | wc -l) files, $(du -sh "$A/currents" | cut -f1)"
+else
+  echo "No world current tiles yet (world_currents.yml hasn't saved a set)"
+fi
+echo "Site files: $(find "$OUT" -type f | wc -l) (Cloudflare Pages free plan: 20,000 at most)"
 echo "Nornir Sea $(grep -o "APP_VERSION = '[0-9.]*'" sea-app/index.html | grep -o '[0-9][0-9.]*')"
 if [ -n "${MAPBOX_TOKEN:-}" ] && [ -f "$A/mapbox.js" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" "$A/mapbox.js"; fi   # Nornir Sea's Mapbox maps
 

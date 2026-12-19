@@ -1,0 +1,57 @@
+name: Nornir Sea world ocean currents (NOAA RTOFS tiles)
+
+# Once a day, after NOAA's Global RTOFS 00 UTC run is complete on AWS (about 20:00 UTC), read its surface currents
+# (barotropic + top layer, no tide) every 6 hours out to 6 days and cut them into small tiles for Nornir Sea's worldwide
+# ocean current layer (scripts/world_currents.py, same layout as the wind). Kept in this repository's Actions cache (nothing
+# is committed); the website build (site.yml) puts the newest set at getnornir.com/sea/app/currents/ and is started here.
+# Data: NOAA open data (no restrictions), credited in the app.
+
+on:
+  schedule:
+    - cron: "35 21 * * *"
+  workflow_dispatch:
+    inputs:
+      last_step:
+        description: "Last forecast hour (144 = 6 days; 12 = quick test)"
+        default: "144"
+      publish:
+        description: "Publish (save the tiles and rebuild the website)"
+        default: "true"
+
+permissions:
+  contents: read
+  actions: write          # save the tiles to the cache, tidy old sets, start the website build
+
+concurrency:
+  group: world-currents
+  cancel-in-progress: false
+
+jobs:
+  tiles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: pip install --quiet numpy scipy netCDF4
+      - name: Cut the newest run into tiles
+        id: cut
+        run: |
+          python3 scripts/world_currents.py currents-out --last-step "${{ github.event.inputs.last_step || '144' }}"
+          RUN=$(python3 -c "import json; print(json.load(open('currents-out/latest.json'))['run'])")
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          du -sh currents-out; find currents-out -name '*.bin' | wc -l
+      - name: Keep the tiles for the website build
+        if: github.event_name == 'schedule' || github.event.inputs.publish == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: currents-out
+          key: sea-currents-${{ steps.cut.outputs.run }}-${{ github.run_id }}
+      - name: Drop older tile sets (keep the newest two) and rebuild the website
+        if: github.event_name == 'schedule' || github.event.inputs.publish == 'true'
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --key sea-currents- --sort created_at --order desc --limit 100 --json id -q '.[2:][].id' \
+            | while read -r id; do gh cache delete "$id" -R "$GITHUB_REPOSITORY" || true; done
+          gh workflow run site.yml -R "$GITHUB_REPOSITORY" --ref main
