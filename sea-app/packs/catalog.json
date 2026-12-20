@@ -59,6 +59,10 @@
   "currents": {
    "level": "venue",
    "name": "Ocean currents"
+  },
+  "places": {
+   "level": "venue",
+   "name": "Places (public moorings, anchorages, barways, marinas, jetties and ramps, bunkering, yacht and sailing clubs) and their notes"
   }
  },
  "test_models_note": "Models shown only to the accounts listed (SHA-256 of the sign-in email, lower case) in place of the model they replace: for checking a model before it goes to everyone",

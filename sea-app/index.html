@@ -541,7 +541,9 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 /* Places: layer buttons, the list of places (each opens to its details and notes) */
 .field .sel{width:130px;min-height:34px;border-radius:8px;font-size:15px}
 .tp .plGrpD>summary .plTick{width:18px;height:18px;accent-color:var(--sig);flex:none;margin:0 2px 0 0;cursor:pointer}   /* (1.102.0) show this kind on the map */
-.plSoon{font:600 11px var(--num);letter-spacing:.06em;color:var(--mute);opacity:.7;margin:10px 2px 2px}
+.tp .plGrpD>summary .plTick,.tp .plOff .plTick{width:18px;height:18px;accent-color:var(--sig);flex:none;margin:0 2px 0 0}
+.tp .plOff>.plLay{display:flex;align-items:center;gap:8px;margin:0;min-height:40px;padding:0 2px;font-size:12.5px;opacity:.4;cursor:default}
+.plOff>.plLay>i{flex:none;width:15px;height:19px}.plOff .plCnt{font:600 10px var(--num);letter-spacing:.06em;color:var(--mute);background:var(--panel2);border-radius:8px;padding:1px 7px;margin-left:auto;margin-right:14px}
 .plPop .pt{display:flex;align-items:center;gap:8px;font:700 17px/1.15 var(--num);margin:0 0 2px}.plPop .pt img{width:22px;height:28px;flex:none}
 .plPop .ps{color:var(--mute);font-size:12px;margin:0 0 6px}.plPop .wr{margin-top:2px}
 .plPop .pw{color:var(--sig);font:600 12.5px var(--num);margin-top:6px}
@@ -986,7 +988,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.102.1', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.102.2', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1503,7 +1505,7 @@ async function load() {
   if (asked === 'off') { store('profile', null); store('tester', null); }
   else if (asked && profs[asked]) { store('profile', asked); store('tester', true); }
   PROFILE = store('tester') && profs[store('profile')] ? store('profile') : null;
-  GRANTS = PROFILE ? profs[PROFILE].grants || [] : await accountGrants();
+  GRANTS = PROFILE ? profs[PROFILE].grants || [] : await accountGrants(); if (typeof plRender === 'function') try { plRender(); } catch (e) {}
   try { SAVEDFC = await (await fetch('forecast.json?v=' + APP_VERSION)).json(); } catch (e) { SAVEDFC = null; }
   await loadMyModels();
   let want = store('venue'); if (!want || want === 'hobart') { want = defaultVenue(); store('venue', want); }
@@ -3759,9 +3761,13 @@ function plRender() {
   // (1.102.0) no layer menu: every kind is always listed, folded, with a tick box in its heading that shows it on the map
   // (or hides it); the list inside opens whether or not it is on the map, and opening a place puts its kind on the map
   let html = '';
-  const groups = Object.values(LAYER).filter(l => !l.soon).map(l => ({ lay: l.id,
-    ps: PLACES.filter(p => p.layer === l.id).sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name)) })).filter(g => g.ps.length);
+  // (1.102.2) every kind is listed in order; one with no places loaded yet is greyed out, with SOON, and doesn't open.
+  // Places is a region-pack feature (everyone has it during the beta)
+  if (!featOk('places')) { $('plList').innerHTML = '<p class="note">Places is part of the region pack: moorings, anchorages, barways, marinas, jetties and ramps, bunkering and clubs, with notes from other sailors.</p>'; plMap(); return; }
+  const groups = Object.values(LAYER).map(l => ({ lay: l.id,
+    ps: l.soon ? [] : PLACES.filter(p => p.layer === l.id).sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name)) }));
   for (const g of groups) {
+    if (!g.ps.length) { html += `<div class="plGrpD plOff" aria-disabled="true"><div class="plLay"><input type="checkbox" class="plTick" disabled aria-label="${esc(LAYER[g.lay].name)}: coming soon"><i></i>${esc(LAYER[g.lay].name.toUpperCase())}<span class="plCnt">SOON</span></div></div>`; continue; }
     const open = PL.exp.has(g.lay) || g.ps.some(p => p.id === PL.open); let reg = '';
     html += `<details class="plGrpD" data-g="${esc(g.lay)}"${open ? ' open' : ''}><summary class="plLay"><input type="checkbox" class="plTick" data-l="${esc(g.lay)}" aria-label="Show ${esc(LAYER[g.lay].name)} on the map"${PL.on.has(g.lay) ? ' checked' : ''}><img src="${LAYER[g.lay].icon}" alt="">${esc(LAYER[g.lay].name.toUpperCase())}<span class="plCnt">${g.ps.length}</span></summary>`;
     for (const p of g.ps) { const warn = plLenMsg(p);
@@ -3769,8 +3775,6 @@ function plRender() {
       html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}</summary><div class="plBody"></div></details>`; }
     html += '</details>';
   }
-  const soon = Object.values(LAYER).filter(l => l.soon).map(l => l.name.toLowerCase());
-  if (soon.length) html += `<div class="plSoon">COMING SOON: ${esc(soon.join(', ').toUpperCase())}</div>`;
   $('plList').innerHTML = html;
   for (const c of $('plList').querySelectorAll('.plTick')) {
     c.addEventListener('click', e => e.stopPropagation());          // the tick box doesn't open or close the list
@@ -3891,7 +3895,7 @@ async function plNotes(p, el, again) {
     } catch (e) { say(e.message); add.disabled = false; } };
 }
 // ----- the map: a yellow dot for each place in the layers shown, its name from close in; tap one to open it in the panel
-function plGeo() { return { type: 'FeatureCollection', features: plAll().map(p => ({ type: 'Feature', id: PLACES.indexOf(p), properties: { id: p.id, name: p.name, layer: p.layer }, geometry: { type: 'Point', coordinates: p.ll } })) }; }
+function plGeo() { return { type: 'FeatureCollection', features: (featOk('places') ? plAll() : []).map(p => ({ type: 'Feature', id: PLACES.indexOf(p), properties: { id: p.id, name: p.name, layer: p.layer }, geometry: { type: 'Point', coordinates: p.ll } })) }; }
 const PLIMG = {};                                     // layer icons as map images, drawn at twice their size for sharp screens
 function plIcons() { return Promise.all(Object.values(LAYER).filter(l => l.icon).map(l => PLIMG[l.id] || (PLIMG[l.id] = new Promise((ok, no) => {
   const im = new Image(64, 80); im.onload = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 80; c.getContext('2d').drawImage(im, 0, 0, 64, 80);
