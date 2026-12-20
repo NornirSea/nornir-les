@@ -1,3 +1,7 @@
+## Wind model runs (21 Dec 2026): land-inflow westerlies on the new circle
+- The user chose the land-inflow W (settled over land, wind aloft about 1.6 x the 10 m wind) as the W direction of the new-circle test model; the sea-inflow W is kept as `results/setas/W_sea`. Measured westerlies (Dennes Point, Cape Bruny, Hobart Airport, kunanyi, Nov-Dec 2026) reach the Derwent from 305-320 deg at about full strength; the plan is for live station towers to pick the best-fitting run later (nornir-forecast TODO.md).
+- Running WNW, WSW and SW with the same settings (variant: settle_z0 0.005, inflow_z0 0.005, stg z0 0.005 / bl_depth 1000, upper_range 1.45-1.8), two at a time (vCPU limit 128).
+
 ## Wind model runs (20 Dec 2026): westerly test with a land-type inflow
 - Checked against 4 months of Derwent sensor readings: in westerlies the new-circle W run (inflow settled over open sea, wind aloft 1.33 x the 10 m wind) is 20-55% too slow in the Derwent compared with the ECMWF 10 m forecast over Storm Bay; the North run matches. Westerly air reaches Hobart after crossing Tasmania, so it is stronger aloft relative to the ground: the readings give about 1.6 x.
 - `settle_profile.py`: the settling patch can now use a rougher surface (`settle_z0` in the run settings) so the inflow arrives as wind that has crossed land; the profile below its first level follows that surface.
