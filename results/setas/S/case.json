@@ -8,12 +8,12 @@
  "source": "real",
  "scale": 1.0,
  "frame": {
-  "lat0": -43.0525,
-  "lon0": 147.59,
-  "L": 147200.0,
-  "W": 140800.0,
-  "Xc": 73850.0,
-  "Yc": 70400.0,
+  "lat0": -43.135,
+  "lon0": 147.458,
+  "L": 115200.0,
+  "W": 115200.0,
+  "Xc": 57850.0,
+  "Yc": 57600.0,
   "xh": [
    -1.2246467991473532e-16,
    1.0
@@ -26,72 +26,56 @@
  "root": {
   "dx": 100.0,
   "dz": 40.0,
-  "nx": 1472,
-  "ny": 1408
+  "nx": 1152,
+  "ny": 1152
  },
  "dx": 100.0,
  "dz": 40.0,
  "circle": {
-  "lat": -43.0525,
-  "lon": 147.59,
-  "radius": 68000.0
+  "lat": -43.135,
+  "lon": 147.458,
+  "radius": 54000.0
  },
- "edge_box": {
-  "x0": 85400.0,
-  "x1": 101400.0,
-  "y0": 82100.0,
-  "y1": 98100.0,
-  "top": 1600.0,
-  "dt": 10.0
- },
+ "edge_box": null,
  "stats_root": {
-  "nx": 1472,
-  "ny": 1408,
-  "zt_max": 1262.014951171875,
-  "lidar_share": 0.1224215662055336,
-  "water_share": 0.5572799260437253,
-  "lake_cells": 3856,
-  "lake_max_height": 983.5809637451172,
-  "tree_share": 0.34632602133769763,
-  "building_cells": 48622,
-  "building_frontal_m2": 8942376.809360486,
+  "nx": 1152,
+  "ny": 1152,
+  "zt_max": 1263.738114013672,
+  "lidar_share": 0.18944257571373457,
+  "water_share": 0.5181304554880402,
+  "lake_cells": 2261,
+  "lake_max_height": 983.7787335205078,
+  "tree_share": 0.399071964216821,
+  "building_cells": 44532,
+  "building_frontal_m2": 8562496.245236024,
   "bridge": {
-   "length": 1350.66935607104,
+   "length": 1348.9481310163815,
    "piers": 29,
-   "top_max": 49.99370688054977,
-   "cells": 15
+   "top_max": 49.91458835641254,
+   "cells": 16
   },
   "canopy_levels": 2,
   "z0_land_median": 0.09999999680245637,
-  "paved_share": 0.023329904428112648
+  "paved_share": 0.033371913580246916
  },
  "vertical": {
   "nz_root": 64,
   "root_stretch_start": 1680.0,
   "root_top": 2846.084557099135,
   "turning": {
-   "geostrophic": true,
-   "upper_wind": 17.28,
-   "surface_turned_deg": 8.0,
-   "upper_from": 172.0,
-   "level": 1453.0,
-   "level2": 3000.0
+   "upper_wind": 10.6429,
+   "surface_turned_deg": 9.05,
+   "upper_from": 170.95
   },
-  "end_time": 4200.0,
-  "skip_time": 1800.0,
+  "end_time": 9000.0,
+  "skip_time": 5400.0,
   "gust_masks": {
    "root": 2
   },
-  "gust_from": 2400.0,
-  "edge_masks": {
-   "west": 8,
-   "east": 9,
-   "south": 10,
-   "north": 11,
-   "top": 12
-  },
-  "masks": 12,
-  "stage": "main",
+  "gust_from": 7200.0,
+  "edge_masks": null,
+  "masks": 7,
+  "stage": "single",
   "stretch": {
    "dz": 40.0,
    "start": 1680.0,
@@ -111,8 +95,8 @@
     4,
     10
    ],
-   "X": 97263.2037542784,
-   "Y": 91567.29714319215,
+   "X": 90436.78520245405,
+   "Y": 68027.80441282937,
    "ks": [
     1,
     2
@@ -130,8 +114,8 @@
     15,
     35
    ],
-   "X": 92829.86202895979,
-   "Y": 90862.0185005187,
+   "X": 86003.44347713543,
+   "Y": 67323.47523764193,
    "ks": [
     1,
     2
@@ -149,8 +133,8 @@
     46,
     61
    ],
-   "X": 94730.18332531564,
-   "Y": 90239.61822368795,
+   "X": 87903.76477349129,
+   "Y": 66701.91285492906,
    "ks": [
     1,
     2,
@@ -169,8 +153,8 @@
     46,
     61
    ],
-   "X": 94754.6462091773,
-   "Y": 90388.31176240933,
+   "X": 87928.22765735295,
+   "Y": 66850.40621790165,
    "ks": [
     1,
     2,
@@ -189,8 +173,8 @@
     4,
     10
    ],
-   "X": 89142.63826142675,
-   "Y": 88554.42478485811,
+   "X": 82316.2197096024,
+   "Y": 65018.98807458543,
    "ks": [
     1,
     2
@@ -206,28 +190,19 @@
  },
  "setup": {
   "direction": 180.0,
-  "profile_points": [
-   [
-    100.0,
-    1.43,
-    0.0
-   ],
-   [
-    766.0,
-    1.67,
-    -7.0
-   ],
-   [
-    1453.0,
-    2.16,
-    -8.0
-   ],
-   [
-    3000.0,
-    3.1,
-    -15.0
-   ]
-  ],
-  "source": "WSW_P upper winds (ERA5 shows the same westerly-type profile); neutral (air not stable in these hours); rare direction, not yet checked against sensors"
+  "profile_points": null,
+  "source": "WSW_P upper winds (ERA5 shows the same westerly-type profile); neutral (air not stable in these hours); rare direction, not yet checked against sensors",
+  "turning": {
+   "latitude": -43.05
+  },
+  "stable": null,
+  "inflow_z0": 0.0007,
+  "settle": true,
+  "stg": {
+   "z0": 0.0002,
+   "bl_depth": 800
+  },
+  "_settled": "settled.json",
+  "_canopy": true
  }
 }
