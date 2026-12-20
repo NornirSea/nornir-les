@@ -47,6 +47,7 @@ def build(case_json, outdir):
     u10 = float(info["inflow_profile"]["u10"])
     z0e = float(c.get("inflow_z0") or info["inflow_profile"]["z0"])
     dx = float(info["dx"])
+    pz0 = float(c.get("settle_z0") or SEA_Z0)          # the patch's roughness: open sea, or rougher for wind that
     f = 2 * ekman.OMEGA * math.sin(math.radians(lat))
     period = 2 * math.pi / abs(f)
     out_t = SPIN + period                                # the one profile output: averaged over the last period
@@ -68,7 +69,7 @@ def build(case_json, outdir):
          f"    ug_surface = {p['ug']:.3f}, vg_surface = {p['vg']:.3f},",
          "    topography = 'flat',",
          "    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,", "    call_psolver_at_all_substeps = .T.,",
-         f"    roughness_length = {SEA_Z0},",
+         f"    roughness_length = {pz0},",                 # has crossed land (westerlies, 20 Dec 2026: settle_z0)
          "    bc_lr = 'cyclic', bc_ns = 'cyclic', bc_uv_t = 'neumann',",
          f"    rayleigh_damping_height = {st['start'] + 300:.1f}, rayleigh_damping_factor = 0.01,",
          "/",
@@ -87,9 +88,9 @@ def build(case_json, outdir):
          f"    dt_domask(1) = 3600.0, skip_time_domask(1) = 0.0,",
          "/"]
     open(os.path.join(outdir, f"{run}_p3d"), "w").write("\n".join(R) + "\n")
-    json.dump(dict(run=run, u10=u10, latitude=lat, start_guess=dict(ug=p["ug"], vg=p["vg"], G=p["G"], z0=z0e),
+    json.dump(dict(run=run, u10=u10, latitude=lat, patch_z0=pz0, start_guess=dict(ug=p["ug"], vg=p["vg"], G=p["G"], z0=z0e),
                    period=period, spin=SPIN, out_t=out_t, end=end, levels=levels(st)), open(os.path.join(outdir, "case.json"), "w"), indent=1)
-    print(f"sea patch {run}: {PATCH} x {PATCH} x {st['nz']} at {dx:.0f} m, flat sea z0 {SEA_Z0}, latitude {lat}; "
+    print(f"sea patch {run}: {PATCH} x {PATCH} x {st['nz']} at {dx:.0f} m, flat surface z0 {pz0}, latitude {lat}; "
           f"settle {SPIN:.0f} s then average one inertial period ({period:.0f} s), end {end:.0f} s; "
           f"start from Ekman (z0 {z0e}), upper wind {p['G']:.2f} m/s")
     return run
@@ -129,7 +130,7 @@ def extract(outdir, job, out_json):
     ug = (g["ug"] * cr - g["vg"] * sr) * k; vg = (g["ug"] * sr + g["vg"] * cr) * k
     G = math.hypot(ug, vg)
     turn = math.degrees(math.atan2(vg, ug))              # as ekman.profile: + = surface wind clockwise of the upper wind
-    res = dict(u10=sc["u10"], first_level=float(z[0]), z=[round(float(a), 2) for a in z],
+    res = dict(u10=sc["u10"], z0=sc.get("patch_z0", SEA_Z0), first_level=float(z[0]), z=[round(float(a), 2) for a in z],
                u=[round(float(a), 4) for a in u], v=[round(float(a), 4) for a in v],
                ug=round(ug, 4), vg=round(vg, 4), G=round(G, 4), turn=round(turn, 2),
                patch_first_level_speed=round(s1, 4), scale_applied=round(k, 4), turned_by_deg=round(math.degrees(th), 2))
@@ -147,10 +148,10 @@ def lines(path, u10):
     """Namelist profile lines and turning info for build_region, from a settled.json, at inflow wind u10."""
     s = json.load(open(path))
     k = u10 / s["u10"]
-    z0 = SEA_Z0
+    z0 = float(s.get("z0", SEA_Z0))                    # the patch's own surface
     z1, u1, v1 = s["z"][0], s["u"][0], s["v"][0]
     hs, us, vs = [0.0], [0.0], [0.0]
-    for h in (2.0, 5.0, 10.0):                           # below the first level: log law over the sea
+    for h in (2.0, 5.0, 10.0):                           # below the first level: log law over the patch's surface
         if h < z1:
             r = math.log(h / z0) / math.log(z1 / z0)
             hs.append(h); us.append(u1 * r * k); vs.append(v1 * r * k)

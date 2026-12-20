@@ -1,3 +1,9 @@
+## Wind model runs (20 Dec 2026): westerly test with a land-type inflow
+- Checked against 4 months of Derwent sensor readings: in westerlies the new-circle W run (inflow settled over open sea, wind aloft 1.33 x the 10 m wind) is 20-55% too slow in the Derwent compared with the ECMWF 10 m forecast over Storm Bay; the North run matches. Westerly air reaches Hobart after crossing Tasmania, so it is stronger aloft relative to the ground: the readings give about 1.6 x.
+- `settle_profile.py`: the settling patch can now use a rougher surface (`settle_z0` in the run settings) so the inflow arrives as wind that has crossed land; the profile below its first level follows that surface.
+- `build_region.py`: `upper_range` in the run settings stops a run before the paid machine starts if the settled wind aloft is outside the wanted multiple of the 10 m wind.
+- Test: W on the new circle with `settle_z0` 0.005 (aim 1.6 x, stop outside 1.45-1.8). No app change.
+
 ## Data jobs (20 Dec 2026): coastal fill stays out of lakes
 - Fix: the lake-free tiles were first published at the same address as the earlier tiles, so devices kept the old copy (waves on most of Tasmania's lakes). Wave tiles now go in a versioned folder (`2026122000b`, set by `SET` in `world_waves.py`, as currents already did; currents moved to `c`), so a remade set always reaches devices; `build_site.sh` and the probe follow `dir`.
 - New `scripts/sea_mask.py` and a manual workflow (`sea_mask.yml`, free) build `data/sea_mask_025.npz` (13 kB): which 0.25-degree squares of the world contain any real sea, from the Natural Earth 1:10m ocean (public domain, worldwide). Built once; re-run only if the source changes.

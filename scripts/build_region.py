@@ -109,6 +109,11 @@ def write_namelists(outdir, run, c, root, sr, prof, sensors, reg, box, stage="si
         import settle_profile
         plines, ek = settle_profile.lines(c["_settled"], prof["u10"])
         print(f"  inflow: settled sea wind from {c['_settled']} (upper wind {ek['G']:.2f} m/s, surface turned {ek['turn']:+.1f} deg)")
+        if c.get("upper_range"):             # (20 Dec 2026) stop before a paid run if the settled upper wind is off target
+            lo, hi = c["upper_range"]; rr = ek["G"] / prof["u10"]
+            if not lo <= rr <= hi:
+                sys.exit(f"settled upper wind is {rr:.2f} x the 10 m wind, outside the wanted {lo}-{hi}: stopping before the run")
+            print(f"  upper wind {rr:.2f} x the 10 m wind: inside the wanted {lo}-{hi}")
     geo = None
     if reg.get("coriolis") and not ek and c.get("coriolis", True):
         geo = geostrophic(prof["u10"], prof.get("points"))
