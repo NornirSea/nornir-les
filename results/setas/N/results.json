@@ -7,23 +7,23 @@
    "id": 612,
    "name": "Newtown Beacon",
    "height": 6,
-   "speed_ratio": 0.43865687877775705,
-   "direction": 341.7228234246926,
-   "gust_factor": 1.3980112937311528,
+   "speed_ratio": 0.5475960002112276,
+   "direction": 342.47774296822587,
+   "gust_factor": 1.4183613450291448,
    "levels": [
     {
      "z": 20.0,
-     "speed_ratio": 0.49488491684449826,
-     "direction": 341.7228234246926,
-     "gust_factor": 1.3980112937311528,
-     "samples": 1077
+     "speed_ratio": 0.6177881030476494,
+     "direction": 342.47774296822587,
+     "gust_factor": 1.4183613450291448,
+     "samples": 1342
     },
     {
      "z": 60.0,
-     "speed_ratio": 0.5503479828681753,
-     "direction": 344.7325483342068,
-     "gust_factor": 1.3372840207204548,
-     "samples": 1077
+     "speed_ratio": 0.7059228955680552,
+     "direction": 347.1539895901382,
+     "gust_factor": 1.4099320975362049,
+     "samples": 1342
     }
    ]
   },
@@ -31,23 +31,23 @@
    "id": 602,
    "name": "Port Tower",
    "height": 25,
-   "speed_ratio": 0.48446596310899387,
-   "direction": 3.3075114189581996,
-   "gust_factor": 1.3851014802807562,
+   "speed_ratio": 0.6340711113187252,
+   "direction": 0.05178921205094866,
+   "gust_factor": 1.402174524330321,
    "levels": [
     {
      "z": 20.0,
-     "speed_ratio": 0.44148912740789553,
-     "direction": 3.3075114189581996,
-     "gust_factor": 1.3851014802807562,
-     "samples": 1077
+     "speed_ratio": 0.5752767759898703,
+     "direction": 0.05178921205094866,
+     "gust_factor": 1.402174524330321,
+     "samples": 1342
     },
     {
      "z": 60.0,
-     "speed_ratio": 0.6530788397308541,
-     "direction": 0.7705618708479278,
-     "gust_factor": 1.4324452574059805,
-     "samples": 1077
+     "speed_ratio": 0.8647414677362202,
+     "direction": 359.8873859563542,
+     "gust_factor": 1.4252485851662546,
+     "samples": 1342
     }
    ]
   },
@@ -55,30 +55,30 @@
    "id": 607,
    "name": "Tasman Bridge South",
    "height": 50,
-   "speed_ratio": 0.655886422477348,
-   "direction": 354.6611463491075,
-   "gust_factor": 1.2710842320329554,
+   "speed_ratio": 0.8275910579527415,
+   "direction": 349.1705512861356,
+   "gust_factor": 1.2604250281428035,
    "levels": [
     {
      "z": 20.0,
-     "speed_ratio": 0.644918414457031,
-     "direction": 353.0706449848038,
-     "gust_factor": 1.2474786163362035,
-     "samples": 1077
+     "speed_ratio": 0.7635254781473716,
+     "direction": 347.93814318105797,
+     "gust_factor": 1.2919970960969525,
+     "samples": 1342
     },
     {
      "z": 60.0,
-     "speed_ratio": 0.6580688130959921,
-     "direction": 354.6611463491075,
-     "gust_factor": 1.2710842320329554,
-     "samples": 1077
+     "speed_ratio": 0.8403386890710126,
+     "direction": 349.1705512861356,
+     "gust_factor": 1.2604250281428035,
+     "samples": 1342
     },
     {
      "z": 100.0,
-     "speed_ratio": 0.7544058885324031,
-     "direction": 358.11803608147017,
-     "gust_factor": 1.3025670537266538,
-     "samples": 1077
+     "speed_ratio": 0.9716330301376992,
+     "direction": 350.22117316848903,
+     "gust_factor": 1.3490365217578415,
+     "samples": 1342
     }
    ]
   },
@@ -86,30 +86,30 @@
    "id": 601,
    "name": "Tasman Bridge North",
    "height": 50,
-   "speed_ratio": 0.7294360000176625,
-   "direction": 353.81203447633396,
-   "gust_factor": 1.2734447107925106,
+   "speed_ratio": 0.8813884441014862,
+   "direction": 349.4449630305079,
+   "gust_factor": 1.3194989162560746,
    "levels": [
     {
      "z": 20.0,
-     "speed_ratio": 0.6464146294502074,
-     "direction": 352.9121813589405,
-     "gust_factor": 1.2029582511652184,
-     "samples": 1077
+     "speed_ratio": 0.8245460137240859,
+     "direction": 348.2888019882427,
+     "gust_factor": 1.28979300074059,
+     "samples": 1342
     },
     {
      "z": 60.0,
-     "speed_ratio": 0.7459554135645683,
-     "direction": 353.81203447633396,
-     "gust_factor": 1.2734447107925106,
-     "samples": 1077
+     "speed_ratio": 0.8926988285000735,
+     "direction": 349.4449630305079,
+     "gust_factor": 1.3194989162560746,
+     "samples": 1342
     },
     {
      "z": 100.0,
-     "speed_ratio": 0.8217947541462057,
-     "direction": 356.90399228392687,
-     "gust_factor": 1.3693693638036077,
-     "samples": 1077
+     "speed_ratio": 1.0045546347789824,
+     "direction": 350.37804471260745,
+     "gust_factor": 1.3745909405218657,
+     "samples": 1342
     }
    ]
   },
@@ -117,23 +117,23 @@
    "id": 613,
    "name": "John Garrow",
    "height": 6,
-   "speed_ratio": 0.9201333870231303,
-   "direction": 11.124641521372553,
-   "gust_factor": 1.2232228971527463,
+   "speed_ratio": 0.9161236269713159,
+   "direction": 356.1647267998851,
+   "gust_factor": 1.2644975299612045,
    "levels": [
     {
      "z": 20.0,
-     "speed_ratio": 1.0380781808131498,
-     "direction": 11.124641521372553,
-     "gust_factor": 1.2232228971527463,
-     "samples": 1077
+     "speed_ratio": 1.0335544405828867,
+     "direction": 356.1647267998851,
+     "gust_factor": 1.2644975299612045,
+     "samples": 1342
     },
     {
      "z": 60.0,
-     "speed_ratio": 1.1061521766412485,
-     "direction": 9.840044853990037,
-     "gust_factor": 1.1998837361720291,
-     "samples": 1077
+     "speed_ratio": 1.1103337630419627,
+     "direction": 355.9198725191134,
+     "gust_factor": 1.2600976524207317,
+     "samples": 1342
     }
    ]
   }
@@ -144,13 +144,13 @@
    "grid": "root",
    "dx": 100.0,
    "height_m": 20.0,
-   "samples": 804,
-   "dt_s": 2.2600000000002183,
+   "samples": 668,
+   "dt_s": 2.7000000000007276,
    "blocks": 3,
-   "water_gust_factor_p10": 1.0096638202667236,
-   "water_gust_factor_median": 1.1371691226959229,
-   "water_gust_factor_p90": 1.3305687665939332,
-   "water_turbulence_median": 0.07352767512202263
+   "water_gust_factor_p10": 1.0771579980850219,
+   "water_gust_factor_median": 1.1647287011146545,
+   "water_gust_factor_p90": 1.3515218853950501,
+   "water_turbulence_median": 0.08887263387441635
   }
  ]
 }
