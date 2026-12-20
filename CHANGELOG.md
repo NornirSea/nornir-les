@@ -3,6 +3,7 @@
 - `settle_profile.py`: the settling patch can now use a rougher surface (`settle_z0` in the run settings) so the inflow arrives as wind that has crossed land; the profile below its first level follows that surface.
 - `build_region.py`: `upper_range` in the run settings stops a run before the paid machine starts if the settled wind aloft is outside the wanted multiple of the 10 m wind.
 - Test: W on the new circle with `settle_z0` 0.005 (aim 1.6 x, stop outside 1.45-1.8). No app change.
+- Result (296 min, about US$16): open water got faster (Storm Bay 1.18 of the inflow) but the Derwent relative to Storm Bay did not improve: John Garrow 0.49 (real 0.65, sea inflow 0.49), Newtown 0.51 (real 0.87, was 0.39), Tasman Bridge 0.36-0.37 (real 0.99-1.08, was 0.41-0.44). The model sends westerlies across the hills from the west (276-296 deg at the sensors) where the real river wind mostly comes down the valley from the NNW. Kept as `results/setas/W_land`, not published; the test model keeps the sea-inflow W (`results/setas/W`).
 
 ## Data jobs (20 Dec 2026): coastal fill stays out of lakes
 - Fix: the lake-free tiles were first published at the same address as the earlier tiles, so devices kept the old copy (waves on most of Tasmania's lakes). Wave tiles now go in a versioned folder (`2026122000b`, set by `SET` in `world_waves.py`, as currents already did; currents moved to `c`), so a remade set always reaches devices; `build_site.sh` and the probe follow `dir`.

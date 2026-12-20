@@ -47,7 +47,7 @@
   "lake_max_height": 981.4617822265625,
   "tree_share": 0.3997094425154321,
   "building_cells": 44642,
-  "building_frontal_m2": 8570038.89237045,
+  "building_frontal_m2": 8570038.892409675,
   "bridge": {
    "length": 1348.9481310163815,
    "piers": 29,
@@ -63,9 +63,9 @@
   "root_stretch_start": 1680.0,
   "root_top": 2846.084557099135,
   "turning": {
-   "upper_wind": 12.0331,
-   "surface_turned_deg": 11.57,
-   "upper_from": 258.43
+   "upper_wind": 10.6429,
+   "surface_turned_deg": 9.05,
+   "upper_from": 260.95
   },
   "end_time": 9000.0,
   "skip_time": 5400.0,
@@ -196,16 +196,11 @@
   "turning": {
    "latitude": -43.05
   },
-  "inflow_z0": 0.005,
+  "inflow_z0": 0.0007,
   "settle": true,
-  "settle_z0": 0.005,
-  "upper_range": [
-   1.45,
-   1.8
-  ],
   "stg": {
-   "z0": 0.005,
-   "bl_depth": 1000
+   "z0": 0.0002,
+   "bl_depth": 800
   },
   "_settled": "settled.json",
   "_canopy": true
