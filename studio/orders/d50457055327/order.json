@@ -2,7 +2,9 @@
  "id": "d50457055327",
  "name": "SE Tasmania 100 m - new circle (test)",
  "directions": [
-  135
+  0,
+  135,
+  270
  ],
  "bbox": [
   146.79252,
