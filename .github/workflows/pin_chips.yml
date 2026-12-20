@@ -1,0 +1,18 @@
+name: Aerial photo chips to check place pins (pictures in the log)
+on:
+  workflow_dispatch:
+    inputs:
+      places: { description: "JSON list of {id, name, ll:[lon,lat]}", required: true }
+      span: { description: "metres across the close view", default: "1000" }
+jobs:
+  chips:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet requests pillow
+      - run: |
+          cat > /tmp/places.json <<'JSON'
+          ${{ inputs.places }}
+          JSON
+          PRINT_B64=1 python3 scripts/pin_chips.py /tmp/places.json /tmp/chips "${{ inputs.span }}"
