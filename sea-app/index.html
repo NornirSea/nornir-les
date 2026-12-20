@@ -986,7 +986,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.102.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.102.1', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3734,10 +3734,12 @@ const CLUBS = [
 ].map(([name, region, ll, approx, x]) => ({ id: 'club:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', name, region, ll, approx, ...x }));
 const PLACES = [...MOOR, ...CLUBS];
 // the layers, in groups; each has its map icon (sea-app/icons, see icons/index.html for the catalogue). soon: listed, not yet on
-const LAYERS = [
-  { group: 'MOORINGS AND ANCHORAGES', items: [{ id: 'moor', name: 'MAST public moorings', icon: 'icons/mooring.svg' }, { id: 'anch', name: 'Anchorages', soon: true }] },
+const LAYERS = [                    // (1.102.1) the kinds, in the order listed: the user's list of 21 Dec 2026, plus the clubs we have
+  { group: 'STOP', items: [{ id: 'moor', name: 'Public moorings', icon: 'icons/mooring.svg' }, { id: 'anch', name: 'Anchorages', soon: true }] },
+  { group: 'ENTRANCES', items: [{ id: 'bar', name: 'Barways', soon: true }] },
+  { group: 'BERTHS AND ACCESS', items: [{ id: 'mar', name: 'Marinas', soon: true }, { id: 'jr', name: 'Jetties and ramps', soon: true }] },
+  { group: 'SERVICES', items: [{ id: 'fuel', name: 'Bunkering', soon: true }] },
   { group: 'CLUBS', items: [{ id: 'club', name: 'Yacht and sailing clubs', icon: 'icons/yacht-club.svg' }] },
-  { group: 'RAMPS, JETTIES AND MARINAS', items: [{ id: 'ramp', name: 'Boat ramps', soon: true }, { id: 'jetty', name: 'Jetties', soon: true }, { id: 'mar', name: 'Marinas', soon: true }] },
 ];
 const LAYER = Object.fromEntries(LAYERS.flatMap(g => g.items).map(l => [l.id, l]));
 const PL = { on: new Set(store('plLayers') || ['moor']), exp: new Set(), open: null, notes: new Map(), me: undefined, fc: new Map() };
