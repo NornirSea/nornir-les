@@ -996,7 +996,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.99.3', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.100.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1063,7 +1063,8 @@ async function loadMyModels() {             // the finished Windfield models thi
       for (const t of tms) if ((t.for || []).includes(h)) { ids.add(t.id); if (t.replaces) ids.delete(t.replaces); WF.test = t.id; }
     }
     const idx = await (await fetch(WFBASE + 'index.json?t=' + Date.now(), { cache: 'no-store' })).json();
-    WF.mine = (idx.orders || []).filter(o => (o.runs || []).length && (ids.has(o.id) || (o.refs || []).some(r => refs.has(r))));
+    const gone = new Set(CAT.retired_models || []);              // models taken out of Nornir Sea for everyone (21 Dec 2026)
+    WF.mine = (idx.orders || []).filter(o => (o.runs || []).length && !gone.has(o.id) && (ids.has(o.id) || (o.refs || []).some(r => refs.has(r))));
   } catch (e) { WF.error = e.message; console.warn('Windfield models:', e.message); }
 }
 const b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -1416,7 +1417,7 @@ function followOff() { S.follow = S.dirFollow = false; store('vfollow', false); 
 // Hobart reach venue (the 50 m Derwent model) was retired on 19 Dec 2026 and 'hobart' saved on a device now means the default
 function defaultVenue() { const m = WF.mine.find(x => x.id === WF.test) || WF.mine.find(x => (CAT.beta_models || []).includes(x.id)) || WF.mine[0]; return m ? 'wf:' + m.id : 'forecast'; }
 async function chooseVenue(key) {
-  if (!key || key === 'hobart') key = defaultVenue();
+  if (!key || key === 'hobart' || (/^wf:/.test(key) && !WF.mine.some(x => 'wf:' + x.id === key))) key = defaultVenue();   // a remembered model that's gone: the default
   if (key === 'forecast') { D = null; VENUE = null; return; }      // the worldwide forecast: no venue model
   const hit = VCACHE.get(key);
   if (hit) ({ D, C, nx, ny, N, dem, isW, paths, labels, CH } = hit);

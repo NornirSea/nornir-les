@@ -1,7 +1,7 @@
 {
  "beta_models_note": "Windfield models every signed-in account sees during the beta (as well as its own orders)",
  "beta_models": [
-  "d49152429807"
+  "d50457055327"
  ],
  "levels": [
   "free",
@@ -62,15 +62,28 @@
   }
  },
  "test_models_note": "Models shown only to the accounts listed (SHA-256 of the sign-in email, lower case) in place of the model they replace: for checking a model before it goes to everyone",
- "test_models": [
-  {
-   "id": "d50457055327",
-   "replaces": "d49152429807",
-   "for": [
-    "6c32c3334eabb6b4b0aee1bff55142418508bea735c9d9568124e61bc8fc0551",
-    "a574dfe7b7d070a78eb62077755e16616d8af862f8ed652325f5d3961c808320"
-   ],
-   "note": "SE Tasmania on the new 54 km circle: N, SE, S (sea inflow) and W (inflow settled over land) (21 Dec 2026)"
-  }
+ "test_models": [],
+ "retired_models_note": "Windfield models no longer shown in Nornir Sea to anyone, even accounts that ordered them (21 Dec 2026: everything before the new 54 km Hobart circle; they stay in Windfield)",
+ "retired_models": [
+  "d47457525781",
+  "d47466716979",
+  "d47474188245",
+  "d47479597500",
+  "d47484138829",
+  "d47621713305",
+  "d47632096449",
+  "d47639467176",
+  "d47642055713",
+  "d47713086011",
+  "d47736044225",
+  "d47758078600",
+  "d47758081856",
+  "d47764825221",
+  "d47764829280",
+  "d49082759329",
+  "d49152429807",
+  "d49737652273",
+  "d49737663268",
+  "d50457055328"
  ]
 }
