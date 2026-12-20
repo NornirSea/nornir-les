@@ -61,7 +61,8 @@ def main():
         ImageDraw.Draw(im).text((6, 8), f"{p['name']}   pin {lat:.4f}, {lon:.4f}", fill=(255, 255, 255), font=ImageFont.load_default())
         fn = os.path.join(out, p["id"].replace(":", "_") + ".jpg"); im.save(fn, quality=72)
         if os.environ.get("PRINT_B64"):              # public runs: the picture goes into the log, nothing is committed
-            import base64; print(f"=====B64 {os.path.basename(fn)}\n" + base64.b64encode(open(fn, "rb").read()).decode() + "\n=====END", flush=True)
+            import base64, textwrap; b = base64.b64encode(open(fn, "rb").read()).decode()     # short lines: the log drops very long ones
+            print(f"=====B64 {os.path.basename(fn)}\n" + "\n".join(textwrap.wrap(b, 800)) + "\n=====END", flush=True)
         print("  ", p["name"], flush=True); time.sleep(0.5)
 
 
