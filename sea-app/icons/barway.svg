@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40" width="32" height="40">
+  <!-- Nornir map icon: barway (original drawing). A breaking wave over a sand bar in an orange warning tile, so it reads
+       apart from the yellow mooring buoys and blue clubs. Point at the bottom centre. -->
+  <path d="M16 38.6 10.4 31.6h11.2z" fill="#d4561c" stroke="#2a0f02" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="3.4" y="3.2" width="25.2" height="28.8" rx="5" fill="#f07a2b" stroke="#2a0f02" stroke-width="1.8"/>
+  <path d="M6.2 21.4c2.6-1.2 3.6-5.6 6.6-8.6 3-3 8.2-3 10.2 0.6-2.4-1.4-5.2-0.4-5.6 2.4-0.4 2.8 2.2 4 4.6 3.6-1.6 2.2-4.8 2.8-7.4 2.6" fill="#ffffff" stroke="#2a0f02" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M6.2 21.4h19.6" stroke="#2a0f02" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M5.6 27.2c3.4-2.8 17.4-2.8 20.8 0z" fill="#f4d58a" stroke="#2a0f02" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>

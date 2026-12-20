@@ -566,6 +566,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plMsg{font-size:13px;margin:8px 0 0;padding:7px 9px;border-radius:9px;background:var(--panel2)}.plMsg.bad{color:var(--sig);border:1px solid rgba(255,106,26,.45)}
 .plBtns{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}.plBtns .btn{min-height:36px;font-size:14px}
 .plSrc{font-size:12px;color:var(--mute);margin:8px 0 0}.plSrc a{color:var(--mute)}
+.plTxt{font-size:13px;margin:4px 0 0;color:var(--ink)}.plTxt q{font-style:italic}.plTxt a{color:var(--mute)}
+.plChk{margin:10px 0 0}.plChk>summary{cursor:pointer;font-size:13px;color:var(--mute)}
 .plNotes{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}
 .plNote{background:var(--panel2);border-radius:9px;padding:8px 10px;margin:6px 0;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .plMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);font:500 12.5px var(--num);letter-spacing:.03em;margin-top:5px;white-space:normal}
@@ -988,7 +990,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.102.2', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.103.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3734,11 +3736,112 @@ const CLUBS = [
     about: 'Contact the club before tying up at the wharf or town pontoon. Enter the Inglis at three-quarter tide or more; MAST advises against it for boats drawing over 2 m.',
     phone: [['Club', '0459 108 066']], web: 'https://revolutionise.com.au/wynyardyc/about' }],
 ].map(([name, region, ll, approx, x]) => ({ id: 'club:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', name, region, ll, approx, ...x }));
-const PLACES = [...MOOR, ...CLUBS];
+// ----- barways (1.103.0): the 13 bars MAST names on its crossing-barways page plus 11 shoaling river entrances that local
+// boaties treat as bars (Juri's list, 19 Dec 2026; pins placed on TheLIST aerial photos, about 100 m, three about 300 m).
+// Ports behind breakwaters (Stanley, Burnie, Devonport, Low Head) wait for Marinas; the Henty, Heybridge and Somerset
+// mouths are left out (not boating entrances). note: Nornir's own general note (what makes the bar dangerous, no steering);
+// mast: MAST's advice in our words, with at most one short exact quote (q) and links (src). warn: a wind MAST itself warns
+// about, checked against the forecast. tmr: Tas Maritime Radio covers this coast (MAST's VHF network page).
+const BAR_SRC = { barways: ['MAST: Crossing barways', 'https://mast.tas.gov.au/recreational-boating/vessel-handling-operation/crossing-barways/'],
+  handbook: ['MAST: Tasmanian Safe Boating Handbook (2024)', 'https://media.mast.tas.gov.au/uploads/2024/06/240234-MAST-Safe-Boating-Handbook.pdf'],
+  cruising: ['MAST: Cruising Tasmania', 'https://mast.tas.gov.au/safe-navigation/cruising-tasmania'],
+  georges: ['MAST: Georges Bay boating map (2013)', 'https://mast.tas.gov.au/wp-content/uploads/2014/07/Georges-Bay-2013-Version-Latest.pdf'],
+  south: ['MAST: Southern Tasmania boating map (2013)', 'https://mast.tas.gov.au/wp-content/uploads/2023/01/Southern-Tasmania-Boating-2013.pdf'],
+  marion: ['MAST: Marion Narrows chartlet (12 Dec 2025)', 'https://mast.tas.gov.au/wp-content/uploads/2025/12/Marion-Narrows-Chartlet-12-December-2025.pdf'],
+  shmr: ['St Helens Marine Rescue: crossing the St Helens bar', 'https://sthelensrescue.org.au/crossing-the-st-helens-bar-in-a-trailer-boat/'],
+  abc: ['ABC News, 4 June 2018', 'https://www.abc.net.au/news/2018-06-04/barway-safety-warning-after-fatal-fishing-accident/9830826'] };
+const NW_GEN = 'MAST warns boaters to take extreme care at river entrances on the north-west and west coasts.';
+const NTH_TIDE = 'MAST notes the whole north coast has a tidal range of about 2.5 to 3 m, so the depth over the bar changes a lot through the day.';
+const BARS = [
+  ['Macquarie Harbour (Hells Gates)', 'West coast', [145.2090, -42.2000], { mastList: true, chart: 'AUS 177', launch: 'Strahan', tmr: true,
+    note: 'A narrow entrance at the north end of the harbour, open to the full Southern Ocean swell. The harbour drains two big rivers, so after rain the outgoing tide runs hard through the entrance and steepens the swell on the bar.',
+    mast: 'MAST\'s cruising guide says you need a weather window to get in through Hells Gates, and that the harbour gets very rough in westerly weather. An easterly gradient from a high over the east coast is ideal.',
+    src: ['cruising', 'barways'], warn: { dir: 'westerly', from: [236, 304], why: 'MAST says the harbour gets very rough in westerly weather' } }],
+  ['Pieman River (Pieman Heads)', 'West coast', [144.9210, -41.6695], { mastList: true, launch: 'Corinna (upriver) or Pieman Heads', tmr: true,
+    note: 'A remote, unmarked river mouth on an exposed, rocky coast with no services nearby. The river leaves past a sand spit into open ocean swell, and floods keep reshaping the shallow bar. Most boats stay on the river.',
+    mast: 'MAST names the Pieman as a barway. It has no advice for this bar beyond its general warning: ' + NW_GEN, src: ['barways', 'handbook'] }],
+  ['Arthur River', 'West coast', [144.6575, -41.0555], { launch: 'Arthur River township',
+    note: 'The river runs out past a sand spit onto the exposed west coast just south of the township. The mouth is shallow, the channel moves, and surf breaks across it in most swells.',
+    mast: 'Not on MAST\'s barway list. ' + NW_GEN, src: ['handbook'] }],
+  ['Smithton (Duck Bay)', 'North-west coast', [145.1060, -40.7960], { launch: 'Smithton', approx: 300,
+    note: 'Not a surf bar: the channel winds across wide sand flats that dry at low tide, and it is easy to lose. You can be left aground on a falling tide.',
+    mast: 'Not on MAST\'s barway list. MAST\'s north-west guide says the water around nearby Montagu is very tidal with some nasty rocks, so local knowledge is essential. ' + NTH_TIDE, src: ['cruising'] }],
+  ['Black River', 'North-west coast', [145.3140, -40.8360], {
+    note: 'A shallow river mouth cutting through a sand beach east of Stanley. The channel moves, and north-westerly swell breaks across it.',
+    mast: 'Not on MAST\'s barway list. ' + NW_GEN + ' ' + NTH_TIDE, src: ['handbook', 'cruising'] }],
+  ['Detention River', 'North-west coast', [145.4830, -40.8665], {
+    note: 'A small river mouth at the end of a long beach spit. It is shallow and shifting, and open to north-westerly swell.',
+    mast: 'Not on MAST\'s barway list. ' + NW_GEN + ' ' + NTH_TIDE, src: ['handbook', 'cruising'] }],
+  ['Wynyard (Inglis River)', 'North-west coast', [145.7423, -40.9855], { chart: 'AUS 790', launch: 'Wynyard',
+    note: 'The river runs out between a sand beach and rock flats that dry at low tide, straight into north-westerly wind and swell from Bass Strait. With a north-westerly against the outgoing tide the mouth gets short and steep.',
+    mast: 'Not on MAST\'s barway list. MAST\'s north-west guide says to use the leads on chart AUS 790; not to bring a larger cruising boat in below about three-quarter tide, and not at all if you draw over 2 m; and that the ramp is hard work for two hours either side of low tide. Ask Wynyard Yacht Club before tying up at the wharf or the town pontoon. ' + NTH_TIDE,
+    src: ['cruising', 'handbook'] }],
+  ['Ulverstone (Leven River)', 'North-west coast', [146.1688, -41.1462], { chart: 'AUS 164', launch: 'Ulverstone',
+    note: 'The Leven runs out between two rock training walls. North and north-west swell stands up across the mouth on the outgoing tide, especially after rain.',
+    mast: 'Not on MAST\'s barway list. MAST\'s north-west guide gives about 1.25 m at the entrance at low water, with leads shown on chart AUS 164, a public pontoon at the wharf, and a strong tide, so set lines and springs firmly. ' + NTH_TIDE,
+    src: ['cruising', 'handbook'] }],
+  ['Leith (Forth River)', 'North-west coast', [146.2500, -41.1578], { launch: 'Leith or Forth',
+    note: 'An untrained river mouth that leaves past a sand spit. It is shallow, the channel moves with floods, and north-west swell breaks across it. Small boats only.',
+    mast: 'Not on MAST\'s barway list, and MAST\'s guides don\'t mention it. ' + NW_GEN + ' ' + NTH_TIDE, src: ['handbook', 'cruising'] }],
+  ['Port Sorell entrance', 'North coast', [146.5590, -41.1475], { chart: 'AUS 799', launch: 'Port Sorell or Hawley',
+    note: 'The estuary drains through a narrow entrance with reef patches and moving sand shoals just outside. A north-westerly against the outgoing tide raises short, steep seas.',
+    mast: 'Not on MAST\'s barway list. MAST\'s northern guide notes the Port Sorell ramp, good anchorages in the Rubicon estuary and a strong tide (use adequate springs and lines), but nothing on the entrance itself. ' + NTH_TIDE, src: ['cruising'] }],
+  ['Pipers River (Weymouth)', 'North coast', [147.1166, -40.9941], { mastList: true, launch: 'Weymouth',
+    note: 'A small river mouth beside a sand spit, with reef close by on both sides. It is shallow, changes with floods and is open to northerly wind and swell from Bass Strait. Small boats only.',
+    mast: 'MAST names Pipers River as a barway. Its northern guide notes a single-lane ramp at Weymouth and no services there, so fuel up before you arrive. ' + NTH_TIDE, src: ['barways', 'cruising'] }],
+  ['Great Forester River', 'North coast', [147.2845, -40.9445], { approx: 300,
+    note: 'A sandy estuary mouth west of Bridport, behind a moving spit. It is shallow and changes with floods. Small boats only.',
+    mast: 'Not on MAST\'s barway list. ' + NTH_TIDE, src: ['cruising'] }],
+  ['Bridport (Brid River)', 'North-east coast', [147.3973, -40.9996], { mastList: true, launch: 'Bridport',
+    note: 'The Brid River runs out along a training wall into Anderson Bay. The entrance is shallow, shifting sand, and north and north-west winds against the outgoing tide make a short, steep chop.',
+    mast: 'MAST names Bridport as a barway but has no advice specific to it. ' + NTH_TIDE, src: ['barways', 'cruising'] }],
+  ['Ringarooma River (Boobyalla)', 'North-east coast', [147.8720, -40.8790], { approx: 300,
+    note: 'The Ringarooma meets the sea through sand at Boobyalla, close to Banks Strait. The mouth is shallow and shifting, and the tide runs strongly. Small boats only.',
+    mast: 'Not on MAST\'s barway list. ' + NTH_TIDE, src: ['cruising'] }],
+  ['Musselroe Bay', 'North-east coast', [148.1730, -40.8295], { mastList: true, launch: 'Musselroe Bay',
+    note: 'A shallow inlet behind a long sand spit at Tasmania\'s north-east tip. The entrance channel is narrow and moves, and the tidal streams are strong.',
+    mast: 'MAST names Musselroe Bay as a barway. Its northern guide warns that Banks Strait can be extremely dangerous in some conditions, as can the fast tides around the Furneaux Islands.', src: ['barways', 'cruising'] }],
+  ['Ansons Bay', 'East coast', [148.2985, -41.0623], { mastList: true, launch: 'Ansons Bay', tmr: true,
+    note: 'A narrow, shallow lagoon entrance at the end of a long sand spit. It can shoal almost shut between floods, and easterly swell breaks across it.',
+    mast: 'MAST names Ansons Bay as a barway. Its east coast guide says to head out to open water only after getting local knowledge, and in runabout-size boats only.', src: ['barways', 'cruising'] }],
+  ['St Helens (Georges Bay)', 'East coast', [148.3340, -41.2748], { mastList: true, launch: 'St Helens', tmr: true,
+    note: 'Georges Bay drains out through a channel at the end of a training wall, and the bar breaks in any decent north-east swell. MAST has said it has been the scene of several deaths over the years (ABC News, 2018).',
+    mast: 'MAST\'s Georges Bay map calls this barway dangerous: get local knowledge first, and if you don\'t want to cross, launch at Burns Bay or Binalong Bay when the weather allows.',
+    q: 'Do not cross barway in heavy NE conditions.', qSrc: 'georges',
+    local: 'St Helens Marine Rescue suggest going out between about 3 hours before high water and high water, and coming back between about 3 hours before and 1½ hours after high water, as a general guide only. Call them first for current conditions.',
+    rescue: [['St Helens Marine Rescue', '0408 817 359', 'VHF 16']],
+    src: ['georges', 'cruising', 'shmr', 'abc'], warn: { dir: 'north-easterly', from: [11, 79], why: 'MAST: do not cross in heavy NE conditions' } }],
+  ['Scamander River', 'East coast', [148.2685, -41.4620], { mastList: true, launch: 'Scamander', tmr: true,
+    note: 'A small river mouth on an open surf beach. It is often very shallow or close to shut, and the beach break runs straight across it. Small craft only; have a look from the bridge or the beach first.',
+    mast: 'MAST names Scamander as a barway but has no advice specific to it.', src: ['barways'] }],
+  ['Swanwick (Swan River)', 'East coast', [148.2330, -42.1080], { mastList: true, launch: 'Swanwick or Coles Bay', tmr: true,
+    note: 'Where the Swan River and Moulting Lagoon drain into the top of Great Oyster Bay. The bay keeps out ocean swell, so the danger is depth, not surf: a shallow, shifting bar with strong tidal flow through a narrow channel. A strong southerly up the bay can make it rough.',
+    mast: 'MAST names Swanwick as a barway but has no advice specific to it.', src: ['barways'] }],
+  ['Little Swanport', 'East coast', [148.0010, -42.3125], { mastList: true, launch: 'Little Swanport', tmr: true,
+    note: 'The estuary empties through a wide, shallow sand delta. The channel wanders across the sand and easterly swell breaks on the outer edge. There are oyster leases inside.',
+    mast: 'MAST\'s east coast guide says the barway suits trailer boats. Larger planing boats have got in at the right tide, but MAST doesn\'t recommend it without someone aboard who knows the area, and says to take care on the crossing.', src: ['barways', 'cruising'] }],
+  ['Orford (Prosser River)', 'East coast', [147.8814, -42.5555], { mastList: true, launch: 'Orford (Prosser River)', tmr: true,
+    note: 'The Prosser River runs out past a rock training wall into Prosser Bay. Maria Island gives some shelter, but easterly and north-easterly swell still breaks on the shallow bar, and sand builds up after floods.',
+    mast: 'MAST names Orford as a barway but has no advice specific to it.', src: ['barways'] }],
+  ['Marion Narrows (Blackman Bay)', 'South-east', [147.8885, -42.8385], { mastList: true, launch: 'Dunalley or Marion Bay', tmr: true,
+    note: 'The sea entrance to Blackman Bay at the south end of Marion Bay beach. The channel is beaconed, but the sand moves constantly. A man died here in June 2018 when his boat capsized (ABC News).',
+    mast: 'MAST\'s Southern Tasmania map says the barway can have breaking waves and conditions keep changing: shallow-draft boats only, with local knowledge, at high tide and in daylight. MAST publishes a chartlet of the shifting channel (latest seen: 12 December 2025); check its website for the current one.',
+    q: 'Do not attempt to enter Blackman Bay through the Narrows in heavy NE conditions.', qSrc: 'south',
+    src: ['south', 'marion', 'barways', 'abc'], warn: { dir: 'north-easterly', from: [11, 79], why: 'MAST: do not enter through the Narrows in heavy NE conditions' } }],
+  ['Carlton River mouth', 'South-east', [147.6400, -42.8775], { launch: 'Carlton or Dodges Ferry', tmr: true,
+    note: 'The Carlton River lagoon opens onto the east end of Carlton Beach. The mouth is shallow sand, with surf breaking across it when swell runs into Frederick Henry Bay. Kayaks and small tinnies only, at high tide in calm weather.',
+    mast: 'Not on MAST\'s barway list, but MAST\'s Southern Tasmania map marks the mouth:', q: 'River mouth extremely dangerous', qSrc: 'south', src: ['south'] }],
+  ['Cremorne (Pipeclay Lagoon)', 'South-east', [147.5395, -42.9594], { mastList: true, launch: 'Cremorne', tmr: true,
+    note: 'Pipeclay Lagoon drains past the tip of the Cremorne sand spit, and north-east swell from Storm Bay and Frederick Henry Bay breaks on the bar. There are oyster leases inside the lagoon.',
+    mast: 'MAST\'s Southern Tasmania map says to get local knowledge before entering, that the entrance suits shallow-draft boats only, and that anchoring is limited by moored boats and the narrow channel.',
+    q: 'Crossing the bar unadvisable in NE conditions', qSrc: 'south',
+    src: ['south', 'barways'], warn: { dir: 'north-easterly', from: [11, 79], why: 'MAST: crossing the bar unadvisable in NE conditions' } }],
+].map(([name, region, ll, x]) => ({ id: 'bar:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'bar', name, region, ll, ...x }));
+const PLACES = [...MOOR, ...CLUBS, ...BARS];
 // the layers, in groups; each has its map icon (sea-app/icons, see icons/index.html for the catalogue). soon: listed, not yet on
 const LAYERS = [                    // (1.102.1) the kinds, in the order listed: the user's list of 21 Dec 2026, plus the clubs we have
   { group: 'STOP', items: [{ id: 'moor', name: 'Public moorings', icon: 'icons/mooring.svg' }, { id: 'anch', name: 'Anchorages', soon: true }] },
-  { group: 'ENTRANCES', items: [{ id: 'bar', name: 'Barways', soon: true }] },
+  { group: 'ENTRANCES', items: [{ id: 'bar', name: 'Barways', icon: 'icons/barway.svg' }] },
   { group: 'BERTHS AND ACCESS', items: [{ id: 'mar', name: 'Marinas', soon: true }, { id: 'jr', name: 'Jetties and ramps', soon: true }] },
   { group: 'SERVICES', items: [{ id: 'fuel', name: 'Bunkering', soon: true }] },
   { group: 'CLUBS', items: [{ id: 'club', name: 'Yacht and sailing clubs', icon: 'icons/yacht-club.svg' }] },
@@ -3807,6 +3910,7 @@ function plClubBody(p, body) {
 function plBody(d) {
   const p = plFind(d.dataset.id);
   if (p.layer === 'club') { const body = d.querySelector('.plBody'); plClubBody(p, body); plBtns(p, body); plNotes(p, body.querySelector('.plNList')); return; }
+  if (p.layer === 'bar') { plBarBody(d); return; }
   plMoorBody(d);
 }
 function plBtns(p, body) {
@@ -3829,6 +3933,65 @@ function plMoorBody(d) {
   plBtns(p, body);
   plFcCheck(p, body.querySelector('#plFc'));
   plNotes(p, body.querySelector('.plNList'));
+}
+// ----- a barway: Nornir's note, MAST's advice in brief with links, contacts, the forecast here, MAST's crossing checklist
+function plBarBody(d) {
+  const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), row = (k, v) => `<div class="plRow"><span>${k}</span><span>${v}</span></div>`;
+  const link = k => `<a href="${BAR_SRC[k][1]}" target="_blank" rel="noopener">${esc(BAR_SRC[k][0])}</a>`;
+  body.innerHTML = `<div class="plRow"><span>${esc(p.region)} · ${p.mastList ? 'on MAST\'s list of barways' : 'river entrance, not on MAST\'s barway list'}</span><span></span></div>`
+    + (p.chart ? row('Chart', esc(p.chart)) : '') + (p.launch ? row('Launch', esc(p.launch)) : '')
+    + row('Position', `${plDM(p.ll)}${p.approx ? ` (to about ${p.approx} m)` : ''}`)
+    + `<p class="plMsg" id="plFc">Checking the forecast here…</p>`
+    + `<div class="svH">NORNIR NOTE</div><p class="plTxt">${esc(p.note)}</p>`
+    + `<div class="svH">MAST</div><p class="plTxt">${esc(p.mast)}${p.q ? ` <q>${esc(p.q)}</q> (${link(p.qSrc)})` : ''}</p>`
+    + (p.local ? `<p class="plTxt">${esc(p.local)}</p>` : '')
+    + `<div class="svH">CONTACTS</div>`
+    + (p.rescue || []).map(([k, n, v]) => row(esc(k), `<a href="${plTel(n)}">${esc(n)}</a>${v ? ' · ' + esc(v) : ''}`)).join('')
+    + row('Emergency', '<a href="tel:000">000</a> · VHF 16')
+    + (p.tmr ? row('Log on', 'Tas Maritime Radio, VHF 16 · <a href="tel:+61362312276">(03) 6231 2276</a>') : row('Log on', 'with your local coast station before crossing'))
+    + `<details class="plChk"><summary>Before you cross: MAST's advice in brief</summary><ul class="plRules">`
+    + `<li>Check the tide tables and the weather, watch the bar for a while and talk to locals. Be ready to put it off.</li>`
+    + `<li>The outgoing (ebb) tide makes a bar more dangerous.</li>`
+    + `<li>Everyone in life jackets, gear secured, crew briefed, and the boat able to take a hit from a wave.</li>`
+    + `<li>Going out: watch for a lull, cross the breaking waves at their lowest part, and don't hit waves at speed or turn back once you're in the break.</li>`
+    + `<li>Coming in: pick the quietest spot, keep the leads in line, ride the back of a swell without overtaking it, and watch for waves bouncing back off the entrance.</li>`
+    + `</ul><p class="plSrc">Summarised from ${link('barways')} and the ${link('handbook')}.</p></details>`
+    + `<div class="plBtns"><button type="button" class="btn" data-a="map">Show on map</button><button type="button" class="btn" data-a="fc">Forecast here</button></div>`
+    + `<p class="plSrc">Not for navigation: sand bars move with every storm and flood, and the pin marks where the bar is, not a safe track. Use the chart, MAST's notices and local knowledge. Sources: ${(p.src || []).map(link).join(' · ')}.</p>`
+    + `<div class="plNotes"><div class="svH">NOTES FROM SAILORS</div><div class="plNList"></div></div>`;
+  plBtns(p, body);
+  plBarFc(p, body.querySelector('#plFc'));
+  plNotes(p, body.querySelector('.plNList'));
+}
+const plDM = ll => [[ll[1], 'S', 'N'], [ll[0], 'W', 'E']].map(([v, n, p]) => `${Math.floor(Math.abs(v))}°${(Math.abs(v) % 1 * 60).toFixed(3).padStart(6, '0')}'${v < 0 ? n : p}`).join(' ');
+// the next 24 hours here: the strongest wind and where from, a wind MAST warns about for this bar, the waves offshore
+// (the marine model's cells are about 8 km: the bar itself can be worse) and the tide (statewide model): facts, never a verdict
+async function plBarFc(p, el) {
+  let F; try { F = await pointForecast(p.ll); } catch (e) { el.textContent = 'No forecast here right now (offline?).'; return; }
+  if (!el.isConnected) return;
+  const now = Date.now(), hrs = (F.all || F.hours).filter(h => h.ms >= now - 3.6e6 && h.ms <= now + 24 * 3.6e6 && h.ecmwf && h.ecmwf.w != null);
+  if (!hrs.length) { el.textContent = 'No forecast here right now.'; return; }
+  const pt = d => d == null ? '' : PTS[Math.round(d / 22.5) % 16], when = ms => `${fmtD(ms)} ${fmtH(ms)}`, out = [];
+  const top = hrs.reduce((a, h) => h.ecmwf.w > a.ecmwf.w ? h : a), g = Math.max(...hrs.map(h => h.ecmwf.g ?? h.ecmwf.w));
+  out.push(`Next 24 hours: wind up to ${Math.round(top.ecmwf.w)} kn ${pt(top.ecmwf.d)} (${when(top.ms)}), gusts to ${Math.round(g)} kn (${fmName('ecmwf')}).`);
+  let bad = false;
+  if (p.warn) { const [a, b] = p.warn.from, inW = d => d != null && d >= a && d <= b;
+    const ws = hrs.filter(h => inW(h.ecmwf.d) && h.ecmwf.w >= 12);
+    if (ws.length) { const m = ws.reduce((x, h) => h.ecmwf.w > x.ecmwf.w ? h : x); bad = m.ecmwf.w >= 18;     // shown from 12 kn, in red from 18 kn
+      out.push(`${bad ? '⚠ ' : ''}${p.warn.dir[0].toUpperCase() + p.warn.dir.slice(1)} wind forecast: up to ${Math.round(m.ecmwf.w)} kn ${pt(m.ecmwf.d)} around ${when(m.ms)}. ${p.warn.why}.`); } }
+  if (featOk('waves')) { const wv = hrs.filter(h => h.wv && h.wv.h != null);
+    if (wv.length) { const m = wv.reduce((x, h) => h.wv.h > x.wv.h ? h : x);
+      out.push(`Waves offshore up to ${m.wv.h.toFixed(1)} m${m.wv.d != null ? ' from ' + pt(m.wv.d) : ''}${m.wv.p ? `, ${Math.round(m.wv.p)} s` : ''} (${when(m.ms)}); the bar itself can be bigger.`); } }
+  const tide = plBarTide(p.ll, now); if (tide) out.push(tide);
+  el.className = 'plMsg' + (bad ? ' bad' : ''); el.innerHTML = out.map(esc).join('<br>');
+}
+function plBarTide(ll, now) {          // falling or rising now, the next turn and the next high water, from the statewide tide model
+  if (typeof tasEta !== 'function' || !TT?.h) return null;
+  const st = 10 * 6e4, e = []; for (let t = now; t <= now + 26 * 3.6e6; t += st) { const v = tasEta(ll[0], ll[1], t); if (v == null) return null; e.push([t, v]); }
+  const turns = []; for (let i = 1; i < e.length - 1; i++) if ((e[i][1] - e[i - 1][1]) * (e[i + 1][1] - e[i][1]) <= 0 && e[i][1] !== e[i - 1][1]) turns.push({ t: e[i][0], hi: e[i][1] > e[i - 1][1] });
+  if (!turns.length) return null;
+  const fall = e[1][1] < e[0][1], hw = turns.find(x => x.hi);
+  return `Tide: ${fall ? 'falling (ebb) now' : 'rising (flood) now'}, turning about ${fmtH(turns[0].t)}` + (hw ? `; next high water about ${fmtD(hw.t)} ${fmtH(hw.t)}` : '') + ' (statewide tide model).';
 }
 // the next 24 hours of forecast wind at the mooring against its wind rating (gusts count: the rating is the most it is built for)
 async function plFcCheck(p, el) {
@@ -3864,7 +4027,7 @@ async function plNotes(p, el, again) {
       + (r.user_id === me ? '<button type="button" data-a="del">Delete</button>' : '<button type="button" data-a="rep">Report</button>') + '</div></div>').join('')
       : '<p class="note" style="margin-top:2px">No notes yet. Been here lately? Add the first.</p>')
     + `<div class="plForm"><div class="plName" hidden><input data-f="first" maxlength="40" placeholder="First name" aria-label="First name" autocomplete="given-name"><input data-f="last" maxlength="40" placeholder="Last name" aria-label="Last name" autocomplete="family-name"></div>`
-    + `<textarea data-f="body" maxlength="1000" placeholder="${p.layer === 'club' ? 'Berths, welcome, food, fuel, what has changed…' : 'Holding, swell, the state of the buoy, what has changed…'}" aria-label="Your note"></textarea>`
+    + `<textarea data-f="body" maxlength="1000" placeholder="${p.layer === 'club' ? 'Berths, welcome, food, fuel, what has changed…' : p.layer === 'bar' ? 'How the bar looked, depth, where it broke, tide and wind when you crossed…' : 'Holding, swell, the state of the buoy, what has changed…'}" aria-label="Your note"></textarea>`
     + `<p class="note plWho" style="margin-top:4px"></p><button type="button" class="btn" data-a="add">Add note</button><p class="note plErr" hidden></p></div>`;
   const who = el.querySelector('.plWho'), nm = el.querySelector('.plName'), err = el.querySelector('.plErr'), say = t => { err.textContent = t; err.hidden = !t; };
   const m = await plMe(); if (!el.isConnected) return;
@@ -3942,6 +4105,9 @@ function plPop(id) {
     + `<div class="pa">${esc(p.about)}</div>`
     + (p.phone || []).slice(0, 2).map(([k, n]) => row(esc(k.toUpperCase()), `<a href="${plTel(n)}">${esc(n)}</a>`)).join('')
     + (p.web ? row('WEBSITE', `<a href="${esc(p.web)}" target="_blank" rel="noopener">Open</a>`) : '')
+    + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
+    : p.layer === 'bar' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)} · ${p.mastList ? 'MAST-listed barway' : 'river entrance'}</div>`
+    + `<div class="pa">${esc(p.note)}</div>` + (p.warn ? `<div class="pw">⚠ ${esc(p.warn.why)}</div>` : '') + row('NOT FOR NAVIGATION', 'chart · MAST · locals')
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
     : `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)} · MAST public mooring</div>`
     + row('BOATS UP TO', p.len === p.multi ? `${p.len} m` : `${p.len} m mono · ${p.multi} m multi`) + row('WIND RATING', `${p.wind} kn`)
