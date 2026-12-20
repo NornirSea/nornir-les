@@ -990,7 +990,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.103.1', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.103.2', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3737,7 +3737,8 @@ const CLUBS = [
     phone: [['Club', '0459 108 066']], web: 'https://revolutionise.com.au/wynyardyc/about' }],
 ].map(([name, region, ll, approx, x]) => ({ id: 'club:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', name, region, ll, approx, ...x }));
 // ----- barways (1.103.0): the 13 bars MAST names on its crossing-barways page plus 11 shoaling river entrances that local
-// boaties treat as bars (Juri's list, 19 Dec 2026; pins placed on TheLIST aerial photos, about 100 m, three about 300 m).
+// boaties treat as bars (Juri's list, 19 Dec 2026; pins placed on TheLIST aerial photos, about 100 m, three about 300 m;
+// rechecked on the photos 21 Dec 2026 and five moved: Macquarie Harbour, Detention River, Ringarooma, Little Swanport, Cremorne).
 // Ports behind breakwaters (Stanley, Burnie, Devonport, Low Head) wait for Marinas; the Henty, Heybridge and Somerset
 // mouths are left out (not boating entrances). note: Nornir's own general note (what makes the bar dangerous, no steering);
 // mast: MAST's advice in our words, with at most one short exact quote (q) and links (src). warn: a wind MAST itself warns
@@ -3753,7 +3754,7 @@ const BAR_SRC = { barways: ['MAST: Crossing barways', 'https://mast.tas.gov.au/r
 const NW_GEN = 'MAST warns boaters to take extreme care at river entrances on the north-west and west coasts.';
 const NTH_TIDE = 'MAST notes the whole north coast has a tidal range of about 2.5 to 3 m, so the depth over the bar changes a lot through the day.';
 const BARS = [
-  ['Macquarie Harbour (Hells Gates)', 'West coast', [145.2090, -42.2000], { mastList: true, chart: 'AUS 177', launch: 'Strahan', tmr: true,
+  ['Macquarie Harbour (Hells Gates)', 'West coast', [145.2098, -42.2042], { mastList: true, chart: 'AUS 177', launch: 'Strahan', tmr: true,
     note: 'A narrow entrance at the north end of the harbour, open to the full Southern Ocean swell. The harbour drains two big rivers, so after rain the outgoing tide runs hard through the entrance and steepens the swell on the bar.',
     mast: 'MAST\'s cruising guide says you need a weather window to get in through Hells Gates, and that the harbour gets very rough in westerly weather. An easterly gradient from a high over the east coast is ideal.',
     src: ['cruising', 'barways'], warn: { dir: 'westerly', from: [236, 304], why: 'MAST says the harbour gets very rough in westerly weather' } }],
@@ -3769,7 +3770,7 @@ const BARS = [
   ['Black River', 'North-west coast', [145.3140, -40.8360], {
     note: 'A shallow river mouth cutting through a sand beach east of Stanley. The channel moves, and north-westerly swell breaks across it.',
     mast: 'Not on MAST\'s barway list. ' + NW_GEN + ' ' + NTH_TIDE, src: ['handbook', 'cruising'] }],
-  ['Detention River', 'North-west coast', [145.4830, -40.8665], {
+  ['Detention River', 'North-west coast', [145.4500, -40.8697], {
     note: 'A small river mouth at the end of a long beach spit. It is shallow and shifting, and open to north-westerly swell.',
     mast: 'Not on MAST\'s barway list. ' + NW_GEN + ' ' + NTH_TIDE, src: ['handbook', 'cruising'] }],
   ['Wynyard (Inglis River)', 'North-west coast', [145.7423, -40.9855], { chart: 'AUS 790', launch: 'Wynyard',
@@ -3795,7 +3796,7 @@ const BARS = [
   ['Bridport (Brid River)', 'North-east coast', [147.3973, -40.9996], { mastList: true, launch: 'Bridport',
     note: 'The Brid River runs out along a training wall into Anderson Bay. The entrance is shallow, shifting sand, and north and north-west winds against the outgoing tide make a short, steep chop.',
     mast: 'MAST names Bridport as a barway but has no advice specific to it. ' + NTH_TIDE, src: ['barways', 'cruising'] }],
-  ['Ringarooma River (Boobyalla)', 'North-east coast', [147.8720, -40.8790], { approx: 300,
+  ['Ringarooma River (Boobyalla)', 'North-east coast', [147.8840, -40.8692], { approx: 300,
     note: 'The Ringarooma meets the sea through sand at Boobyalla, close to Banks Strait. The mouth is shallow and shifting, and the tide runs strongly. Small boats only.',
     mast: 'Not on MAST\'s barway list. ' + NTH_TIDE, src: ['cruising'] }],
   ['Musselroe Bay', 'North-east coast', [148.1730, -40.8295], { mastList: true, launch: 'Musselroe Bay',
@@ -3817,7 +3818,7 @@ const BARS = [
   ['Swanwick (Swan River)', 'East coast', [148.2330, -42.1080], { mastList: true, launch: 'Swanwick or Coles Bay', tmr: true,
     note: 'Where the Swan River and Moulting Lagoon drain into the top of Great Oyster Bay. The bay keeps out ocean swell, so the danger is depth, not surf: a shallow, shifting bar with strong tidal flow through a narrow channel. A strong southerly up the bay can make it rough.',
     mast: 'MAST names Swanwick as a barway but has no advice specific to it.', src: ['barways'] }],
-  ['Little Swanport', 'East coast', [148.0010, -42.3125], { mastList: true, launch: 'Little Swanport', tmr: true,
+  ['Little Swanport', 'East coast', [148.0022, -42.3112], { mastList: true, launch: 'Little Swanport', tmr: true,
     note: 'The estuary empties through a wide, shallow sand delta. The channel wanders across the sand and easterly swell breaks on the outer edge. There are oyster leases inside.',
     mast: 'MAST\'s east coast guide says the barway suits trailer boats. Larger planing boats have got in at the right tide, but MAST doesn\'t recommend it without someone aboard who knows the area, and says to take care on the crossing.', src: ['barways', 'cruising'] }],
   ['Orford (Prosser River)', 'East coast', [147.8814, -42.5555], { mastList: true, launch: 'Orford (Prosser River)', tmr: true,
@@ -3831,7 +3832,7 @@ const BARS = [
   ['Carlton River mouth', 'South-east', [147.6400, -42.8775], { launch: 'Carlton or Dodges Ferry', tmr: true,
     note: 'The Carlton River lagoon opens onto the east end of Carlton Beach. The mouth is shallow sand, with surf breaking across it when swell runs into Frederick Henry Bay. Kayaks and small tinnies only, at high tide in calm weather.',
     mast: 'Not on MAST\'s barway list, but MAST\'s Southern Tasmania map marks the mouth:', q: 'River mouth extremely dangerous', qSrc: 'south', src: ['south'] }],
-  ['Cremorne (Pipeclay Lagoon)', 'South-east', [147.5395, -42.9594], { mastList: true, launch: 'Cremorne', tmr: true,
+  ['Cremorne (Pipeclay Lagoon)', 'South-east', [147.5378, -42.9590], { mastList: true, launch: 'Cremorne', tmr: true,
     note: 'Pipeclay Lagoon drains past the tip of the Cremorne sand spit, and north-east swell from Storm Bay and Frederick Henry Bay breaks on the bar. There are oyster leases inside the lagoon.',
     mast: 'MAST\'s Southern Tasmania map says to get local knowledge before entering, that the entrance suits shallow-draft boats only, and that anchoring is limited by moored boats and the narrow channel.',
     q: 'Crossing the bar unadvisable in NE conditions', qSrc: 'south',
