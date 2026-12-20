@@ -996,7 +996,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.101.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.101.1', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2565,7 +2565,7 @@ const respawn = p => {
   }
   p.x = p.y = -1; p.age = 0; p.wait = 8 + ((Math.random() * 16) | 0);
 };
-const vN = () => Math.round(Math.min(5000, Math.max(2000, W * H / 190)));   // streaks for the screen size (5000 on a tablet); every wind flow (model and forecast) uses it
+const vN = () => Math.round(.9 * Math.min(5000, Math.max(2000, W * H / 190)));   // streaks for the screen size (4500 on a tablet; 10% fewer since 1.101.1); every wind flow (model and forecast) uses it
 const seed = () => { P = Array.from({ length: vN() }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
 // (1.85.0) after the map moves or zooms the wind streaks are wiped; when it stops they come back at once, full length
 // (about 28 frames run in one go since 1.101.0), instead of growing back over the next second
