@@ -996,7 +996,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.100.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.101.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2568,11 +2568,15 @@ const respawn = p => {
 const vN = () => Math.round(Math.min(5000, Math.max(2000, W * H / 190)));   // streaks for the screen size (5000 on a tablet); every wind flow (model and forecast) uses it
 const seed = () => { P = Array.from({ length: vN() }, () => { const p = {}; respawn(p); p.age = (Math.random() * 90) | 0; return p; }); };
 // (1.85.0) after the map moves or zooms the wind streaks are wiped; when it stops they come back at once, full length
-// (about 14 frames run in one go), instead of growing back over the next second
+// (about 28 frames run in one go since 1.101.0), instead of growing back over the next second
+// (1.101.0) wind streaks twice as long: the streak canvas fades on every second frame instead of every frame (the same fade,
+// so faint leftovers still clear as before; a fade half as strong every frame leaves a faint haze the canvas can't remove)
+function windFade() { if ((windFade.n = (windFade.n || 0) + 1) % 2) return;
+  px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
 let WARM = 0;
 function step() {
   const venueFlow = $('lFlow').checked && W && P.length && map;
-  const reps = WARM && map && !map.isMoving() ? 14 : 1; if (reps > 1) WARM = 0;
+  const reps = WARM && map && !map.isMoving() ? 28 : 1; if (reps > 1) WARM = 0;
   for (let r = 0; r < reps; r++) {
     if (venueFlow) venueStep();
     fwFlow(venueFlow);
@@ -2584,7 +2588,7 @@ function step() {
 function venueStep() {
   {
     px.setTransform(dpr, 0, 0, dpr, 0, 0);
-    px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over';
+    windFade();
     const c = C[S.cur], sp = 0.012 * S.kn * Math.min(2.5, 3 / gScale()), onW = new Path2D(), onL = new Path2D();   // (1.97.1) the same speed on screen at every zoom (zoomed right in they used to race)
     const byCol = !$('lColour').checked, bins = byCol ? {} : null;     // shading off: each streak takes its wind colour
     const n = vN(); while (P.length < n) { const p = {}; respawn(p); P.push(p); } if (P.length > n) P.length = n;
@@ -2855,7 +2859,7 @@ function fwDraw() {                      // shading and arrows on the field canv
 }
 function fwFlow(faded) {                 // forecast flow lines, on the same canvas as the venue model's (skipping its area)
   if (!FW.meta || FW.k < 0 || !W || !$('lFlow').checked || D) { FW.P = []; return; }
-  if (!faded) { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
+  if (!faded) { px.setTransform(dpr, 0, 0, dpr, 0, 0); windFade(); }
   // (1.97.2) the same streaks as the wind model's: as many (vN), as long-lived, the same speed on screen and line widths
   const V = fwView(), want = vN(), shaded = $('lColour').checked;
   const spawn = p => { for (let t = 0; t < 4; t++) { p.x = Math.random() * W; p.y = Math.random() * H; const [lo, la] = V.toLL(p.x, p.y); if (!inVenue(lo, la)) break; }
