@@ -540,15 +540,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 @media (min-width:601px) and (min-height:501px){#venueLock{display:none!important}}
 /* Places: layer buttons, the list of places (each opens to its details and notes) */
 .field .sel{width:130px;min-height:34px;border-radius:8px;font-size:15px}
-.plDrop{position:relative;margin:2px 0 10px}
-.plDropBtn{text-align:left;cursor:pointer;display:flex;align-items:center}
-.plDropBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plMenu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
-  padding:6px;box-shadow:0 10px 28px rgba(0,0,0,.5);max-height:min(60vh,420px);overflow:auto;animation:svDrop .15s ease-out}
-.plGrp{font:600 11.5px var(--num);letter-spacing:.06em;color:var(--mute);padding:8px 8px 3px}
-.plOpt{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 8px;border-radius:8px;cursor:pointer;font:600 15px var(--num);letter-spacing:.02em}
-.plOpt:hover{background:rgba(255,255,255,.05)}.plOpt input{width:18px;height:18px;accent-color:var(--sig);flex:none;margin:0}
-.plOpt img,.plOpt i{width:19px;height:24px;flex:none}.plOpt small{margin-left:auto;color:var(--mute);font-weight:500}.plOpt.soon{opacity:.45;cursor:default}
+.tp .plGrpD>summary .plTick{width:18px;height:18px;accent-color:var(--sig);flex:none;margin:0 2px 0 0;cursor:pointer}   /* (1.102.0) show this kind on the map */
+.plSoon{font:600 11px var(--num);letter-spacing:.06em;color:var(--mute);opacity:.7;margin:10px 2px 2px}
 .plPop .pt{display:flex;align-items:center;gap:8px;font:700 17px/1.15 var(--num);margin:0 0 2px}.plPop .pt img{width:22px;height:28px;flex:none}
 .plPop .ps{color:var(--mute);font-size:12px;margin:0 0 6px}.plPop .wr{margin-top:2px}
 .plPop .pw{color:var(--sig);font:600 12.5px var(--num);margin-top:6px}
@@ -835,9 +828,6 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       </section>
       <section class="card tp" id="pPlaces">
         <div class="lbl">PLACES</div>
-        <div class="plDrop" id="plDrop"><button type="button" class="sel plDropBtn" id="plDropBtn" aria-haspopup="true" aria-expanded="false" aria-controls="plMenu"><span id="plDropTxt">Layers</span></button>
-          <div class="plMenu" id="plMenu" role="group" aria-label="Layers to show" hidden></div></div>
-        <p class="note" id="plNone" style="margin-top:0">Choose one or more layers to show them on the map and list them here.</p>
         <div id="plList"></div>
         <p class="note" id="plFoot">Mooring details are from Marine and Safety Tasmania (MAST). Notes come from other sailors and are not checked by Nornir or MAST: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p>
       </section>
@@ -996,7 +986,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.101.1', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.102.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3761,31 +3751,35 @@ function plLenMsg(p) {
   return b.len > max ? `Your boat (${b.len} m) is longer than this mooring allows (${max} m ${b.multi ? 'multihull' : 'monohull'}).` : null;
 }
 function plRender() {
-  const names = [...PL.on].filter(l => LAYER[l] && !LAYER[l].soon).map(l => LAYER[l].name);
-  $('plDropTxt').textContent = names.length ? names.join(', ') : 'Choose layers';
-  for (const c of $('plMenu').querySelectorAll('input')) c.checked = PL.on.has(c.dataset.l);
-  const list = plAll(); $('plNone').hidden = list.length > 0;
   // (1.96.1) each kind of place (MAST moorings, yacht clubs...) is folded under its own heading with how many there are:
   // tap it to open the list (by area inside). Kinds you open stay open while the app is open, and the kind holding an
   // opened place (a tap on its pin) opens by itself
+  // (1.102.0) no layer menu: every kind is always listed, folded, with a tick box in its heading that shows it on the map
+  // (or hides it); the list inside opens whether or not it is on the map, and opening a place puts its kind on the map
   let html = '';
-  const lorder = Object.keys(LAYER), groups = [];
-  for (const p of list.slice().sort((a, b) => lorder.indexOf(a.layer) - lorder.indexOf(b.layer) || a.region.localeCompare(b.region) || a.name.localeCompare(b.name))) {
-    const g = groups[groups.length - 1];
-    if (g && g.lay === p.layer) g.ps.push(p); else groups.push({ lay: p.layer, ps: [p] });
-  }
+  const groups = Object.values(LAYER).filter(l => !l.soon).map(l => ({ lay: l.id,
+    ps: PLACES.filter(p => p.layer === l.id).sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name)) })).filter(g => g.ps.length);
   for (const g of groups) {
     const open = PL.exp.has(g.lay) || g.ps.some(p => p.id === PL.open); let reg = '';
-    html += `<details class="plGrpD" data-g="${esc(g.lay)}"${open ? ' open' : ''}><summary class="plLay"><img src="${LAYER[g.lay].icon}" alt="">${esc(LAYER[g.lay].name.toUpperCase())}<span class="plCnt">${g.ps.length}</span></summary>`;
+    html += `<details class="plGrpD" data-g="${esc(g.lay)}"${open ? ' open' : ''}><summary class="plLay"><input type="checkbox" class="plTick" data-l="${esc(g.lay)}" aria-label="Show ${esc(LAYER[g.lay].name)} on the map"${PL.on.has(g.lay) ? ' checked' : ''}><img src="${LAYER[g.lay].icon}" alt="">${esc(LAYER[g.lay].name.toUpperCase())}<span class="plCnt">${g.ps.length}</span></summary>`;
     for (const p of g.ps) { const warn = plLenMsg(p);
       if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg.toUpperCase())}</div>`; }
       html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}</summary><div class="plBody"></div></details>`; }
     html += '</details>';
   }
+  const soon = Object.values(LAYER).filter(l => l.soon).map(l => l.name.toLowerCase());
+  if (soon.length) html += `<div class="plSoon">COMING SOON: ${esc(soon.join(', ').toUpperCase())}</div>`;
   $('plList').innerHTML = html;
+  for (const c of $('plList').querySelectorAll('.plTick')) {
+    c.addEventListener('click', e => e.stopPropagation());          // the tick box doesn't open or close the list
+    c.addEventListener('change', () => { c.checked ? PL.on.add(c.dataset.l) : PL.on.delete(c.dataset.l); store('plLayers', [...PL.on]); plSel(); plMap(); });
+  }
   for (const d of $('plList').querySelectorAll('.plGrpD')) d.addEventListener('toggle', () => { d.open ? PL.exp.add(d.dataset.g) : PL.exp.delete(d.dataset.g); });
   for (const d of $('plList').querySelectorAll('.plItem')) {
-    d.addEventListener('toggle', () => { if (d.open) { PL.open = d.dataset.id; for (const o of $('plList').querySelectorAll('.plItem[open]')) if (o !== d) o.open = false; plBody(d); plSel(); }
+    d.addEventListener('toggle', () => { if (d.open) { PL.open = d.dataset.id; for (const o of $('plList').querySelectorAll('.plItem[open]')) if (o !== d) o.open = false;
+        const lay = plFind(d.dataset.id)?.layer;                    // a place opened from the list: its kind goes on the map
+        if (lay && !PL.on.has(lay)) { PL.on.add(lay); store('plLayers', [...PL.on]); const t = $('plList').querySelector(`.plTick[data-l="${lay}"]`); if (t) t.checked = true; plMap(); }
+        plBody(d); plSel(); }
       else if (PL.open === d.dataset.id) { PL.open = null; plSel(); } });
     if (d.open) plBody(d);
   }
@@ -3968,14 +3962,6 @@ function plOpen(id, note) {
   PL.open = id; plRender();
   const d = $('plList').querySelector(`.plItem[data-id="${CSS.escape(id)}"]`); if (d && !note) setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
 }
-$('plMenu').innerHTML = LAYERS.map(g => `<div class="plGrp">${g.group}</div>` + g.items.map(l => `<label class="plOpt${l.soon ? ' soon' : ''}"><input type="checkbox" data-l="${l.id}"${l.soon ? ' disabled' : ''}>`
-  + (l.icon ? `<img src="${l.icon}" alt="">` : '<i></i>') + `${esc(l.name)}${l.soon ? '<small>soon</small>' : ''}</label>`).join('')).join('');
-for (const c of $('plMenu').querySelectorAll('input')) c.onchange = () => { const l = c.dataset.l;
-  c.checked ? PL.on.add(l) : PL.on.delete(l); store('plLayers', [...PL.on]); plRender(); };
-const plMenu = open => { $('plMenu').hidden = !open; $('plDropBtn').setAttribute('aria-expanded', open); };
-$('plDropBtn').onclick = e => { e.stopPropagation(); plMenu($('plMenu').hidden); };
-document.addEventListener('click', e => { if (!$('plMenu').hidden && !e.target.closest('#plDrop')) plMenu(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('plMenu').hidden) { plMenu(false); $('plDropBtn').focus(); } });
 if (typeof NA !== 'undefined') NA.onChange(() => { PL.me = undefined; if (PL.open) plRender(); });
 plRender();
 let GPSPREV = null; const GPSNOTE = $('gpsNote').textContent;
