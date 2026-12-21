@@ -1138,7 +1138,7 @@
    },
    "child": {
     "dx": 50.0,
-    "dz": 10.0,
+    "dz": 20.0,
     "x0": 3600.0,
     "y0": 1600.0,
     "length": 25600.0,
@@ -1163,7 +1163,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Cold-air drainage on a clear December night (22 Dec 2026). Settings checked against the PALM 25.10.1 namelist docs and source: mg_cycles 4 (docs: 4 with topography); child dz 10 m (shallow drainage layers; integer dz ratio 4 as PALM requires); top 5 km so the damping layer (from about 2.3 km) is deeper than kunanyi's ~2 km stable-air gravity waves; clear-sky radiation (night longwave from 0.8 sigma T_air^4); RTM switches itself on (stepped terrain + trees). Cores for c6a.32xlarge (128). 22 Dec: fine grid widened to the circle Juri drew (centre -42.9625,147.378, r 12.3 km: Hobart, Bellerive, Ralphs Bay, South Arm, Kingston, Blackmans Bay) plus the Newtown sensor; 512x576 cells so PALM's 8x12 split of 96 cores divides evenly."
+   "note": "Cold-air drainage on a clear December night (22 Dec 2026). Settings checked against the PALM 25.10.1 namelist docs and source: mg_cycles 4 (docs: 4 with topography); child dz 10 m (shallow drainage layers; integer dz ratio 4 as PALM requires); top 5 km so the damping layer (from about 2.3 km) is deeper than kunanyi's ~2 km stable-air gravity waves; clear-sky radiation (night longwave from 0.8 sigma T_air^4); RTM switches itself on (stepped terrain + trees). Cores for c6a.32xlarge (128). 22 Dec: fine grid widened to the circle Juri drew (centre -42.9625,147.378, r 12.3 km: Hobart, Bellerive, Ralphs Bay, South Arm, Kingston, Blackmans Bay) plus the Newtown sensor; 512x576 cells so PALM's 8x12 split of 96 cores divides evenly. 22 Dec (Juri): 50 m grid at 20 m layers (dz ratio 2 to the 40 m outer grid) to cut cost ~2.5x; run on Spot."
   },
   "ESE_DRAIN_TEST": {
    "direction": 112.5,
