@@ -1,0 +1,53 @@
+&initialization_parameters
+    nx = 127, ny = 127, nz = 80,
+    dx = 50.0, dy = 50.0, dz = 10.0,
+    initializing_actions = 'interpolate_from_parent',
+    neutral = .F., humidity = .T., omega = 0.0,
+    pt_surface = 288.15, pt_vertical_gradient = 0.0, 0.50,
+    pt_vertical_gradient_level = 0.0, 800.0,
+    q_surface = 0.0060, q_vertical_gradient = 0.0, -0.0001, q_vertical_gradient_level = 0.0, 800.0,
+    origin_date_time = '2026-12-15 08:45:00 +00', latitude = -42.880, longitude = 147.35,
+    topography = 'read_from_file',
+    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 4,
+    call_psolver_at_all_substeps = .T.,
+    roughness_length = 0.02,
+/
+&plant_canopy_parameters
+    canopy_mode = 'read_from_file', canopy_drag_coeff = 0.3,
+/
+&land_surface_parameters
+    soil_temperature = 291.15, 291.15, 290.95, 290.65, 290.15, 289.65, 289.15, 288.15,
+    deep_soil_temperature = 287.65,
+    soil_moisture = 0.25, 0.25, 0.25, 0.26, 0.27, 0.28, 0.29, 0.30,
+/
+&radiation_parameters
+    radiation_scheme = 'clear-sky', dt_radiation = 60.0,
+/
+&runtime_parameters
+    end_time = 600.0,
+    create_disturbances = .F.,
+    dt_run_control = 60.0, dt_dots = 60.0,
+    data_output_masks(1,:) = 'u', 'v', 'w',
+    mask_x_loop(1,:) = 25.0, 6375.0, 50.0,
+    mask_y_loop(1,:) = 25.0, 6375.0, 50.0,
+    mask_k_over_surface(1,:) = 1, 2, 3,
+    dt_domask(1) = 300.0, skip_time_domask(1) = 0.0,
+    ! mask 2: Port Tower
+    data_output_masks(2,:) = 'u', 'v', 'w',
+    mask_x(2,:) = 5285.4, 5335.4, 5385.4,
+    mask_y(2,:) = 3950.7, 4000.7, 4050.7,
+    mask_k_over_surface(2,:) = 1, 2, 3, 4, 5,
+    dt_domask(2) = 2.0, skip_time_domask(2) = 0.0,
+    ! mask 3: Tasman Bridge South
+    data_output_masks(3,:) = 'u', 'v', 'w',
+    mask_x(3,:) = 5435.9, 5485.9, 5535.9,
+    mask_y(3,:) = 1956.1, 2006.1, 2056.1,
+    mask_k_over_surface(3,:) = 1, 2, 3, 4, 5, 6, 7, 8,
+    dt_domask(3) = 2.0, skip_time_domask(3) = 0.0,
+    ! mask 4: Tasman Bridge North
+    data_output_masks(4,:) = 'u', 'v', 'w',
+    mask_x(4,:) = 5583.0, 5633.0, 5683.0,
+    mask_y(4,:) = 1990.6, 2040.6, 2090.6,
+    mask_k_over_surface(4,:) = 1, 2, 3, 4, 5, 6, 7, 8,
+    dt_domask(4) = 2.0, skip_time_domask(4) = 0.0,
+/
