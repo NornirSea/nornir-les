@@ -848,6 +848,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         </div>
         <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
         <label class="tog">Model follows forecast<input type="checkbox" id="follow"></label>
+        <div id="followSrc" hidden><div class="lbl">FOLLOW THE FORECAST AT</div><div class="seg pills" id="fSrc"><button type="button" data-s="boat" aria-pressed="false">My boat</button><button type="button" data-s="home" aria-pressed="false">Hobart</button><button type="button" data-s="obs" aria-pressed="false" hidden>Station</button></div>
+        <p class="src" id="fSrcNote" style="margin:4px 0 0"></p></div>
         <div class="lbl" id="refLbl">WIND SPEED <span>inflow wind, 10 m</span></div>
         <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Inflow wind in knots"></div>
         <p class="note" id="localNote" hidden></p>
@@ -1072,7 +1074,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.108.2', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.109.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1325,7 +1327,7 @@ function obsMatch(st) {
 }
 function obsApply() {
   const box = $('obsBox'); if (!box) return false;
-  box.hidden = !(OBS.feed && D?.wf);       // (1.69.2) any Windfield model: the station's own reading sets the inflow wind (no anchor needed)
+  box.hidden = !(OBS.feed && D?.wf && S.follow && S.fsrc === 'obs');       // (1.109.0) only when following a station; (1.69.2) any Windfield model: the station's own reading sets the inflow wind (no anchor needed)
   const id = $('obsSel').value, st = id && OBS.data?.stations?.find(x => String(x.id) === id);
   if (box.hidden || !id) { $('obsNote').textContent = ''; return false; }
   if (!st) { $('obsNote').textContent = 'No reading from this station yet.'; return false; }
@@ -1478,7 +1480,7 @@ function driveDir(v, ms, user) {
   if (k && k !== S.cur) setCase(k, user, user);
   $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}°<small>${pt(d)}</small>`; dialDraw(d);   // (1.106.1) shown in the middle of the dial
   const what = k ? (C[k]?.mix ? `a blend of the ${caseLabel(C[k].mix[0])} and ${caseLabel(C[k].mix[1])} models` : `the ${caseLabel(k)} model`) : '';
-  $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: ${FCP ? 'the venue ' : ''}forecast` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HT()} m.`
+  $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: forecast at ${drvName()}` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HT()} m.`
     : `No model within 22.5° of ${d3(d)}°, so the map stays on ${caseLabel(S.cur)}.`;
 }
 { let raf = 0;
@@ -1514,7 +1516,42 @@ function dialDraw(d) {
 S.dirFollow = S.follow;
 // "Model follows forecast": one switch for both the wind direction (which model) and the speed. Moving either slider by
 // hand turns it off.
-function followOff() { S.follow = S.dirFollow = false; store('vfollow', false); $('follow').checked = false; LOCALKN = null; localNote(); }
+function followOff() { S.follow = S.dirFollow = false; store('vfollow', false); $('follow').checked = false; LOCALKN = null; localNote(); fSrcUI(); }
+// (1.109.0) "Model follows forecast" follows one fixed place, picked under the switch: your boat (while tracking), the
+// model's home forecast spot (Hobart), or a weather station (when a live feed is connected). Tapping round the map then only
+// reads the wind, waves and current there (and the forecast cards follow the tap as before); it no longer resets the model.
+S.fsrc = ['boat', 'home', 'obs'].includes(store('fsrc')) ? store('fsrc') : 'home';
+var DRV = { ll: null, F: null, my: 0 };        // the forecast at the boat for the model, kept apart from the forecast cards
+const drvBoat = () => S.fsrc === 'boat' && S.gps && DRV.F && DRV.ll;
+async function drvMove(lo, la, force) {        // the boat moved: its forecast again after 5 km
+  if (S.fsrc !== 'boat' || !S.gps) return;
+  if (!force && DRV.ll && Math.hypot((lo - DRV.ll[0]) * Math.cos(la * deg), la - DRV.ll[1]) * 111.2 < 5) return;
+  const my = ++DRV.my; DRV.ll = [lo, la];
+  try { const F = await pointForecast(DRV.ll); if (my !== DRV.my) return; DRV.F = F; } catch (e) { if (my === DRV.my) DRV.F = null; }
+  fSrcUI(); if (FC.hours.length) selectHour(Math.max(0, S.sel), false);
+}
+function drvAt(ms) {                           // the forecast the model follows, for the hour ms
+  const F = drvBoat() ? DRV.F : VFC, hs = F.hours || []; if (!hs.length) return {};
+  const h = hs.reduce((b, x) => !b || Math.abs(x.ms - ms) < Math.abs(b.ms - ms) ? x : b, null);
+  return h && h[S.model] && h[S.model].w != null ? h[S.model] : (h?.ecmwf || {});
+}
+const homeName = () => D?.wf?.anchor?.label || 'Hobart';
+const drvName = () => drvBoat() ? 'your boat' : homeName();
+function fSrcUI() {
+  const box = $('followSrc'); if (!box) return; box.hidden = !(D && S.follow);
+  const ob = $('fSrc').querySelector('[data-s=obs]'); ob.hidden = !(OBS.feed && D?.wf);
+  $('fSrc').querySelector('[data-s=home]').textContent = homeName();
+  for (const b of $('fSrc').children) b.setAttribute('aria-pressed', b.dataset.s === S.fsrc);
+  $('fSrcNote').textContent = S.fsrc === 'boat' ? (watch == null ? `Not tracking: the model follows ${homeName()} until you track your boat.`
+      : !DRV.F ? 'Getting the forecast at your boat…' : 'The model follows the forecast at your boat, updated each time you move 5 km. Tap anywhere to read the wind there.')
+    : S.fsrc === 'obs' ? 'The model follows the station for the current hour, and the forecast at ' + homeName() + ' for other hours.'
+    : `The model follows the forecast at ${homeName()}. Tap anywhere to read the wind there.`;
+}
+for (const b of $('fSrc').children) b.onclick = () => {
+  S.fsrc = b.dataset.s; store('fsrc', S.fsrc);
+  if (S.fsrc === 'boat') { if (watch == null) { gpsStart(); trkBack(); } else drvMove(S.gps?.lon, S.gps?.lat, true); }
+  fSrcUI(); obsApply(); if (FC.hours.length) selectHour(Math.max(0, S.sel), false);
+};
 // one model across the area: the SE Tasmania 100 m model (shared with every account in the beta) is the default; the old
 // Hobart reach venue (the 50 m Derwent model) was retired on 19 Dec 2026 and 'hobart' saved on a device now means the default
 function defaultVenue() { const m = WF.mine.find(x => x.id === WF.test) || WF.mine.find(x => (CAT.beta_models || []).includes(x.id)) || WF.mine[0]; return m ? 'wf:' + m.id : 'forecast'; }
@@ -1550,7 +1587,7 @@ function applyVenue() {                     // the Wind panel and title for the 
   $('brandCredit').innerHTML = D && !D.wf ? CREDIT0 : (D?.wf ? 'Wind: Windfield model (PALM over Copernicus DEM, ESA WorldCover). ' : '')
     + 'Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred"></span>.';
   for (const el of document.querySelectorAll('.mapcred')) el.textContent = MB.on ? 'Mapbox, OpenStreetMap, OpenSeaMap, Mapzen terrain' : 'OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain';
-  venueMenu();
+  venueMenu(); fSrcUI();
 }
 // switching venue in place: only the wind model changes; the map, tides, forecast and account stay as they are
 async function switchVenue(key) {
@@ -3755,7 +3792,7 @@ function renderHours() {
     const dd = fmtD(h.ms), newDay = dd !== day; day = dd;                // a date label above the first card of each day
     const dayLbl = newDay && i ? `<div class="hday">${dd}</div>` : '';
     const shift = prev != null && f.d != null ? angd(f.d, prev) : 0; prev = f.d;
-    const v = FCP ? vfcAt(h.ms) : f, nc = v.d != null ? nearestCase(v.d, v.w, h.ms) : null, eta = etaAt(h.ms), rising = etaAt(h.ms + 6e5) > eta;
+    const v = D && S.follow ? drvAt(h.ms) : FCP ? vfcAt(h.ms) : f, nc = v.d != null ? nearestCase(v.d, v.w, h.ms) : null, eta = etaAt(h.ms), rising = etaAt(h.ms + 6e5) > eta;
     return dayLbl + `<button class="hr" role="option" data-i="${i}" aria-current="${i === S.sel}" style="--c:${css(col(f.w))}">${newDay && i ? `<span class="dy">${dd.split(' ')[0]}</span>` : ''}
       <span class="t">${fmt12(h.ms)}</span>
       <span class="w">${Math.round(f.w)}<small>/${Math.round(f.g ?? f.w)}</small></span>
@@ -3770,12 +3807,14 @@ function selectHour(i, scroll) {
   const h = FC.hours[i]; if (!h) return; S.sel = i; S.t = h.ms; const f = h[S.model] || {};
   // v: the forecast that drives the venue model: the venue's own, or (the Hobart region model, which spans 130 km) the
   // forecast at the boat or the tapped spot when that is inside the model
-  const local = !!(FCP && D?.wf && wfLocal(S.cur, FCP) != null), v = FCP && !local ? vfcAt(h.ms) : f;
+  // (1.109.0) with "Model follows forecast" on, the model follows the place picked under the switch, never the tapped spot
+  const fol = !!(D && S.follow), bl = fol && drvBoat() ? DRV.ll : null;
+  const local = !!(bl && D?.wf && wfLocal(S.cur, bl) != null), v = fol ? drvAt(h.ms) : FCP ? vfcAt(h.ms) : f;
   windFree(h, f);
   driveDir(v, h.ms, false);
   LOCALKN = null;
   if (D ? (S.follow && v.w != null) : f.w != null) {
-    const r = local ? wfLocal(S.cur, FCP) : null;
+    const r = local ? wfLocal(S.cur, bl) : null;
     if (r) LOCALKN = Math.round(v.w);
     setKn(Math.max(1, Math.round(D ? (r ? v.w / r : v.w) : f.w)), false);
   }
@@ -3875,11 +3914,11 @@ let LOCALKN = null;                       // the forecast speed the map is set t
 function localNote() {
   const el = $('localNote'); if (!el) return;
   el.hidden = LOCALKN == null;
-  if (LOCALKN != null) el.textContent = `Set from the forecast at ${FCBOAT ? 'your boat' : 'the spot you tapped'}: ${LOCALKN} kn there at 10 m.`;
+  if (LOCALKN != null) el.textContent = `Set from the forecast at your boat: ${LOCALKN} kn there at 10 m.`;
 }
 function setKn(v, repaint = true) { S.kn = v; store('kn', v); $('ref').value = v; $('refv').innerHTML = `${v}<small>kn</small>`; if (repaint) { paintField(); updateReadouts(); } }
 $('ref').addEventListener('input', () => { if (S.follow) followOff(); LOCALKN = null; localNote(); setKn(+$('ref').value); });
-$('follow').checked = S.follow; $('follow').onchange = () => { S.follow = S.dirFollow = $('follow').checked; store('vfollow', S.follow);
+$('follow').checked = S.follow; $('follow').onchange = () => { S.follow = S.dirFollow = $('follow').checked; store('vfollow', S.follow); fSrcUI(); obsApply();
   if (S.follow) selectHour(Math.max(0, S.sel), false); else { LOCALKN = null; localNote(); S.mdir = +$('mdir').value; store('mdir', S.mdir); driveDir(null, null, true); } };
 $('lColour').onchange = () => { paintField(); updLegend(); clearP(); };
 $('lArrows').onchange = draw; $('lTide').onchange = draw;
@@ -3977,7 +4016,7 @@ document.addEventListener('visibilitychange', () => {        // back after 15 mi
   if (document.visibilityState === 'hidden') { HIDDEN_AT = Date.now(); return; }
   if (!HIDDEN_AT || Date.now() - HIDDEN_AT < 15 * 60e3 || watch != null || !map || !CAT || GATE || TERMSGATE) return;
   VIEWED = false; FCTAP = false; startHere(); });
-function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; S.follow_gps = false; clearTimeout(TRK.back); locUI(); FCBOAT = false; BOATFC = null; fcLabel(); GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
+function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; DRV.F = DRV.ll = null; setTimeout(() => { fSrcUI(); if (FC.hours.length) selectHour(Math.max(0, S.sel), false); }, 0); S.follow_gps = false; clearTimeout(TRK.back); locUI(); FCBOAT = false; BOATFC = null; fcLabel(); GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
 function gpsStart() {
   if (!navigator.geolocation) { $('gpsNote').textContent = 'This browser has no GPS access.'; return; }
   $('gpsBtn').textContent = 'Starting…';
@@ -3998,7 +4037,7 @@ function gpsStart() {
     trkAdd(lo, la, p.timestamp, p.coords.accuracy);
     $('gpsBtn').textContent = 'On'; $('gpsBtn').classList.add('on'); $('gpsNote').textContent = GPSNOTE;
     if (S.follow_gps) followBoat(600);
-    boatForecast(lo, la);
+    boatForecast(lo, la); drvMove(lo, la);
     wakeOn(); draw(); updateReadouts();
   }, err => {          // only a refused permission stops tracking; a lost signal or a slow fix just waits for the next one
     if (err.code === 1) { $('gpsNote').textContent = 'Location access is off for Nornir Sea. Allow it in your browser settings to track your boat.'; gpsStop(); return; }
