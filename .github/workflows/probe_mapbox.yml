@@ -1,0 +1,13 @@
+name: Probe Mapbox labels
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet mapbox-vector-tile
+      - run: python3 scripts/probe_mapbox.py
+        env:
+          MAPBOX_TOKEN: ${{ vars.MAPBOX_TOKEN }}
