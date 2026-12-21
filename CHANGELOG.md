@@ -1,3 +1,10 @@
+## Wind model runs (21 Dec 2026): WNW, WSW and SW added to the Hobart region model
+- Land-inflow settings (as the W run) for all three; each added to d50457055327 "Hobart region 100 m (SE Tasmania)" (now N, SE, S, SW, WSW, W, WNW), live for every account.
+- WNW (292°): 296 min, about US$16. Tasman Bridge 0.89-0.96 of Storm Bay from 302°, Newtown 0.48, John Garrow 0.59: the closest match so far to measured westerlies (bridges about full strength from 305-320°).
+- WSW (248°): 347 min, about US$18.50. Bridges 0.50-0.52 from 236°, Newtown 0.37, John Garrow 0.27.
+- SW (225°): 291 min, about US$15.50. Bridges 0.63-0.65 from 202°, Newtown 0.48, John Garrow 0.47.
+- Open water about 1.1 / 1.2 / 1.25 of the inflow at 10 / 30 / 50 m in all three; land about 0.43 / 0.57 / 0.63.
+
 ## Data jobs (21 Dec 2026): magnetic declination grid
 - New `scripts/make_declination.py` and `declination.yml` (free, run by hand about once a year): the World Magnetic Model (WMM 2025, through pygeomag) at sea level every 5 degrees, written to `sea-app/geo/decl.json` (11 kB, tenths of a degree, east positive, for mid-2027). Nornir Sea's measuring tool interpolates it for magnetic bearings; checked: Hobart +15.7 (WMM +15.68), Devonport +14.3, Perth -1.6, Auckland +20.4.
 
