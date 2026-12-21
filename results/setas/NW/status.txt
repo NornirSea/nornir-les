@@ -1,9 +1,6 @@
-2026-12-16T05:25:48Z machine up: 64 vCPUs, 123 GB memory, 285G disk free
-2026-12-16T05:25:57Z PALM from cache (AMD_EPYC_7R13_Processor)
-2026-12-16T05:25:59Z inputs ready: setas_nw (58M)
-2026-12-16T05:26:01Z PALM warmup started (setas_nw_pre) on 64 processes, limit 600 min
-2026-12-16T07:21:38Z PALM warmup finished in 115 min
-2026-12-16T07:21:57Z starting file made from the warm-up (2.0G)
-2026-12-16T07:21:58Z PALM main started (setas_nw) on 64 processes, limit 600 min
-2026-12-16T11:58:33Z PALM main finished in 276 min
-2026-12-16T11:59:37Z DONE: 392 min in all; results and outputs saved (16G of output, gust frames not kept)
+2026-12-21T04:07:00Z machine up: 64 vCPUs, 123 GB memory, 285G disk free
+2026-12-21T04:07:09Z PALM from cache (AMD_EPYC_7R13_Processor)
+2026-12-21T04:07:11Z inputs ready: setas_nw (31M)
+2026-12-21T04:07:12Z PALM main started (setas_nw) on 64 processes, limit 600 min
+2026-12-21T09:14:02Z PALM main finished in 306 min
+2026-12-21T09:14:44Z DONE: 307 min in all; results and outputs saved (9.4G of output, gust frames not kept)
