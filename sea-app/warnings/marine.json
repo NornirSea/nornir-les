@@ -1,10 +1,10 @@
 {
  "issued": {
-  "IDN20400": "2026-12-20T23:14:37+00:00",
-  "IDS20201": "2026-12-20T23:00:05+00:00",
-  "IDT20100": "2026-12-20T23:00:04+00:00",
-  "IDV20600": "2026-12-20T23:04:58+00:00",
-  "IDW20100": "2026-12-20T23:18:20+00:00"
+  "IDN20400": "2026-12-21T05:05:01+00:00",
+  "IDS20201": "2026-12-21T05:00:03+00:00",
+  "IDT20100": "2026-12-21T05:05:01+00:00",
+  "IDV20600": "2026-12-21T05:22:48+00:00",
+  "IDW20100": "2026-12-21T05:01:03+00:00"
  },
  "warnings": [
   {
@@ -24,7 +24,7 @@
    "effective": "2026-12-21T13:00:00+00:00",
    "expires": "2026-12-22T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-20T23:14:37+00:00",
+   "sent": "2026-12-21T05:05:01+00:00",
    "product": "IDN20400"
   },
   {
@@ -36,18 +36,18 @@
    "aac": [
     "SA_MW001"
    ],
-   "effective": "2026-12-20T22:30:00+00:00",
+   "effective": "2026-12-21T04:30:00+00:00",
    "expires": "2026-12-21T13:30:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-20T23:00:05+00:00",
+   "sent": "2026-12-21T05:00:03+00:00",
    "product": "IDS20201"
   },
   {
    "state": "SA",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between WA-SA Border and Cape Carnot and for Central Coast, South Central Coast, Spencer Gulf, Gulf St Vincent and Investigator Strait for 22 December",
-   "areas": "South Australia: Far West Coast, Upper West Coast, Lower West Coast, Central Coast, South Central Coast, Spencer Gulf, Gulf St Vincent and Investigator Strait",
+   "headline": "Strong Wind Warning for ALL South Australia coastal waters for 22 December",
+   "areas": "South Australia: Adelaide Metropolitan Waters, Far West Coast, Upper West Coast, Lower West Coast, Central Coast, South Central Coast, Spencer Gulf, Gulf St Vincent, Investigator Strait, Upper South East Coast and Lower South East Coast",
    "aac": [
     "SA_MW001",
     "SA_MW002",
@@ -56,12 +56,15 @@
     "SA_MW008",
     "SA_MW005",
     "SA_MW006",
-    "SA_MW007"
+    "SA_MW007",
+    "SA_MW009",
+    "SA_MW010",
+    "SA_MW011"
    ],
    "effective": "2026-12-21T13:30:00+00:00",
    "expires": "2026-12-22T13:30:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-20T23:00:05+00:00",
+   "sent": "2026-12-21T05:00:03+00:00",
    "product": "IDS20201"
   },
   {
@@ -77,22 +80,23 @@
    "effective": "2026-12-21T13:00:00+00:00",
    "expires": "2026-12-22T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-20T23:00:04+00:00",
+   "sent": "2026-12-21T05:05:01+00:00",
    "product": "IDT20100"
   },
   {
    "state": "VIC",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between Lakes Entrance and 60nm east of Gabo Island for 22 December",
-   "areas": "Victoria: East Gippsland Coast",
+   "headline": "Strong Wind Warning for coastal waters between SA-VIC Border and Cape Otway and between Lakes Entrance and 60nm east of Gabo Island for 22 December",
+   "areas": "Victoria: West Coast and East Gippsland Coast",
    "aac": [
+    "VIC_MW001",
     "VIC_MW004"
    ],
    "effective": "2026-12-21T13:00:00+00:00",
    "expires": "2026-12-22T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-20T23:04:58+00:00",
+   "sent": "2026-12-21T05:22:48+00:00",
    "product": "IDV20600"
   },
   {
@@ -113,19 +117,20 @@
     "WA_MW014",
     "WA_MW015"
    ],
-   "effective": "2026-12-20T23:00:00+00:00",
+   "effective": "2026-12-21T05:00:00+00:00",
    "expires": "2026-12-21T16:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-20T23:18:20+00:00",
+   "sent": "2026-12-21T05:01:03+00:00",
    "product": "IDW20100"
   },
   {
    "state": "WA",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between North West Cape and Cape Naturaliste and between Bremer Bay and WA-SA Border and for Perth Local Waters for 22 December",
-   "areas": "Western Australia: Perth Local Waters, Ningaloo Coast, Gascoyne Coast, Geraldton Coast, Lancelin Coast, Perth Coast, Bunbury Geographe Coast, Esperance Coast and Eucla Coast",
+   "headline": "Strong Wind Warning for coastal waters between Cape Preston and Cape Naturaliste and between Bremer Bay and WA-SA Border and for Perth Local Waters for 22 December",
+   "areas": "Western Australia: Perth Local Waters, Pilbara Coast West, Ningaloo Coast, Gascoyne Coast, Geraldton Coast, Lancelin Coast, Perth Coast, Bunbury Geographe Coast, Esperance Coast and Eucla Coast",
    "aac": [
+    "WA_MW004",
     "WA_MW005",
     "WA_MW006",
     "WA_MW007",
@@ -139,11 +144,11 @@
    "effective": "2026-12-21T16:00:00+00:00",
    "expires": "2026-12-22T16:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-20T23:18:20+00:00",
+   "sent": "2026-12-21T05:01:03+00:00",
    "product": "IDW20100"
   }
  ],
  "source": "Bureau of Meteorology",
  "licence": "non-commercial, with attribution",
- "fetched": "2026-12-21T02:20:47Z"
+ "fetched": "2026-12-21T07:48:26Z"
 }
