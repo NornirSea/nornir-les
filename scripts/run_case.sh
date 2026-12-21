@@ -24,6 +24,10 @@ for f in "$BUILD/${RUN}"_static*; do [ -e "$f" ] && cp "$f" "$J/INPUT/"; done   
 [ -f "$BUILD/${RUN}_dynamic" ] && cp "$BUILD/${RUN}_dynamic" "$J/INPUT/"   # starting flow from a warm-up run (PIDS_DYNAMIC)
 echo "case $RUN on $NP processes; inputs:"; ls -la "$J/INPUT"
 
+# big grids: PALM (gfortran) puts large temporary arrays on the stack, above all when it links nested grids;
+# the default 8 MB stack crashes it (SIGSEGV in "setup the nested model configuration"). MPI ranks inherit this.
+ulimit -s unlimited 2>/dev/null || ulimit -s "$(ulimit -H -s)" 2>/dev/null || true
+echo "stack limit: $(ulimit -s)"
 for i in $(seq 200); do echo y; done > "$HOME/answers_case.txt"
 LOG="$HOME/palmrun_${RUN}.log"; : > "$LOG"
 LIMIT=${PALM_CASE_LIMIT:-19000}          # seconds of wall time we allow PALM
