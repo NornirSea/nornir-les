@@ -177,12 +177,26 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .svBtns{display:flex;gap:6px;margin-top:7px}.svBtns .btn{flex:1;min-height:34px;font-size:14px;padding:0 6px}.svBtns .btn.warn{border-color:#e5484d;color:#ff8589}
 .probe{position:absolute;left:10px;bottom:10px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;max-width:min(360px,70%)}
 .probe b{font:700 20px var(--num)}
-.lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px);overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
+.lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px - var(--mb,0px));overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
 .lpop .tog{min-height:38px}
 .wwarn{border-left:3px solid var(--wc);background:rgba(255,255,255,.05);border-radius:6px;padding:6px 8px;margin:6px 0;font-size:12.5px;line-height:1.35;display:flex;flex-direction:column;gap:2px;text-align:left}
 .wwarn b{color:var(--wc);font-family:'Barlow Condensed',sans-serif;font-size:14px;letter-spacing:.02em}
 .wwarn .wh{opacity:.75}
 .wwarn a,.wwarn button{color:var(--wc);text-decoration:none;font:inherit;font-weight:600;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.dirRow{justify-content:space-between}
+.dirDial{flex:0 0 112px;width:112px;height:112px;touch-action:none;cursor:grab;border-radius:50%;outline:none}
+.dirDial:focus-visible{box-shadow:0 0 0 2px var(--sig)}
+.dirDial svg{width:100%;height:100%;overflow:visible}
+.dirDial .dRing{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.28);stroke-width:1.5}
+.dirDial .dTick{stroke:rgba(255,255,255,.35);stroke-width:1.2}.dirDial .dTick.m{stroke:rgba(255,255,255,.7);stroke-width:1.6}
+.dirDial .dTxt{fill:var(--ink);font:600 10px/1 var(--num);text-anchor:middle;dominant-baseline:central}
+.dirDial .dCase{fill:rgba(255,255,255,.55)}.dirDial .dCase.on{fill:var(--sig)}
+.dirDial .dArr{stroke:var(--sig);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dirDial .dKnob{fill:var(--sig);stroke:#0b0f13;stroke-width:2}
+.wkeyL{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.wkeyR{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.wkeyR i{flex:0 0 28px;height:16px;border:2px solid var(--wc);border-radius:3px;background:repeating-linear-gradient(-45deg,transparent 0 5px,var(--wc) 5px 7px)}
+.wkeyR b{font-weight:600;flex:1}.wkeyR span{opacity:.75;font-variant-numeric:tabular-nums}
 .wwarn .wnear{font-size:11px;letter-spacing:.06em;color:var(--wc);opacity:.9}
 #warnBtn.has{border-color:var(--wc)}#warnBtn.has svg{stroke:var(--wc)}
 #warnBtn.near{border-color:var(--wc);animation:wflash 1.1s ease-in-out infinite}
@@ -444,7 +458,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   border:1px solid rgba(255,255,255,.14);background:rgba(11,15,19,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .instBtn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .instBtn[aria-expanded=true]{border-color:var(--sig)}.instBtn[aria-expanded=true] svg{stroke:var(--sig)}
-.rail{top:calc(var(--ibh,44px) + 24px)}.lpop{top:calc(var(--ibh,44px) + 24px);max-height:calc(100% - var(--ibh,44px) - 34px)}
+.rail{top:calc(var(--ibh,44px) + 24px)}.lpop{top:calc(var(--ibh,44px) + 24px);max-height:calc(100% - var(--ibh,44px) - 34px - var(--mb,0px))}   /* (1.106.0) stops above the bottom bar */
 /* see-through map controls, as in Windfield */
 .rail button,.menuBtn{border-color:rgba(255,255,255,.14);background:rgba(11,15,19,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .tile{background:rgba(11,15,19,.62);border-color:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -782,7 +796,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
         <label class="tog">Model follows forecast<input type="checkbox" id="follow"></label>
         <div class="lbl">WIND DIRECTION <span id="caseNote"></span></div>
-        <div class="row"><div class="big" id="dirv">–</div><input type="range" id="mdir" min="0" max="359" step="1" value="292" aria-label="Wind direction in degrees (where the wind comes from)"></div>
+        <div class="row dirRow"><div class="big" id="dirv">–</div><div class="dirDial" id="dirDial" role="slider" tabindex="0" aria-label="Wind direction in degrees (where the wind comes from): drag round the circle or use the arrow keys" aria-valuemin="0" aria-valuemax="359"><svg viewBox="-56 -56 112 112" aria-hidden="true"><circle class="dRing" r="42"/><g id="dTicks"></g><g id="dCases"></g><g id="dHand"><line class="dArr" x1="0" y1="-42" x2="0" y2="-12"/><path class="dArr" d="M-6 -20 0 -12 6 -20"/><circle class="dKnob" cy="-42" r="7"/></g></svg></div><input type="range" id="mdir" min="0" max="359" step="1" value="292" hidden aria-hidden="true" tabindex="-1"></div>
         <div class="lbl" id="refLbl">WIND SPEED <span>inflow wind, 10 m</span></div>
         <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Inflow wind in knots"></div>
         <p class="note" id="localNote" hidden></p>
@@ -1005,7 +1019,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.105.3', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.106.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1409,7 +1423,7 @@ function driveDir(v, ms, user) {
   if (follow) { const nc = nearestCase(v.d, v.w, ms); if (nc && nc[0] === 'SE_SEABREEZE' && nc[1] <= 22.5) k = 'SE_SEABREEZE'; }
   k = k || dirCase(d);
   if (k && k !== S.cur) setCase(k, user, user);
-  $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}<small>° ${pt(d)}</small>`;
+  $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}<small>° ${pt(d)}</small>`; dialDraw(d);
   const what = k ? (C[k]?.mix ? `a blend of the ${caseLabel(C[k].mix[0])} and ${caseLabel(C[k].mix[1])} models` : `the ${caseLabel(k)} model`) : '';
   $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: ${FCP ? 'the venue ' : ''}forecast` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HT()} m.`
     : `No model within 22.5° of ${d3(d)}°, so the map stays on ${caseLabel(S.cur)}.`;
@@ -1418,6 +1432,32 @@ function driveDir(v, ms, user) {
   $('mdir').addEventListener('input', () => { S.mdir = +$('mdir').value; store('mdir', S.mdir);
     if (S.follow) followOff();
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; driveDir(null, null, true); }); }); }
+// (1.106.0) the wind direction dial: drag the knob round the circle (it sits where the wind comes from, the arrow shows it
+// blowing in), tap anywhere on the circle, or use the arrow keys (Page Up / Down for 10°). The dots on the ring are the
+// directions the model has; the one in use is orange. It sets the (hidden) slider, so everything else works as before.
+function dialDraw(d) {
+  const el = $('dirDial'), DG = Math.PI / 180; if (!el) return;
+  if (!el.dataset.t) { el.dataset.t = 1; let g = '';
+    for (let i = 0; i < 16; i++) { const a = i * 22.5 * DG, m = i % 4 === 0, r0 = m ? 35 : 38;
+      g += `<line class="dTick${m ? ' m' : ''}" x1="${(Math.sin(a) * r0).toFixed(1)}" y1="${(-Math.cos(a) * r0).toFixed(1)}" x2="${(Math.sin(a) * 42).toFixed(1)}" y2="${(-Math.cos(a) * 42).toFixed(1)}"/>`; }
+    ['N', 'E', 'S', 'W'].forEach((t, i) => { const a = i * 90 * DG; g += `<text class="dTxt" x="${(Math.sin(a) * 51).toFixed(1)}" y="${(-Math.cos(a) * 51).toFixed(1)}">${t}</text>`; });
+    $('dTicks').innerHTML = g; }
+  const cs = Object.keys(C || {}).filter(k => C[k] && C[k].dir_from != null && !C[k].mix);
+  $('dCases').innerHTML = cs.map(k => { const a = C[k].dir_from * DG;
+    return `<circle class="dCase${k === S.cur ? ' on' : ''}" cx="${(Math.sin(a) * 42).toFixed(1)}" cy="${(-Math.cos(a) * 42).toFixed(1)}" r="2.6"/>`; }).join('');
+  $('dHand').setAttribute('transform', `rotate(${(+d || 0).toFixed(1)})`);
+  el.setAttribute('aria-valuenow', Math.round(d) % 360); el.setAttribute('aria-valuetext', `${d3(d)} degrees, ${pt(d)}`);
+}
+{ const el = $('dirDial'), DG = Math.PI / 180, set = v => { const m = $('mdir'); m.value = ((Math.round(v) % 360) + 360) % 360; m.dispatchEvent(new Event('input')); };
+  const at = e => { const b = el.getBoundingClientRect(); return Math.atan2(e.clientX - b.left - b.width / 2, -(e.clientY - b.top - b.height / 2)) / DG; };
+  let drag = false;
+  el.addEventListener('pointerdown', e => { drag = true; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; set(at(e)); e.preventDefault(); });
+  el.addEventListener('pointermove', e => { if (drag) set(at(e)); });
+  const up = () => { drag = false; el.style.cursor = ''; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('keydown', e => { const st = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
+    if (st) { set(+$('mdir').value + st); e.preventDefault(); } });
+  dialDraw(+$('mdir').value); }
 S.dirFollow = S.follow;
 // "Model follows forecast": one switch for both the wind direction (which model) and the speed. Moving either slider by
 // hand turns it off.
@@ -2326,7 +2366,18 @@ function addCoast() {
 // went in (1.97.3). Nothing here may stop the rest of the set-up
 const roadNo = l => l.type === 'symbol' && (/shield|road-number|road_number|road-exit|highway-number|highway_number/i.test(l.id)
   || /shield/i.test(JSON.stringify(l.layout?.['icon-image'] || '')));
-function noRoadNumbers() { try { for (const l of map.getStyle().layers) if (roadNo(l)) map.setLayoutProperty(l.id, 'visibility', 'none'); } catch (e) { console.warn('road numbers:', e); } }
+function noRoadNumbers() { try { for (const l of map.getStyle().layers) if (roadNo(l)) map.setLayoutProperty(l.id, 'visibility', 'none'); } catch (e) { console.warn('road numbers:', e); }
+  noMarineParks(); }
+// (1.106.0) no marine-park labels at sea (the green "Huon Multiple Use Zone", "Tasman Fracture Marine Park" and so on):
+// Mapbox's place labels for parks (poi_label, class park_like) whose names say Zone, Marine, Sanctuary or Aquatic are
+// left out; parks on land keep their labels
+const MARINE_PARK = ['all', ['==', ['get', 'class'], 'park_like'], ['any', ...['Zone', 'Marine', 'Sanctuary', 'Aquatic'].map(w => ['in', w, ['to-string', ['get', 'name']]])]];
+function noMarineParks() {
+  try { for (const l of map.getStyle().layers) {
+    if (l.type !== 'symbol' || l['source-layer'] !== 'poi_label') continue;
+    const f = map.getFilter(l.id); if (JSON.stringify(f || []).includes('"Sanctuary"')) continue;
+    map.setFilter(l.id, f ? ['all', f, ['!', MARINE_PARK]] : ['!', MARINE_PARK]); } } catch (e) { console.warn('marine parks:', e); }
+}
 // (1.97.4) the coastline stays on top of every shading layer (wind, tide, ocean): a shading layer added after it (a model
 // loading or switched after the map, or the tide or ocean shading switched on) used to go in over it and hide it
 function coastTop() {
@@ -3135,7 +3186,15 @@ function wList() {                   // the warnings panel: only your map area a
   const tag = o => [o.near ? 'IN YOUR MAP AREA' : '', o.km < 1 ? 'WHERE YOU ARE' : o.km <= WKM ? `${Math.round(o.km)} KM FROM YOU` : ''].filter(Boolean).join(' · ');
   el.innerHTML = (ws.length ? ws.map(o => wCard(o.w, t >= o.w.t0, wPlace(o.w), tag(o), o.i)).join('')
       : `<p class="src" style="margin:4px 0 0">No marine wind warnings for your map area${wMe() ? ` or within ${WKM} km of you` : ''}.</p>`)
-    + '<p class="src" style="margin:4px 0 0">Marine wind warnings from the Bureau of Meteorology, checked every few minutes. Check the Bureau before you go.</p>';
+    + '<p class="src" style="margin:4px 0 0">Marine wind warnings from the Bureau of Meteorology, checked every few minutes. Check the Bureau before you go.</p>'
+    + wLegend();
+}
+// (1.106.0) the colour key: each warning and the average wind it's issued for (Bureau of Meteorology thresholds)
+function wLegend() {
+  const r = [['strong', '26–33 kn'], ['gale', '34–47 kn'], ['storm', '48–63 kn'], ['hurricane', '64 kn and over']];
+  return '<div class="lbl" style="margin-top:12px">WARNING KEY <span>average wind</span></div><div class="wkeyL">'
+    + r.map(([k, kn]) => `<div class="wkeyR" style="--wc:${WRNLV[k][1]}"><i></i><b>${WRNLV[k][0].replace(/ warning$/, '')}</b><span>${kn}</span></div>`).join('')
+    + '</div><p class="src" style="margin:4px 0 0">Solid edge: in force at the time shown. Dashed edge: starts later.</p>';
 }
 function updateReadouts() {
   seaPop();
