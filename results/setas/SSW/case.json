@@ -1,0 +1,213 @@
+{
+ "run": "setas_ssw",
+ "case": "setas/SSW",
+ "region": "setas",
+ "direction": 202.5,
+ "nested": false,
+ "regional": true,
+ "source": "real",
+ "scale": 1.0,
+ "frame": {
+  "lat0": -43.135,
+  "lon0": 147.458,
+  "L": 115200.0,
+  "W": 115200.0,
+  "Xc": 57850.0,
+  "Yc": 57600.0,
+  "xh": [
+   0.38268343236508967,
+   0.9238795325112868
+  ],
+  "yh": [
+   -0.9238795325112868,
+   0.38268343236508967
+  ]
+ },
+ "root": {
+  "dx": 100.0,
+  "dz": 40.0,
+  "nx": 1152,
+  "ny": 1152
+ },
+ "dx": 100.0,
+ "dz": 40.0,
+ "circle": {
+  "lat": -43.135,
+  "lon": 147.458,
+  "radius": 54000.0
+ },
+ "edge_box": null,
+ "stats_root": {
+  "nx": 1152,
+  "ny": 1152,
+  "zt_max": 1263.5359411621093,
+  "lidar_share": 0.18333378544560186,
+  "water_share": 0.5134631498360339,
+  "lake_cells": 2137,
+  "lake_max_height": 984.1947857666015,
+  "tree_share": 0.40354335455246915,
+  "building_cells": 44975,
+  "building_frontal_m2": 8566284.295575436,
+  "bridge": {
+   "length": 1348.9481310163815,
+   "piers": 29,
+   "top_max": 49.91458835641254,
+   "cells": 18
+  },
+  "canopy_levels": 2,
+  "z0_land_median": 0.09999999680245637,
+  "paved_share": 0.03375696252893518
+ },
+ "vertical": {
+  "nz_root": 64,
+  "root_stretch_start": 1680.0,
+  "root_top": 2846.084557099135,
+  "turning": {
+   "upper_wind": 12.0331,
+   "surface_turned_deg": 11.57,
+   "upper_from": 190.93
+  },
+  "end_time": 9000.0,
+  "skip_time": 5400.0,
+  "gust_masks": {
+   "root": 2
+  },
+  "gust_from": 7200.0,
+  "edge_masks": null,
+  "masks": 7,
+  "stage": "single",
+  "stretch": {
+   "dz": 40.0,
+   "start": 1680.0,
+   "factor": 1.08,
+   "dz_max": 120.0,
+   "nz": 64
+  }
+ },
+ "sensors": [
+  {
+   "id": 612,
+   "name": "Newtown Beacon",
+   "lat": -42.84194,
+   "lon": 147.32949,
+   "height": 6,
+   "height_range": [
+    4,
+    10
+   ],
+   "X": 83965.7158941556,
+   "Y": 79704.45787706296,
+   "ks": [
+    1,
+    2
+   ],
+   "inside": true,
+   "mask": 3
+  },
+  {
+   "id": 602,
+   "name": "Port Tower",
+   "lat": -42.88181,
+   "lon": 147.33817,
+   "height": 25,
+   "height_range": [
+    15,
+    35
+   ],
+   "X": 80139.37731978105,
+   "Y": 77357.17613966444,
+   "ks": [
+    1,
+    2
+   ],
+   "inside": true,
+   "mask": 4
+  },
+  {
+   "id": 607,
+   "name": "Tasman Bridge South",
+   "lat": -42.86472,
+   "lon": 147.34583,
+   "height": 50,
+   "height_range": [
+    46,
+    61
+   ],
+   "X": 82132.90689672512,
+   "Y": 77510.148852383,
+   "ks": [
+    1,
+    2,
+    3
+   ],
+   "inside": true,
+   "mask": 5
+  },
+  {
+   "id": 601,
+   "name": "Tasman Bridge North",
+   "lat": -42.8645,
+   "lon": 147.344,
+   "height": 50,
+   "height_range": [
+    46,
+    61
+   ],
+   "X": 82098.68170460535,
+   "Y": 77656.70037150888,
+   "ks": [
+    1,
+    2,
+    3
+   ],
+   "inside": true,
+   "mask": 6
+  },
+  {
+   "id": 613,
+   "name": "John Garrow",
+   "lat": -42.91497,
+   "lon": 147.36657,
+   "height": 6,
+   "height_range": [
+    4,
+    10
+   ],
+   "X": 77614.71580656788,
+   "Y": 73817.06816952385,
+   "ks": [
+    1,
+    2
+   ],
+   "inside": true,
+   "mask": 7
+  }
+ ],
+ "inflow_profile": {
+  "u10": 8.0,
+  "z0": 0.05,
+  "cap_height": 600.0
+ },
+ "setup": {
+  "direction": 202.5,
+  "profile_points": null,
+  "source": "WSW_P upper winds (ERA5 shows the same westerly-type profile); neutral (air not stable in these hours); rare direction, not yet checked against sensors",
+  "turning": {
+   "latitude": -43.05
+  },
+  "stable": null,
+  "inflow_z0": 0.005,
+  "settle": true,
+  "settle_z0": 0.005,
+  "upper_range": [
+   1.45,
+   1.8
+  ],
+  "stg": {
+   "z0": 0.005,
+   "bl_depth": 1000
+  },
+  "_settled": "settled.json",
+  "_canopy": true
+ }
+}
