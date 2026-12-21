@@ -39,7 +39,7 @@ def parse(cap, state, web):
         areas = "; ".join((a.findtext("c:areaDesc", default="", namespaces=NS) or "").strip() for a in info.findall("c:area", NS))
         out.append(dict(state=state, level=lv[0], rank=lv[1], headline=head, areas=areas, aac=codes,
                         effective=info.findtext("c:effective", namespaces=NS), expires=info.findtext("c:expires", namespaces=NS),
-                        web=web, sent=sent))
+                        web=(info.findtext("c:web", namespaces=NS) or web).strip().replace("http://", "https://"), sent=sent))
     return out, sent
 
 

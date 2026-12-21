@@ -1,3 +1,9 @@
+## Data jobs (21 Dec 2026): Bureau marine wind warnings
+- New `scripts/bom_warnings.py` and `bom_warnings.yml` (free, every 15 minutes): reads the Bureau of Meteorology's Tasmanian marine wind warning summary (IDT20100, CAP format, anonymous FTP) and writes `sea-app/warnings/marine.json` (strong wind, gale, storm force and hurricane force warnings with their marine zone codes, start and end times, headline and the Bureau's link). It commits only when the warnings change, and then starts the site build so the app gets them within minutes.
+- `sea-app/warnings/zones.json` (70 kB): the Bureau's 15 Tasmanian marine zones (IDM00003), simplified, each with a label spot. Rebuilt only on request (run the workflow with "zones").
+- Licence: the Bureau's free feeds are for non-commercial use, credited, with each warning linking to the Bureau. Fine for the free beta; the Bureau's Registered User (commercial) licence is needed before paid plans start.
+- More states: add their warning summary product to `STATES` in the script.
+
 ## Wind model runs (21 Dec 2026): land-inflow westerlies on the new circle
 - The user chose the land-inflow W (settled over land, wind aloft about 1.6 x the 10 m wind) as the W direction of the new-circle test model; the sea-inflow W is kept as `results/setas/W_sea`. Measured westerlies (Dennes Point, Cape Bruny, Hobart Airport, kunanyi, Nov-Dec 2026) reach the Derwent from 305-320 deg at about full strength; the plan is for live station towers to pick the best-fitting run later (nornir-forecast TODO.md).
 - Running WNW, WSW and SW with the same settings (variant: settle_z0 0.005, inflow_z0 0.005, stg z0 0.005 / bl_depth 1000, upper_range 1.45-1.8), two at a time (vCPU limit 128).

@@ -179,6 +179,10 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .probe b{font:700 20px var(--num)}
 .lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px);overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
 .lpop .tog{min-height:38px}
+.wwarn{border-left:3px solid var(--wc);background:rgba(255,255,255,.05);border-radius:6px;padding:6px 8px;margin:6px 0;font-size:12.5px;line-height:1.35;display:flex;flex-direction:column;gap:2px;text-align:left}
+.wwarn b{color:var(--wc);font-family:'Barlow Condensed',sans-serif;font-size:14px;letter-spacing:.02em}
+.wwarn .wh{opacity:.75}
+.wwarn a{color:var(--wc);text-decoration:none;font-weight:600}
 .mcTitle{font:700 13px var(--num);letter-spacing:.12em;color:var(--sig);border-top:1px solid var(--line);padding-top:12px;margin-bottom:8px}
 /* (1.91.0) the Wind panel's compact, clean style - (1.93.0) now every tab panel's (.tp): Wind, Sea, Places, Saved and Boat.
    Headings in the signal orange with a muted note beside them; short boxes, small buttons and toggles, tight spacing */
@@ -900,6 +904,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
       <label class="tog">Colour-blind friendly colours<input type="checkbox" id="lCB"></label>
       <label class="tog">Sea marks<input type="checkbox" id="lSea" checked></label>
+      <label class="tog">Marine warnings (Bureau)<input type="checkbox" id="lWarn" checked></label>
+      <div id="wList"></div>
       <label class="tog">Charts (New Zealand)<input type="checkbox" id="lChart" checked></label>
       <p class="src" style="margin:2px 0 0">From LINZ chart data. Not for navigation.</p>
     </div>
@@ -990,7 +996,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.103.3', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.104.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2000,7 +2006,7 @@ function draw() {
   fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
   fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = C[S.cur];
-  fwDraw(); glDraw();
+  fwDraw(); glDraw(); wDraw();                  // (1.104.0) Bureau warning zones, over the shading
   if (D && $('lArrows').checked) {
     const step = Math.max(2, Math.round(46 / sc)); fx.lineWidth = 1.6; fx.strokeStyle = darkMap() ? 'rgba(255,255,255,.85)' : 'rgba(20,33,43,.8)';
     for (let y = step >> 1; y < ny; y += step) for (let x = step >> 1; x < nx; x += step) { const g = y * nx + x; if (isNaN(c.rel[g])) continue;
@@ -2918,6 +2924,7 @@ function seaPop() {                            // wind, current, tide and waves 
   if (q) html += row('SURFACE', q.water ? 'water' : 'land');
   if (D && q && q.kn != null) html += row('MODEL', `${caseLabel(S.cur)} ${d3(C[S.cur].dir_from)}° · ${HT()} m · ${D.wf ? D.wf.name : 'Hobart reach'}`);   // only inside the model
   if (!html) html = '<div class="wd" style="margin:0">No wind or current data here</div>';
+  html = wPop() + html;                        // (1.104.0) a Bureau warning for this spot goes first
   if (!WPOP.pop) {
     WPOP.pop = new maplibregl.Popup({ className: 'wpop', maxWidth: '250px', focusAfterOpen: false, offset: 8, closeOnClick: false });   // a tap elsewhere moves the box there; its × closes it
     WPOP.pop.on('close', () => { if (WPOP.quiet) return; WPOP.pop = null; S.pll = null; S.probe = null; draw(); updateReadouts(); });
@@ -2936,6 +2943,105 @@ function relTide(uv) {
   const say = kt < .05 ? 'slack' : a <= 45 ? 'fair' : a >= 135 ? 'foul' : rel > 0 ? 'set stbd' : 'set port';
   el.innerHTML = `<svg viewBox="0 0 24 24" style="transform:rotate(${rel.toFixed(0)}deg)"><path d="M12 20V4M6 10l6-6 6 6"/></svg>${Math.abs(along) < .05 ? '' : along > 0 ? '+' : '−'}${Math.abs(along).toFixed(1)}<small>kn</small><em>${say}</em>`;
   $('iRelL').innerHTML = `TIDE vs COG<i class="ang"> · ${Math.round(a)}°</i>`;
+}
+// ---- Bureau marine warnings (1.104.0, base account) ----
+// The Bureau of Meteorology's marine wind warnings (strong wind, gale, storm force, hurricane force), fetched every 15 min
+// by bom_warnings.yml into warnings/marine.json, with the Bureau's marine zones in warnings/zones.json. Each zone with a
+// warning is drawn with angled lines across it (rising left to right) and an outline in the warning's colour, over the
+// forecast shading and under the flow lines. A warning in force at the time shown is drawn strong; one that starts later
+// is drawn faint with a dashed edge and "from <time>". Tapping inside a zone puts the warning at the top of the tap box.
+// The Bureau's free feed is for non-commercial use, credited, with a link to the Bureau: fine for the beta, licence before paid plans.
+const WARN = { z: null, w: [], issued: null }, WPAT = {};
+const WRNLV = { strong: ['Strong wind warning', '#ffd23a', '#c98f00'], gale: ['Gale warning', '#ff7a1a', '#e35b00'],
+  storm: ['Storm force wind warning', '#ff3b5c', '#d6002a'], hurricane: ['Hurricane force wind warning', '#cf6bff', '#9a2bd6'] };
+const wCol = lv => (WRNLV[lv] || WRNLV.strong)[darkMap() ? 1 : 2];
+const wWhen = ms => new Date(ms).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+async function wLoad() {
+  try {
+    if (!WARN.z) { const r = await fetch('warnings/zones.json?v=' + APP_VERSION);
+      if (r.ok) { const j = await r.json(), z = {}; for (const f of j.features || []) z[f.properties.aac] = f; WARN.z = z; } }
+    const r = await fetch('warnings/marine.json?t=' + Math.floor(Date.now() / 3e5));
+    if (r.ok) { const j = await r.json(); WARN.w = (j.warnings || []).map(w => ({ ...w, t0: Date.parse(w.effective) || 0, t1: Date.parse(w.expires) || Infinity })); WARN.issued = j.issued; }
+  } catch (e) {}
+  wList(); if (map && W) { draw(); updateReadouts(); }
+}
+// per zone, the warning to show at time t: the highest one in force, else the highest one still to come
+function wZones(t) {
+  const out = {}; if (!WARN.z || !$('lWarn').checked) return out;
+  for (const w of WARN.w) { if (t >= w.t1) continue; const now = t >= w.t0;
+    for (const a of w.aac) { const f = WARN.z[a]; if (!f) continue; const o = out[a];
+      if (!o || (now && !o.now) || (now === o.now && w.rank > o.w.rank)) out[a] = { w, now, f }; } }
+  return out;
+}
+function wPat(col, a, s) {           // a tile of lines rising left to right, in device pixels
+  const k = col + a + s; if (WPAT[k]) return WPAT[k];
+  const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d');
+  x.strokeStyle = col; x.globalAlpha = a; x.lineWidth = 2 * dpr; x.lineCap = 'square'; x.beginPath();
+  for (const o of [-s, 0, s]) { x.moveTo(o, s); x.lineTo(o + s, 0); } x.stroke();
+  return WPAT[k] = fx.createPattern(c, 'repeat');
+}
+function wDraw() {
+  const zs = Object.values(wZones(S.t || Date.now())); if (!zs.length) return;
+  const b = map.getBounds(), s = Math.round(13 * dpr), ref = map.project([147, -42]);
+  const M = new DOMMatrix([1, 0, 0, 1, ((ref.x * dpr) % s + s) % s, ((ref.y * dpr) % s + s) % s]);   // the lines stay put on the map as it moves
+  fx.save(); fx.setTransform(1, 0, 0, 1, 0, 0); fx.lineJoin = 'round';
+  zs.sort((p, q) => p.now - q.now || p.w.rank - q.w.rank);
+  const labs = [];
+  for (const { w, now, f } of zs) {
+    const g = f.geometry, polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
+    let x0 = 180, x1 = -180, y0 = 90, y1 = -90;
+    for (const p of polys) for (const [x, y] of p[0]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < b.getWest() || x0 > b.getEast() || y1 < b.getSouth() || y0 > b.getNorth()) continue;
+    const path = new Path2D();
+    for (const p of polys) for (const ring of p) ring.forEach(([x, y], i) => { const q = map.project([x, y]); path[i ? 'lineTo' : 'moveTo'](q.x * dpr, q.y * dpr); });
+    const col = wCol(w.level), pat = wPat(col, now ? .9 : .45, s); pat.setTransform(M);
+    fx.globalAlpha = now ? .12 : .05; fx.fillStyle = col; fx.fill(path, 'evenodd'); fx.globalAlpha = 1;
+    fx.fillStyle = pat; fx.fill(path, 'evenodd');
+    fx.setLineDash(now ? [] : [7 * dpr, 5 * dpr]);
+    fx.strokeStyle = darkMap() ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.7)'; fx.lineWidth = 4.5 * dpr; fx.stroke(path);
+    fx.strokeStyle = col; fx.lineWidth = 2.2 * dpr; fx.stroke(path);
+    if (f.properties.lab) labs.push([f.properties.lab, w, now, col, f]);
+  }
+  fx.setLineDash([]); fx.textAlign = 'center'; fx.lineWidth = 3.5 * dpr; fx.strokeStyle = darkMap() ? '#0b0f13' : '#fff';
+  const put = [], f1 = `700 ${14 * dpr}px "Barlow Condensed",sans-serif`, f2 = `600 ${12 * dpr}px "Barlow Condensed",sans-serif`;
+  for (const [ll, w, now, col, f] of labs.reverse()) {          // strongest first; a label that would sit on another one is left out
+    const t1 = '⚠ ' + WRNLV[w.level][0].replace(/ warning$/, '').toUpperCase(), t2 = now ? 'until ' + wWhen(w.t1) : 'from ' + wWhen(w.t0);
+    fx.font = f1; const a = fx.measureText(t1).width; fx.font = f2; const hw = Math.max(a, fx.measureText(t2).width) / 2 + 4 * dpr;
+    const q = map.project(ll); let X = q.x * dpr; const Y = q.y * dpr, w0 = W * dpr;
+    if (Y < 14 * dpr || Y > H * dpr - 20 * dpr || X < -hw || X > w0 + hw) continue;
+    const Xc = Math.min(w0 - hw, Math.max(hw, X));               // near the edge: slid onto the screen if it stays in the zone
+    if (Xc !== X) { const u = map.unproject([Xc / dpr, Y / dpr]); if (!wIn(f, u.lng, u.lat)) continue; X = Xc; }
+    const r = [X - hw, Y - 16 * dpr, X + hw, Y + 20 * dpr];
+    if (put.some(o => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1])) continue; put.push(r);
+    fx.font = f1; fx.strokeText(t1, X, Y); fx.fillStyle = col; fx.fillText(t1, X, Y);
+    fx.font = f2; fx.strokeText(t2, X, Y + 15 * dpr); fx.fillStyle = darkMap() ? '#fff' : '#14212b'; fx.fillText(t2, X, Y + 15 * dpr);
+  }
+  fx.restore();
+}
+function wIn(f, lng, lat) {          // is the point inside the zone (even-odd, all rings)
+  const g = f.geometry, polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]; let inside = false;
+  for (const p of polys) for (const r of p) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i], [xj, yj] = r[j];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside; }
+  return inside;
+}
+const wEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function wCard(w, now, zone) {
+  return `<div class="wwarn" style="--wc:${WRNLV[w.level][1]}"><b>⚠ ${WRNLV[w.level][0].toUpperCase()}</b>`
+    + (zone ? `<span>${wEsc(zone)}</span>` : '')
+    + `<span>${now ? 'In force until ' + wWhen(w.t1) : 'From ' + wWhen(w.t0) + ' to ' + wWhen(w.t1)}</span>`
+    + `<span class="wh">${wEsc(w.headline)}</span>`
+    + `<a href="${wEsc(w.web)}" target="_blank" rel="noopener">Bureau of Meteorology warning ›</a></div>`;
+}
+function wPop() {                    // warnings for the tapped spot, for the top of the tap box
+  if (!S.pll) return '';
+  return Object.values(wZones(S.t || Date.now())).filter(z => wIn(z.f, S.pll[0], S.pll[1]))
+    .map(z => wCard(z.w, z.now, z.f.properties.name)).join('');
+}
+function wList() {                   // the warnings listed in the map layers menu
+  const el = $('wList'); if (!el) return; const t = Date.now(), ws = WARN.w.filter(w => t < w.t1);
+  el.innerHTML = (ws.length ? ws.map(w => wCard(w, t >= w.t0, w.areas.replace(/^Tasmania:\s*/, ''))).join('') : '<p class="src" style="margin:4px 0 0">No marine wind warnings in force.</p>')
+    + '<p class="src" style="margin:4px 0 0">Marine wind warnings from the Bureau of Meteorology. Check the Bureau before you go.</p>';
 }
 function updateReadouts() {
   seaPop();
@@ -3463,6 +3569,9 @@ $('layersBtn').onclick = e => { e.stopPropagation(); const open = $('lpop').hidd
 document.addEventListener('pointerdown', e => { if (!$('lpop').hidden && !e.target.closest('#lpop,#layersBtn')) { $('lpop').hidden = true; $('layersBtn').setAttribute('aria-expanded', false); } });
 { const v = store('L_lChart'); if (v != null) $('lChart').checked = !!v; }
 $('lChart').onchange = () => map && chartVis();
+{ const v = store('L_lWarn'); if (v != null) $('lWarn').checked = !!v; }
+$('lWarn').onchange = () => { store('L_lWarn', $('lWarn').checked); if (map) { draw(); updateReadouts(); } };
+wLoad(); setInterval(wLoad, 5 * 60e3); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wLoad(); });
 $('lSea').onchange = () => { if (map.getLayer('seamark')) map.setLayoutProperty('seamark', 'visibility', $('lSea').checked ? 'visible' : 'none'); };
 // night mode
 function setNight(on) {
