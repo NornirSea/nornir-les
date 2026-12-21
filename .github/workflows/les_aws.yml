@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "run, status, collect, stop or remap (rebuild the wind maps from a finished run's saved output)"
+        description: "run, status, log, collect, stop or remap (rebuild the wind maps from a finished run's saved output)"
         default: "status"
       direction:
         description: "run: direction key (N, NNE ... NNW)"
@@ -218,6 +218,11 @@ jobs:
               git add "$DEST"
               git commit -m "Regional LES maps rebuilt: $KEY" || echo "nothing to commit"
               git pull --rebase --quiet && git push
+              ;;
+            log)
+              aws s3 cp "$S3/logs/run_main.log" run_main.log --only-show-errors || { echo "no logs/run_main.log"; exit 0; }
+              echo "== setup steps, messages and first steps"; grep -n -E -e "-start-|-finished-|ID: |ERROR|error|SIGSEGV|memory|Mem:|RUN  ITER|^ +[0-9]+ +[0-9]+ +[0-9]{3}:" run_main.log | head -150
+              echo "== last 120 lines"; tail -n 120 run_main.log
               ;;
             status)
               echo "== status"; aws s3 cp "$S3/status.txt" - 2>/dev/null || echo "(no status yet - the machine is still setting up)"
