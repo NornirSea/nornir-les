@@ -16,8 +16,11 @@ try:
     names = sorted(n for n in f.nlst() if n.startswith("IDY2") or n.startswith("IDY1"))
     print("IDY files:", names)
     for n in names:
-        if n.startswith("IDY21") or n.startswith("IDY1022"):
+        if n.startswith("IDY21") or n.startswith("IDY102"):
             buf = io.BytesIO(); f.retrbinary("RETR " + n, buf.write); open("probe_out/" + n, "wb").write(buf.getvalue())
     f.quit()
 except Exception as e:
     print("ftp", e)
+for n in sorted(os.listdir("probe_out")):
+    if n.endswith((".txt", ".json")) or n.endswith(".xml"):
+        print(f"===== {n}\n" + open("probe_out/" + n, errors="replace").read()[:7000])
