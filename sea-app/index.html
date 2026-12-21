@@ -175,6 +175,13 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .svTop span,.svSub{color:var(--mute);font-size:12.5px;white-space:nowrap}.svSub{margin-top:2px}
 .svTop input{flex:1;min-width:0;font:inherit}
 .svBtns{display:flex;gap:6px;margin-top:7px}.svBtns .btn{flex:1;min-height:34px;font-size:14px;padding:0 6px}.svBtns .btn.warn{border-color:#e5484d;color:#ff8589}
+.meas{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;background:rgba(11,15,19,.92);border:1px solid var(--sig);border-radius:12px;padding:8px 10px;min-width:220px;max-width:min(340px,80%);text-align:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.measT{font-size:13px;line-height:1.35}.measT b{display:block;font:700 22px/1.15 var(--num);font-variant-numeric:tabular-nums}.measT b small{font-size:13px;font-weight:600;color:var(--mute)}
+.measT .mt2{color:var(--mute);font-size:12px}
+.measB{display:flex;gap:6px;justify-content:center;margin-top:6px}.measB button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);border-radius:8px;min-height:32px;font:600 13px var(--num);cursor:pointer}
+.measB button:disabled{opacity:.35;cursor:default}
+body.measuring #map .maplibregl-canvas{cursor:crosshair}
+html.night .meas{background-color:rgba(10,0,0,.85)!important}
 .probe{position:absolute;left:10px;bottom:10px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;max-width:min(360px,70%)}
 .probe b{font:700 20px var(--num)}
 .lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px - var(--mb,0px));overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
@@ -920,6 +927,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
       <button id="fitBtn" aria-label="Show the whole area"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="measBtn" aria-label="Measure distance" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
       <button id="locBtn" aria-label="Track my boat" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
       <button id="layersBtn" aria-label="Map style and layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg></button>
       <button id="nightBtn" aria-label="Night mode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
@@ -943,6 +951,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div id="wList"></div>
     </div>
     <div class="probe" id="probe">Tap the map to read the wind and current there</div>
+    <div class="meas" id="meas" hidden><div class="measT" id="measT"></div><div class="measB"><button type="button" id="measUndo">Undo</button><button type="button" id="measClr">Clear</button><button type="button" id="measDone">Done</button></div></div>
     <div class="legs"><div class="leg" id="legTide" hidden><div>Current, knots</div><div class="ramp" id="tramp"></div><div class="ticks" id="tticks"></div></div>
       <div class="leg" id="legWind"><div id="legT">Wind, knots</div><div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div></div></div>
     <div class="loading" id="loading">LOADING NORNIR SEA…</div>
@@ -1029,7 +1038,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.106.4', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.107.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2065,7 +2074,7 @@ function draw() {
   fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
   fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = C[S.cur];
-  fwDraw(); glDraw(); wDraw();                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
+  fwDraw(); glDraw(); wDraw(); measDraw();                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
   if (D && $('lArrows').checked) {
     const step = Math.max(2, Math.round(46 / sc)); fx.lineWidth = 1.6; fx.strokeStyle = darkMap() ? 'rgba(255,255,255,.85)' : 'rgba(20,33,43,.8)';
     for (let y = step >> 1; y < ny; y += step) for (let x = step >> 1; x < nx; x += step) { const g = y * nx + x; if (isNaN(c.rel[g])) continue;
@@ -2461,6 +2470,7 @@ function makeMap() {
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; draw(); }, 150); });   // more of the map's water arrived: redraw (the forecast shading uses it too)
   map.on('click', e => { if (MENUTAP) { MENUTAP = false; sheet(false); return; }
+    if (MEAS.on) { measAdd(e.lngLat); return; }      // (1.107.0) measuring: the tap adds a point
     if (plTap(e)) return;                          // a tap on a mooring (Places) opens its box
     plDeselect(); if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }   // a tap anywhere else lets go of it   // a tap that closes a menu only closes it; tap again for the wind and current box
     S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
@@ -3207,6 +3217,61 @@ function wLegend() {
     + `<div class="wkeyR" style="--wc:#9aa4ad;margin-top:6px"><i></i><b>Solid edge</b><span>in force</span></div>`
     + `<div class="wkeyR dash" style="--wc:#9aa4ad"><i></i><b>Dashed edge</b><span>starts later</span></div></div>`;   // (1.106.3) examples, drawn like the rows above
 }
+// ---- Measure distance (1.107.0, base account) ----
+// The ruler button above the track button: tap points on the map and the readout at the top gives the total distance
+// in nautical miles and kilometres, with the last leg's length and bearing (true). Distances are great-circle. Points
+// are drawn on the top canvas with each leg's length. Undo removes the last point, Clear removes all, Done (or the
+// button again, or Escape) ends measuring and clears the line.
+var MEAS = { on: false, pts: [] };
+function measKm(a, b) { const R = 6371.0088, DG = Math.PI / 180, dLa = (b[1] - a[1]) * DG, dLo = (b[0] - a[0]) * DG;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * DG) * Math.cos(b[1] * DG) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); }
+function measBrg(a, b) { const DG = Math.PI / 180, y = Math.sin((b[0] - a[0]) * DG) * Math.cos(b[1] * DG),
+  x = Math.cos(a[1] * DG) * Math.sin(b[1] * DG) - Math.sin(a[1] * DG) * Math.cos(b[1] * DG) * Math.cos((b[0] - a[0]) * DG);
+  return (Math.atan2(y, x) / DG + 360) % 360; }
+const measNm = km => km / 1.852, measF = (v, d) => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(d);
+function measSet(on) {
+  MEAS.on = on; MEAS.pts = []; $('measBtn').setAttribute('aria-pressed', on); $('meas').hidden = !on;
+  document.body.classList.toggle('measuring', on);
+  if (on) { if (WPOP.pop) { WPOP.quiet = true; WPOP.pop.remove(); WPOP.quiet = false; WPOP.pop = null; } S.pll = null; S.probe = null; $('probe').hidden = true;
+    if (!$('lpop').hidden) $('layersBtn').click(); if (!$('wpop').hidden) $('warnBtn').click(); }
+  else $('probe').hidden = false;
+  measText(); if (map && W) draw();
+}
+function measAdd(ll) { MEAS.pts.push([ll.lng, ll.lat]); measText(); draw(); }
+function measText() {
+  const P = MEAS.pts; let km = 0; for (let i = 1; i < P.length; i++) km += measKm(P[i - 1], P[i]);
+  let h;
+  if (P.length < 2) h = `<b>0 nm <small>· 0 km</small></b><span class="mt2">${P.length ? 'Tap the next point' : 'Tap the map to place the first point'}</span>`;
+  else { const a = P[P.length - 2], b = P[P.length - 1], lk = measKm(a, b);
+    h = `<b>${measF(measNm(km), 2)} nm <small>· ${measF(km, 2)} km</small></b>`
+      + `<span class="mt2">${P.length > 2 ? `${P.length - 1} legs · last leg ${measF(measNm(lk), 2)} nm, ` : ''}bearing ${d3(measBrg(a, b))}° true</span>`; }
+  $('measT').innerHTML = h; $('measUndo').disabled = !P.length; $('measClr').disabled = !P.length;
+}
+function measDraw() {
+  if (!MEAS.on || !MEAS.pts.length || !map) return;
+  const fx = WX(), r = dpr, P = MEAS.pts.map(q => { const v = map.project(q); return [v.x * r, v.y * r]; });
+  fx.save(); fx.setTransform(1, 0, 0, 1, 0, 0); fx.lineJoin = fx.lineCap = 'round';
+  if (P.length > 1) {
+    fx.beginPath(); P.forEach(([x, y], i) => fx[i ? 'lineTo' : 'moveTo'](x, y));
+    fx.strokeStyle = 'rgba(0,0,0,.55)'; fx.lineWidth = 5 * r; fx.stroke();
+    fx.setLineDash([8 * r, 5 * r]); fx.strokeStyle = '#ff7a1a'; fx.lineWidth = 2.5 * r; fx.stroke(); fx.setLineDash([]);
+    fx.font = `600 ${12 * r}px "Barlow Condensed",sans-serif`; fx.textAlign = 'center'; fx.textBaseline = 'middle';
+    for (let i = 1; i < P.length; i++) {
+      const t = `${measF(measNm(measKm(MEAS.pts[i - 1], MEAS.pts[i])), 2)} nm`, x = (P[i - 1][0] + P[i][0]) / 2, y = (P[i - 1][1] + P[i][1]) / 2;
+      if (Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) < 50 * r) continue;      // too short to label
+      const w = fx.measureText(t).width + 10 * r;
+      fx.fillStyle = 'rgba(11,15,19,.85)'; fx.fillRect(x - w / 2, y - 9 * r, w, 18 * r); fx.fillStyle = '#fff'; fx.fillText(t, x, y);
+    }
+  }
+  P.forEach(([x, y], i) => { fx.beginPath(); fx.arc(x, y, (i ? 5 : 6.5) * r, 0, 7); fx.fillStyle = i ? '#fff' : '#ff7a1a'; fx.fill();
+    fx.lineWidth = 2 * r; fx.strokeStyle = i ? '#ff7a1a' : '#fff'; fx.stroke(); });
+  fx.restore();
+}
+$('measBtn').onclick = e => { e.stopPropagation(); measSet(!MEAS.on); };
+$('measUndo').onclick = () => { MEAS.pts.pop(); measText(); draw(); };
+$('measClr').onclick = () => { MEAS.pts = []; measText(); draw(); };
+$('measDone').onclick = () => measSet(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && MEAS.on) measSet(false); });
 function updateReadouts() {
   seaPop();
   if (!D) {                                     // free app: forecast wind for Hobart, tidal current where you tap
