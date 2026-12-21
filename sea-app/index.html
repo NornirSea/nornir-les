@@ -645,6 +645,41 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plSrc{font-size:12px;color:var(--mute);margin:8px 0 0}.plSrc a{color:var(--mute)}
 .plTxt{font-size:13px;margin:4px 0 0;color:var(--ink)}.plTxt q{font-style:italic}.plTxt a{color:var(--mute)}
 .plChk{margin:10px 0 0}.plChk>summary{cursor:pointer;font-size:13px;color:var(--mute)}
+/* (1.114.0) places as graphics: tiles, a wind gauge, a tide curve, icon chips and icon buttons */
+.plSub{font:600 12px var(--num);letter-spacing:.05em;color:var(--mute);margin:2px 0 8px}
+.plTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin:6px 0}
+.plTile{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 9px;min-width:0}
+.plTile b{display:block;font:600 10.5px var(--num);letter-spacing:.08em;color:var(--mute)}
+.plTile > span{display:flex;align-items:center;gap:4px;font:700 20px/1.1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.plTile > span small{font-size:12px;font-weight:600;color:var(--mute)}.plTile > span svg{width:17px;height:17px;flex:none}
+.plTile em{display:block;font:500 11.5px/1.25 var(--num);font-style:normal;color:var(--mute)}
+.plTile.warn{border-color:rgba(255,106,26,.6)}.plTile.warn > span{color:var(--sig)}
+.plFit{display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--num);letter-spacing:.03em;padding:4px 10px;border-radius:20px;margin:2px 0 4px}
+.plFit.ok{background:rgba(64,200,120,.14);color:#4fd08a}.plFit.no{background:rgba(255,106,26,.16);color:var(--sig)}
+.plGauge{margin:8px 0 2px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.plGauge .gh{display:flex;justify-content:space-between;font:600 11px var(--num);letter-spacing:.07em;color:var(--mute)}.plGauge .gh span:last-child{letter-spacing:.03em}
+.plGauge .gb{position:relative;height:12px;border-radius:6px;background:var(--bg);margin:7px 0 4px;overflow:visible}
+.plGauge .gw{position:absolute;left:0;top:0;bottom:0;border-radius:6px}.plGauge .gg{position:absolute;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:var(--ink);opacity:.8}
+.plGauge .gr{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--mute)}.plGauge .gt{display:flex;justify-content:space-between;font:500 11.5px var(--num);color:var(--mute)}
+.plGauge.ok .gw{background:#3fbf7a}.plGauge.near .gw{background:#e7b923}.plGauge.over .gw{background:var(--sig)}.plGauge.over{border-color:rgba(255,106,26,.6)}
+.plChips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
+.plChip{display:inline-flex;align-items:center;gap:5px;font:500 12px var(--num);letter-spacing:.02em;padding:4px 9px 4px 7px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
+.plChip svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;color:var(--mute)}
+.plChip.bad{border-color:rgba(255,106,26,.6);color:var(--sig)}.plChip.bad svg{color:var(--sig)}
+.plActs{display:flex;gap:6px;margin:10px 0 2px;flex-wrap:wrap}
+.plAct{flex:1 1 0;min-width:48px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px 6px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);font:600 11.5px var(--num);letter-spacing:.04em;text-decoration:none;cursor:pointer}
+.plAct svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}.plAct:hover{border-color:var(--sig)}.plAct.call{color:#57c2ff}.plAct.sos{color:var(--sig)}
+.plCurve{margin:8px 0 2px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 9px 4px}
+.plCurve .gh{display:flex;justify-content:space-between;font:600 11px var(--num);letter-spacing:.07em;color:var(--mute)}
+.plCurve svg{display:block;width:100%;height:84px;overflow:visible}.plCurve .cap{font:500 11px var(--num);color:var(--mute);margin:2px 0 2px}
+.plMore{margin:8px 0 0;border-top:1px solid var(--line);padding-top:6px}.plMore>summary{cursor:pointer;font:600 12.5px var(--num);letter-spacing:.04em;color:var(--ink);list-style:none;display:flex;align-items:center;gap:6px}
+.plMore>summary::-webkit-details-marker{display:none}.plMore>summary::after{content:'›';margin-left:auto;color:var(--mute);transition:transform .15s}.plMore[open]>summary::after{transform:rotate(90deg)}
+.plMore .lead{font-weight:400;color:var(--mute);font-size:12.5px;letter-spacing:0}
+.plInfo{margin:8px 0 0}.plInfo>summary{cursor:pointer;font:500 12px var(--num);color:var(--mute);list-style:none}.plInfo>summary::-webkit-details-marker{display:none}
+.plPos{font:500 12px var(--num);color:var(--mute);margin:2px 0 0;font-variant-numeric:tabular-nums}
+.plRowChips{margin-left:auto;display:flex;gap:4px;align-items:center;flex:none}
+.plRowChips span{font:600 11px var(--num);letter-spacing:.03em;color:var(--mute);background:var(--panel2);border-radius:10px;padding:2px 7px;white-space:nowrap}
+.plRowChips span.n{color:var(--sig)}
 .plNotes{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}
 .plNote{background:var(--panel2);border-radius:9px;padding:8px 10px;margin:6px 0;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .plMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);font:500 12.5px var(--num);letter-spacing:.03em;margin-top:5px;white-space:normal}
@@ -1118,7 +1153,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.113.2', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.114.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4460,10 +4495,11 @@ function plRender() {
     html += `<details class="plGrpD" data-g="${esc(g.lay)}"${open ? ' open' : ''}><summary class="plLay"><input type="checkbox" class="plTick" data-l="${esc(g.lay)}" aria-label="Show ${esc(LAYER[g.lay].name)} on the map"${PL.on.has(g.lay) ? ' checked' : ''}><img src="${LAYER[g.lay].icon}" alt="">${esc(LAYER[g.lay].name.toUpperCase())}<span class="plCnt">${g.ps.length}</span></summary>`;
     for (const p of g.ps) { const warn = plLenMsg(p);
       if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg.toUpperCase())}</div>`; }
-      html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}</summary><div class="plBody"></div></details>`; }
+      const nc = PL.counts && PL.counts[p.id], chips = (p.layer === 'moor' ? `<span>${p.len} m</span><span>${p.wind} kn</span>` : '') + (nc ? `<span class="n">${IC.note}${nc}</span>` : '');
+      html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.layer === 'moor' ? p.name.replace(/^MAST Mooring /, '') : p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}<span class="plRowChips">${chips}</span></summary><div class="plBody"></div></details>`; }
     html += '</details>';
   }
-  $('plList').innerHTML = html;
+  $('plList').innerHTML = html; plCounts();
   for (const c of $('plList').querySelectorAll('.plTick')) {
     c.addEventListener('click', e => e.stopPropagation());          // the tick box doesn't open or close the list
     c.addEventListener('change', () => { c.checked ? PL.on.add(c.dataset.l) : PL.on.delete(c.dataset.l); store('plLayers', [...PL.on]); plSel(); plMap(); });
@@ -4480,17 +4516,41 @@ function plRender() {
   plMap();
 }
 const plTel = n => 'tel:' + n.replace(/[^0-9+]/g, '').replace(/^0/, '+61');
-function plContacts(p) {                     // phone numbers (tap to call), email and website, for a club
-  return (p.phone || []).map(([k, n]) => `<div class="plRow"><span>${esc(k)}</span><span><a href="${plTel(n)}">${esc(n)}</a></span></div>`).join('')
-    + (p.email ? `<div class="plRow"><span>Email</span><span><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></span></div>` : '')
-    + (p.web ? `<div class="plRow"><span>Website</span><span><a href="${esc(p.web)}" target="_blank" rel="noopener">${esc(p.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, ''))}</a></span></div>` : '');
-}
+// (1.114.0) small line icons for places (stroke drawn, coloured by the text colour)
+const IC = {
+  map: '<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></svg>',
+  fc: '<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/></svg>',
+  note: '<svg viewBox="0 0 24 24" style="width:12px;height:12px;vertical-align:-1px;stroke:currentColor;stroke-width:2.2;fill:none;margin-right:2px"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  pen: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>',
+  call: '<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg>',
+  mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/></svg>',
+  web: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg>',
+  radio: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="12" rx="2"/><path d="M8 8l8-5M9 13h6M9 16h6"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>',
+  moon: '<svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg>',
+  nobook: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 13.5l6 5M15 13.5l-6 5"/></svg>',
+  noraft: '<svg viewBox="0 0 24 24"><path d="M3 15l2 4h6l2-4zM11 15l2 4h6l2-4z"/><path d="M4 4l16 16"/></svg>',
+  rope: '<svg viewBox="0 0 24 24"><path d="M5 19c3-3 1-6 4-9s6-1 9-4"/><circle cx="18.5" cy="5.5" r="2"/></svg>',
+  warn: '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  draft: '<svg viewBox="0 0 24 24"><path d="M3 9h18M7 9v7l5 4 5-4V9"/></svg>',
+  boat: '<svg viewBox="0 0 24 24"><path d="M3 16h18l-3 4H6zM12 3v12M12 4l7 10h-7"/></svg>',
+  wind: '<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/></svg>',
+};
+const plTile = (k, v, em, cls) => `<div class="plTile${cls ? ' ' + cls : ''}"><b>${k}</b><span>${v}</span>${em ? `<em>${em}</em>` : ''}</div>`;
+const plChip = (ic, t, bad) => `<span class="plChip${bad ? ' bad' : ''}">${IC[ic] || ''}${t}</span>`;
+const plActs = (p, extra) => `<div class="plActs">${extra || ''}<button type="button" class="plAct" data-a="map">${IC.map}Map</button><button type="button" class="plAct" data-a="fc">${IC.fc}Forecast</button><button type="button" class="plAct" data-a="note">${IC.pen}Note</button></div>`;
+const plInfo = html => `<details class="plInfo"><summary>ⓘ Sources and limits</summary><p class="plSrc">${html}</p></details>`;
+const plNotesBox = () => `<div class="plNotes"><div class="svH">NOTES FROM SAILORS</div><div class="plNList"></div></div>`;
 function plClubBody(p, body) {
-  body.innerHTML = `<div class="plRow"><span>${esc(p.addr)}</span><span></span></div>`
-    + `<p class="plAbout">${esc(p.about)}</p>` + plContacts(p)
-    + `<div class="plBtns"><button type="button" class="btn" data-a="map">Show on map</button><button type="button" class="btn" data-a="fc">Forecast here</button></div>`
-    + `<p class="plSrc">Visitor details in brief from the club's website and public listings (December 2026): check with the club before you arrive.${p.approx ? ' The pin is placed from aerial photos, so it may be a little off.' : ''}</p>`
-    + `<div class="plNotes"><div class="svH">NOTES FROM SAILORS</div><div class="plNList"></div></div>`;
+  const ph = (p.phone || [])[0];
+  const extra = (ph ? `<a class="plAct call" href="${plTel(ph[1])}">${IC.call}Call</a>` : '') + (p.email ? `<a class="plAct" href="mailto:${esc(p.email)}">${IC.mail}Email</a>` : '')
+    + (p.web ? `<a class="plAct" href="${esc(p.web)}" target="_blank" rel="noopener">${IC.web}Website</a>` : '');
+  body.innerHTML = `<div class="plSub">${esc(p.addr)}</div>`
+    + `<p class="plAbout">${esc(p.about)}</p>`
+    + ((p.phone || []).length > 1 ? `<div class="plChips">${p.phone.map(([k, n]) => `<a class="plChip" href="${plTel(n)}">${IC.call}${esc(k)} ${esc(n)}</a>`).join('')}</div>` : '')
+    + plActs(p, extra)
+    + plInfo(`Visitor details in brief from the club's website and public listings (December 2026): check with the club before you arrive.${p.approx ? ' The pin is placed from aerial photos, so it may be a little off.' : ''}`)
+    + plNotesBox();
 }
 function plBody(d) {
   const p = plFind(d.dataset.id);
@@ -4502,93 +4562,132 @@ function plBtns(p, body) {
   body.querySelector('[data-a=map]').onclick = () => { sheet(false); map && map.flyTo({ center: p.ll, zoom: Math.max(map.getZoom(), 14) }); };
   body.querySelector('[data-a=fc]').onclick = () => { sheet(false); FCBOAT = false; S.pll = p.ll.slice(); S.probe = D ? LL2G(p.ll[0], p.ll[1]).map(v => v | 0) : null;
     map && map.flyTo({ center: p.ll, zoom: Math.max(map.getZoom(), 12) }); setForecastAt(S.pll); draw(); updateReadouts(); };
+  const n = body.querySelector('[data-a=note]'); if (n) n.onclick = () => plNoteDlg(p, () => { const el = body.querySelector('.plNList'); if (el) plNotes(p, el, true); });
 }
+// ----- a MAST mooring: what fits, the wind it's rated for against the next 24 hours, the rules as chips
 function plMoorBody(d) {
-  const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), w = plLenMsg(p), row = (k, v) => `<div class="plRow"><span>${k}</span><span>${v}</span></div>`;
-  body.innerHTML = `<div class="plRow"><span>${esc(p.region)} · MAST public mooring</span><span></span></div>`
-    + row('Boats up to', p.len === p.multi ? `${p.len} m long` : `${p.len} m monohull, ${p.multi} m multihull`) + row('Wind rating', `${p.wind} kn`)
-    + (p.depth ? row('Depth at low tide', `about ${p.depth.toFixed(1)} m`) : '') + row('Position', p.pos)
-    + (w ? `<p class="plMsg bad">⚠ ${esc(w)}</p>` : '')
-    + `<p class="plMsg" id="plFc">Checking the forecast here…</p>`
-    + `<ul class="plRules">${p.shallow ? '<li>Shallow-draft boats only.</li>' : ''}<li>Yellow or orange buoy. First come, first served: it can't be booked.</li><li>Up to 4 hours during the day. Pick it up after 1 pm and you can stay until 9 am the next morning.</li>`
-    + `<li>No rafting up. Protect the head rope from chafe, and keep a close watch on the boat in bad weather.</li><li>You use it at your own risk.</li></ul>`
-    + `<div class="plBtns"><button type="button" class="btn" data-a="map">Show on map</button><button type="button" class="btn" data-a="fc">Forecast here</button></div>`
-    + `<p class="plSrc">From MAST's list of public cruising moorings: check <a href="${MAST_URL}" target="_blank" rel="noopener">their page</a> for the latest. Report a fault to MAST on 1300 135 513 or admin@mast.tas.gov.au.</p>`
-    + `<div class="plNotes"><div class="svH">NOTES FROM SAILORS</div><div class="plNList"></div></div>`;
+  const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), b = plBoat();
+  let fit = '';
+  if (b.len != null) { const max = b.multi ? p.multi : p.len, bn = ($('bName')?.value || '').trim(), who = bn ? ($('bKind')?.value === 'motor' ? 'MV ' : 'SV ') + esc(bn) : `your ${b.len} m boat`;
+    fit = b.len > max ? `<span class="plFit no">✕ Too long: ${who} is ${b.len} m, the limit is ${max} m</span>` : `<span class="plFit ok">✓ Fits ${who}</span>`; }
+  body.innerHTML = `<div class="plSub">${esc(p.region.toUpperCase())} · MAST PUBLIC MOORING</div>` + fit
+    + `<div class="plTiles">${plTile('BOATS', `${p.len}<small>m</small>`, p.len === p.multi ? 'mono or multi' : `${p.multi} m multihull`)}`
+    + plTile('RATED', `${p.wind}<small>kn</small>`, 'with gusts')
+    + plTile('STAY', `4<small>h</small>`, 'or overnight')
+    + (p.depth ? plTile('DEPTH', `${p.depth.toFixed(1)}<small>m</small>`, 'at low tide') : '') + `</div>`
+    + `<div class="plGauge" id="plFc"><div class="gh"><span>NEXT 24 HOURS</span><span>checking the forecast…</span></div><div class="gb"></div></div>`
+    + `<div class="plChips">${p.shallow ? plChip('draft', 'Shallow draft only', true) : ''}${plChip('nobook', "Can't be booked")}${plChip('moon', 'Overnight to 9 am')}${plChip('noraft', 'No rafting')}${plChip('rope', 'Protect the head rope')}${plChip('warn', 'Own risk')}</div>`
+    + `<div class="plPos">${esc(p.pos)}</div>`
+    + plActs(p)
+    + plInfo(`From MAST's list of public cruising moorings: check <a href="${MAST_URL}" target="_blank" rel="noopener">their page</a> for the latest. Yellow or orange buoy; up to 4 hours in the day, or pick it up after 1 pm and stay until 9 am. Keep a close watch on the boat in bad weather. Report a fault to MAST on 1300 135 513 or admin@mast.tas.gov.au.`)
+    + plNotesBox();
   plBtns(p, body);
   plFcCheck(p, body.querySelector('#plFc'));
   plNotes(p, body.querySelector('.plNList'));
 }
-// ----- a barway: Nornir's note, MAST's advice in brief with links, contacts, the forecast here, MAST's crossing checklist
+// ----- a barway: tide and wind tiles, the tide curve with the late flood shaded, MAST's warnings, contacts as buttons
 function plBarBody(d) {
-  const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), row = (k, v) => `<div class="plRow"><span>${k}</span><span>${v}</span></div>`;
+  const p = plFind(d.dataset.id), body = d.querySelector('.plBody');
   const link = k => `<a href="${BAR_SRC[k][1]}" target="_blank" rel="noopener">${esc(BAR_SRC[k][0])}</a>`;
-  body.innerHTML = `<div class="plRow"><span>${esc(p.region)} · ${p.mastList ? 'on MAST\'s list of barways' : 'river entrance, not on MAST\'s barway list'}</span><span></span></div>`
-    + (p.chart ? row('Chart', esc(p.chart)) : '') + (p.launch ? row('Launch', esc(p.launch)) : '')
-    + row('Position', `${plDM(p.ll)}${p.approx ? ` (to about ${p.approx} m)` : ''}`)
-    + `<p class="plMsg" id="plFc">Checking the forecast here…</p>`
+  const calls = `<a class="plAct sos" href="tel:000">${IC.call}000</a>` + (p.tmr ? `<a class="plAct call" href="tel:+61362312276">${IC.radio}Radio</a>` : '')
+    + (p.rescue || []).slice(0, 1).map(([k, n]) => `<a class="plAct call" href="${plTel(n)}">${IC.call}${esc(k.replace(/ Marine Rescue$/, ' rescue'))}</a>`).join('');
+  body.innerHTML = `<div class="plSub">${esc(p.region.toUpperCase())} · ${p.mastList ? "ON MAST'S BARWAY LIST" : 'RIVER ENTRANCE'}</div>`
+    + (p.warn ? `<div class="plChips">${plChip('warn', esc(p.warn.why), true)}</div>` : p.q ? `<div class="plChips">${plChip('warn', 'MAST: ' + esc(p.q), true)}</div>` : '')
+    + `<div class="plTiles" id="plBarT">${plTile('TIDE', '…', '')}${plTile('HIGH WATER', '…', '')}${plTile('WIND', '…', 'next 24 h')}</div>`
+    + `<div class="plCurve" id="plCurve" hidden></div>`
+    + `<p class="plMsg bad" id="plFc" hidden></p>`
+    + `<div class="plChips">${p.launch ? plChip('boat', 'Launch: ' + esc(p.launch)) : ''}${p.chart ? plChip('map', 'Chart ' + esc(p.chart)) : ''}${plChip('radio', 'VHF 16')}</div>`
+    + `<div class="plPos">${plDM(p.ll)}${p.approx ? ` (to about ${p.approx} m)` : ''}</div>`
+    + `<details class="plMore"><summary>About this bar <span class="lead">· Nornir and MAST</span></summary>`
     + `<div class="svH">NORNIR NOTE</div><p class="plTxt">${esc(p.note)}</p>`
     + `<div class="svH">MAST</div><p class="plTxt">${esc(p.mast)}${p.q ? ` <q>${esc(p.q)}</q> (${link(p.qSrc)})` : ''}</p>`
-    + (p.local ? `<p class="plTxt">${esc(p.local)}</p>` : '')
-    + `<div class="svH">CONTACTS</div>`
-    + (p.rescue || []).map(([k, n, v]) => row(esc(k), `<a href="${plTel(n)}">${esc(n)}</a>${v ? ' · ' + esc(v) : ''}`)).join('')
-    + row('Emergency', '<a href="tel:000">000</a> · VHF 16')
-    + (p.tmr ? row('Log on', 'Tas Maritime Radio, VHF 16 · <a href="tel:+61362312276">(03) 6231 2276</a>') : row('Log on', 'with your local coast station before crossing'))
-    + `<details class="plChk"><summary>Before you cross: MAST's advice in brief</summary><ul class="plRules">`
+    + (p.local ? `<p class="plTxt">${esc(p.local)}</p>` : '') + `</details>`
+    + `<details class="plMore"><summary>Before you cross <span class="lead">· MAST's advice in brief</span></summary><ul class="plRules">`
     + `<li>Check the tide tables and the weather, watch the bar for a while and talk to locals. Be ready to put it off.</li>`
     + `<li>The outgoing (ebb) tide makes a bar more dangerous.</li>`
     + `<li>Everyone in life jackets, gear secured, crew briefed, and the boat able to take a hit from a wave.</li>`
     + `<li>Going out: watch for a lull, cross the breaking waves at their lowest part, and don't hit waves at speed or turn back once you're in the break.</li>`
     + `<li>Coming in: pick the quietest spot, keep the leads in line, ride the back of a swell without overtaking it, and watch for waves bouncing back off the entrance.</li>`
+    + `<li>Log on with ${p.tmr ? 'Tas Maritime Radio on VHF 16' : 'your local coast station'} before you cross.</li>`
     + `</ul><p class="plSrc">Summarised from ${link('barways')} and the ${link('handbook')}.</p></details>`
-    + `<div class="plBtns"><button type="button" class="btn" data-a="map">Show on map</button><button type="button" class="btn" data-a="fc">Forecast here</button></div>`
-    + `<p class="plSrc">Not for navigation: sand bars move with every storm and flood, and the pin marks where the bar is, not a safe track. Use the chart, MAST's notices and local knowledge. Sources: ${(p.src || []).map(link).join(' · ')}.</p>`
-    + `<div class="plNotes"><div class="svH">NOTES FROM SAILORS</div><div class="plNList"></div></div>`;
+    + plActs(p, calls)
+    + plInfo(`Not for navigation: sand bars move with every storm and flood, and the pin marks where the bar is, not a safe track. Use the chart, MAST's notices and local knowledge. Wind and waves: ${fmName('ecmwf')} and the marine model (about 8 km cells; the bar itself can be worse). Tide: the statewide tide model. Sources: ${(p.src || []).map(link).join(' · ')}.`)
+    + plNotesBox();
   plBtns(p, body);
-  plBarFc(p, body.querySelector('#plFc'));
+  plBarFc(p, body);
   plNotes(p, body.querySelector('.plNList'));
 }
 const plDM = ll => [[ll[1], 'S', 'N'], [ll[0], 'W', 'E']].map(([v, n, p]) => `${Math.floor(Math.abs(v))}°${(Math.abs(v) % 1 * 60).toFixed(3).padStart(6, '0')}'${v < 0 ? n : p}`).join(' ');
-// the next 24 hours here: the strongest wind and where from, a wind MAST warns about for this bar, the waves offshore
-// (the marine model's cells are about 8 km: the bar itself can be worse) and the tide (statewide model): facts, never a verdict
-async function plBarFc(p, el) {
-  let F; try { F = await pointForecast(p.ll); } catch (e) { el.textContent = 'No forecast here right now (offline?).'; return; }
-  if (!el.isConnected) return;
-  const now = Date.now(), hrs = (F.all || F.hours).filter(h => h.ms >= now - 3.6e6 && h.ms <= now + 24 * 3.6e6 && h.ecmwf && h.ecmwf.w != null);
-  if (!hrs.length) { el.textContent = 'No forecast here right now.'; return; }
-  const pt = d => d == null ? '' : PTS[Math.round(d / 22.5) % 16], when = ms => `${fmtD(ms)} ${fmtH(ms)}`, out = [];
-  const top = hrs.reduce((a, h) => h.ecmwf.w > a.ecmwf.w ? h : a), g = Math.max(...hrs.map(h => h.ecmwf.g ?? h.ecmwf.w));
-  out.push(`Next 24 hours: wind up to ${Math.round(top.ecmwf.w)} kn ${pt(top.ecmwf.d)} (${when(top.ms)}), gusts to ${Math.round(g)} kn (${fmName('ecmwf')}).`);
-  let bad = false;
-  if (p.warn) { const [a, b] = p.warn.from, inW = d => d != null && d >= a && d <= b;
-    const ws = hrs.filter(h => inW(h.ecmwf.d) && h.ecmwf.w >= 12);
-    if (ws.length) { const m = ws.reduce((x, h) => h.ecmwf.w > x.ecmwf.w ? h : x); bad = m.ecmwf.w >= 18;     // shown from 12 kn, in red from 18 kn
-      out.push(`${bad ? '⚠ ' : ''}${p.warn.dir[0].toUpperCase() + p.warn.dir.slice(1)} wind forecast: up to ${Math.round(m.ecmwf.w)} kn ${pt(m.ecmwf.d)} around ${when(m.ms)}. ${p.warn.why}.`); } }
-  if (featOk('waves')) { const wv = hrs.filter(h => h.wv && h.wv.h != null);
-    if (wv.length) { const m = wv.reduce((x, h) => h.wv.h > x.wv.h ? h : x);
-      out.push(`Waves offshore up to ${m.wv.h.toFixed(1)} m${m.wv.d != null ? ' from ' + pt(m.wv.d) : ''}${m.wv.p ? `, ${Math.round(m.wv.p)} s` : ''} (${when(m.ms)}); the bar itself can be bigger.`); } }
-  const tide = plBarTide(p.ll, now); if (tide) out.push(tide);
-  el.className = 'plMsg' + (bad ? ' bad' : ''); el.innerHTML = out.map(esc).join('<br>');
+const plArrow = d => d == null ? '' : `<svg viewBox="0 0 24 24" style="transform:rotate(${Math.round(d + 180)}deg)"><path d="M12 3v18M6 9l6-6 6 6" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// the next 24 hours at a barway: wind and gusts, a wind MAST warns about, waves offshore, the tide (facts, never a verdict)
+async function plBarFc(p, body) {
+  const tiles = body.querySelector('#plBarT'), msg = body.querySelector('#plFc'), now = Date.now();
+  const td = plTideNext(p.ll, now), t = [];
+  if (td) { const fall = td.fall, hw = td.turns.find(x => x.hi);
+    t.push(plTile('TIDE', `${fall ? '▼' : '▲'}<small>${fall ? 'falling' : 'rising'}</small>`, `turns ${fmtH(td.turns[0].t)}`, fall ? 'warn' : ''));
+    t.push(hw ? plTile('HIGH WATER', fmtH(hw.t), fmtD(hw.t)) : plTile('HIGH WATER', '–', ''));
+    plCurveDraw(body.querySelector('#plCurve'), td, now);
+  } else t.push(plTile('TIDE', '–', 'no tide model here'));
+  let F = null; try { F = await pointForecast(p.ll); } catch (e) {}
+  if (!body.isConnected) return;
+  const hrs = F ? (F.all || F.hours).filter(h => h.ms >= now - 3.6e6 && h.ms <= now + 24 * 3.6e6 && h.ecmwf && h.ecmwf.w != null) : [];
+  if (hrs.length) {
+    const top = hrs.reduce((a, h) => h.ecmwf.w > a.ecmwf.w ? h : a), g = Math.max(...hrs.map(h => h.ecmwf.g ?? h.ecmwf.w));
+    t.push(plTile('WIND', `${plArrow(top.ecmwf.d)}${Math.round(top.ecmwf.w)}<small>kn</small>`, `${top.ecmwf.d != null ? PTS[Math.round(top.ecmwf.d / 22.5) % 16] + ' · ' : ''}gusts ${Math.round(g)} · ${fmtH(top.ms)}`));
+    if (featOk('waves')) { const wv = hrs.filter(h => h.wv && h.wv.h != null);
+      if (wv.length) { const m = wv.reduce((x, h) => h.wv.h > x.wv.h ? h : x);
+        t.push(plTile('WAVES', `${m.wv.h.toFixed(1)}<small>m</small>`, `${m.wv.d != null ? PTS[Math.round(m.wv.d / 22.5) % 16] + ' · ' : ''}${m.wv.p ? Math.round(m.wv.p) + ' s · ' : ''}offshore`)); } }
+    if (p.warn) { const [a, b] = p.warn.from, inW = d => d != null && d >= a && d <= b, ws = hrs.filter(h => inW(h.ecmwf.d) && h.ecmwf.w >= 12);
+      if (ws.length) { const m = ws.reduce((x, h) => h.ecmwf.w > x.ecmwf.w ? h : x);
+        msg.hidden = false; msg.className = 'plMsg' + (m.ecmwf.w >= 18 ? ' bad' : '');
+        msg.textContent = `${m.ecmwf.w >= 18 ? '⚠ ' : ''}${p.warn.dir[0].toUpperCase() + p.warn.dir.slice(1)} wind up to ${Math.round(m.ecmwf.w)} kn around ${fmtD(m.ms)} ${fmtH(m.ms)}: ${p.warn.why}.`; } }
+  } else t.push(plTile('WIND', '–', F ? 'no forecast' : 'offline?'));
+  tiles.innerHTML = t.join('');
 }
-function plBarTide(ll, now) {          // falling or rising now, the next turn and the next high water, from the statewide tide model
+function plTideNext(ll, now) {          // the next 26 hours of tide here (statewide model): the curve, falling or rising now, the turns
   if (typeof tasEta !== 'function' || !TT?.h) return null;
   const st = 10 * 6e4, e = []; for (let t = now; t <= now + 26 * 3.6e6; t += st) { const v = tasEta(ll[0], ll[1], t); if (v == null) return null; e.push([t, v]); }
-  const turns = []; for (let i = 1; i < e.length - 1; i++) if ((e[i][1] - e[i - 1][1]) * (e[i + 1][1] - e[i][1]) <= 0 && e[i][1] !== e[i - 1][1]) turns.push({ t: e[i][0], hi: e[i][1] > e[i - 1][1] });
+  const turns = []; for (let i = 1; i < e.length - 1; i++) if ((e[i][1] - e[i - 1][1]) * (e[i + 1][1] - e[i][1]) <= 0 && e[i][1] !== e[i - 1][1]) turns.push({ t: e[i][0], hi: e[i][1] > e[i - 1][1], v: e[i][1] });
   if (!turns.length) return null;
-  const fall = e[1][1] < e[0][1], hw = turns.find(x => x.hi);
-  return `Tide: ${fall ? 'falling (ebb) now' : 'rising (flood) now'}, turning about ${fmtH(turns[0].t)}` + (hw ? `; next high water about ${fmtD(hw.t)} ${fmtH(hw.t)}` : '') + ' (statewide tide model).';
+  return { e, turns, fall: e[1][1] < e[0][1] };
+}
+// the tide for the next 12 hours, with the last 3 hours of each flood up to high water shaded (MAST: the ebb makes a bar more dangerous)
+function plCurveDraw(el, td, now) {
+  if (!el) return; const H = 12 * 3.6e6, pts = td.e.filter(([t]) => t <= now + H); if (pts.length < 4) return;
+  el.hidden = false; el.innerHTML = '<svg></svg>';
+  const W = Math.max(200, Math.round(el.querySelector('svg').getBoundingClientRect().width || 280)), Ht = 84, vs = pts.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs), sp = Math.max(.1, hi - lo);
+  const X = t => (t - now) / H * W, Y = v => 16 + (hi - v) / sp * (Ht - 32);
+  const line = pts.map(([t, v], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+  let shade = '';
+  for (const hw of td.turns.filter(x => x.hi && x.t <= now + H + 3.6e6)) {
+    const a = Math.max(now, hw.t - 3 * 3.6e6), b = Math.min(now + H, hw.t); if (b <= a) continue;
+    const seg = pts.filter(([t]) => t >= a && t <= b); if (seg.length < 2) continue;
+    shade += `<path d="M${X(a).toFixed(1)},${Ht}${seg.map(([t, v]) => `L${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join('')}L${X(b).toFixed(1)},${Ht}Z" fill="rgba(87,194,255,.32)"/>`;
+  }
+  const labs = td.turns.filter(x => x.t <= now + H).map(x => `<text x="${Math.min(W - 18, Math.max(18, X(x.t))).toFixed(1)}" y="${x.hi ? Y(x.v) - 5 : Y(x.v) + 14}" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">${x.hi ? 'HW' : 'LW'} ${fmtH(x.t)}</text>`).join('');
+  el.innerHTML = `<div class="gh"><span>TIDE · NEXT 12 HOURS</span><span>${(hi - lo).toFixed(1)} m range</span></div>`
+    + `<svg viewBox="0 0 ${W} ${Ht}" style="color:var(--mute)">${shade}<path d="${line}" fill="none" stroke="#57c2ff" stroke-width="2"/><line x1="1" y1="0" x2="1" y2="${Ht}" stroke="var(--sig)" stroke-width="2"/>${labs}</svg>`
+    + `<div class="cap">Now at left. Shaded: the last 3 hours of the flood up to high water (MAST: the ebb makes a bar more dangerous).</div>`;
+  el.hidden = false;
 }
 // the next 24 hours of forecast wind at the mooring against its wind rating (gusts count: the rating is the most it is built for)
 async function plFcCheck(p, el) {
-  let F; try { F = await pointForecast(p.ll); } catch (e) { el.textContent = 'No forecast here right now (offline?).'; return; }
+  let F; try { F = await pointForecast(p.ll); } catch (e) { el.querySelector('.gh span:last-child').textContent = 'no forecast (offline?)'; return; }
   if (!el.isConnected) return;
   const now = Date.now(), hrs = (F.all || F.hours).filter(h => h.ms >= now - 3.6e6 && h.ms <= now + 24 * 3.6e6 && h.ecmwf && h.ecmwf.w != null);
-  if (!hrs.length) { el.textContent = 'No forecast here right now.'; return; }
-  const top = hrs.reduce((a, h) => (h.ecmwf.g ?? h.ecmwf.w) > (a.ecmwf.g ?? a.ecmwf.w) ? h : a), w = Math.max(...hrs.map(h => h.ecmwf.w)), g = top.ecmwf.g ?? w;
-  const when = `${fmtD(top.ms)} ${fmtH(top.ms)}`;
-  if (w > p.wind) { el.className = 'plMsg bad'; el.textContent = `⚠ Forecast wind up to ${Math.round(w)} kn here in the next 24 hours, above this mooring's ${p.wind} kn rating (${fmName('ecmwf')}).`; }
-  else if (g > p.wind) { el.className = 'plMsg bad'; el.textContent = `⚠ Gusts to ${Math.round(g)} kn forecast here (${when}), above this mooring's ${p.wind} kn rating (${fmName('ecmwf')}).`; }
-  else el.textContent = `Next 24 hours: wind up to ${Math.round(w)} kn, gusts ${Math.round(g)} kn, within this mooring's ${p.wind} kn rating (${fmName('ecmwf')}).`;
+  if (!hrs.length) { el.querySelector('.gh span:last-child').textContent = 'no forecast here'; return; }
+  const w = Math.max(...hrs.map(h => h.ecmwf.w)), g = Math.max(...hrs.map(h => h.ecmwf.g ?? h.ecmwf.w)), top = Math.max(p.wind, g) * 1.15;
+  const st = g > p.wind ? 'over' : g > p.wind * .75 ? 'near' : 'ok', pc = v => Math.min(100, v / top * 100).toFixed(1) + '%';
+  el.className = 'plGauge ' + st;
+  el.innerHTML = `<div class="gh"><span>NEXT 24 HOURS</span><span>${st === 'over' ? '⚠ above the rating' : st === 'near' ? 'close to the rating' : 'well inside the rating'}</span></div>`
+    + `<div class="gb"><div class="gw" style="width:${pc(w)}"></div><div class="gg" style="left:${pc(g)}" title="gusts"></div><div class="gr" style="left:${pc(p.wind)}" title="rating"></div></div>`
+    + `<div class="gt"><span>wind ${Math.round(w)} kn · gusts ${Math.round(g)} kn</span><span>rated ${p.wind} kn · ${fmName('ecmwf')}</span></div>`;
+}
+// (1.114.0) how many notes each place has (one small request when the list is drawn), for the chips in the list
+async function plCounts() {
+  if (PL.counts || PL.countsBusy || typeof NA === 'undefined' || !NA.user()) return; PL.countsBusy = true;
+  try { const rows = await NA.db('places_notes?select=place&limit=5000'); PL.counts = {}; for (const r of rows || []) PL.counts[r.place] = (PL.counts[r.place] || 0) + 1; plRender(); }
+  catch (e) {} PL.countsBusy = false;
 }
 // ----- notes: read and written by signed-in accounts with Nornir Sea access (free in the beta); each shows first name, the first
 // letter of the last name and the date. Three reports from different people hide a note until Nornir looks at it.
@@ -4681,7 +4780,8 @@ $('nPost').onclick = async () => {
     }
     try { await NA.db('places_notes', { method: 'POST', body: ph ? { place: p.id, body: t, photo: ph } : { place: p.id, body: t }, prefer: 'return=minimal' }); }
     catch (e) { if (ph) NA.remove('places-photos/' + ph).catch(() => {}); throw e; }
-    $('noteDlg').close(); if (NOTE.done) NOTE.done(); else if (PL.open === p.id) plRender();
+    $('noteDlg').close(); if (PL.counts) PL.counts[p.id] = (PL.counts[p.id] || 0) + 1;
+    if (NOTE.done) NOTE.done(); else if (PL.open === p.id) plRender();
     toast('Note posted for ' + p.name);
   } catch (e) { nSay(e.message); btn.disabled = false; btn.textContent = 'Post public note'; }
 };
