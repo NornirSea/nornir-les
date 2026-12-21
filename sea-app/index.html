@@ -658,7 +658,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plPhRow .btn{margin-top:0}.plPhPrev{position:relative}.plPhPrev img{display:block;height:64px;border-radius:7px}
 .plPhPrev button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink);color:var(--panel);font:700 13px var(--num);cursor:pointer}
 .noteDlg{width:min(94vw,440px)}.nWho{margin:0 0 8px;font:600 13.5px var(--num);letter-spacing:.03em;color:var(--sig)}
-.nBoat{display:grid;grid-template-columns:auto 1fr 82px;gap:6px;margin-top:6px;align-items:stretch}.nBoat .seg{padding:3px}.nBoat .seg button{min-height:34px;padding:0 10px;font-size:14px}
+
 .noteDlg input,.noteDlg textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font:15px var(--txt);color:var(--ink);-webkit-user-select:text;user-select:text}
 .noteDlg textarea{min-height:96px;resize:vertical;margin-top:8px}.nPost{width:100%;margin-top:10px}
 .plHead{font:600 12.5px var(--num);letter-spacing:.03em;color:var(--mute);margin-bottom:4px}.plHead b{color:var(--ink);font-weight:700}
@@ -779,8 +779,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <div class="acctHead"><h2 id="noteTitle">Add a note</h2><button class="acctX" id="noteX" type="button" aria-label="Close">✕</button></div>
   <p class="nWho" id="nWho"></p>
   <div class="plName" id="nName" hidden><input id="nFirst" maxlength="40" placeholder="First name" aria-label="First name" autocomplete="given-name"><input id="nLast" maxlength="40" placeholder="Last name" aria-label="Last name" autocomplete="family-name"></div>
-  <div class="nBoat"><div class="seg pills" id="nKind" role="group" aria-label="Sail or motor"><button type="button" data-kind="sail" aria-pressed="true">SV</button><button type="button" data-kind="motor" aria-pressed="false">MV</button></div>
-    <input id="nBoat" maxlength="40" placeholder="Boat name" aria-label="Boat name"><input id="nDraft" inputmode="decimal" maxlength="5" placeholder="Draft m" aria-label="Draft in metres"></div>
+  <p class="src" id="nBoatNote" style="margin:-4px 0 4px"></p>
   <textarea id="nBody" maxlength="1000" aria-label="Your note"></textarea>
   <div class="plPhRow"><label class="btn" style="cursor:pointer">Add a photo<input type="file" accept="image/*" id="nPhoto" hidden></label><span class="plPhPrev" id="nPrev" hidden><img alt="Your photo"><button type="button" id="nPhX" aria-label="Remove photo">✕</button></span></div>
   <p class="note bad" id="nErr" role="alert" hidden></p>
@@ -1115,7 +1114,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.113.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.113.1', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4627,7 +4626,7 @@ async function plNotes(p, el, again) {
       await NA.db(`places_notes?id=eq.${encodeURIComponent(nd.dataset.n)}`, { method: 'DELETE' }); plNotes(p, el, true); } catch (e) { say(e.message); b.disabled = false; } };
 }
 // (1.113.0) who wrote a note: "Juri M. · SV Nornir · 1.6 m draft · 21 Dec 2026"
-function plWho(r) { return [`<b>${esc(r.author)}</b>`, r.boat ? esc(r.boat) : '', r.draft != null ? `${(+r.draft).toFixed(1)} m draft` : '', fmtNoteDay(Date.parse(r.created_at))].filter(Boolean).join(' · '); }
+function plWho(r) { return [`<b>${esc(r.author)}</b>`, r.boat ? esc(r.boat) : '', +r.draft > 0 ? `${(+r.draft).toFixed(1)} m draft` : '', fmtNoteDay(Date.parse(r.created_at))].filter(Boolean).join(' · '); }
 // (1.113.0) the note box: a window over the map (from the place's box on the map or its Places panel), not the long list
 const NOTE = { p: null, done: null, photo: null };
 async function plNoteDlg(p, done) {
@@ -4635,46 +4634,41 @@ async function plNoteDlg(p, done) {
   NOTE.p = p; NOTE.done = done || null; NOTE.photo = null;
   $('noteTitle').textContent = 'Note for ' + p.name; $('nBody').value = ''; $('nPrev').hidden = true; nSay('');
   $('nBody').placeholder = p.layer === 'club' ? 'Berths, welcome, food, fuel, what has changed…' : p.layer === 'bar' ? 'How the bar looked, depth, where it broke, tide and wind when you crossed…' : 'Holding, swell, the state of the buoy, what has changed…';
-  $('nBoat').value = $('bName').value || ''; $('nDraft').value = $('bDraft').value || ''; nKind($('bKind').value || 'sail');
   $('nPost').disabled = false; $('nPost').textContent = 'Post public note';
   const d = $('noteDlg'); if (!d.open) d.showModal();
   const m = await plMe(); const named = !!(m && m.first_name && m.last_name);
   $('nName').hidden = named; if (named) { $('nFirst').value = m.first_name; $('nLast').value = m.last_name; }
-  if (m) { if (!$('nBoat').value && m.boat_name) $('nBoat').value = m.boat_name; if (!$('nDraft').value && m.boat_draft) $('nDraft').value = m.boat_draft; if (!store('bKind') && m.boat_kind) nKind(m.boat_kind); }
   nWho();
-  if (!PHONE.matches) setTimeout(() => (named && $('nBoat').value ? $('nBody') : named ? $('nBoat') : $('nFirst')).focus(), 50);
+  if (!PHONE.matches) setTimeout(() => (named ? $('nBody') : $('nFirst')).focus(), 50);
 }
-function nKind(k) { for (const b of $('nKind').children) b.setAttribute('aria-pressed', b.dataset.kind === k); nWho(); }
-const nKindV = () => $('nKind').querySelector('[aria-pressed=true]')?.dataset.kind || 'sail';
+// (1.113.1) the boat on a note comes from Boat settings: "SV Nornir · 1.6 m draft", or nothing when there's no boat name
+function nBoatNow() { const b = $('bName').value.trim(), dr = parseFloat(($('bDraft').value || '').replace(',', '.'));
+  return { name: b, kind: $('bKind').value === 'motor' ? 'motor' : 'sail', draft: b && dr > 0 && dr < 15 ? dr.toFixed(2).replace(/\.?0+$/, '') : '' }; }
 function nSay(t) { $('nErr').textContent = t || ''; $('nErr').hidden = !t; }
 function nWho() {
-  const f = $('nFirst').value.trim(), l = $('nLast').value.trim(), b = $('nBoat').value.trim(), dr = parseFloat($('nDraft').value.replace(',', '.'));
-  $('nWho').textContent = [f ? f + (l ? ' ' + l[0].toUpperCase() + '.' : '') : 'Your name', b ? (nKindV() === 'motor' ? 'MV ' : 'SV ') + b : 'your boat',
-    dr > 0 ? dr.toFixed(1) + ' m draft' : 'draft', fmtNoteDay(Date.now())].join(' · ');
+  const f = $('nFirst').value.trim(), l = $('nLast').value.trim(), bt = nBoatNow();
+  $('nWho').textContent = [f ? f + (l ? ' ' + l[0].toUpperCase() + '.' : '') : 'Your name', bt.name ? (bt.kind === 'motor' ? 'MV ' : 'SV ') + bt.name : '',
+    bt.draft ? (+bt.draft).toFixed(1) + ' m draft' : '', fmtNoteDay(Date.now())].filter(Boolean).join(' · ');
+  $('nBoatNote').textContent = bt.name ? 'Boat details from Boat settings.' : 'Add your boat in Boat settings and it shows on your notes.';
 }
-for (const id of ['nFirst', 'nLast', 'nBoat', 'nDraft']) $(id).addEventListener('input', nWho);
-for (const b of $('nKind').children) b.onclick = () => nKind(b.dataset.kind);
+for (const id of ['nFirst', 'nLast']) $(id).addEventListener('input', nWho);
 $('noteX').onclick = () => $('noteDlg').close();
 $('nPhoto').onchange = async () => { const f = $('nPhoto').files && $('nPhoto').files[0]; $('nPhoto').value = ''; if (!f) return; nSay('');
   try { NOTE.photo = await plShrink(f); $('nPrev').querySelector('img').src = URL.createObjectURL(NOTE.photo); $('nPrev').hidden = false; }
   catch (e) { NOTE.photo = null; $('nPrev').hidden = true; nSay("That photo couldn't be read. Try a JPEG or a screenshot of it."); } };
 $('nPhX').onclick = () => { NOTE.photo = null; $('nPrev').hidden = true; };
 $('nPost').onclick = async () => {
-  const p = NOTE.p, t = $('nBody').value.trim(), f = $('nFirst').value.trim(), l = $('nLast').value.trim(), b = $('nBoat').value.trim(), k = nKindV();
-  const dr = parseFloat($('nDraft').value.replace(',', '.')), btn = $('nPost'); nSay('');
+  const p = NOTE.p, t = $('nBody').value.trim(), f = $('nFirst').value.trim(), l = $('nLast').value.trim(), bt = nBoatNow(), btn = $('nPost'); nSay('');
   if (!p) return;
   if (!f || !l) { nSay('Add your first and last name. Only the first letter of your last name is shown.'); return; }
-  if (!b) { nSay('Add your boat name.'); return; }
-  if (!(dr > 0 && dr < 15)) { nSay('Add your draft in metres, for example 1.6.'); return; }
   if (!t) { nSay('Write your note first.'); return; }
   btn.disabled = true; btn.textContent = 'Posting…';
   try {
-    const m = await plMe(), ds = dr.toFixed(2).replace(/\.?0+$/, '');
-    if (!m || m.first_name !== f || m.last_name !== l || m.boat_name !== b || m.boat_kind !== k || String(m.boat_draft) !== ds) {
+    const m = await plMe();          // the account carries this device's boat, so the database signs the note with it
+    if (!m || m.first_name !== f || m.last_name !== l || (m.boat_name || '') !== bt.name || (m.boat_kind || 'sail') !== bt.kind || String(m.boat_draft || '') !== bt.draft) {
       if (!NA.saveMeta) throw new Error('The app has just updated: close and reopen it, then add your note.');
-      PL.me = await NA.saveMeta({ first_name: f, last_name: l, boat_name: b, boat_kind: k, boat_draft: ds });
+      PL.me = await NA.saveMeta({ first_name: f, last_name: l, boat_name: bt.name, boat_kind: bt.kind, boat_draft: bt.draft });
     }
-    $('bName').value = b; store('bName', b); $('bKind').value = k; store('bKind', k); $('bDraft').value = ds; store('bDraft', ds);
     let ph = null;
     if (NOTE.photo) {
       if (!NA.put) throw new Error('The app has just updated: close and reopen it, then add your note.');
