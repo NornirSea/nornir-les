@@ -660,7 +660,10 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .noteDlg{width:min(94vw,440px)}.nWho{margin:0 0 8px;font:600 13.5px var(--num);letter-spacing:.03em;color:var(--sig)}
 
 .noteDlg input,.noteDlg textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font:15px var(--txt);color:var(--ink);-webkit-user-select:text;user-select:text}
-.noteDlg textarea{min-height:96px;resize:vertical;margin-top:8px}.nPost{width:100%;margin-top:10px}
+.noteDlg textarea{min-height:110px;resize:vertical;padding-bottom:44px;display:block}
+.nBox{position:relative;margin-top:8px}.nCam{position:absolute;right:8px;bottom:8px;width:38px;height:38px;display:grid;place-items:center;border-radius:9px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);cursor:pointer}
+.nCam:hover{border-color:var(--sig)}.nCam svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round}
+.nCam.has{border-color:var(--sig);color:var(--sig)}.nPost{width:100%;margin-top:10px}
 .plHead{font:600 12.5px var(--num);letter-spacing:.03em;color:var(--mute);margin-bottom:4px}.plHead b{color:var(--ink);font-weight:700}
 .phDlg{padding:0;border:0;background:transparent;max-width:96vw;max-height:94dvh}.phDlg::backdrop{background:rgba(0,0,0,.85)}
 .phDlg img{display:block;max-width:96vw;max-height:90dvh;border-radius:8px}.phDlg button{position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font:700 18px var(--num);cursor:pointer}
@@ -780,8 +783,9 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <p class="nWho" id="nWho"></p>
   <div class="plName" id="nName" hidden><input id="nFirst" maxlength="40" placeholder="First name" aria-label="First name" autocomplete="given-name"><input id="nLast" maxlength="40" placeholder="Last name" aria-label="Last name" autocomplete="family-name"></div>
   <p class="src" id="nBoatNote" style="margin:-4px 0 4px"></p>
-  <textarea id="nBody" maxlength="1000" aria-label="Your note"></textarea>
-  <div class="plPhRow"><label class="btn" style="cursor:pointer">Add a photo<input type="file" accept="image/*" id="nPhoto" hidden></label><span class="plPhPrev" id="nPrev" hidden><img alt="Your photo"><button type="button" id="nPhX" aria-label="Remove photo">✕</button></span></div>
+  <div class="nBox"><textarea id="nBody" maxlength="1000" aria-label="Your note"></textarea>
+    <label class="nCam" title="Add a photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg><input type="file" accept="image/*" id="nPhoto" aria-label="Add a photo" hidden></label></div>
+  <div class="plPhRow"><span class="plPhPrev" id="nPrev" hidden><img alt="Your photo"><button type="button" id="nPhX" aria-label="Remove photo">✕</button></span></div>
   <p class="note bad" id="nErr" role="alert" hidden></p>
   <button class="btn on nPost" id="nPost" type="button">Post public note</button>
   <p class="src" style="margin:8px 0 0">Seen by other Nornir sailors. Notes are sailors' own experience, not checked by Nornir: always check your charts and the conditions.</p>
@@ -1114,7 +1118,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.113.1', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.113.2', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4632,7 +4636,7 @@ const NOTE = { p: null, done: null, photo: null };
 async function plNoteDlg(p, done) {
   if (typeof NA === 'undefined' || !NA.user()) { openAcct(); return; }
   NOTE.p = p; NOTE.done = done || null; NOTE.photo = null;
-  $('noteTitle').textContent = 'Note for ' + p.name; $('nBody').value = ''; $('nPrev').hidden = true; nSay('');
+  $('noteTitle').textContent = 'Note for ' + p.name; $('nBody').value = ''; $('nPrev').hidden = true; $('nPhoto').parentElement.classList.remove('has'); nSay('');
   $('nBody').placeholder = p.layer === 'club' ? 'Berths, welcome, food, fuel, what has changed…' : p.layer === 'bar' ? 'How the bar looked, depth, where it broke, tide and wind when you crossed…' : 'Holding, swell, the state of the buoy, what has changed…';
   $('nPost').disabled = false; $('nPost').textContent = 'Post public note';
   const d = $('noteDlg'); if (!d.open) d.showModal();
@@ -4654,9 +4658,9 @@ function nWho() {
 for (const id of ['nFirst', 'nLast']) $(id).addEventListener('input', nWho);
 $('noteX').onclick = () => $('noteDlg').close();
 $('nPhoto').onchange = async () => { const f = $('nPhoto').files && $('nPhoto').files[0]; $('nPhoto').value = ''; if (!f) return; nSay('');
-  try { NOTE.photo = await plShrink(f); $('nPrev').querySelector('img').src = URL.createObjectURL(NOTE.photo); $('nPrev').hidden = false; }
-  catch (e) { NOTE.photo = null; $('nPrev').hidden = true; nSay("That photo couldn't be read. Try a JPEG or a screenshot of it."); } };
-$('nPhX').onclick = () => { NOTE.photo = null; $('nPrev').hidden = true; };
+  try { NOTE.photo = await plShrink(f); $('nPrev').querySelector('img').src = URL.createObjectURL(NOTE.photo); $('nPrev').hidden = false; $('nPhoto').parentElement.classList.add('has'); }
+  catch (e) { NOTE.photo = null; $('nPrev').hidden = true; $('nPhoto').parentElement.classList.remove('has'); nSay("That photo couldn't be read. Try a JPEG or a screenshot of it."); } };
+$('nPhX').onclick = () => { NOTE.photo = null; $('nPrev').hidden = true; $('nPhoto').parentElement.classList.remove('has'); };
 $('nPost').onclick = async () => {
   const p = NOTE.p, t = $('nBody').value.trim(), f = $('nFirst').value.trim(), l = $('nLast').value.trim(), bt = nBoatNow(), btn = $('nPost'); nSay('');
   if (!p) return;
