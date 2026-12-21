@@ -487,6 +487,12 @@ html.night .vbuy{color:#0a0101}html.night .vlist{background:#140404!important;bo
 .acctX:hover,.acctX:focus-visible{border-color:var(--sig)}
 .tlMenu{display:none}
 .dmenu .ditem[hidden]{display:none}
+.instDlg{width:min(92vw,420px)}
+.inSteps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;counter-reset:st}
+.inSteps li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;font-size:15px;line-height:1.35;counter-increment:st}
+.inSteps li::before{content:counter(st);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--sig);color:#0b0f13;font:700 14px var(--num)}
+.inSteps svg{width:18px;height:18px;vertical-align:-3px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.inSteps b{font-weight:700}.instGo{width:100%;margin-top:12px}
 .tlDlg{width:min(92vw,420px)}.tlDlg .dmenu{padding:0;margin:0 -18px}.tlDlg .ditem{width:100%}
 #tlBoatBtn[aria-expanded=true] .dchev{transform:rotate(90deg)}
 #tlBoat .card{border:0;padding:4px 0 0;background:none}
@@ -729,6 +735,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 <aside class="drawer" id="drawer" aria-label="Menu">
   <div id="dBrand"></div>
   <nav class="dmenu">
+    <button class="ditem" data-go id="dInst" hidden><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>Install the app</button>
     <button class="ditem" data-go id="dAcct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Account</button>
     <a class="ditem cMail" href="mailto:hello@getnornir.com?subject=Nornir%20Sea"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>Get in touch</a>
     <a class="ditem cFb" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24"><path d="M14 8.5V7c0-.8.5-1.3 1.3-1.3H17V2.5h-2.6C11.6 2.5 10 4.2 10 7v1.5H7.5v3.3H10V21.5h4v-9.7h2.7l.4-3.3H14z"/></svg>Nornir on Facebook</a>
@@ -742,11 +749,19 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <div class="acctHead"><h2 id="tlTitle">Menu</h2><button class="acctX" id="tlX" type="button" aria-label="Close">✕</button></div>
   <nav class="dmenu">
     <button class="ditem" id="tlAcct" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="tlAcctT">Sign in</span></button>
+    <button class="ditem" id="tlInst" type="button" hidden><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>Install the app</button>
     <button class="ditem" id="tlBoatBtn" type="button" aria-expanded="false" aria-controls="tlBoat"><svg viewBox="0 0 24 24"><path d="M3 17h18l-2 4H5l-2-4zM12 3v13M12 4l7 10h-7"/></svg>Boat settings<i class="dchev" aria-hidden="true">›</i></button>
     <a class="ditem cMail" href="mailto:hello@getnornir.com?subject=Nornir%20Sea"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>Get in touch</a>
     <a class="ditem cFb" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24"><path d="M14 8.5V7c0-.8.5-1.3 1.3-1.3H17V2.5h-2.6C11.6 2.5 10 4.2 10 7v1.5H7.5v3.3H10V21.5h4v-9.7h2.7l.4-3.3H14z"/></svg>Nornir on Facebook</a>
   </nav>
   <div id="tlBoat" hidden></div>
+</dialog>
+<dialog id="instDlg" class="acctDlg instDlg" aria-labelledby="instTitle">
+  <div class="acctHead"><h2 id="instTitle">Install Nornir Sea</h2><button class="acctX" id="instX" type="button" aria-label="Close">✕</button></div>
+  <p class="note" style="margin-top:0">Add Nornir Sea to your Home Screen and it opens like any other app: full screen, its own icon, straight to the map, and the saved forecast still there with no signal.</p>
+  <div id="instBody"></div>
+  <p class="src" id="instNote" style="margin:10px 0 0">It's free and takes a few seconds. Nornir Sea will be in the App Store and Google Play later; this is the same app.</p>
+  <div class="row2" style="margin-top:12px"><button class="btn" id="instLater" type="button">Not now</button></div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="fmMenu" id="fmMenu" role="listbox" aria-label="Forecast model" hidden></div>
@@ -1074,7 +1089,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.110.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.111.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4812,6 +4827,55 @@ $('tlMenu').onclick = () => { const d = $('tlDlg'); if (!d.open) d.showModal(); 
 $('tlX').onclick = () => $('tlDlg').close();
 $('tlDlg').addEventListener('click', e => { if (e.target === $('tlDlg')) $('tlDlg').close(); });       // tap outside to close
 $('tlAcct').onclick = () => { $('tlDlg').close(); openAcct(); };
+// ---- Install the app (1.111.0, base account) ----
+// Nornir Sea is a web app: added to the Home Screen it opens full screen with its own icon (manifest.webmanifest, sw.js).
+// The menu has "Install the app" while it's open in a browser; phones and tablets see the steps once on their own, a little
+// after the app opens. Android and desktop Chrome / Edge get an Install button (the browser's own prompt); iPhone and iPad
+// get the Share > Add to Home Screen steps, as Apple has no install prompt.
+var INST = { ev: null };
+const isApp = () => !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+function instKind() {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) return /CriOS|FxiOS|EdgiOS/.test(ua) ? 'iosOther' : 'ios';
+  if (/Android/.test(ua)) return 'android';
+  if (/Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua)) return 'macSafari';
+  return 'desktop';
+}
+const SHARE_I = '<svg viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+const DOTS_I = '<svg viewBox="0 0 24 24" aria-label="menu"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></svg>';
+function instSteps() {
+  const k = instKind(), ipad = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const li = a => '<ol class="inSteps">' + a.map(t => `<li><span>${t}</span></li>`).join('') + '</ol>';
+  if (k === 'ios') return li([`Tap the <b>Share</b> button ${SHARE_I} ${ipad ? 'at the top of Safari' : 'at the bottom of Safari'} (on newer iPhones, tap <b>•••</b> first, then <b>Share</b>).`,
+    'Scroll down and tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b>, then open Nornir Sea from its icon on your Home Screen.']);
+  if (k === 'iosOther') return li([`Tap the <b>Share</b> button ${SHARE_I} in the address bar.`, 'Tap <b>Add to Home Screen</b>, then <b>Add</b>.',
+    "Don't see it? Open getnornir.com/sea/app in <b>Safari</b> and add it from there."]);
+  if (INST.ev) return '<button class="btn on instGo" id="instGo" type="button">Install Nornir Sea</button>';
+  if (k === 'android') return li([`Tap the browser menu ${DOTS_I} at the top right.`, 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).',
+    'Tap <b>Install</b>, then open Nornir Sea from its icon.']);
+  if (k === 'macSafari') return li(['In the menu bar, choose <b>File</b> › <b>Add to Dock</b>.', 'Click <b>Add</b>. Nornir Sea opens in its own window from the Dock.']);
+  return li([`In Chrome or Edge, click the install icon at the right of the address bar, or open the menu ${DOTS_I}.`,
+    'Choose <b>Install Nornir Sea</b> (in Chrome: <b>Cast, save and share</b> › <b>Install page as app</b>).', 'Nornir Sea opens in its own window, with a Dock or taskbar icon.']);
+}
+function instOpen() {
+  if (isApp()) return; store('instSeen', 1);
+  $('instBody').innerHTML = instSteps();
+  const go = $('instGo'); if (go) go.onclick = async () => { const e = INST.ev; if (!e) return; INST.ev = null; e.prompt();
+    try { const r = await e.userChoice; if (r && r.outcome === 'accepted') $('instDlg').close(); } catch (er) {} instUI(); };
+  const d = $('instDlg'); if (!d.open) d.showModal();
+}
+function instUI() { const show = !isApp(); $('dInst').hidden = !show; $('tlInst').hidden = !show; }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.ev = e; if ($('instDlg').open) instOpen(); });
+addEventListener('appinstalled', () => { INST.ev = null; store('instSeen', 1); if ($('instDlg').open) $('instDlg').close(); instUI(); });
+$('dInst').onclick = instOpen; $('tlInst').onclick = () => { $('tlDlg').close(); instOpen(); };
+$('instX').onclick = $('instLater').onclick = () => $('instDlg').close();
+$('instDlg').addEventListener('click', e => { if (e.target === $('instDlg')) $('instDlg').close(); });
+instUI();
+// once, on a phone or tablet in the browser, 20 s after opening, when nothing else is open
+if (!isApp() && !store('instSeen') && /iOS|ios|android/i.test(instKind())) setTimeout(function again() {
+  if (store('instSeen') || isApp()) return;
+  if (document.querySelector('dialog[open]') || document.body.classList.contains('measuring')) { setTimeout(again, 15000); return; }
+  instOpen(); }, 20000);
 $('tlBoatBtn').onclick = () => { const o = $('tlBoat').hidden; $('tlBoat').hidden = !o; $('tlBoatBtn').setAttribute('aria-expanded', o); };
 function acctPanel() {
   const u = NA.user(), ab = $('acctBtn');
