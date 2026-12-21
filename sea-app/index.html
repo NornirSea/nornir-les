@@ -990,7 +990,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.103.2', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.103.3', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3847,7 +3847,7 @@ const LAYERS = [                    // (1.102.1) the kinds, in the order listed:
   { group: 'SERVICES', items: [{ id: 'fuel', name: 'Bunkering', soon: true }] },
   { group: 'CLUBS', items: [{ id: 'club', name: 'Yacht and sailing clubs', icon: 'icons/yacht-club.svg' }] },
 ];
-const LAYER = Object.fromEntries(LAYERS.flatMap(g => g.items).map(l => [l.id, l]));
+const LAYER = Object.fromEntries(LAYERS.flatMap(g => g.items).map(l => [l.id, l.icon ? Object.assign(l, { icon: l.icon + '?v=' + APP_VERSION }) : l]));   // (1.103.3) versioned, so a redrawn icon reaches devices
 const PL = { on: new Set(store('plLayers') || ['moor']), exp: new Set(), open: null, notes: new Map(), me: undefined, fc: new Map() };
 const plAll = () => PLACES.filter(p => PL.on.has(p.layer));
 const plFind = id => PLACES.find(p => p.id === id);
