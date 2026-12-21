@@ -636,7 +636,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plItem>summary b{font:600 16px var(--num);letter-spacing:.02em;flex:1}
 .plItem>summary::after{content:'›';color:var(--mute);font-size:20px;transition:transform .15s}
 .plItem[open]>summary::after{transform:rotate(90deg)}
-.plItem[open]{padding-bottom:10px}.plBody{animation:svDrop .18s ease-out;padding:0 2px}
+.plItem[open]{padding-bottom:10px;background:rgba(255,122,26,.07);box-shadow:inset 3px 0 0 var(--sig);border-radius:8px;padding-left:8px;padding-right:6px}
+.plItem[open]>summary b{color:var(--sig)}.plBody{animation:svDrop .18s ease-out;padding:0 2px}
 .plWarn{color:var(--sig);font:600 13px var(--num);letter-spacing:.02em}
 .plRow{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:3px 0}.plRow span:first-child{color:var(--mute)}
 .plRules{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--ink)}.plRules li{margin:2px 0}
@@ -1153,7 +1154,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.114.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.114.1', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4496,7 +4497,7 @@ function plRender() {
     for (const p of g.ps) { const warn = plLenMsg(p);
       if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg.toUpperCase())}</div>`; }
       const nc = PL.counts && PL.counts[p.id], chips = (p.layer === 'moor' ? `<span>${p.len} m</span><span>${p.wind} kn</span>` : '') + (nc ? `<span class="n">${IC.note}${nc}</span>` : '');
-      html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.layer === 'moor' ? p.name.replace(/^MAST Mooring /, '') : p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}<span class="plRowChips">${chips}</span></summary><div class="plBody"></div></details>`; }
+      html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.layer === 'moor' ? p.name.replace(/^MAST Mooring /, 'MAST ') : p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}<span class="plRowChips">${chips}</span></summary><div class="plBody"></div></details>`; }
     html += '</details>';
   }
   $('plList').innerHTML = html; plCounts();
@@ -4570,14 +4571,13 @@ function plMoorBody(d) {
   let fit = '';
   if (b.len != null) { const max = b.multi ? p.multi : p.len, bn = ($('bName')?.value || '').trim(), who = bn ? ($('bKind')?.value === 'motor' ? 'MV ' : 'SV ') + esc(bn) : `your ${b.len} m boat`;
     fit = b.len > max ? `<span class="plFit no">✕ Too long: ${who} is ${b.len} m, the limit is ${max} m</span>` : `<span class="plFit ok">✓ Fits ${who}</span>`; }
-  body.innerHTML = `<div class="plSub">${esc(p.region.toUpperCase())} · MAST PUBLIC MOORING</div>` + fit
+  body.innerHTML = fit
     + `<div class="plTiles">${plTile('BOATS', `${p.len}<small>m</small>`, p.len === p.multi ? 'mono or multi' : `${p.multi} m multihull`)}`
     + plTile('RATED', `${p.wind}<small>kn</small>`, 'with gusts')
     + plTile('STAY', `4<small>h</small>`, 'or overnight')
     + (p.depth ? plTile('DEPTH', `${p.depth.toFixed(1)}<small>m</small>`, 'at low tide') : '') + `</div>`
     + `<div class="plGauge" id="plFc"><div class="gh"><span>NEXT 24 HOURS</span><span>checking the forecast…</span></div><div class="gb"></div></div>`
     + `<div class="plChips">${p.shallow ? plChip('draft', 'Shallow draft only', true) : ''}${plChip('nobook', "Can't be booked")}${plChip('moon', 'Overnight to 9 am')}${plChip('noraft', 'No rafting')}${plChip('rope', 'Protect the head rope')}${plChip('warn', 'Own risk')}</div>`
-    + `<div class="plPos">${esc(p.pos)}</div>`
     + plActs(p)
     + plInfo(`From MAST's list of public cruising moorings: check <a href="${MAST_URL}" target="_blank" rel="noopener">their page</a> for the latest. Yellow or orange buoy; up to 4 hours in the day, or pick it up after 1 pm and stay until 9 am. Keep a close watch on the boat in bad weather. Report a fault to MAST on 1300 135 513 or admin@mast.tas.gov.au.`)
     + plNotesBox();
