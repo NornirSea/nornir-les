@@ -183,8 +183,13 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .wwarn b{color:var(--wc);font-family:'Barlow Condensed',sans-serif;font-size:14px;letter-spacing:.02em}
 .wwarn .wh{opacity:.75}
 .wwarn a,.wwarn button{color:var(--wc);text-decoration:none;font:inherit;font-weight:600;background:none;border:0;padding:0;cursor:pointer;text-align:left}
-.dirRow{justify-content:space-between}
-.dirDial{flex:0 0 112px;width:112px;height:112px;touch-action:none;cursor:grab;border-radius:50%;outline:none}
+.mcGrid{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px;align-items:start;margin-top:2px}
+.mcGrid .lbl{margin-bottom:6px}.mcGrid .src{margin-top:5px;line-height:1.3}
+.mcR{display:flex;flex-direction:column;align-items:center}.mcR .lbl{align-self:stretch;justify-content:center}.mcR .src{text-align:center}
+.seg.pills.hVert{grid-auto-flow:row;grid-auto-rows:1fr}.tp .seg.hVert button{min-height:30px}
+.dirVal{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font:700 17px/1 var(--num);font-variant-numeric:tabular-nums}
+.dirVal small{font:600 11px/1.2 var(--num);color:var(--mute)}
+.dirDial{position:relative;flex:0 0 112px;width:112px;height:112px;touch-action:none;cursor:grab;border-radius:50%;outline:none}
 .dirDial:focus-visible{box-shadow:0 0 0 2px var(--sig)}
 .dirDial svg{width:100%;height:100%;overflow:visible}
 .dirDial .dRing{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.28);stroke-width:1.5}
@@ -791,12 +796,16 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <p class="src" id="fwNote" style="margin:6px 0 0" hidden></p>
         <div id="windVenue">
         <div class="mcTitle">MANUAL CONTROLS</div>
-        <div class="lbl">HEIGHT <span>above the water or ground</span></div>
-        <div class="seg pills" id="hts"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
+        <div class="mcGrid">
+          <div class="mcL"><div class="lbl">HEIGHT</div>
+            <div class="seg pills hVert" id="hts"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
+            <div class="src">above the water or ground</div></div>
+          <div class="mcR"><div class="lbl">WIND DIRECTION</div>
+            <div class="dirDial" id="dirDial" role="slider" tabindex="0" aria-label="Wind direction in degrees (where the wind comes from): drag round the circle or use the arrow keys" aria-valuemin="0" aria-valuemax="359"><svg viewBox="-56 -56 112 112" aria-hidden="true"><circle class="dRing" r="42"/><g id="dTicks"></g><g id="dCases"></g><g id="dHand"><line class="dArr" x1="0" y1="-42" x2="0" y2="-26"/><path class="dArr" d="M-5 -32 0 -26 5 -32"/><circle class="dKnob" cy="-42" r="7"/></g></svg><div class="dirVal" id="dirv">–</div></div><input type="range" id="mdir" min="0" max="359" step="1" value="292" hidden aria-hidden="true" tabindex="-1">
+            <div class="src" id="caseNote"></div></div>
+        </div>
         <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
         <label class="tog">Model follows forecast<input type="checkbox" id="follow"></label>
-        <div class="lbl">WIND DIRECTION <span id="caseNote"></span></div>
-        <div class="row dirRow"><div class="big" id="dirv">–</div><div class="dirDial" id="dirDial" role="slider" tabindex="0" aria-label="Wind direction in degrees (where the wind comes from): drag round the circle or use the arrow keys" aria-valuemin="0" aria-valuemax="359"><svg viewBox="-56 -56 112 112" aria-hidden="true"><circle class="dRing" r="42"/><g id="dTicks"></g><g id="dCases"></g><g id="dHand"><line class="dArr" x1="0" y1="-42" x2="0" y2="-12"/><path class="dArr" d="M-6 -20 0 -12 6 -20"/><circle class="dKnob" cy="-42" r="7"/></g></svg></div><input type="range" id="mdir" min="0" max="359" step="1" value="292" hidden aria-hidden="true" tabindex="-1"></div>
         <div class="lbl" id="refLbl">WIND SPEED <span>inflow wind, 10 m</span></div>
         <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Inflow wind in knots"></div>
         <p class="note" id="localNote" hidden></p>
@@ -1019,7 +1028,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.106.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.106.1', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1423,7 +1432,7 @@ function driveDir(v, ms, user) {
   if (follow) { const nc = nearestCase(v.d, v.w, ms); if (nc && nc[0] === 'SE_SEABREEZE' && nc[1] <= 22.5) k = 'SE_SEABREEZE'; }
   k = k || dirCase(d);
   if (k && k !== S.cur) setCase(k, user, user);
-  $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}<small>° ${pt(d)}</small>`; dialDraw(d);
+  $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}°<small>${pt(d)}</small>`; dialDraw(d);   // (1.106.1) shown in the middle of the dial
   const what = k ? (C[k]?.mix ? `a blend of the ${caseLabel(C[k].mix[0])} and ${caseLabel(C[k].mix[1])} models` : `the ${caseLabel(k)} model`) : '';
   $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: ${FCP ? 'the venue ' : ''}forecast` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HT()} m.`
     : `No model within 22.5° of ${d3(d)}°, so the map stays on ${caseLabel(S.cur)}.`;
@@ -3644,7 +3653,7 @@ function setCase(name, user, keepFlow) { if (!D) return;
   if (!C[name]) { if (D.wf && D.wfRuns.some(x => 'WF' + Math.round(x.r.direction) === name)) wfLater(name, user, keepFlow); return; }
   WFWANT = null; S.cur = name; if (!/^MIX/.test(name)) store('cur', name);
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
-  $('caseNote').textContent = C[name].mix ? '· blend' : `· ${caseLabel(name)} model`; if (!keepFlow) seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
+  $('caseNote').textContent = C[name].mix ? 'blend of two models' : `${caseLabel(name)} model`; if (!keepFlow) seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
   if (user) { paintField(); updateReadouts(); } }
 let LOCALKN = null;                       // the forecast speed the map is set to at the boat / tapped spot (Hobart region model)
 function localNote() {
