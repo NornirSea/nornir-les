@@ -650,8 +650,15 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);font:500 12.5px var(--num);letter-spacing:.03em;margin-top:5px;white-space:normal}
 .plMeta button{border:0;background:none;color:var(--mute);font:600 12px var(--num);letter-spacing:.04em;cursor:pointer;padding:4px 2px;text-decoration:underline}
 .plForm textarea,.plForm input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font:15px var(--txt);color:var(--ink);-webkit-user-select:text;user-select:text}
-.plForm textarea{min-height:70px;resize:vertical;margin-top:6px}.plName{display:flex;gap:6px;margin-top:6px}
+.plForm textarea{min-height:70px;resize:vertical;margin-top:6px}.plName{display:flex;gap:6px;margin-top:6px}.plName[hidden]{display:none}
 .plForm .btn{margin-top:6px}
+.plPh{display:block;margin:6px 0 2px;padding:0;border:0;background:var(--bg);border-radius:8px;overflow:hidden;cursor:zoom-in;max-width:100%}
+.plPh img{display:block;max-width:100%;max-height:220px;object-fit:cover;min-width:120px;min-height:80px}
+.plPhRow{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.plPhRow .btn{margin-top:0}.plPhPrev{position:relative}.plPhPrev img{display:block;height:64px;border-radius:7px}
+.plPhPrev button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink);color:var(--panel);font:700 13px var(--num);cursor:pointer}
+.phDlg{padding:0;border:0;background:transparent;max-width:96vw;max-height:94dvh}.phDlg::backdrop{background:rgba(0,0,0,.85)}
+.phDlg img{display:block;max-width:96vw;max-height:90dvh;border-radius:8px}.phDlg button{position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font:700 18px var(--num);cursor:pointer}
 /* Places and Saved: phones, tablets and computers (not phones held sideways) for now */
 @media (min-width:601px) and (max-width:900px) and (orientation:landscape) and (min-height:501px), (min-width:1101px) and (orientation:portrait){#tabs [data-t=pPlaces],#tabs [data-t=pSaved],#pPlaces,#pSaved{display:none!important}}
 .fcGrab{display:none}
@@ -763,6 +770,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <p class="src" id="instNote" style="margin:10px 0 0">It's free and takes a few seconds. Nornir Sea will be in the App Store and Google Play later; this is the same app.</p>
   <div class="row2" style="margin-top:12px"><button class="btn" id="instLater" type="button">Not now</button></div>
 </dialog>
+<dialog id="phDlg" class="phDlg" aria-label="Photo"><img id="phImg" alt="Photo from a sailor's note"><button id="phX" type="button" aria-label="Close">✕</button></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="fmMenu" id="fmMenu" role="listbox" aria-label="Forecast model" hidden></div>
 <dialog id="trkDlg" class="acctDlg" aria-labelledby="trkTitle">
@@ -1009,7 +1017,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="nornir-auth.js?a=4"></script>   <!-- ?a=: raise when nornir-auth.js changes, so no browser keeps an old copy -->
+<script src="nornir-auth.js?a=5"></script>   <!-- ?a=: raise when nornir-auth.js changes, so no browser keeps an old copy -->
 <script src="mapbox.js"></script>
 <script>
 {
@@ -1089,7 +1097,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.111.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.112.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4574,15 +4582,17 @@ async function plNotes(p, el, again) {
     el.querySelector('[data-a=in]').onclick = openAcct; plNoteFocus(p, el); return; }
   if (!again) el.innerHTML = '<p class="note" style="margin-top:2px">Loading notes…</p>';
   let rows;
-  try { rows = await NA.db(`places_notes?select=id,author,body,created_at,user_id&place=eq.${encodeURIComponent(p.id)}&order=created_at.desc&limit=50`); }
+  try { rows = await NA.db(`places_notes?select=id,author,body,created_at,user_id,photo&place=eq.${encodeURIComponent(p.id)}&order=created_at.desc&limit=50`); }
   catch (e) { el.innerHTML = `<p class="note" style="margin-top:2px">Notes couldn't load: ${esc(e.message)}</p>`; return; }
   if (!el.isConnected) return;
   const me = NA.user().id;
-  el.innerHTML = (rows.length ? rows.map(r => `<div class="plNote" data-n="${esc(r.id)}">${esc(r.body)}<div class="plMeta"><span>${esc(r.author)} · ${fmtNoteDay(Date.parse(r.created_at))}</span>`
+  el.innerHTML = (rows.length ? rows.map(r => `<div class="plNote" data-n="${esc(r.id)}"${r.photo ? ` data-ph="${esc(r.photo)}"` : ''}>${esc(r.body)}`
+      + (r.photo ? `<button type="button" class="plPh" data-a="ph" aria-label="Open photo"><img alt="Photo with this note"></button>` : '') + `<div class="plMeta"><span>${esc(r.author)} · ${fmtNoteDay(Date.parse(r.created_at))}</span>`
       + (r.user_id === me ? '<button type="button" data-a="del">Delete</button>' : '<button type="button" data-a="rep">Report</button>') + '</div></div>').join('')
       : '<p class="note" style="margin-top:2px">No notes yet. Been here lately? Add the first.</p>')
     + `<div class="plForm"><div class="plName" hidden><input data-f="first" maxlength="40" placeholder="First name" aria-label="First name" autocomplete="given-name"><input data-f="last" maxlength="40" placeholder="Last name" aria-label="Last name" autocomplete="family-name"></div>`
     + `<textarea data-f="body" maxlength="1000" placeholder="${p.layer === 'club' ? 'Berths, welcome, food, fuel, what has changed…' : p.layer === 'bar' ? 'How the bar looked, depth, where it broke, tide and wind when you crossed…' : 'Holding, swell, the state of the buoy, what has changed…'}" aria-label="Your note"></textarea>`
+    + (featOk('places') ? `<div class="plPhRow"><label class="btn" style="cursor:pointer">Add a photo<input type="file" accept="image/*" data-f="photo" hidden></label><span class="plPhPrev" hidden><img alt="Your photo"><button type="button" data-a="phX" aria-label="Remove photo">✕</button></span></div>` : '')
     + `<p class="note plWho" style="margin-top:4px"></p><button type="button" class="btn" data-a="add">Add note</button><p class="note plErr" hidden></p></div>`;
   const who = el.querySelector('.plWho'), nm = el.querySelector('.plName'), err = el.querySelector('.plErr'), say = t => { err.textContent = t; err.hidden = !t; };
   const m = await plMe(); if (!el.isConnected) return;
@@ -4590,13 +4600,25 @@ async function plNotes(p, el, again) {
   setTimeout(() => plNoteFocus(p, el), 0);
   nm.hidden = !!named;
   who.textContent = named ? `Shown as ${m.first_name} ${m.last_name[0].toUpperCase()}. with today's date.` : 'Your first name and the first letter of your last name show on your notes, with the date.';
+  // (1.112.0) photos: shown small in the note, tap for the full photo; one photo per new note
+  for (const n of el.querySelectorAll('.plNote[data-ph]')) plPhLoad(n.dataset.ph).then(u => { const im = n.querySelector('.plPh img'); if (im && u) im.src = u; }).catch(() => { n.querySelector('.plPh')?.remove(); });
+  for (const b of el.querySelectorAll('[data-a=ph]')) b.onclick = () => plPhOpen(b.closest('.plNote').dataset.ph);
+  let photo = null; const fin = el.querySelector('[data-f=photo]'), prev = el.querySelector('.plPhPrev');
+  if (fin) {
+    fin.onchange = async () => { const f = fin.files && fin.files[0]; fin.value = ''; if (!f) return; say('');
+      try { photo = await plShrink(f); prev.querySelector('img').src = URL.createObjectURL(photo); prev.hidden = false; }
+      catch (e) { photo = null; prev.hidden = true; say("That photo couldn't be read. Try a JPEG or a screenshot of it."); } };
+    prev.querySelector('[data-a=phX]').onclick = () => { photo = null; prev.hidden = true; };
+  }
   for (const b of el.querySelectorAll('[data-a=rep]')) b.onclick = async () => {
     const id = b.closest('.plNote').dataset.n; b.disabled = true;
     try { await NA.db('places_note_reports', { method: 'POST', body: { note_id: id }, prefer: 'return=minimal' }); b.textContent = 'Reported, thanks'; }
     catch (e) { b.textContent = /duplicate|already/i.test(e.message) ? 'Already reported' : 'Report failed'; } };
   for (const b of el.querySelectorAll('[data-a=del]')) b.onclick = async () => {
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete'; } }, 4000); return; }
-    b.disabled = true; try { await NA.db(`places_notes?id=eq.${encodeURIComponent(b.closest('.plNote').dataset.n)}`, { method: 'DELETE' }); plNotes(p, el, true); } catch (e) { say(e.message); b.disabled = false; } };
+    b.disabled = true; const nd = b.closest('.plNote');
+    try { if (nd.dataset.ph && NA.remove) await NA.remove('places-photos/' + nd.dataset.ph).catch(() => {});
+      await NA.db(`places_notes?id=eq.${encodeURIComponent(nd.dataset.n)}`, { method: 'DELETE' }); plNotes(p, el, true); } catch (e) { say(e.message); b.disabled = false; } };
   el.querySelector('[data-a=add]').onclick = async () => {
     const t = el.querySelector('[data-f=body]').value.trim(), add = el.querySelector('[data-a=add]'); say('');
     if (!t) { say('Write your note first.'); return; }
@@ -4608,10 +4630,33 @@ async function plNotes(p, el, again) {
         if (!NA.setName) throw new Error('The app has just updated: close and reopen it, then add your note.');
         PL.me = await NA.setName(f, l);
       }
-      await NA.db('places_notes', { method: 'POST', body: { place: p.id, body: t }, prefer: 'return=minimal' });
+      let ph = null;
+      if (photo) {
+        if (!NA.put) throw new Error('The app has just updated: close and reopen it, then add your note.');
+        add.textContent = 'Uploading photo…'; ph = `${NA.user().id}/${crypto.randomUUID()}.jpg`;
+        await NA.put('places-photos/' + ph, photo, 'image/jpeg');
+      }
+      try { await NA.db('places_notes', { method: 'POST', body: ph ? { place: p.id, body: t, photo: ph } : { place: p.id, body: t }, prefer: 'return=minimal' }); }
+      catch (e) { if (ph) NA.remove('places-photos/' + ph).catch(() => {}); throw e; }
       plNotes(p, el, true);
-    } catch (e) { say(e.message); add.disabled = false; } };
+    } catch (e) { say(e.message); add.disabled = false; add.textContent = 'Add note'; } };
 }
+// (1.112.0) a photo for a note: at most 1600 px on its long side, saved again as a JPEG (no location or camera details kept)
+async function plShrink(file) {
+  let src = null, w, h;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); w = src.width; h = src.height; }
+  catch (e) { src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); w = src.naturalWidth; h = src.naturalHeight; }
+  if (!w || !h) throw new Error('no image');
+  const k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  for (const q of [.82, .7, .55]) { const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q)); if (b && b.size < 1.9e6) return b; }
+  throw new Error('too big');
+}
+const PLPH = new Map();                  // photos fetched this session (they need the sign-in, so they come as blobs)
+function plPhLoad(path) { if (!PLPH.has(path)) PLPH.set(path, NA.getBlob('places-photos/' + path).then(b => URL.createObjectURL(b)).catch(e => { PLPH.delete(path); throw e; })); return PLPH.get(path); }
+async function plPhOpen(path) { const d = $('phDlg'); $('phImg').removeAttribute('src'); if (!d.open) d.showModal(); try { $('phImg').src = await plPhLoad(path); } catch (e) { d.close(); } }
+$('phX').onclick = () => $('phDlg').close();
+$('phDlg').addEventListener('click', e => { if (e.target !== $('phImg')) $('phDlg').close(); });
 // ----- the map: a yellow dot for each place in the layers shown, its name from close in; tap one to open it in the panel
 function plGeo() { return { type: 'FeatureCollection', features: (featOk('places') ? plAll() : []).map(p => ({ type: 'Feature', id: PLACES.indexOf(p), properties: { id: p.id, name: p.name, layer: p.layer }, geometry: { type: 'Point', coordinates: p.ll } })) }; }
 const PLIMG = {};                                     // layer icons as map images, drawn at twice their size for sharp screens

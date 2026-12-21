@@ -119,6 +119,23 @@ const NA = (() => {
       if (!r.ok) throw new AuthError(j?.message || `Database error (${r.status}).`);
       return j;
     },
+    // (21 Dec 2026) file storage, for photos on Places notes. path: "bucket/folder/name".
+    async put(path, blob, type) {
+      const t = await token(); if (!t) throw new AuthError('Please sign in first.'); let r;
+      try { r = await fetch(`${URL0}/storage/v1/object/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': type, 'x-upsert': 'false'}, body: blob}); }
+      catch (e) { throw new AuthError('Could not upload the photo. Check your connection and try again.'); }
+      if (!r.ok) { const j = await r.json().catch(() => null); throw new AuthError(j?.message || `Photo upload failed (${r.status}).`); }
+    },
+    async getBlob(path) {
+      const t = await token(); if (!t) throw new AuthError('Please sign in first.');
+      const r = await fetch(`${URL0}/storage/v1/object/authenticated/${path}`, {headers: {apikey: KEY, Authorization: 'Bearer ' + t}});
+      if (!r.ok) throw new AuthError(`Photo unavailable (${r.status}).`); return r.blob();
+    },
+    async remove(path) {
+      const t = await token(); if (!t) throw new AuthError('Please sign in first.');
+      const r = await fetch(`${URL0}/storage/v1/object/${path}`, {method: 'DELETE', headers: {apikey: KEY, Authorization: 'Bearer ' + t}});
+      if (!r.ok && r.status !== 404) throw new AuthError(`Photo couldn't be deleted (${r.status}).`);
+    },
     // access to a product ('regatta' or 'windfield'): {ok, plan, ends, daysLeft}, or {ok: false, plan: null} with none.
     // New accounts get 30 days of Regatta free (see nornir_access in supabase/schema.sql).
     async access(product) {

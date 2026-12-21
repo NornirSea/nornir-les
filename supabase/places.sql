@@ -108,3 +108,48 @@ create trigger places_note_reported after insert on public.places_note_reports f
 -- remove a note:            delete from public.places_notes where id = '…';
 -- put a hidden note back:   update public.places_notes set hidden = false where id = '…';
 --                           delete from public.places_note_reports where note_id = '…';
+
+-- ------------------------------------------------------------------ photos (21 Dec 2026, Nornir Sea 1.112.0)
+-- One photo per note, optional. The app shrinks it to at most 1600 px and re-saves it as a JPEG (which drops the
+-- camera's location and other details), then uploads it to the private bucket "places-photos" under the author's own
+-- folder (<user id>/<random>.jpg). Only people who can read notes can see photos; people can delete only their own.
+alter table public.places_notes add column if not exists photo text
+  check (photo is null or photo ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.jpg$');
+grant insert (place, body, photo) on public.places_notes to authenticated;
+
+create or replace function public.places_note_new() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+declare f text; l text;
+begin
+  select btrim(u.raw_user_meta_data ->> 'first_name'), btrim(u.raw_user_meta_data ->> 'last_name') into f, l
+    from auth.users u where u.id = new.user_id;
+  if coalesce(f, '') = '' or coalesce(l, '') = '' then
+    raise exception 'Add your first and last name before adding a note.' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.places_notes n where n.user_id = new.user_id and n.created_at > now() - interval '10 minutes') >= 10 then
+    raise exception 'Too many notes just now. Please wait a few minutes.' using errcode = 'P0001';
+  end if;
+  if new.photo is not null and split_part(new.photo, '/', 1) <> new.user_id::text then
+    raise exception 'That photo belongs to someone else.' using errcode = 'P0001';
+  end if;
+  new.author := left(f, 40) || ' ' || upper(left(l, 1)) || '.';
+  new.body := btrim(new.body);
+  new.created_at := now();
+  new.hidden := false;
+  return new;
+end $$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('places-photos', 'places-photos', false, 2000000, array['image/jpeg'])
+on conflict (id) do update set public = false, file_size_limit = 2000000, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists "places photos read" on storage.objects;
+create policy "places photos read" on storage.objects for select to authenticated
+  using (bucket_id = 'places-photos' and (select public.places_access()));
+drop policy if exists "places photos add" on storage.objects;
+create policy "places photos add" on storage.objects for insert to authenticated
+  with check (bucket_id = 'places-photos' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.places_access()));
+drop policy if exists "places photos delete own" on storage.objects;
+create policy "places photos delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'places-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+-- remove a note's photo by hand: Storage > places-photos > the author's folder (or delete the note in the app as its author)
