@@ -1,0 +1,24 @@
+name: Bureau marine warnings
+on:
+  schedule: [{ cron: "7,22,37,52 * * * *" }]      # every 15 minutes (GitHub may run it later)
+  workflow_dispatch:
+    inputs:
+      zones: { description: "rebuild the zone shapes too", type: boolean, default: false }
+permissions:
+  contents: write
+concurrency: { group: bom-warnings, cancel-in-progress: false }
+jobs:
+  warnings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pyshp shapely
+      - run: python3 scripts/bom_warnings.py sea-app/warnings ${{ (inputs.zones || hashFiles('sea-app/warnings/zones.json') == '') && '--zones' || '' }}
+      - name: Commit if the warnings changed
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sea-app/warnings
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -q -m "Bureau marine warnings update"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
