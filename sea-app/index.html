@@ -202,6 +202,7 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .wkeyL{display:flex;flex-direction:column;gap:5px;margin-top:6px}
 .wkeyR{display:flex;align-items:center;gap:8px;font-size:12.5px}
 .wkeyR i{flex:0 0 28px;height:16px;border:2px solid var(--wc);border-radius:3px;background:repeating-linear-gradient(-45deg,transparent 0 5px,var(--wc) 5px 7px)}
+.wkeyR.dash i{border-style:dashed;background:repeating-linear-gradient(-45deg,transparent 0 5px,color-mix(in srgb,var(--wc) 45%,transparent) 5px 7px)}
 .wkeyR b{font-weight:600;flex:1}.wkeyR span{opacity:.75;font-variant-numeric:tabular-nums}
 .wwarn .wnear{font-size:11px;letter-spacing:.06em;color:var(--wc);opacity:.9}
 #warnBtn.has{border-color:var(--wc)}#warnBtn.has svg{stroke:var(--wc)}
@@ -1028,7 +1029,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.106.2', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.106.3', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3203,7 +3204,8 @@ function wLegend() {
   const r = [['strong', '26–33 kn'], ['gale', '34–47 kn'], ['storm', '48–63 kn'], ['hurricane', '64 kn and over']];
   return '<div class="lbl" style="margin-top:12px">WARNING KEY <span>average wind</span></div><div class="wkeyL">'
     + r.map(([k, kn]) => `<div class="wkeyR" style="--wc:${WRNLV[k][1]}"><i></i><b>${WRNLV[k][0].replace(/ warning$/, '')}</b><span>${kn}</span></div>`).join('')
-    + '</div><p class="src" style="margin:4px 0 0">Solid edge: in force at the time shown. Dashed edge: starts later.</p>';
+    + `<div class="wkeyR" style="--wc:${WRNLV.storm[1]};margin-top:6px"><i></i><b>Solid edge</b><span>in force</span></div>`
+    + `<div class="wkeyR dash" style="--wc:${WRNLV.storm[1]}"><i></i><b>Dashed edge</b><span>starts later</span></div></div>`;   // (1.106.3) examples, drawn like the rows above
 }
 function updateReadouts() {
   seaPop();
