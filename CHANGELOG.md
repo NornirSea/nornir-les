@@ -3,7 +3,8 @@
 - NW (315°, land inflow): 307 min, about US$16.40. Storm Bay 1.15/1.23/1.26, open water 1.09, land 0.43. Tasman Bridge 0.87-0.89 from 326°, Newtown 0.60, John Garrow 0.94: turned down the valley, close to measured north-westerlies.
 - NNW (338°, land inflow): 312 min, about US$16.60. Storm Bay 1.20/1.28/1.32, open water 1.08, land 0.42. Bridges 0.89-0.97 from 342°, Newtown 0.67, John Garrow 1.06.
 - SSE (158°, sea inflow): 261 min, about US$13.90. Storm Bay 1.01/1.12/1.17, open water 0.94, land 0.36. Bridges 1.22-1.24 from 167°, Newtown 0.96, John Garrow 1.10: the sea breeze funnels up the river.
-- Still running: NE, ESE, E, ENE (sea inflow); NNE (sea) and SSW (land) start as machines free up.
+- NE (45°, sea inflow): 246 min, about US$13.10. Storm Bay 0.95/1.02/1.05, open water 1.00, land 0.36. Tasman Bridge 0.74-0.75 from 34°, Newtown 0.16 (in the lee from 25°), John Garrow 0.89. Model now 11 directions.
+- Still running: ESE, E, ENE (sea inflow) and NNE (sea, started 12:42Z); SSW (land) starts when a machine frees up.
 
 ## High seas warnings (21 Dec 2026): Bureau (METAREA 10) and MetService (METAREA 14) ocean gale, storm and hurricane force warnings
 - `scripts/highseas_warnings.py` reads the GMDSS warning bulletins from the WMO's WWMIWS site (WOAUnn AMMC for the Bureau, WWNZ40 NZKL for MetService) and turns each area into map shapes: polygons, belts along a line, circles, semicircles, quadrants and sectors round a low, one side of a front, "outside area 1", cut at METAREA 14's western edge. Distances on the sphere. Tested on 220 real warnings from December 2026 (all read except "nil warnings" and one area wholly outside the NZ edge).
