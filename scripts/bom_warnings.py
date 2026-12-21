@@ -46,6 +46,7 @@ def parse(cap, state, web):
 def zones(out_dir):
     import shapefile
     from shapely.geometry import shape, mapping
+    from shapely.ops import polylabel
     z = zipfile.ZipFile(io.BytesIO(ftp_get("/anon/home/adfd/spatial/IDM00003.zip")))
     stem = [n[:-4] for n in z.namelist() if n.endswith(".shp")][0]
     r = shapefile.Reader(shp=io.BytesIO(z.read(stem + ".shp")), shx=io.BytesIO(z.read(stem + ".shx")), dbf=io.BytesIO(z.read(stem + ".dbf")))
@@ -56,7 +57,10 @@ def zones(out_dir):
             continue
         g = shape(sr.shape.__geo_interface__).simplify(0.002, preserve_topology=True)
         m = json.loads(json.dumps(mapping(g)), parse_float=lambda x: round(float(x), 4))
-        feats.append({"type": "Feature", "properties": {"aac": d["AAC"], "name": d["DIST_NAME"], "type": d["TYPE"]}, "geometry": m})
+        big = max(getattr(g, "geoms", [g]), key=lambda p: p.area)                 # label spot: deepest point of the largest part
+        lab = polylabel(big, tolerance=0.005)
+        feats.append({"type": "Feature", "properties": {"aac": d["AAC"], "name": d["DIST_NAME"], "type": d["TYPE"],
+                                                        "lab": [round(lab.x, 4), round(lab.y, 4)]}, "geometry": m})
     json.dump({"type": "FeatureCollection", "source": "Bureau of Meteorology marine zones (IDM00003), simplified", "features": feats},
               open(os.path.join(out_dir, "zones.json"), "w"), separators=(",", ":"))
     print(f"zones: {len(feats)} ({os.path.getsize(os.path.join(out_dir, 'zones.json')) / 1e3:.0f} kB)")

@@ -6,6 +6,7 @@ on:
       zones: { description: "rebuild the zone shapes too", type: boolean, default: false }
 permissions:
   contents: write
+  actions: write          # starts the site build when the warnings change (pushes made here don't start it)
 concurrency: { group: bom-warnings, cancel-in-progress: false }
 jobs:
   warnings:
@@ -22,3 +23,6 @@ jobs:
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -q -m "Bureau marine warnings update"
           for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+          gh workflow run site.yml --ref main && echo "site build started"
+        env:
+          GH_TOKEN: ${{ github.token }}
