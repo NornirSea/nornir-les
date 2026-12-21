@@ -1,0 +1,18 @@
+name: Declination grid
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  grid:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pygeomag
+      - run: python3 scripts/make_declination.py sea-app/geo/decl.json
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sea-app/geo/decl.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -q -m "Declination grid (World Magnetic Model)"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
