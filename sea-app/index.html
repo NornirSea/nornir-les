@@ -876,7 +876,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     </div>
   </div>
   <div class="mapwrap" id="fig">
-    <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="ct"></canvas><canvas class="ov" id="cc"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="cs"></canvas>   <!-- (1.91.1) wind flow (cp) over the wave, tide and current streaks -->
+    <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="ct"></canvas><canvas class="ov" id="cc"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="cw"></canvas><canvas class="ov" id="cs"></canvas>   <!-- (1.91.1) wind flow (cp) over the wave, tide and current streaks -->
     <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <button class="instBtn" id="instBtn" aria-label="Sailing instruments: speed, course, set and drift, tide against your course, timer" aria-expanded="false" aria-controls="inst"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M6.5 20h11"/></svg></button>
     <div class="inst" id="inst" hidden>
@@ -1005,7 +1005,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.105.2', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.105.3', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2015,7 +2015,7 @@ function draw() {
   fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
   fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = C[S.cur];
-  fwDraw(); glDraw(); wDraw();                  // (1.104.0) Bureau warning zones, over the shading
+  fwDraw(); glDraw(); wDraw();                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
   if (D && $('lArrows').checked) {
     const step = Math.max(2, Math.round(46 / sc)); fx.lineWidth = 1.6; fx.strokeStyle = darkMap() ? 'rgba(255,255,255,.85)' : 'rgba(20,33,43,.8)';
     for (let y = step >> 1; y < ny; y += step) for (let x = step >> 1; x < nx; x += step) { const g = y * nx + x; if (isNaN(c.rel[g])) continue;
@@ -2139,7 +2139,7 @@ function mapPad() {                           // the part of the map not covered
   if (map) map.setPadding(p);
 }
 function resize() { mapPad(); sizeInstBtn(); const r = fig.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
-  for (const c of [cf, cp, ct, cc, cs]) { c.width = W * dpr; c.height = H * dpr; } if (map) { map.resize(); draw(); } }
+  for (const c of [cf, cp, ct, cc, cs, $('cw')]) { c.width = W * dpr; c.height = H * dpr; } if (map) { map.resize(); draw(); } }
 // base maps: the Mapbox styles (mapbox.js) on getnornir.com; the earlier free maps where there is no Mapbox token
 const MBNAME = {positron: 'light', dark: 'dark', satellite: 'satellite'};
 function applyStyle() {
@@ -3065,9 +3065,11 @@ function wPat(col, a, s) {           // a tile of lines rising left to right, in
   const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d');
   x.strokeStyle = col; x.globalAlpha = a; x.lineWidth = 2 * dpr; x.lineCap = 'square'; x.beginPath();
   for (const o of [-s, 0, s]) { x.moveTo(o, s); x.lineTo(o + s, 0); } x.stroke();
-  return WPAT[k] = fx.createPattern(c, 'repeat');
+  return WPAT[k] = WX().createPattern(c, 'repeat');
 }
+var WXC = null; function WX() { return WXC || (WXC = $('cw').getContext('2d')); }   // (1.105.3) the warnings canvas, over the wind flow lines
 function wDraw() {
+  const fx = WX(); fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fx.canvas.width, fx.canvas.height);
   const zs = Object.values(wZones(S.t || Date.now())); if (!zs.length) return;
   const b = map.getBounds(), s = Math.round(65 * dpr), ref = map.project([147, -42]);
   const M = new DOMMatrix([1, 0, 0, 1, ((ref.x * dpr) % s + s) % s, ((ref.y * dpr) % s + s) % s]);   // the lines stay put on the map as it moves
