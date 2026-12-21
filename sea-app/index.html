@@ -183,6 +183,7 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .wwarn b{color:var(--wc);font-family:'Barlow Condensed',sans-serif;font-size:14px;letter-spacing:.02em}
 .wwarn .wh{opacity:.75}
 .wwarn a,.wwarn button{color:var(--wc);text-decoration:none;font:inherit;font-weight:600;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+#windVenue{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}   /* (1.106.2) the divider the Manual controls heading had */
 .mcGrid{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px;align-items:start;margin-top:2px}
 .mcGrid .lbl{margin-bottom:6px}.mcGrid .src{margin-top:5px;line-height:1.3}
 .mcR{display:flex;flex-direction:column;align-items:center}.mcR .lbl{align-self:stretch;justify-content:center}.mcR .src{text-align:center}
@@ -795,9 +796,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="pkey"><div>Wind, knots</div><div class="ramp" id="kramp"></div><div class="ticks" id="kticks"></div></div>
         <p class="src" id="fwNote" style="margin:6px 0 0" hidden></p>
         <div id="windVenue">
-        <div class="mcTitle">MANUAL CONTROLS</div>
         <div class="mcGrid">
-          <div class="mcL"><div class="lbl">HEIGHT</div>
+          <div class="mcL"><div class="lbl">WIND HEIGHT</div>
             <div class="seg pills hVert" id="hts"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
             <div class="src">above the water or ground</div></div>
           <div class="mcR"><div class="lbl">WIND DIRECTION</div>
@@ -1028,7 +1028,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.106.1', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.106.2', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
