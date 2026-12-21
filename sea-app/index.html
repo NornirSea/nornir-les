@@ -657,6 +657,11 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plPhRow{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
 .plPhRow .btn{margin-top:0}.plPhPrev{position:relative}.plPhPrev img{display:block;height:64px;border-radius:7px}
 .plPhPrev button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink);color:var(--panel);font:700 13px var(--num);cursor:pointer}
+.noteDlg{width:min(94vw,440px)}.nWho{margin:0 0 8px;font:600 13.5px var(--num);letter-spacing:.03em;color:var(--sig)}
+.nBoat{display:grid;grid-template-columns:auto 1fr 82px;gap:6px;margin-top:6px;align-items:stretch}.nBoat .seg{padding:3px}.nBoat .seg button{min-height:34px;padding:0 10px;font-size:14px}
+.noteDlg input,.noteDlg textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font:15px var(--txt);color:var(--ink);-webkit-user-select:text;user-select:text}
+.noteDlg textarea{min-height:96px;resize:vertical;margin-top:8px}.nPost{width:100%;margin-top:10px}
+.plHead{font:600 12.5px var(--num);letter-spacing:.03em;color:var(--mute);margin-bottom:4px}.plHead b{color:var(--ink);font-weight:700}
 .phDlg{padding:0;border:0;background:transparent;max-width:96vw;max-height:94dvh}.phDlg::backdrop{background:rgba(0,0,0,.85)}
 .phDlg img{display:block;max-width:96vw;max-height:90dvh;border-radius:8px}.phDlg button{position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font:700 18px var(--num);cursor:pointer}
 /* Places and Saved: phones, tablets and computers (not phones held sideways) for now */
@@ -769,6 +774,18 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <div id="instBody"></div>
   <p class="src" id="instNote" style="margin:10px 0 0">It's free and takes a few seconds. Nornir Sea will be in the App Store and Google Play later; this is the same app.</p>
   <div class="row2" style="margin-top:12px"><button class="btn" id="instLater" type="button">Not now</button></div>
+</dialog>
+<dialog id="noteDlg" class="acctDlg noteDlg" aria-labelledby="noteTitle">
+  <div class="acctHead"><h2 id="noteTitle">Add a note</h2><button class="acctX" id="noteX" type="button" aria-label="Close">✕</button></div>
+  <p class="nWho" id="nWho"></p>
+  <div class="plName" id="nName" hidden><input id="nFirst" maxlength="40" placeholder="First name" aria-label="First name" autocomplete="given-name"><input id="nLast" maxlength="40" placeholder="Last name" aria-label="Last name" autocomplete="family-name"></div>
+  <div class="nBoat"><div class="seg pills" id="nKind" role="group" aria-label="Sail or motor"><button type="button" data-kind="sail" aria-pressed="true">SV</button><button type="button" data-kind="motor" aria-pressed="false">MV</button></div>
+    <input id="nBoat" maxlength="40" placeholder="Boat name" aria-label="Boat name"><input id="nDraft" inputmode="decimal" maxlength="5" placeholder="Draft m" aria-label="Draft in metres"></div>
+  <textarea id="nBody" maxlength="1000" aria-label="Your note"></textarea>
+  <div class="plPhRow"><label class="btn" style="cursor:pointer">Add a photo<input type="file" accept="image/*" id="nPhoto" hidden></label><span class="plPhPrev" id="nPrev" hidden><img alt="Your photo"><button type="button" id="nPhX" aria-label="Remove photo">✕</button></span></div>
+  <p class="note bad" id="nErr" role="alert" hidden></p>
+  <button class="btn on nPost" id="nPost" type="button">Post public note</button>
+  <p class="src" style="margin:8px 0 0">Seen by other Nornir sailors. Notes are sailors' own experience, not checked by Nornir: always check your charts and the conditions.</p>
 </dialog>
 <dialog id="phDlg" class="phDlg" aria-label="Photo"><img id="phImg" alt="Photo from a sailor's note"><button id="phX" type="button" aria-label="Close">✕</button></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -945,6 +962,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <div class="lbl">BOAT</div>
         <div class="field"><span>Boat</span><input id="bName" placeholder="Boat name" aria-label="Boat name"></div>
         <div class="field"><span>Length (m)</span><input id="bLen" inputmode="decimal" placeholder="9.1" aria-label="Boat length overall in metres"></div>
+        <div class="field"><span>Type</span><select class="sel" id="bKind" aria-label="Sail or motor"><option value="sail">Sail (SV)</option><option value="motor">Motor (MV)</option></select></div>
         <div class="field"><span>Hulls</span><select class="sel" id="bHull" aria-label="Hull type"><option value="mono">Monohull</option><option value="multi">Multihull</option></select></div>
         <div class="field"><span>Draft (m)</span><input id="bDraft" inputmode="decimal" placeholder="1.6" aria-label="Draft in metres"></div>
         <div class="field"><span>GPS position</span><button class="btn" id="gpsBtn">Off</button></div>
@@ -1097,7 +1115,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.112.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.113.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4182,7 +4200,8 @@ function followBoat(ms) { if (!S.gps || !map) return; const p = map.getPadding()
   map.easeTo({ center: [S.gps.lon, S.gps.lat], offset: [p.left ? 0 : ((p.right || 0) - (p.left || 0)) / 2, ((p.bottom || 0) - (p.top || 0)) / 2], duration: ms }); }
 $('locBtn').onclick = () => { if (watch == null) { gpsStart(); trkBack(); } else if (!S.follow_gps) trkBack(); else askStop(); };
 // boat
-$('bName').value = store('bName') || ''; $('bDraft').value = store('bDraft') || '';
+$('bName').value = store('bName') || ''; $('bDraft').value = store('bDraft') || ''; $('bKind').value = store('bKind') || 'sail';
+$('bKind').onchange = () => store('bKind', $('bKind').value);
 $('bName').onchange = () => store('bName', $('bName').value); $('bDraft').onchange = () => store('bDraft', $('bDraft').value);
 $('bLen').value = store('bLen') || ''; $('bHull').value = store('bHull') || 'mono';
 $('bLen').onchange = () => { store('bLen', $('bLen').value); plRender(); }; $('bHull').onchange = () => { store('bHull', $('bHull').value); plRender(); };
@@ -4572,7 +4591,7 @@ async function plFcCheck(p, el) {
 // letter of the last name and the date. Three reports from different people hide a note until Nornir looks at it.
 function plNoteFocus(p, el) {          // "Add a note" from the map: bring the note box (or the sign-in button) into view
   if (PL.note !== p.id) return; PL.note = null;
-  const t = el.querySelector('.plName:not([hidden]) input, [data-f=body], [data-a=in]'); if (!t) return;
+  const t = el.querySelector('[data-a=new], [data-a=in]'); if (!t) return;
   setTimeout(() => { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (t.tagName !== 'BUTTON' && !PHONE.matches) t.focus({ preventScroll: true }); }, 250);
 }
 async function plMe() { if (PL.me !== undefined) return PL.me; try { PL.me = NA.me ? await NA.me() : null; } catch (e) { PL.me = null; } return PL.me; }
@@ -4582,34 +4601,21 @@ async function plNotes(p, el, again) {
     el.querySelector('[data-a=in]').onclick = openAcct; plNoteFocus(p, el); return; }
   if (!again) el.innerHTML = '<p class="note" style="margin-top:2px">Loading notes…</p>';
   let rows;
-  try { rows = await NA.db(`places_notes?select=id,author,body,created_at,user_id,photo&place=eq.${encodeURIComponent(p.id)}&order=created_at.desc&limit=50`); }
+  try { rows = await NA.db(`places_notes?select=id,author,body,created_at,user_id,photo,boat,draft&place=eq.${encodeURIComponent(p.id)}&order=created_at.desc&limit=50`); }
   catch (e) { el.innerHTML = `<p class="note" style="margin-top:2px">Notes couldn't load: ${esc(e.message)}</p>`; return; }
   if (!el.isConnected) return;
   const me = NA.user().id;
-  el.innerHTML = (rows.length ? rows.map(r => `<div class="plNote" data-n="${esc(r.id)}"${r.photo ? ` data-ph="${esc(r.photo)}"` : ''}>${esc(r.body)}`
-      + (r.photo ? `<button type="button" class="plPh" data-a="ph" aria-label="Open photo"><img alt="Photo with this note"></button>` : '') + `<div class="plMeta"><span>${esc(r.author)} · ${fmtNoteDay(Date.parse(r.created_at))}</span>`
+  el.innerHTML = (rows.length ? rows.map(r => `<div class="plNote" data-n="${esc(r.id)}"${r.photo ? ` data-ph="${esc(r.photo)}"` : ''}><div class="plHead">${plWho(r)}</div>${esc(r.body)}`
+      + (r.photo ? `<button type="button" class="plPh" data-a="ph" aria-label="Open photo"><img alt="Photo with this note"></button>` : '') + `<div class="plMeta"><span></span>`
       + (r.user_id === me ? '<button type="button" data-a="del">Delete</button>' : '<button type="button" data-a="rep">Report</button>') + '</div></div>').join('')
       : '<p class="note" style="margin-top:2px">No notes yet. Been here lately? Add the first.</p>')
-    + `<div class="plForm"><div class="plName" hidden><input data-f="first" maxlength="40" placeholder="First name" aria-label="First name" autocomplete="given-name"><input data-f="last" maxlength="40" placeholder="Last name" aria-label="Last name" autocomplete="family-name"></div>`
-    + `<textarea data-f="body" maxlength="1000" placeholder="${p.layer === 'club' ? 'Berths, welcome, food, fuel, what has changed…' : p.layer === 'bar' ? 'How the bar looked, depth, where it broke, tide and wind when you crossed…' : 'Holding, swell, the state of the buoy, what has changed…'}" aria-label="Your note"></textarea>`
-    + (featOk('places') ? `<div class="plPhRow"><label class="btn" style="cursor:pointer">Add a photo<input type="file" accept="image/*" data-f="photo" hidden></label><span class="plPhPrev" hidden><img alt="Your photo"><button type="button" data-a="phX" aria-label="Remove photo">✕</button></span></div>` : '')
-    + `<p class="note plWho" style="margin-top:4px"></p><button type="button" class="btn" data-a="add">Add note</button><p class="note plErr" hidden></p></div>`;
-  const who = el.querySelector('.plWho'), nm = el.querySelector('.plName'), err = el.querySelector('.plErr'), say = t => { err.textContent = t; err.hidden = !t; };
-  const m = await plMe(); if (!el.isConnected) return;
-  const named = m && m.first_name && m.last_name;
+    + `<div class="plBtns"><button type="button" class="btn on" data-a="new">Add a note</button></div><p class="note plErr" hidden></p>`;
+  const err = el.querySelector('.plErr'), say = t => { err.textContent = t; err.hidden = !t; };
   setTimeout(() => plNoteFocus(p, el), 0);
-  nm.hidden = !!named;
-  who.textContent = named ? `Shown as ${m.first_name} ${m.last_name[0].toUpperCase()}. with today's date.` : 'Your first name and the first letter of your last name show on your notes, with the date.';
-  // (1.112.0) photos: shown small in the note, tap for the full photo; one photo per new note
+  el.querySelector('[data-a=new]').onclick = () => plNoteDlg(p, () => plNotes(p, el, true));
+  // (1.112.0) photos: shown in the note, tap for the full photo
   for (const n of el.querySelectorAll('.plNote[data-ph]')) plPhLoad(n.dataset.ph).then(u => { const im = n.querySelector('.plPh img'); if (im && u) im.src = u; }).catch(() => { n.querySelector('.plPh')?.remove(); });
   for (const b of el.querySelectorAll('[data-a=ph]')) b.onclick = () => plPhOpen(b.closest('.plNote').dataset.ph);
-  let photo = null; const fin = el.querySelector('[data-f=photo]'), prev = el.querySelector('.plPhPrev');
-  if (fin) {
-    fin.onchange = async () => { const f = fin.files && fin.files[0]; fin.value = ''; if (!f) return; say('');
-      try { photo = await plShrink(f); prev.querySelector('img').src = URL.createObjectURL(photo); prev.hidden = false; }
-      catch (e) { photo = null; prev.hidden = true; say("That photo couldn't be read. Try a JPEG or a screenshot of it."); } };
-    prev.querySelector('[data-a=phX]').onclick = () => { photo = null; prev.hidden = true; };
-  }
   for (const b of el.querySelectorAll('[data-a=rep]')) b.onclick = async () => {
     const id = b.closest('.plNote').dataset.n; b.disabled = true;
     try { await NA.db('places_note_reports', { method: 'POST', body: { note_id: id }, prefer: 'return=minimal' }); b.textContent = 'Reported, thanks'; }
@@ -4619,28 +4625,68 @@ async function plNotes(p, el, again) {
     b.disabled = true; const nd = b.closest('.plNote');
     try { if (nd.dataset.ph && NA.remove) await NA.remove('places-photos/' + nd.dataset.ph).catch(() => {});
       await NA.db(`places_notes?id=eq.${encodeURIComponent(nd.dataset.n)}`, { method: 'DELETE' }); plNotes(p, el, true); } catch (e) { say(e.message); b.disabled = false; } };
-  el.querySelector('[data-a=add]').onclick = async () => {
-    const t = el.querySelector('[data-f=body]').value.trim(), add = el.querySelector('[data-a=add]'); say('');
-    if (!t) { say('Write your note first.'); return; }
-    add.disabled = true;
-    try {
-      if (!nm.hidden) {
-        const f = el.querySelector('[data-f=first]').value.trim(), l = el.querySelector('[data-f=last]').value.trim();
-        if (!f || !l) { say('Add your first and last name. Only the first letter of your last name is shown.'); add.disabled = false; return; }
-        if (!NA.setName) throw new Error('The app has just updated: close and reopen it, then add your note.');
-        PL.me = await NA.setName(f, l);
-      }
-      let ph = null;
-      if (photo) {
-        if (!NA.put) throw new Error('The app has just updated: close and reopen it, then add your note.');
-        add.textContent = 'Uploading photo…'; ph = `${NA.user().id}/${crypto.randomUUID()}.jpg`;
-        await NA.put('places-photos/' + ph, photo, 'image/jpeg');
-      }
-      try { await NA.db('places_notes', { method: 'POST', body: ph ? { place: p.id, body: t, photo: ph } : { place: p.id, body: t }, prefer: 'return=minimal' }); }
-      catch (e) { if (ph) NA.remove('places-photos/' + ph).catch(() => {}); throw e; }
-      plNotes(p, el, true);
-    } catch (e) { say(e.message); add.disabled = false; add.textContent = 'Add note'; } };
 }
+// (1.113.0) who wrote a note: "Juri M. · SV Nornir · 1.6 m draft · 21 Dec 2026"
+function plWho(r) { return [`<b>${esc(r.author)}</b>`, r.boat ? esc(r.boat) : '', r.draft != null ? `${(+r.draft).toFixed(1)} m draft` : '', fmtNoteDay(Date.parse(r.created_at))].filter(Boolean).join(' · '); }
+// (1.113.0) the note box: a window over the map (from the place's box on the map or its Places panel), not the long list
+const NOTE = { p: null, done: null, photo: null };
+async function plNoteDlg(p, done) {
+  if (typeof NA === 'undefined' || !NA.user()) { openAcct(); return; }
+  NOTE.p = p; NOTE.done = done || null; NOTE.photo = null;
+  $('noteTitle').textContent = 'Note for ' + p.name; $('nBody').value = ''; $('nPrev').hidden = true; nSay('');
+  $('nBody').placeholder = p.layer === 'club' ? 'Berths, welcome, food, fuel, what has changed…' : p.layer === 'bar' ? 'How the bar looked, depth, where it broke, tide and wind when you crossed…' : 'Holding, swell, the state of the buoy, what has changed…';
+  $('nBoat').value = $('bName').value || ''; $('nDraft').value = $('bDraft').value || ''; nKind($('bKind').value || 'sail');
+  $('nPost').disabled = false; $('nPost').textContent = 'Post public note';
+  const d = $('noteDlg'); if (!d.open) d.showModal();
+  const m = await plMe(); const named = !!(m && m.first_name && m.last_name);
+  $('nName').hidden = named; if (named) { $('nFirst').value = m.first_name; $('nLast').value = m.last_name; }
+  if (m) { if (!$('nBoat').value && m.boat_name) $('nBoat').value = m.boat_name; if (!$('nDraft').value && m.boat_draft) $('nDraft').value = m.boat_draft; if (!store('bKind') && m.boat_kind) nKind(m.boat_kind); }
+  nWho();
+  if (!PHONE.matches) setTimeout(() => (named && $('nBoat').value ? $('nBody') : named ? $('nBoat') : $('nFirst')).focus(), 50);
+}
+function nKind(k) { for (const b of $('nKind').children) b.setAttribute('aria-pressed', b.dataset.kind === k); nWho(); }
+const nKindV = () => $('nKind').querySelector('[aria-pressed=true]')?.dataset.kind || 'sail';
+function nSay(t) { $('nErr').textContent = t || ''; $('nErr').hidden = !t; }
+function nWho() {
+  const f = $('nFirst').value.trim(), l = $('nLast').value.trim(), b = $('nBoat').value.trim(), dr = parseFloat($('nDraft').value.replace(',', '.'));
+  $('nWho').textContent = [f ? f + (l ? ' ' + l[0].toUpperCase() + '.' : '') : 'Your name', b ? (nKindV() === 'motor' ? 'MV ' : 'SV ') + b : 'your boat',
+    dr > 0 ? dr.toFixed(1) + ' m draft' : 'draft', fmtNoteDay(Date.now())].join(' · ');
+}
+for (const id of ['nFirst', 'nLast', 'nBoat', 'nDraft']) $(id).addEventListener('input', nWho);
+for (const b of $('nKind').children) b.onclick = () => nKind(b.dataset.kind);
+$('noteX').onclick = () => $('noteDlg').close();
+$('nPhoto').onchange = async () => { const f = $('nPhoto').files && $('nPhoto').files[0]; $('nPhoto').value = ''; if (!f) return; nSay('');
+  try { NOTE.photo = await plShrink(f); $('nPrev').querySelector('img').src = URL.createObjectURL(NOTE.photo); $('nPrev').hidden = false; }
+  catch (e) { NOTE.photo = null; $('nPrev').hidden = true; nSay("That photo couldn't be read. Try a JPEG or a screenshot of it."); } };
+$('nPhX').onclick = () => { NOTE.photo = null; $('nPrev').hidden = true; };
+$('nPost').onclick = async () => {
+  const p = NOTE.p, t = $('nBody').value.trim(), f = $('nFirst').value.trim(), l = $('nLast').value.trim(), b = $('nBoat').value.trim(), k = nKindV();
+  const dr = parseFloat($('nDraft').value.replace(',', '.')), btn = $('nPost'); nSay('');
+  if (!p) return;
+  if (!f || !l) { nSay('Add your first and last name. Only the first letter of your last name is shown.'); return; }
+  if (!b) { nSay('Add your boat name.'); return; }
+  if (!(dr > 0 && dr < 15)) { nSay('Add your draft in metres, for example 1.6.'); return; }
+  if (!t) { nSay('Write your note first.'); return; }
+  btn.disabled = true; btn.textContent = 'Posting…';
+  try {
+    const m = await plMe(), ds = dr.toFixed(2).replace(/\.?0+$/, '');
+    if (!m || m.first_name !== f || m.last_name !== l || m.boat_name !== b || m.boat_kind !== k || String(m.boat_draft) !== ds) {
+      if (!NA.saveMeta) throw new Error('The app has just updated: close and reopen it, then add your note.');
+      PL.me = await NA.saveMeta({ first_name: f, last_name: l, boat_name: b, boat_kind: k, boat_draft: ds });
+    }
+    $('bName').value = b; store('bName', b); $('bKind').value = k; store('bKind', k); $('bDraft').value = ds; store('bDraft', ds);
+    let ph = null;
+    if (NOTE.photo) {
+      if (!NA.put) throw new Error('The app has just updated: close and reopen it, then add your note.');
+      btn.textContent = 'Uploading photo…'; ph = `${NA.user().id}/${crypto.randomUUID()}.jpg`;
+      await NA.put('places-photos/' + ph, NOTE.photo, 'image/jpeg');
+    }
+    try { await NA.db('places_notes', { method: 'POST', body: ph ? { place: p.id, body: t, photo: ph } : { place: p.id, body: t }, prefer: 'return=minimal' }); }
+    catch (e) { if (ph) NA.remove('places-photos/' + ph).catch(() => {}); throw e; }
+    $('noteDlg').close(); if (NOTE.done) NOTE.done(); else if (PL.open === p.id) plRender();
+    toast('Note posted for ' + p.name);
+  } catch (e) { nSay(e.message); btn.disabled = false; btn.textContent = 'Post public note'; }
+};
 // (1.112.0) a photo for a note: at most 1600 px on its long side, saved again as a JPEG (no location or camera details kept)
 async function plShrink(file) {
   let src = null, w, h;
@@ -4719,7 +4765,7 @@ function plPop(id) {
   pop.on('close', () => { if (PLPOP === pop) { PLPOP = null; plDeselect(); } });   // closed with ×, or by a tap elsewhere on the map
   const el = pop.getElement();
   el.querySelector('[data-a=more]').onclick = () => plOpen(id);
-  el.querySelector('[data-a=note]').onclick = () => plOpen(id, true);
+  el.querySelector('[data-a=note]').onclick = () => plNoteDlg(p);      // (1.113.0) straight to the note window
 }
 function plDeselect() {                      // nothing selected: no highlight on the map, no mooring open in the list
   if (!PL.open) return; PL.open = null;
@@ -4977,6 +5023,8 @@ function syncBoat(m) {                     // the account's boat fills this devi
   if (m.boat_name && !$('bName').value) { $('bName').value = m.boat_name; store('bName', m.boat_name); }
   if (m.boat_length && !$('bLen').value) { $('bLen').value = m.boat_length; store('bLen', m.boat_length); }
   if (m.boat_hull && !store('bHull')) { $('bHull').value = m.boat_hull; store('bHull', m.boat_hull); }
+  if (m.boat_kind && !store('bKind')) { $('bKind').value = m.boat_kind; store('bKind', m.boat_kind); }
+  if (m.boat_draft && !$('bDraft').value) { $('bDraft').value = m.boat_draft; store('bDraft', m.boat_draft); }
 }
 async function openDetails(need, m, edit) {
   const d = $('obDlg'), bad = t => { $('obErr').textContent = t || ''; $('obErr').hidden = !t; };

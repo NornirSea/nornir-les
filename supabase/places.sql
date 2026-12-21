@@ -153,3 +153,35 @@ drop policy if exists "places photos delete own" on storage.objects;
 create policy "places photos delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'places-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 -- remove a note's photo by hand: Storage > places-photos > the author's folder (or delete the note in the app as its author)
+
+-- ------------------------------------------------------------------ boat on each note (21 Dec 2026, Nornir Sea 1.113.0)
+-- Each note shows who wrote it as "Juri M. · SV Nornir · 1.6 m draft · 21 Dec 2026". The boat comes from the account's
+-- own details (boat_name, boat_kind 'sail' or 'motor', boat_draft in metres), set here when the note is added.
+alter table public.places_notes add column if not exists boat text not null default '';
+alter table public.places_notes add column if not exists draft numeric(4,2);
+
+create or replace function public.places_note_new() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+declare f text; l text; bn text; bk text; bd text;
+begin
+  select btrim(u.raw_user_meta_data ->> 'first_name'), btrim(u.raw_user_meta_data ->> 'last_name'),
+         btrim(u.raw_user_meta_data ->> 'boat_name'), u.raw_user_meta_data ->> 'boat_kind', btrim(u.raw_user_meta_data ->> 'boat_draft')
+    into f, l, bn, bk, bd from auth.users u where u.id = new.user_id;
+  if coalesce(f, '') = '' or coalesce(l, '') = '' then
+    raise exception 'Add your first and last name before adding a note.' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.places_notes n where n.user_id = new.user_id and n.created_at > now() - interval '10 minutes') >= 10 then
+    raise exception 'Too many notes just now. Please wait a few minutes.' using errcode = 'P0001';
+  end if;
+  if new.photo is not null and split_part(new.photo, '/', 1) <> new.user_id::text then
+    raise exception 'That photo belongs to someone else.' using errcode = 'P0001';
+  end if;
+  new.author := left(f, 40) || ' ' || upper(left(l, 1)) || '.';
+  new.boat := case when coalesce(bn, '') = '' then ''
+                   else (case bk when 'sail' then 'SV ' when 'motor' then 'MV ' else '' end) || left(bn, 40) end;
+  new.draft := case when bd ~ '^[0-9]{1,2}(\.[0-9]{1,2})?$' then (case when bd::numeric between 0.1 and 15 then bd::numeric end) end;
+  new.body := btrim(new.body);
+  new.created_at := now();
+  new.hidden := false;
+  return new;
+end $$;
