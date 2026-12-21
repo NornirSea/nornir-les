@@ -1,3 +1,6 @@
+## Data jobs (21 Dec 2026): magnetic declination grid
+- New `scripts/make_declination.py` and `declination.yml` (free, run by hand about once a year): the World Magnetic Model (WMM 2025, through pygeomag) at sea level every 5 degrees, written to `sea-app/geo/decl.json` (11 kB, tenths of a degree, east positive, for mid-2027). Nornir Sea's measuring tool interpolates it for magnetic bearings; checked: Hobart +15.7 (WMM +15.68), Devonport +14.3, Perth -1.6, Auckland +20.4.
+
 ## Data jobs (21 Dec 2026): Bureau marine wind warnings for all of Australia
 - `bom_warnings.py` now reads every CAP warning file the Bureau publishes (about 15 files) and keeps every marine wind warning for any marine zone, so all states are covered (NSW IDN20400, Vic IDV20600, Tas IDT20100, SA IDS20201, WA IDW20100, and Qld / NT when they issue one) with no product list to keep. If a file can't be read, its last warnings are kept until it can. `marine.json` is a few kB for all of Australia.
 - Zone shapes are split by state in `sea-app/warnings/zones/` (NSW 32 kB, NT 85, QLD 83, SA 47, TAS 70, VIC 23, WA 129) with `index.json` holding each state's box; `zones.json` (Tasmania) is kept for Nornir Sea 1.104.x.

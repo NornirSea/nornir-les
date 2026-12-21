@@ -178,23 +178,32 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .meas{container-type:inline-size;display:grid;grid-template-columns:1fr;gap:8px;padding:4px 2px 2px}.meas[hidden]{display:none}
 body.measuring #colM .card.fc > :not(#meas){display:none}
 body.measuring #colM .card.fc{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
-.mHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.mHead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
 .mTitle{display:flex;align-items:center;gap:6px;font:700 12px var(--num);letter-spacing:.14em;color:var(--sig)}
 .mTitle svg{width:14px;height:14px;stroke:var(--sig);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mHint{font:500 12px var(--num);letter-spacing:.02em;color:var(--mute);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mTiles{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px}
+.mHint{font:500 12px var(--num);letter-spacing:.02em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-2px}
+.mSpd{display:flex;align-items:center;gap:4px;font:600 13px var(--num);font-variant-numeric:tabular-nums}
+.mSpdL{font:600 11px var(--num);letter-spacing:.08em;color:var(--mute);margin-right:2px}
+.mSpd small{font-size:11px;color:var(--mute);margin-left:1px}
+.mSpd button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:7px;min-width:28px;height:26px;font:700 15px/1 var(--num);cursor:pointer;padding:0 6px}
+.mSpd #spdSog{font-size:11px;letter-spacing:.06em;color:var(--sig);border-color:rgba(255,122,26,.5)}
+.mSpd #spdV{min-width:44px;text-align:center}
+.mTiles{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:6px}
 .mTile{background:rgba(11,15,19,.55);border:1px solid var(--line);border-radius:10px;padding:5px 9px 6px;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .mTile.mTot{border-color:rgba(255,122,26,.55);box-shadow:inset 3px 0 0 var(--sig)}
 .mTile b{display:block;font:600 11px var(--num);letter-spacing:.08em;color:var(--mute)}
-.mTile span{display:block;font:700 28px/1.05 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mTile span{display:block;font:700 22px/1.05 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
 .mTile span small{font-size:13px;font-weight:600;color:var(--mute);margin-left:2px}
-.mTile em{display:block;font:500 12px var(--num);font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mTile em{display:block;font:500 11.5px var(--num);font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mTile span small{font-size:12px}
 .mBtns{display:flex;gap:6px}
 .mBtns button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:9px;min-height:36px;font:600 14px var(--num);letter-spacing:.03em;cursor:pointer}
 .mBtns button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .mBtns button.on{border-color:var(--sig);color:var(--sig)}
 .mBtns button:disabled{opacity:.35;cursor:default}
-@container (min-width:560px){.meas{grid-template-columns:1fr 150px;grid-template-rows:auto 1fr;column-gap:12px}.mHead{grid-column:1/3}
+i.mx{font-style:normal}
+@container (max-width:479px){.mx{display:none}}
+@container (min-width:560px){.meas{grid-template-columns:1fr 150px;grid-template-rows:auto 1fr auto;column-gap:12px}.mHead{grid-column:1/3}.mBtns{grid-column:2;grid-row:2/4}
   .mBtns{flex-direction:column;justify-content:center}.mBtns button{flex:0 0 auto;min-height:34px}.mTile{padding:8px 14px}.mTile span{font-size:40px}.mTile span small{font-size:15px}.mTile em{font-size:13px}.mTile b{font-size:12px}}
 html.night .mTile{background-color:rgba(20,4,4,.6)!important}
 body.measuring #map .maplibregl-canvas{cursor:crosshair}
@@ -920,7 +929,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
       <div class="sgraph" id="sgraph" hidden><svg id="stripCurve" viewBox="0 0 270 94" aria-label="Wind, gusts and tide, 12 hours either side of the selected time: drag left or right to change the time"></svg>
         <div class="src skey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> <span class="wkey t"><i></i>tide</span><span class="wkey wv" id="wvKey" hidden> <i></i>waves</span></div></div>
-      <div class="meas" id="meas" hidden><div class="mHead"><span class="mTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>MEASURE</span><span class="mHint" id="measHint"></span></div><div class="mTiles" aria-live="polite"><div class="mTile mTot"><b>TOTAL</b><span id="mTot">–</span><em id="mTotK">&nbsp;</em></div><div class="mTile"><b>LAST LEG</b><span id="mLeg">–</span><em id="mLegK">&nbsp;</em></div><div class="mTile"><b>BEARING</b><span id="mBrg">–</span><em id="mBrgP">&nbsp;</em></div></div><div class="mBtns"><button type="button" id="measUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button><button type="button" id="measClr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Clear</button><button type="button" id="measDone" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg>Done</button></div></div>   <!-- (1.107.1) the distance readout takes the place of the hour cards while measuring -->
+      <div class="meas" id="meas" hidden><div class="mHead"><span class="mTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>MEASURE</span><span class="mSpd" role="group" aria-label="Boat speed for the times"><span class="mSpdL">BOAT SPEED</span><button type="button" id="spdDn" aria-label="Slower">−</button><span id="spdV">6.0<small>kn</small></span><button type="button" id="spdUp" aria-label="Faster">+</button><button type="button" id="spdSog" hidden>SOG</button></span></div><div class="mTiles" aria-live="polite"><div class="mTile mTot"><b>TOTAL</b><span id="mTot">–</span><em id="mTotK">&nbsp;</em></div><div class="mTile"><b id="mLegL">LAST LEG</b><span id="mLeg">–</span><em id="mLegK">&nbsp;</em></div><div class="mTile"><b>BEARING</b><span id="mBrg">–</span><em id="mBrgP">&nbsp;</em></div><div class="mTile"><b>TIME</b><span id="mTime">–</span><em id="mTimeA">&nbsp;</em></div></div><div class="mHint" id="measHint"></div><div class="mBtns"><button type="button" id="measUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button><button type="button" id="measClr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Clear</button><button type="button" id="measDone" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg>Done</button></div></div>   <!-- (1.107.1) the distance readout takes the place of the hour cards while measuring -->
     </div>
   </div>
   <div class="mapwrap" id="fig">
@@ -1054,7 +1063,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.107.2', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.108.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2486,7 +2495,7 @@ function makeMap() {
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; draw(); }, 150); });   // more of the map's water arrived: redraw (the forecast shading uses it too)
   map.on('click', e => { if (MENUTAP) { MENUTAP = false; sheet(false); return; }
-    if (MEAS.on) { measAdd(e.lngLat); return; }      // (1.107.0) measuring: the tap adds a point
+    if (MEAS.on) { measClick(e); return; }      // (1.107.0) measuring: taps place, finish, delete or add points
     if (plTap(e)) return;                          // a tap on a mooring (Places) opens its box
     plDeselect(); if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }   // a tap anywhere else lets go of it   // a tap that closes a menu only closes it; tap again for the wind and current box
     S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
@@ -2498,7 +2507,8 @@ function makeMap() {
     if (typeof sheet === 'function') sheet(false);
     draw(); updateReadouts(); });
   map.on('moveend', () => { wZoneLoad(); if (!$('wpop').hidden) { wList(); wMarkSeen(); } wBtn(); });
-  map.once('idle', () => { wZoneLoad(); wBtn(); });   // (1.104.1) the warnings button follows the map area
+  map.once('idle', () => { wZoneLoad(); wBtn(); });
+  measHook();                                           // (1.108.0) dragging measure points and the draft line   // (1.104.1) the warnings button follows the map area
   map.on('dragstart', () => { if (watch != null) trkAway(); });
   map.on('movestart', e => { if (e.originalEvent) VIEWED = true; });      // moved by hand: the opening location no longer jumps the map   // looking around while tracking: the map stops centring for a while, tracking carries on
 }
@@ -3233,66 +3243,167 @@ function wLegend() {
     + `<div class="wkeyR" style="--wc:#9aa4ad;margin-top:6px"><i></i><b>Solid edge</b><span>in force</span></div>`
     + `<div class="wkeyR dash" style="--wc:#9aa4ad"><i></i><b>Dashed edge</b><span>starts later</span></div></div>`;   // (1.106.3) examples, drawn like the rows above
 }
-// ---- Measure distance (1.107.0, base account) ----
-// The ruler button above the track button: tap points on the map and the readout (1.107.1: in the forecast card, in place
-// of the hour cards) gives the total distance
-// in nautical miles and kilometres, with the last leg's length and bearing (true). Distances are great-circle. Points
-// are drawn on the top canvas with each leg's length. Undo removes the last point, Clear removes all, Done (or the
-// button again, or Escape) ends measuring and clears the line.
-var MEAS = { on: false, pts: [] };
+// ---- Measure distance (1.107.0, base account; 1.108.0 editing, draft line, magnetic bearings, times) ----
+// The ruler button above the track button. Tap the map to place points; a draft line runs from the last point to the
+// pointer (on a touch screen, to the finger while it's down) so you can see where the next leg will go. Tap the last
+// point again to finish the line (tap it once more to carry on). Drag any point to move it, tap a point to delete it,
+// tap or drag the small circle in the middle of a leg to add a point there. Undo steps back through every change.
+// The readout in the forecast card: total (nm, km), last (or next) leg, its bearing true and magnetic, and the time at
+// the boat speed set in the card (or the boat's speed over ground), with the arrival time counted from the time shown
+// on the forecast. Distances and bearings are great-circle; magnetic bearings use the World Magnetic Model (geo/decl.json,
+// a 5-degree grid, rebuilt yearly by the "Declination grid" workflow) at the start of each leg.
+var MEAS = { on: false, pts: [], open: true, hover: null, hist: [], drag: null, skip: false, decl: null, kn: +(store('measKn') || 6) };
 function measKm(a, b) { const R = 6371.0088, DG = Math.PI / 180, dLa = (b[1] - a[1]) * DG, dLo = (b[0] - a[0]) * DG;
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * DG) * Math.cos(b[1] * DG) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); }
 function measBrg(a, b) { const DG = Math.PI / 180, y = Math.sin((b[0] - a[0]) * DG) * Math.cos(b[1] * DG),
   x = Math.cos(a[1] * DG) * Math.sin(b[1] * DG) - Math.sin(a[1] * DG) * Math.cos(b[1] * DG) * Math.cos((b[0] - a[0]) * DG);
   return (Math.atan2(y, x) / DG + 360) % 360; }
 const measNm = km => km / 1.852, measF = (v, d) => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(d);
+function declAt(lon, lat) {             // magnetic declination (degrees, east positive), or null until the grid has loaded
+  const g = MEAS.decl; if (!g) return null;
+  const x = (((lon + 180) % 360 + 360) % 360 - 180 - g.lon0) / g.step, y = (lat - g.lat0) / g.step;
+  const i = Math.max(0, Math.min(g.nlon - 2, Math.floor(x))), j = Math.max(0, Math.min(g.nlat - 2, Math.floor(y))), fx = x - i, fy = y - j, V = (jj, ii) => g.v[jj * g.nlon + ii];
+  return ((1 - fx) * (1 - fy) * V(j, i) + fx * (1 - fy) * V(j, i + 1) + (1 - fx) * fy * V(j + 1, i) + fx * fy * V(j + 1, i + 1)) / 10;
+}
+const measMag = (br, at) => { const d = declAt(at[0], at[1]); return d == null ? null : ((br - d) % 360 + 360) % 360; };
+function measDur(nm) {                   // "2 h 50" / "37 min" at the set speed
+  const h = nm / Math.max(.1, MEAS.kn); if (!isFinite(h)) return '–';
+  const m = Math.round(h * 60); return m < 60 ? `${m}<small>min</small>` : `${Math.floor(m / 60)}<small>h</small> ${String(m % 60).padStart(2, '0')}`;
+}
+const measDurTxt = nm => measDur(nm).replace(/<small>min<\/small>/, ' min').replace(/<small>h<\/small> /, 'h');
 function measSet(on) {
   const card = document.querySelector('#colM .card.fc');      // the card keeps its height, so the map doesn't move
   if (card) card.style.minHeight = on ? card.offsetHeight + 'px' : '';
-  MEAS.on = on; MEAS.pts = []; $('measBtn').setAttribute('aria-pressed', on); $('meas').hidden = !on;
+  Object.assign(MEAS, { on, pts: [], open: true, hover: null, hist: [], drag: null, skip: false });
+  $('measBtn').setAttribute('aria-pressed', on); $('meas').hidden = !on;
   document.body.classList.toggle('measuring', on);
   if (on) { if (WPOP.pop) { WPOP.quiet = true; WPOP.pop.remove(); WPOP.quiet = false; WPOP.pop = null; } S.pll = null; S.probe = null; $('probe').hidden = true;
-    if (!$('lpop').hidden) $('layersBtn').click(); if (!$('wpop').hidden) $('warnBtn').click(); }
-  else $('probe').hidden = false;
-  measText(); if (map && W) draw();
+    if (!$('lpop').hidden) $('layersBtn').click(); if (!$('wpop').hidden) $('warnBtn').click();
+    if (!MEAS.decl) fetch('geo/decl.json?v=' + APP_VERSION).then(r => r.ok ? r.json() : null).then(g => { if (g && g.v) { MEAS.decl = g; measText(); } }).catch(() => {}); }
+  else { $('probe').hidden = false; if (map) map.getCanvas().style.cursor = ''; }
+  measSpd(); measText(); if (map && W) draw();
 }
-function measAdd(ll) { MEAS.pts.push([ll.lng, ll.lat]); measText(); draw(); }
+const measKeep = () => { MEAS.hist.push({ pts: MEAS.pts.map(q => q.slice()), open: MEAS.open }); if (MEAS.hist.length > 200) MEAS.hist.shift(); };
+function measHit(p, rad) {               // the point or leg middle under a screen position
+  if (!map) return null;
+  const P = MEAS.pts.map(q => map.project(q)); let best = null, bd = rad;
+  P.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = { k: 'pt', i }; } });
+  if (best) return best;
+  for (let i = 1; i < P.length; i++) { if (Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y) < 44) continue;
+    const d = Math.hypot((P[i - 1].x + P[i].x) / 2 - p.x, (P[i - 1].y + P[i].y) / 2 - p.y); if (d < bd) { bd = d; best = { k: 'mid', i }; } }
+  return best;
+}
+const measRad = e => /touch/.test(e.type) || e.originalEvent?.pointerType === 'touch' ? 22 : 13;
+function measClick(e) {
+  if (MEAS.skip) { MEAS.skip = false; return; }
+  const h = measHit(e.point, measRad(e)), n = MEAS.pts.length;
+  if (h && h.k === 'pt') {
+    measKeep();
+    if (h.i === n - 1) MEAS.open = !MEAS.open;                // tapping the last point finishes the line (again: carry on)
+    else MEAS.pts.splice(h.i, 1);                              // any other point: delete it
+  } else if (h && h.k === 'mid') { measKeep(); const a = MEAS.pts[h.i - 1], b = MEAS.pts[h.i]; MEAS.pts.splice(h.i, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); }
+  else if (MEAS.open) { measKeep(); MEAS.pts.push([e.lngLat.lng, e.lngLat.lat]); }
+  else return;
+  if (/touch/.test(e.originalEvent?.pointerType || '')) MEAS.hover = null;
+  measText(); draw();
+}
+function measHook() {                    // dragging points, the draft line and the cursor (called once the map exists)
+  let raf = 0; const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; measText(); draw(); }); };
+  const down = e => {
+    if (!MEAS.on || (e.originalEvent?.touches?.length || 0) > 1) return;
+    const h = measHit(e.point, measRad(e));
+    if (!h) { if (/touch/.test(e.type) && MEAS.open && MEAS.pts.length) { MEAS.hover = [e.lngLat.lng, e.lngLat.lat]; redraw(); } return; }
+    e.preventDefault(); MEAS.drag = { h, x: e.point.x, y: e.point.y, moved: false };
+  };
+  const move = e => {
+    if (!MEAS.on) return;
+    const d = MEAS.drag;
+    if (d) {
+      if (!d.moved && Math.hypot(e.point.x - d.x, e.point.y - d.y) < 4) return;
+      if (!d.moved) { measKeep(); d.moved = true;
+        if (d.h.k === 'mid') { MEAS.pts.splice(d.h.i, 0, [e.lngLat.lng, e.lngLat.lat]); d.h = { k: 'pt', i: d.h.i }; } }
+      MEAS.pts[d.h.i] = [e.lngLat.lng, e.lngLat.lat]; redraw(); return;
+    }
+    if (/touch/.test(e.type)) { if (MEAS.hover) { MEAS.hover = null; redraw(); } return; }   // a finger moving pans the map
+    MEAS.hover = [e.lngLat.lng, e.lngLat.lat];
+    map.getCanvas().style.cursor = measHit(e.point, 13) ? 'move' : '';
+    redraw();
+  };
+  const up = () => { const d = MEAS.drag; if (!d) return; MEAS.drag = null; if (d.moved) { MEAS.skip = true; setTimeout(() => { MEAS.skip = false; }, 400); redraw(); } };
+  map.on('mousedown', down); map.on('touchstart', down); map.on('mousemove', move); map.on('touchmove', move);
+  map.on('mouseup', up); map.on('touchend', up); map.on('touchcancel', up);
+  map.on('mouseout', () => { if (MEAS.on && MEAS.hover) { MEAS.hover = null; redraw(); } });
+}
+function measSpd() {
+  $('spdV').innerHTML = `${MEAS.kn.toFixed(1)}<small>kn</small>`;
+  const sog = S.gps && S.gps.sog != null && S.gps.sog > .5 ? S.gps.sog : null; $('spdSog').hidden = !sog;
+  if (sog) $('spdSog').title = `Use your speed over ground, ${sog.toFixed(1)} kn`;
+}
+function measDraft() {                 // the leg to the pointer, once it's moved off the last point
+  const n = MEAS.pts.length; if (!MEAS.open || !MEAS.hover || !n || !map) return null;
+  const a = map.project(MEAS.pts[n - 1]), b = map.project(MEAS.hover); return Math.hypot(a.x - b.x, a.y - b.y) < 8 ? null : [MEAS.pts[n - 1], MEAS.hover];
+}
 function measText() {
   const P = MEAS.pts, n = P.length; let km = 0; for (let i = 1; i < n; i++) km += measKm(P[i - 1], P[i]);
   const put = (id, h) => { $(id).innerHTML = h; };
-  if (n < 2) { put('mTot', '–'); put('mTotK', '&nbsp;'); put('mLeg', '–'); put('mLegK', '&nbsp;'); put('mBrg', '–'); put('mBrgP', '&nbsp;');
-    $('measHint').textContent = n ? 'Tap the next point' : 'Tap the map to place the first point'; }
-  else { const a = P[n - 2], b = P[n - 1], lk = measKm(a, b), br = measBrg(a, b);
-    put('mTot', `${measF(measNm(km), 2)}<small>nm</small>`); put('mTotK', `${measF(km, 2)} km`);
-    put('mLeg', `${measF(measNm(lk), 2)}<small>nm</small>`); put('mLegK', `${measF(lk, 2)} km`);
-    put('mBrg', `${d3(br)}<small>°T</small>`); put('mBrgP', pt(br));
-    $('measHint').textContent = `${n - 1} leg${n > 2 ? 's' : ''} · tap to add more`; }
-  $('measUndo').disabled = !n; $('measClr').disabled = !n;
+  const draft = measDraft(), leg = draft || (n > 1 ? [P[n - 2], P[n - 1]] : null);
+  $('mLegL').innerHTML = `${draft ? 'NEXT' : '<i class="mx">LAST </i>'}${draft ? ' <i class="mx">LEG</i>' : 'LEG'}`;
+  if (n > 1) { put('mTot', `${measF(measNm(km), 2)}<small>nm</small>`); put('mTotK', `${measF(km, 2)} km`);
+    put('mTime', measDur(measNm(km)));
+    const t0 = S.t || Date.now(), arr = new Date(t0 + measNm(km) / Math.max(.1, MEAS.kn) * 3600e3);
+    const sameDay = new Date(t0).toDateString() === arr.toDateString();
+    put('mTimeA', '<i class="mx">arrive </i>' + arr.toLocaleString('en-AU', sameDay ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short', hour: 'numeric', minute: '2-digit' })); }
+  else { put('mTot', '–'); put('mTotK', '&nbsp;'); put('mTime', '–'); put('mTimeA', '&nbsp;'); }
+  if (leg) { const lk = measKm(leg[0], leg[1]), br = measBrg(leg[0], leg[1]), mg = measMag(br, leg[0]);
+    put('mLeg', `${measF(measNm(lk), 2)}<small>nm</small>`); put('mLegK', `${measF(lk, 2)} km<i class="mx"> · ${measDurTxt(measNm(lk))}</i>`);
+    put('mBrg', `${d3(br)}<small>°T</small>`); put('mBrgP', `${mg == null ? '' : d3(mg) + '°M · '}${pt(br)}`); }
+  else { put('mLeg', '–'); put('mLegK', '&nbsp;'); put('mBrg', '–'); put('mBrgP', '&nbsp;'); }
+  $('measHint').textContent = !n ? 'Tap the map to place the first point'
+    : MEAS.open ? (n === 1 ? 'Tap the next point' : 'Tap to add points · tap the last point to finish · drag a point to move it')
+    : 'Finished · drag a point to move it, tap one to delete it, tap a middle circle to add one · tap the last point to carry on';
+  $('measUndo').disabled = !MEAS.hist.length; $('measClr').disabled = !n;
 }
 function measDraw() {
   if (!MEAS.on || !MEAS.pts.length || !map) return;
-  const fx = WX(), r = dpr, P = MEAS.pts.map(q => { const v = map.project(q); return [v.x * r, v.y * r]; });
+  const fx = WX(), r = dpr, Q = MEAS.pts, P = Q.map(q => { const v = map.project(q); return [v.x * r, v.y * r]; }), n = P.length;
+  const label = (t, x, y, dim) => { const w = fx.measureText(t).width + 10 * r;
+    fx.fillStyle = dim ? 'rgba(11,15,19,.7)' : 'rgba(11,15,19,.88)'; fx.fillRect(x - w / 2, y - 9 * r, w, 18 * r); fx.fillStyle = dim ? 'rgba(255,255,255,.8)' : '#fff'; fx.fillText(t, x, y); };
   fx.save(); fx.setTransform(1, 0, 0, 1, 0, 0); fx.lineJoin = fx.lineCap = 'round';
-  if (P.length > 1) {
+  fx.font = `600 ${12 * r}px "Barlow Condensed",sans-serif`; fx.textAlign = 'center'; fx.textBaseline = 'middle';
+  if (measDraft()) {                       // the draft leg to the pointer
+    const h = map.project(MEAS.hover), hx = h.x * r, hy = h.y * r, [lx, ly] = P[n - 1];
+    fx.beginPath(); fx.moveTo(lx, ly); fx.lineTo(hx, hy); fx.strokeStyle = 'rgba(0,0,0,.4)'; fx.lineWidth = 4 * r; fx.stroke();
+    fx.setLineDash([5 * r, 5 * r]); fx.strokeStyle = 'rgba(255,255,255,.85)'; fx.lineWidth = 1.8 * r; fx.stroke(); fx.setLineDash([]);
+    fx.beginPath(); fx.arc(hx, hy, 4 * r, 0, 7); fx.strokeStyle = 'rgba(255,255,255,.9)'; fx.lineWidth = 1.5 * r; fx.stroke();
+    if (Math.hypot(hx - lx, hy - ly) > 60 * r) { const nm = measNm(measKm(Q[n - 1], MEAS.hover));
+      label(`${measF(nm, 2)} nm · ${d3(measBrg(Q[n - 1], MEAS.hover))}°`, (lx + hx) / 2, (ly + hy) / 2, true); }
+  }
+  if (n > 1) {
     fx.beginPath(); P.forEach(([x, y], i) => fx[i ? 'lineTo' : 'moveTo'](x, y));
     fx.strokeStyle = 'rgba(0,0,0,.55)'; fx.lineWidth = 5 * r; fx.stroke();
     fx.setLineDash([8 * r, 5 * r]); fx.strokeStyle = '#ff7a1a'; fx.lineWidth = 2.5 * r; fx.stroke(); fx.setLineDash([]);
-    fx.font = `600 ${12 * r}px "Barlow Condensed",sans-serif`; fx.textAlign = 'center'; fx.textBaseline = 'middle';
-    for (let i = 1; i < P.length; i++) {
-      const t = `${measF(measNm(measKm(MEAS.pts[i - 1], MEAS.pts[i])), 2)} nm`, x = (P[i - 1][0] + P[i][0]) / 2, y = (P[i - 1][1] + P[i][1]) / 2;
-      if (Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) < 50 * r) continue;      // too short to label
-      const w = fx.measureText(t).width + 10 * r;
-      fx.fillStyle = 'rgba(11,15,19,.85)'; fx.fillRect(x - w / 2, y - 9 * r, w, 18 * r); fx.fillStyle = '#fff'; fx.fillText(t, x, y);
+    for (let i = 1; i < n; i++) {
+      const x = (P[i - 1][0] + P[i][0]) / 2, y = (P[i - 1][1] + P[i][1]) / 2, len = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      if (len < 44 * r) continue;
+      if (len > 120 * r) { const nm = measNm(measKm(Q[i - 1], Q[i])), ux = (P[i][0] - P[i - 1][0]) / len, uy = (P[i][1] - P[i - 1][1]) / len;
+        label(`${measF(nm, 2)} nm · ${measDurTxt(nm)}`, x + ux * 40 * r, y + uy * 40 * r); }   // the label beside the middle circle
+      fx.beginPath(); fx.arc(x, y, 4.5 * r, 0, 7); fx.fillStyle = 'rgba(11,15,19,.85)'; fx.fill(); fx.lineWidth = 1.6 * r; fx.strokeStyle = '#fff'; fx.stroke();   // tap or drag: add a point here
     }
   }
-  P.forEach(([x, y], i) => { fx.beginPath(); fx.arc(x, y, (i ? 5 : 6.5) * r, 0, 7); fx.fillStyle = i ? '#fff' : '#ff7a1a'; fx.fill();
+  P.forEach(([x, y], i) => {
+    if (i === n - 1 && MEAS.open && n > 1) { fx.beginPath(); fx.arc(x, y, 10 * r, 0, 7); fx.lineWidth = 2 * r; fx.strokeStyle = 'rgba(255,122,26,.7)'; fx.stroke(); }  // tap to finish
+    fx.beginPath(); fx.arc(x, y, (i ? 5.5 : 6.5) * r, 0, 7); fx.fillStyle = i ? '#fff' : '#ff7a1a'; fx.fill();
     fx.lineWidth = 2 * r; fx.strokeStyle = i ? '#ff7a1a' : '#fff'; fx.stroke(); });
   fx.restore();
 }
 $('measBtn').onclick = e => { e.stopPropagation(); measSet(!MEAS.on); };
-$('measUndo').onclick = () => { MEAS.pts.pop(); measText(); draw(); };
-$('measClr').onclick = () => { MEAS.pts = []; measText(); draw(); };
+$('measUndo').onclick = () => { const h = MEAS.hist.pop(); if (h) { MEAS.pts = h.pts; MEAS.open = h.open; } measText(); draw(); };
+$('measClr').onclick = () => { measKeep(); MEAS.pts = []; MEAS.open = true; measText(); draw(); };
 $('measDone').onclick = () => measSet(false);
+const measKn = v => { MEAS.kn = Math.max(.5, Math.min(40, Math.round(v * 10) / 10)); store('measKn', MEAS.kn); measSpd(); measText(); draw(); };
+$('spdDn').onclick = () => measKn(Math.ceil(MEAS.kn * 2 - 1e-9) / 2 - .5);
+$('spdUp').onclick = () => measKn(Math.floor(MEAS.kn * 2 + 1e-9) / 2 + .5);
+$('spdSog').onclick = () => { if (S.gps?.sog) measKn(S.gps.sog); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && MEAS.on) measSet(false); });
 function updateReadouts() {
   seaPop();
