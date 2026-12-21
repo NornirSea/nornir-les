@@ -175,13 +175,14 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .svTop span,.svSub{color:var(--mute);font-size:12.5px;white-space:nowrap}.svSub{margin-top:2px}
 .svTop input{flex:1;min-width:0;font:inherit}
 .svBtns{display:flex;gap:6px;margin-top:7px}.svBtns .btn{flex:1;min-height:34px;font-size:14px;padding:0 6px}.svBtns .btn.warn{border-color:#e5484d;color:#ff8589}
-.meas{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;background:rgba(11,15,19,.92);border:1px solid var(--sig);border-radius:12px;padding:8px 10px;min-width:220px;max-width:min(340px,80%);text-align:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.measT{font-size:13px;line-height:1.35}.measT b{display:block;font:700 22px/1.15 var(--num);font-variant-numeric:tabular-nums}.measT b small{font-size:13px;font-weight:600;color:var(--mute)}
+.meas{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 2px 2px}.meas[hidden]{display:none}
+body.measuring #colM .card.fc > :not(#meas){display:none}
+body.measuring #colM .card.fc{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
+.measT{flex:1 1 170px;font-size:13px;line-height:1.35;text-align:left}.measT b{display:block;font:700 24px/1.15 var(--num);font-variant-numeric:tabular-nums}.measT b small{font-size:13px;font-weight:600;color:var(--mute)}
 .measT .mt2{color:var(--mute);font-size:12px}
-.measB{display:flex;gap:6px;justify-content:center;margin-top:6px}.measB button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);border-radius:8px;min-height:32px;font:600 13px var(--num);cursor:pointer}
+.measB{flex:1 1 200px;display:flex;gap:6px}.measB button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);border-radius:8px;min-height:34px;font:600 13px var(--num);cursor:pointer}
 .measB button:disabled{opacity:.35;cursor:default}
 body.measuring #map .maplibregl-canvas{cursor:crosshair}
-html.night .meas{background-color:rgba(10,0,0,.85)!important}
 .probe{position:absolute;left:10px;bottom:10px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;max-width:min(360px,70%)}
 .probe b{font:700 20px var(--num)}
 .lpop{position:absolute;right:62px;top:10px;width:250px;max-height:calc(100% - 20px - var(--mb,0px));overflow:auto;background:rgba(11,15,19,.94);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:5;backdrop-filter:blur(6px)}
@@ -904,6 +905,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
       <div class="sgraph" id="sgraph" hidden><svg id="stripCurve" viewBox="0 0 270 94" aria-label="Wind, gusts and tide, 12 hours either side of the selected time: drag left or right to change the time"></svg>
         <div class="src skey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> <span class="wkey t"><i></i>tide</span><span class="wkey wv" id="wvKey" hidden> <i></i>waves</span></div></div>
+      <div class="meas" id="meas" hidden><div class="measT" id="measT"></div><div class="measB"><button type="button" id="measUndo">Undo</button><button type="button" id="measClr">Clear</button><button type="button" id="measDone">Done</button></div></div>   <!-- (1.107.1) the distance readout takes the place of the hour cards while measuring -->
     </div>
   </div>
   <div class="mapwrap" id="fig">
@@ -951,7 +953,6 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <div id="wList"></div>
     </div>
     <div class="probe" id="probe">Tap the map to read the wind and current there</div>
-    <div class="meas" id="meas" hidden><div class="measT" id="measT"></div><div class="measB"><button type="button" id="measUndo">Undo</button><button type="button" id="measClr">Clear</button><button type="button" id="measDone">Done</button></div></div>
     <div class="legs"><div class="leg" id="legTide" hidden><div>Current, knots</div><div class="ramp" id="tramp"></div><div class="ticks" id="tticks"></div></div>
       <div class="leg" id="legWind"><div id="legT">Wind, knots</div><div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div></div></div>
     <div class="loading" id="loading">LOADING NORNIR SEA…</div>
@@ -1038,7 +1039,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.107.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.107.1', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3218,7 +3219,8 @@ function wLegend() {
     + `<div class="wkeyR dash" style="--wc:#9aa4ad"><i></i><b>Dashed edge</b><span>starts later</span></div></div>`;   // (1.106.3) examples, drawn like the rows above
 }
 // ---- Measure distance (1.107.0, base account) ----
-// The ruler button above the track button: tap points on the map and the readout at the top gives the total distance
+// The ruler button above the track button: tap points on the map and the readout (1.107.1: in the forecast card, in place
+// of the hour cards) gives the total distance
 // in nautical miles and kilometres, with the last leg's length and bearing (true). Distances are great-circle. Points
 // are drawn on the top canvas with each leg's length. Undo removes the last point, Clear removes all, Done (or the
 // button again, or Escape) ends measuring and clears the line.
@@ -3230,6 +3232,8 @@ function measBrg(a, b) { const DG = Math.PI / 180, y = Math.sin((b[0] - a[0]) * 
   return (Math.atan2(y, x) / DG + 360) % 360; }
 const measNm = km => km / 1.852, measF = (v, d) => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(d);
 function measSet(on) {
+  const card = document.querySelector('#colM .card.fc');      // the card keeps its height, so the map doesn't move
+  if (card) card.style.minHeight = on ? card.offsetHeight + 'px' : '';
   MEAS.on = on; MEAS.pts = []; $('measBtn').setAttribute('aria-pressed', on); $('meas').hidden = !on;
   document.body.classList.toggle('measuring', on);
   if (on) { if (WPOP.pop) { WPOP.quiet = true; WPOP.pop.remove(); WPOP.quiet = false; WPOP.pop = null; } S.pll = null; S.probe = null; $('probe').hidden = true;
