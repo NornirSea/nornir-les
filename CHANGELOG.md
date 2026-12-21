@@ -1,3 +1,10 @@
+## Wind model runs (21 Dec 2026): NW, NNW and SSE added to the Hobart region model
+- Each added to d50457055327 "Hobart region 100 m (SE Tasmania)" (now N, SSE, SE, S, SW, WSW, W, WNW, NW, NNW), live for every account. Figures are shares of the inflow wind (Storm Bay, open water, land: medians at 10/30/50 m) and Derwent sensors as a share of Storm Bay at 10 m.
+- NW (315°, land inflow): 307 min, about US$16.40. Storm Bay 1.15/1.23/1.26, open water 1.09, land 0.43. Tasman Bridge 0.87-0.89 from 326°, Newtown 0.60, John Garrow 0.94: turned down the valley, close to measured north-westerlies.
+- NNW (338°, land inflow): 312 min, about US$16.60. Storm Bay 1.20/1.28/1.32, open water 1.08, land 0.42. Bridges 0.89-0.97 from 342°, Newtown 0.67, John Garrow 1.06.
+- SSE (158°, sea inflow): 261 min, about US$13.90. Storm Bay 1.01/1.12/1.17, open water 0.94, land 0.36. Bridges 1.22-1.24 from 167°, Newtown 0.96, John Garrow 1.10: the sea breeze funnels up the river.
+- Still running: NE, ESE, E, ENE (sea inflow); NNE (sea) and SSW (land) start as machines free up.
+
 ## High seas warnings (21 Dec 2026): Bureau (METAREA 10) and MetService (METAREA 14) ocean gale, storm and hurricane force warnings
 - `scripts/highseas_warnings.py` reads the GMDSS warning bulletins from the WMO's WWMIWS site (WOAUnn AMMC for the Bureau, WWNZ40 NZKL for MetService) and turns each area into map shapes: polygons, belts along a line, circles, semicircles, quadrants and sectors round a low, one side of a front, "outside area 1", cut at METAREA 14's western edge. Distances on the sphere. Tested on 220 real warnings from December 2026 (all read except "nil warnings" and one area wholly outside the NZ edge).
 - `bom_warnings.py` adds them to `warnings/marine.json` (each with its own shapes, about 2 kB a warning); if WWMIWS can't be read they stay until they run out. Same 15-minute job, no new packages.
