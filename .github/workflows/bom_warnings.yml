@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install --quiet pyshp shapely
-      - run: python3 scripts/bom_warnings.py sea-app/warnings ${{ (inputs.zones || hashFiles('sea-app/warnings/zones.json') == '') && '--zones' || '' }}
+      - run: python3 scripts/bom_warnings.py sea-app/warnings ${{ (inputs.zones || hashFiles('sea-app/warnings/zones/index.json') == '') && '--zones' || '' }}
       - name: Commit if the warnings changed
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
