@@ -15,7 +15,7 @@ on:
         description: "run: direction key (N, NNE ... NNW)"
         default: "NW"
       region:
-        description: "run: region in cases.json 'regional'"
+        description: "run: region in cases.json 'regional', or 'nested' to run the nested Hobart case named in direction (e.g. ESE_DRAIN)"
         default: "setas"
       scale:
         description: "run: circle size factor (1 = full size)"
@@ -91,7 +91,10 @@ jobs:
           EXTRA=""; [ -n "$END" ] && EXTRA="--end $END"
           VA=(); [ -n "$VARIANT" ] && VA=(--variant "$VARIANT")
           if [ "$SETTLE" = "true" ] && [ "$STAGES" != "1" ]; then echo "settle: single-stage runs only (set stages to 1)"; exit 1; fi
-          if [ "$STAGES" = "2" ]; then             # warm-up run at 200 m, then the 100 m run started from it
+          if [ "$REGION" = "nested" ]; then        # a nested Hobart case from cases.json 'nested' (one stage, its own settings)
+            [ "$STAGES" = "1" ] && [ "$SETTLE" != "true" ] && [ -z "$VARIANT" ] || { echo "nested cases: stages 1, no variant"; exit 1; }
+            python scripts/build_nested.py "$DIR" build
+          elif [ "$STAGES" = "2" ]; then             # warm-up run at 200 m, then the 100 m run started from it
             python scripts/build_region.py "$REGION" "$DIR" build/pre --scale "$SCALE" --stage pre $EXTRA "${VA[@]}"
             python scripts/build_region.py "$REGION" "$DIR" build/main --scale "$SCALE" --stage main $EXTRA "${VA[@]}"
           else

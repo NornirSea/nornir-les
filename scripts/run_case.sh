@@ -7,6 +7,9 @@ RUN=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['run'])" "
 PREFIX=$HOME/palm
 export PATH="$PREFIX/bin:$HOME/venv/bin:$PATH"
 NP=$(nproc)
+# a nested case gives each domain its own processes (domain_layouts): PALM needs exactly their sum
+NPC=$(python3 -c "import json,sys; c=json.load(open(sys.argv[1])); print(sum(c['cores']) if c.get('cores') else '')" "$BUILD/case.json")
+[ -n "$NPC" ] && NP=$NPC
 CFG="$PREFIX/.palm.config.default"
 [ -f "$CFG" ] || { echo "no $CFG - PALM not installed"; exit 1; }
 if grep -q '^%execute_command.*mpirun' "$CFG" && ! grep -q 'oversubscribe' "$CFG"; then

@@ -538,7 +538,9 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
     # root: uniform dz up to above the child top and the ranges, then stretched
     start = math.ceil(max(child_top + 2 * root.dz, sr["zt_max"] + 400.0) / root.dz) * root.dz
     n, z, d = int(start / root.dz), start, root.dz
-    while z < max(start + 1000.0, 2800.0):
+    # top: at least 2.8 km; a case can ask for more (stable nights: the absorbing layer above has to be deeper than the
+    # gravity waves kunanyi makes in stable air, about 2 km tall)
+    while z < max(start + 1000.0, float(c.get("top_min", 2800.0))):
         d = min(d * 1.08, 120.0); z += d; n += 1
     nzr = nz16(n + 2)
     th = c.get("thermal")
@@ -568,7 +570,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
     else:
         rot = ["    neutral = .T., omega = 0.0,"]
     common = [*rot, "    topography = 'read_from_file',",
-              "    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = 2,", "    call_psolver_at_all_substeps = .T.,"]
+              f"    psolver = 'multigrid', cycle_mg = 'w', mg_cycles = {int(c.get('mg_cycles', 2))},", "    call_psolver_at_all_substeps = .T.,"]
     R = ["&nesting_parameters",
          f"    domain_layouts = 'root',  1, -1, {c['cores'][0]}, 0.0, 0.0, 0.0,",
          f"                     'reach', 2,  1, {c['cores'][1]}, {child.x0:.1f}, {child.y0:.1f}, 0.0,",
@@ -717,7 +719,7 @@ def main():
                 root=dict(dx=root.dx, dz=root.dz, nx=root.nx, ny=root.ny), child=dict(dx=child.dx, dz=child.dz, nx=child.nx, ny=child.ny,
                 x0=child.x0, y0=child.y0, L=child.L, W=child.W), dx=child.dx, dz=child.dz,
                 stats_root=sr, stats_child=sc, vertical=vert, sensors=sensors, inflow_profile=inflow,
-                thermal=c.get("thermal"))
+                thermal=c.get("thermal"), cores=c["cores"])
     json.dump(info, open(os.path.join(outdir, "case.json"), "w"), indent=1)
     pts = root.nx * root.ny * vert["nz_root"] + child.nx * child.ny * vert["nz_child"]
     print(f"  root {root.nx}x{root.ny}x{vert['nz_root']}, child {child.nx}x{child.ny}x{vert['nz_child']} = {pts / 1e6:.1f} M points; "
@@ -738,7 +740,9 @@ def main():
             probs.append("almost no buildings in the child")
         if any(not s["inside"] for s in sensors if s["name"] != "Tasman Bridge North"):
             probs.append("a sensor is outside the child")
-        if probs:
+        if probs and c.get("test"):      # a small set-up test: domains too small for the sensors on purpose
+            print("  (set-up test, not checked: " + "; ".join(probs) + ")")
+        elif probs:
             sys.exit("Inputs look wrong: " + "; ".join(probs))
 
 
