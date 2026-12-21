@@ -1029,7 +1029,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.106.3', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.106.4', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3201,11 +3201,11 @@ function wList() {                   // the warnings panel: only your map area a
 }
 // (1.106.0) the colour key: each warning and the average wind it's issued for (Bureau of Meteorology thresholds)
 function wLegend() {
-  const r = [['strong', '26–33 kn'], ['gale', '34–47 kn'], ['storm', '48–63 kn'], ['hurricane', '64 kn and over']];
-  return '<div class="lbl" style="margin-top:12px">WARNING KEY <span>average wind</span></div><div class="wkeyL">'
-    + r.map(([k, kn]) => `<div class="wkeyR" style="--wc:${WRNLV[k][1]}"><i></i><b>${WRNLV[k][0].replace(/ warning$/, '')}</b><span>${kn}</span></div>`).join('')
-    + `<div class="wkeyR" style="--wc:${WRNLV.storm[1]};margin-top:6px"><i></i><b>Solid edge</b><span>in force</span></div>`
-    + `<div class="wkeyR dash" style="--wc:${WRNLV.storm[1]}"><i></i><b>Dashed edge</b><span>starts later</span></div></div>`;   // (1.106.3) examples, drawn like the rows above
+  const r = [['strong', 'Strong', '26–33 kn'], ['gale', 'Gale', '34–47 kn'], ['storm', 'Storm Force', '48–63 kn'], ['hurricane', 'Hurricane', '64 kn and over']];
+  return '<div class="lbl" style="margin-top:12px">WARNING KEY <span>wind range</span></div><div class="wkeyL">'
+    + r.map(([k, nm, kn]) => `<div class="wkeyR" style="--wc:${WRNLV[k][1]}"><i></i><b>${nm}</b><span>${kn}</span></div>`).join('')
+    + `<div class="wkeyR" style="--wc:#9aa4ad;margin-top:6px"><i></i><b>Solid edge</b><span>in force</span></div>`
+    + `<div class="wkeyR dash" style="--wc:#9aa4ad"><i></i><b>Dashed edge</b><span>starts later</span></div></div>`;   // (1.106.3) examples, drawn like the rows above
 }
 function updateReadouts() {
   seaPop();
