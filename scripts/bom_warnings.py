@@ -15,6 +15,10 @@ only when its map is near that state:
     OUT_DIR/zones/index.json     each state's box (west, south, east, north) and file size
     OUT_DIR/zones.json           Tasmania's zones (read by Nornir Sea 1.104.0-1.104.1)
 
+(21 Dec 2026) Also the high seas (ocean) gale, storm and hurricane force wind warnings for METAREA 10 (Bureau) and METAREA 14
+(MetService, New Zealand), read by highseas_warnings.py from the WMO's WWMIWS site; each carries its own shapes ("zones").
+If WWMIWS can't be read, the high seas warnings stay as they were until they run out.
+
 Licence: the Bureau's free products are for non-commercial use with attribution, and each warning must link to the Bureau.
 Fine for the free beta; before paid plans start this needs the Bureau's Registered User (commercial) licence.
 """
@@ -128,9 +132,20 @@ def main():
         if x.get("product") in failed:
             allw.append(x); print(f"kept {x['product']}: {x['headline'][:60]}")
     now = dt.datetime.now(dt.timezone.utc)
+    if "--no-highseas" not in sys.argv:            # (21 Dec 2026) high seas warnings, Australia and New Zealand
+        try:
+            import highseas_warnings as HS
+            raw = HS.bulletins() if not fakes else {10: [], 14: []}
+            hs = HS.build({k: v for k, v in raw.items() if v is not None}, now)
+            down = {f"WWMIWS{k}" for k, v in raw.items() if v is None}
+            hs += [x for x in (old or {}).get("warnings", []) if x.get("product") in down]
+            allw += hs; print(f"high seas: {len(hs)} warning(s)" + (f", kept {sorted(down)}" if down else ""))
+        except Exception as e:
+            print("high seas: failed:", repr(e)); allw += [x for x in (old or {}).get("warnings", []) if str(x.get("product", "")).startswith("WWMIWS")]
     allw = [w for w in allw if not w["expires"] or dt.datetime.fromisoformat(w["expires"]) > now]
     allw.sort(key=lambda w: (w["state"], -w["rank"], w["effective"] or ""))
-    body = {"issued": issued, "warnings": allw, "source": "Bureau of Meteorology", "licence": "non-commercial, with attribution"}
+    body = {"issued": issued, "warnings": allw, "source": "Bureau of Meteorology; high seas: Bureau of Meteorology and MetService via WMO WWMIWS",
+            "licence": "Bureau: non-commercial, with attribution"}
     if not caps:
         print("no warning files read: marine.json left as it was"); return
     if old and {k: v for k, v in old.items() if k != "fetched"} == body:

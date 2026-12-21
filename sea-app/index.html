@@ -1074,7 +1074,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.109.0', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.110.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3115,7 +3115,8 @@ async function wLoad() {
   try {
     if (!WARN.idx) { const r = await fetch('warnings/zones/index.json?v=' + APP_VERSION); if (r.ok) WARN.idx = await r.json(); }
     const r = await fetch('warnings/marine.json?t=' + Math.floor(Date.now() / 3e5));
-    if (r.ok) { const j = await r.json(); WARN.w = (j.warnings || []).map(w => ({ ...w, t0: Date.parse(w.effective) || 0, t1: Date.parse(w.expires) || Infinity })); WARN.issued = j.issued; }
+    if (r.ok) { const j = await r.json(); WARN.w = (j.warnings || []).map(w => ({ ...w, t0: Date.parse(w.effective) || 0, t1: Date.parse(w.expires) || Infinity })); WARN.issued = j.issued;
+      for (const w of WARN.w) for (const f of w.zones || []) { f.bb = wBB(f); WARN.z[f.properties.aac] = f; } }   // (1.110.0) high seas warnings bring their own shapes
   } catch (e) {}
   wList(); wBtn(); wZoneLoad(); if (map && W) { draw(); updateReadouts(); }
 }
@@ -3130,6 +3131,9 @@ function wView(k) {                  // the map view, widened by k of its size e
   const b = map.getBounds(), dx = (b.getEast() - b.getWest()) * k, dy = (b.getNorth() - b.getSouth()) * k;
   return [b.getWest() - dx, b.getSouth() - dy, b.getEast() + dx, b.getNorth() + dy];
 }
+// (1.110.0) a longitude moved by whole turns to the side of the world a zone is on (high seas zones by New Zealand can run
+// past 180°); 0 for the Bureau's coastal zones near Australia
+const wFr = (f, lng) => lng + 360 * Math.round(((f.bb[0] + f.bb[2]) / 2 - lng) / 360);
 const wHit = (a, v) => a[0] < v[2] && a[2] > v[0] && a[1] < v[3] && a[3] > v[1];
 function wStates(k) { if (!WARN.idx || !map || !map.getBounds) return []; const v = wView(k);
   return Object.keys(WARN.idx).filter(st => wHit(WARN.idx[st].bbox, v)); }
@@ -3140,7 +3144,7 @@ function wStatesMe() {               // states with waters within WKM of you
   return Object.keys(WARN.idx).filter(st => wHit(WARN.idx[st].bbox, [me[0] - dx, me[1] - dy, me[0] + dx, me[1] + dy]));
 }
 function wKm(f, lon, lat) {          // km from a point to a zone (0 inside it); Infinity when clearly over WKM
-  const k = Math.cos(lat * deg), dy = WKM / 110.6, dx = dy / k, b = f.bb;
+  lon = wFr(f, lon); const k = Math.cos(lat * deg), dy = WKM / 110.6, dx = dy / k, b = f.bb;
   if (lon < b[0] - dx || lon > b[2] + dx || lat < b[1] - dy || lat > b[3] + dy) return Infinity;
   if (wIn(f, lon, lat)) return 0;
   const g = f.geometry, polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]; let m = Infinity;
@@ -3163,9 +3167,11 @@ function wBB(f) { const g = f.geometry, polys = g.type === 'MultiPolygon' ? g.co
 // (1.104.1) is the warning in your general map area: one of its zones overlaps the map view widened by a quarter of its size each way
 function wNear(w) {
   if (!map || !map.getBounds) return false;
-  const v = wView(.25), c = map.getCenter(), inV = ([x, y]) => x > v[0] && x < v[2] && y > v[1] && y < v[3];
-  return w.aac.some(a => { const z = WARN.z[a]; if (!z || !(z.bb[0] < v[2] && z.bb[2] > v[0] && z.bb[1] < v[3] && z.bb[3] > v[1])) return false;
-    if (wIn(z, c.lng, c.lat)) return true;                     // looking at the zone itself
+  const v0 = wView(.25), c = map.getCenter();
+  return w.aac.some(a => { const z = WARN.z[a]; if (!z) return false;
+    const s = wFr(z, c.lng) - c.lng, v = [v0[0] + s, v0[1], v0[2] + s, v0[3]], inV = ([x, y]) => x > v[0] && x < v[2] && y > v[1] && y < v[3];
+    if (!(z.bb[0] < v[2] && z.bb[2] > v[0] && z.bb[1] < v[3] && z.bb[3] > v[1])) return false;
+    if (wIn(z, c.lng + s, c.lat)) return true;                 // looking at the zone itself
     const g = z.geometry, polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
     return polys.some(p => p[0].some(inV)); });                // or its edge comes into the area
 }
@@ -3191,7 +3197,8 @@ async function wShow(i) {            // fit the map to a warning's zones (gettin
   const w = WARN.w[i]; if (!w || !map) return; let b = null;
   if (w.aac.some(a => !WARN.z[a])) await wZoneGet(w.state);
   for (const a of w.aac) { const z = WARN.z[a]; if (!z) continue; b = b ? [Math.min(b[0], z.bb[0]), Math.min(b[1], z.bb[1]), Math.max(b[2], z.bb[2]), Math.max(b[3], z.bb[3])] : z.bb.slice(); }
-  if (!b) return; if (!$('lWarn').checked) { $('lWarn').checked = true; store('L_lWarn', true); }
+  if (!b) return; { const cl = map.getCenter().lng, s = 360 * Math.round((cl - (b[0] + b[2]) / 2) / 360); b[0] += s; b[2] += s; }
+  if (!$('lWarn').checked) { $('lWarn').checked = true; store('L_lWarn', true); }
   $('wpop').hidden = true; $('warnBtn').setAttribute('aria-expanded', false); VIEWED = true;
   map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 0 });
 }
@@ -3221,28 +3228,29 @@ function wDraw() {
   const labs = [];
   for (const { w, now, f } of zs) {
     const g = f.geometry, polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
-    let x0 = 180, x1 = -180, y0 = 90, y1 = -90;
-    for (const p of polys) for (const [x, y] of p[0]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const sh = map.getCenter().lng - wFr(f, map.getCenter().lng);   // (1.110.0) drawn on the side of the world the map shows
+    const x0 = f.bb[0] + sh, x1 = f.bb[2] + sh, y0 = f.bb[1], y1 = f.bb[3];
     if (x1 < b.getWest() || x0 > b.getEast() || y1 < b.getSouth() || y0 > b.getNorth()) continue;
     const path = new Path2D();
-    for (const p of polys) for (const ring of p) ring.forEach(([x, y], i) => { const q = map.project([x, y]); path[i ? 'lineTo' : 'moveTo'](q.x * dpr, q.y * dpr); });
+    for (const p of polys) for (const ring of p) ring.forEach(([x, y], i) => { const q = map.project([x + sh, y]); path[i ? 'lineTo' : 'moveTo'](q.x * dpr, q.y * dpr); });
     const col = wCol(w.level), pat = wPat(col, now ? .9 : .45, s); pat.setTransform(M);
     fx.globalAlpha = now ? .12 : .05; fx.fillStyle = col; fx.fill(path, 'evenodd'); fx.globalAlpha = 1;
     fx.fillStyle = pat; fx.fill(path, 'evenodd');
     fx.setLineDash(now ? [] : [7 * dpr, 5 * dpr]);
     fx.strokeStyle = darkMap() ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.7)'; fx.lineWidth = 4.5 * dpr; fx.stroke(path);
     fx.strokeStyle = col; fx.lineWidth = 2.2 * dpr; fx.stroke(path);
-    if (f.properties.lab) labs.push([f.properties.lab, w, now, col, f]);
+    if (f.properties.lab) labs.push([[f.properties.lab[0] + sh, f.properties.lab[1]], w, now, col, f]);
   }
   fx.setLineDash([]); fx.textAlign = 'center'; fx.lineWidth = 3.5 * dpr; fx.strokeStyle = darkMap() ? '#0b0f13' : '#fff';
   const put = [], f1 = `700 ${14 * dpr}px "Barlow Condensed",sans-serif`, f2 = `600 ${12 * dpr}px "Barlow Condensed",sans-serif`;
   for (const [ll, w, now, col, f] of labs.reverse()) {          // strongest first; a label that would sit on another one is left out
-    const t1 = '⚠ ' + WRNLV[w.level][0].replace(/ warning$/, '').toUpperCase(), t2 = now ? 'until ' + wWhen(w.t1) : 'from ' + wWhen(w.t0);
+    const mv = f.properties.mv, t1 = '⚠ ' + WRNLV[w.level][0].replace(/ warning$/, '').toUpperCase(),
+      t2 = (now ? 'until ' + wWhen(w.t1) : 'from ' + wWhen(w.t0)) + (mv ? mv[0] === 'slow' ? ' · slow moving' : ` · moving ${mv[0]} ${mv[1]} kn` : '');
     fx.font = f1; const a = fx.measureText(t1).width; fx.font = f2; const hw = Math.max(a, fx.measureText(t2).width) / 2 + 4 * dpr;
     const q = map.project(ll); let X = q.x * dpr; const Y = q.y * dpr, w0 = W * dpr;
     if (Y < 14 * dpr || Y > H * dpr - 20 * dpr || X < -hw || X > w0 + hw) continue;
     const Xc = Math.min(w0 - hw, Math.max(hw, X));               // near the edge: slid onto the screen if it stays in the zone
-    if (Xc !== X) { const u = map.unproject([Xc / dpr, Y / dpr]); if (!wIn(f, u.lng, u.lat)) continue; X = Xc; }
+    if (Xc !== X) { const u = map.unproject([Xc / dpr, Y / dpr]); if (!wIn(f, wFr(f, u.lng), u.lat)) continue; X = Xc; }
     const r = [X - hw, Y - 16 * dpr, X + hw, Y + 20 * dpr];
     if (put.some(o => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1])) continue; put.push(r);
     fx.font = f1; fx.strokeText(t1, X, Y); fx.fillStyle = col; fx.fillText(t1, X, Y);
@@ -3258,18 +3266,18 @@ function wIn(f, lng, lat) {          // is the point inside the zone (even-odd, 
   return inside;
 }
 const wEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const wPlace = w => w.areas.replace(/^[^:;]+:\s*/, w.state + ' · ').replace(/;\s*[^:;]+:\s*/g, '; ');
+const wPlace = w => w.zones ? w.areas : w.areas.replace(/^[^:;]+:\s*/, w.state + ' · ').replace(/;\s*[^:;]+:\s*/g, '; ');
 function wCard(w, now, zone, tag, i, brief) {
   return `<div class="wwarn" style="--wc:${WRNLV[w.level][1]}">${tag ? `<span class="wnear">${tag}</span>` : ''}<b>⚠ ${WRNLV[w.level][0].toUpperCase()}</b>`
     + (zone ? `<span>${wEsc(zone)}</span>` : '')
-    + `<span>${now ? 'In force until ' + wWhen(w.t1) : 'From ' + wWhen(w.t0) + ' to ' + wWhen(w.t1)}</span>`
+    + `<span>${now ? 'In force until ' + wWhen(w.t1) : 'From ' + wWhen(w.t0) + ' to ' + wWhen(w.t1)}${w.move ? ' · ' + wEsc(w.move) : ''}</span>`
     + (brief ? '' : `<span class="wh">${wEsc(w.headline)}</span>`)
     + (i != null ? `<button data-wi="${i}">Show on map ›</button>` : '')
-    + `<a href="${wEsc(w.web)}" target="_blank" rel="noopener">Bureau of Meteorology warning ›</a></div>`;
+    + `<a href="${wEsc(w.web)}" target="_blank" rel="noopener">${w.src === 'MetService' ? 'MetService high seas warnings (WMO) ›' : w.zones ? 'Bureau of Meteorology high seas ›' : 'Bureau of Meteorology warning ›'}</a></div>`;
 }
 function wPop() {                    // warnings for the tapped spot, for the top of the tap box
   if (!S.pll) return '';
-  return Object.values(wZones(S.t || Date.now())).filter(z => wIn(z.f, S.pll[0], S.pll[1]))
+  return Object.values(wZones(S.t || Date.now())).filter(z => wIn(z.f, wFr(z.f, S.pll[0]), S.pll[1]))
     .map(z => wCard(z.w, z.now, z.f.properties.name)).join('');
 }
 function wList() {                   // the warnings panel: only your map area and within WKM of you, map area first
@@ -3278,7 +3286,7 @@ function wList() {                   // the warnings panel: only your map area a
   const tag = o => [o.near ? 'IN YOUR MAP AREA' : '', o.km < 1 ? 'WHERE YOU ARE' : o.km <= WKM ? `${Math.round(o.km)} KM FROM YOU` : ''].filter(Boolean).join(' · ');
   el.innerHTML = (ws.length ? ws.map(o => wCard(o.w, t >= o.w.t0, wPlace(o.w), tag(o), o.i)).join('')
       : `<p class="src" style="margin:4px 0 0">No marine wind warnings for your map area${wMe() ? ` or within ${WKM} km of you` : ''}.</p>`)
-    + '<p class="src" style="margin:4px 0 0">Marine wind warnings from the Bureau of Meteorology, checked every few minutes. Check the Bureau before you go.</p>'
+    + '<p class="src" style="margin:4px 0 0">Coastal and high seas wind warnings from the Bureau of Meteorology, and high seas warnings for the ocean round New Zealand from MetService (through the WMO), checked every few minutes. High seas areas are drawn where the warning puts them at the time it gives, and move as it says. Check the official warning before you go.</p>'
     + wLegend();
 }
 // (1.106.0) the colour key: each warning and the average wind it's issued for (Bureau of Meteorology thresholds)

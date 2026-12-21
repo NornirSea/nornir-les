@@ -1,3 +1,7 @@
+## High seas warnings (21 Dec 2026): Bureau (METAREA 10) and MetService (METAREA 14) ocean gale, storm and hurricane force warnings
+- `scripts/highseas_warnings.py` reads the GMDSS warning bulletins from the WMO's WWMIWS site (WOAUnn AMMC for the Bureau, WWNZ40 NZKL for MetService) and turns each area into map shapes: polygons, belts along a line, circles, semicircles, quadrants and sectors round a low, one side of a front, "outside area 1", cut at METAREA 14's western edge. Distances on the sphere. Tested on 220 real warnings from December 2026 (all read except "nil warnings" and one area wholly outside the NZ edge).
+- `bom_warnings.py` adds them to `warnings/marine.json` (each with its own shapes, about 2 kB a warning); if WWMIWS can't be read they stay until they run out. Same 15-minute job, no new packages.
+
 ## Wind model runs (21 Dec 2026): WNW, WSW and SW added to the Hobart region model
 - Land-inflow settings (as the W run) for all three; each added to d50457055327 "Hobart region 100 m (SE Tasmania)" (now N, SE, S, SW, WSW, W, WNW), live for every account.
 - WNW (292°): 296 min, about US$16. Tasman Bridge 0.89-0.96 of Storm Bay from 302°, Newtown 0.48, John Garrow 0.59: the closest match so far to measured westerlies (bridges about full strength from 305-320°).
