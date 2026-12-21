@@ -1,3 +1,7 @@
+## Data jobs (21 Dec 2026): Bureau marine wind warnings for all of Australia
+- `bom_warnings.py` now reads every CAP warning file the Bureau publishes (about 15 files) and keeps every marine wind warning for any marine zone, so all states are covered (NSW IDN20400, Vic IDV20600, Tas IDT20100, SA IDS20201, WA IDW20100, and Qld / NT when they issue one) with no product list to keep. If a file can't be read, its last warnings are kept until it can. `marine.json` is a few kB for all of Australia.
+- Zone shapes are split by state in `sea-app/warnings/zones/` (NSW 32 kB, NT 85, QLD 83, SA 47, TAS 70, VIC 23, WA 129) with `index.json` holding each state's box; `zones.json` (Tasmania) is kept for Nornir Sea 1.104.x.
+
 ## Data jobs (21 Dec 2026): Bureau marine wind warnings
 - New `scripts/bom_warnings.py` and `bom_warnings.yml` (free, every 15 minutes): reads the Bureau of Meteorology's Tasmanian marine wind warning summary (IDT20100, CAP format, anonymous FTP) and writes `sea-app/warnings/marine.json` (strong wind, gale, storm force and hurricane force warnings with their marine zone codes, start and end times, headline and the Bureau's link). It commits only when the warnings change, and then starts the site build so the app gets them within minutes.
 - `sea-app/warnings/zones.json` (70 kB): the Bureau's 15 Tasmanian marine zones (IDM00003), simplified, each with a label spot. Rebuilt only on request (run the workflow with "zones").
