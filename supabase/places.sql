@@ -185,3 +185,25 @@ begin
   new.hidden := false;
   return new;
 end $$;
+
+-- ------------------------------------------------------------------ edit own notes (22 Dec 2026, Nornir Sea 1.115.0)
+-- People can change the words and the photo of their own notes (not who wrote it, the boat, the date or the place).
+-- An edited note shows "edited". A note hidden by reports stays hidden after an edit.
+alter table public.places_notes add column if not exists edited_at timestamptz;
+grant update (body, photo) on public.places_notes to authenticated;
+drop policy if exists "edit own notes" on public.places_notes;
+create policy "edit own notes" on public.places_notes for update to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()) and (select public.places_access()));
+create or replace function public.places_note_edit() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  if new.photo is not null and new.photo is distinct from old.photo and split_part(new.photo, '/', 1) <> old.user_id::text then
+    raise exception 'That photo belongs to someone else.' using errcode = 'P0001';
+  end if;
+  new.body := btrim(new.body);
+  new.edited_at := now();
+  return new;
+end $$;
+drop trigger if exists places_note_edit on public.places_notes;
+create trigger places_note_edit before update of body, photo on public.places_notes
+  for each row execute function public.places_note_edit();

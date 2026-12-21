@@ -648,12 +648,12 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plChk{margin:10px 0 0}.plChk>summary{cursor:pointer;font-size:13px;color:var(--mute)}
 /* (1.114.0) places as graphics: tiles, a wind gauge, a tide curve, icon chips and icon buttons */
 .plSub{font:600 12px var(--num);letter-spacing:.05em;color:var(--mute);margin:2px 0 8px}
-.plTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin:6px 0}
-.plTile{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 9px;min-width:0}
-.plTile b{display:block;font:600 10.5px var(--num);letter-spacing:.08em;color:var(--mute)}
-.plTile > span{display:flex;align-items:center;gap:4px;font:700 20px/1.1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.plTiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:6px 0;container-type:inline-size}
+.plTile{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 7px;min-width:0;overflow:hidden}
+.plTile b{display:block;font:600 clamp(9px,2.9cqi,10.5px) var(--num);letter-spacing:.06em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plTile > span{display:flex;align-items:center;gap:3px;font:700 clamp(14px,5.6cqi,20px)/1.1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
 .plTile > span small{font-size:12px;font-weight:600;color:var(--mute)}.plTile > span svg{width:17px;height:17px;flex:none}
-.plTile em{display:block;font:500 11.5px/1.25 var(--num);font-style:normal;color:var(--mute)}
+.plTile em{display:block;font:500 clamp(10px,3.1cqi,11.5px)/1.25 var(--num);font-style:normal;color:var(--mute)}
 .plTile.warn{border-color:rgba(255,106,26,.6)}.plTile.warn > span{color:var(--sig)}
 .plFit{display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--num);letter-spacing:.03em;padding:4px 10px;border-radius:20px;margin:2px 0 4px}
 .plFit.ok{background:rgba(64,200,120,.14);color:#4fd08a}.plFit.no{background:rgba(255,106,26,.16);color:var(--sig)}
@@ -1154,7 +1154,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.114.1', APP_DATE = '21 Dec 2026';
+const APP_VERSION = '1.115.0', APP_DATE = '21 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4497,7 +4497,7 @@ function plRender() {
     for (const p of g.ps) { const warn = plLenMsg(p);
       if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg.toUpperCase())}</div>`; }
       const nc = PL.counts && PL.counts[p.id], chips = (p.layer === 'moor' ? `<span>${p.len} m</span><span>${p.wind} kn</span>` : '') + (nc ? `<span class="n">${IC.note}${nc}</span>` : '');
-      html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(p.layer === 'moor' ? p.name.replace(/^MAST Mooring /, 'MAST ') : p.name)}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}<span class="plRowChips">${chips}</span></summary><div class="plBody"></div></details>`; }
+      html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(plNm(p))}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}<span class="plRowChips">${chips}</span></summary><div class="plBody"></div></details>`; }
     html += '</details>';
   }
   $('plList').innerHTML = html; plCounts();
@@ -4537,6 +4537,7 @@ const IC = {
   boat: '<svg viewBox="0 0 24 24"><path d="M3 16h18l-3 4H6zM12 3v12M12 4l7 10h-7"/></svg>',
   wind: '<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/></svg>',
 };
+const plNm = p => p.layer === 'moor' ? p.name.replace(/^MAST Mooring /, 'MAST ') : p.name;
 const plTile = (k, v, em, cls) => `<div class="plTile${cls ? ' ' + cls : ''}"><b>${k}</b><span>${v}</span>${em ? `<em>${em}</em>` : ''}</div>`;
 const plChip = (ic, t, bad) => `<span class="plChip${bad ? ' bad' : ''}">${IC[ic] || ''}${t}</span>`;
 const plActs = (p, extra) => `<div class="plActs">${extra || ''}<button type="button" class="plAct" data-a="map">${IC.map}Map</button><button type="button" class="plAct" data-a="fc">${IC.fc}Forecast</button><button type="button" class="plAct" data-a="note">${IC.pen}Note</button></div>`;
@@ -4703,13 +4704,13 @@ async function plNotes(p, el, again) {
     el.querySelector('[data-a=in]').onclick = openAcct; plNoteFocus(p, el); return; }
   if (!again) el.innerHTML = '<p class="note" style="margin-top:2px">Loading notes…</p>';
   let rows;
-  try { rows = await NA.db(`places_notes?select=id,author,body,created_at,user_id,photo,boat,draft&place=eq.${encodeURIComponent(p.id)}&order=created_at.desc&limit=50`); }
+  try { rows = await NA.db(`places_notes?select=id,author,body,created_at,edited_at,user_id,photo,boat,draft&place=eq.${encodeURIComponent(p.id)}&order=created_at.desc&limit=50`); }
   catch (e) { el.innerHTML = `<p class="note" style="margin-top:2px">Notes couldn't load: ${esc(e.message)}</p>`; return; }
   if (!el.isConnected) return;
   const me = NA.user().id;
   el.innerHTML = (rows.length ? rows.map(r => `<div class="plNote" data-n="${esc(r.id)}"${r.photo ? ` data-ph="${esc(r.photo)}"` : ''}><div class="plHead">${plWho(r)}</div>${esc(r.body)}`
       + (r.photo ? `<button type="button" class="plPh" data-a="ph" aria-label="Open photo"><img alt="Photo with this note"></button>` : '') + `<div class="plMeta"><span></span>`
-      + (r.user_id === me ? '<button type="button" data-a="del">Delete</button>' : '<button type="button" data-a="rep">Report</button>') + '</div></div>').join('')
+      + (r.user_id === me ? '<button type="button" data-a="edit">Edit</button><button type="button" data-a="del">Delete</button>' : '<button type="button" data-a="rep">Report</button>') + '</div></div>').join('')
       : '<p class="note" style="margin-top:2px">No notes yet. Been here lately? Add the first.</p>')
     + `<div class="plBtns"><button type="button" class="btn on" data-a="new">Add a note</button></div><p class="note plErr" hidden></p>`;
   const err = el.querySelector('.plErr'), say = t => { err.textContent = t; err.hidden = !t; };
@@ -4718,6 +4719,7 @@ async function plNotes(p, el, again) {
   // (1.112.0) photos: shown in the note, tap for the full photo
   for (const n of el.querySelectorAll('.plNote[data-ph]')) plPhLoad(n.dataset.ph).then(u => { const im = n.querySelector('.plPh img'); if (im && u) im.src = u; }).catch(() => { n.querySelector('.plPh')?.remove(); });
   for (const b of el.querySelectorAll('[data-a=ph]')) b.onclick = () => plPhOpen(b.closest('.plNote').dataset.ph);
+  for (const b of el.querySelectorAll('[data-a=edit]')) b.onclick = () => { const r = rows.find(x => x.id === b.closest('.plNote').dataset.n); if (r) plNoteDlg(p, () => plNotes(p, el, true), r); };
   for (const b of el.querySelectorAll('[data-a=rep]')) b.onclick = async () => {
     const id = b.closest('.plNote').dataset.n; b.disabled = true;
     try { await NA.db('places_note_reports', { method: 'POST', body: { note_id: id }, prefer: 'return=minimal' }); b.textContent = 'Reported, thanks'; }
@@ -4729,16 +4731,18 @@ async function plNotes(p, el, again) {
       await NA.db(`places_notes?id=eq.${encodeURIComponent(nd.dataset.n)}`, { method: 'DELETE' }); plNotes(p, el, true); } catch (e) { say(e.message); b.disabled = false; } };
 }
 // (1.113.0) who wrote a note: "Juri M. · SV Nornir · 1.6 m draft · 21 Dec 2026"
-function plWho(r) { return [`<b>${esc(r.author)}</b>`, r.boat ? esc(r.boat) : '', +r.draft > 0 ? `${(+r.draft).toFixed(1)} m draft` : '', fmtNoteDay(Date.parse(r.created_at))].filter(Boolean).join(' · '); }
+function plWho(r) { return [`<b>${esc(r.author)}</b>`, r.boat ? esc(r.boat) : '', +r.draft > 0 ? `${(+r.draft).toFixed(1)} m draft` : '', fmtNoteDay(Date.parse(r.created_at)) + (r.edited_at ? ' · edited' : '')].filter(Boolean).join(' · '); }
 // (1.113.0) the note box: a window over the map (from the place's box on the map or its Places panel), not the long list
-const NOTE = { p: null, done: null, photo: null };
-async function plNoteDlg(p, done) {
+const NOTE = { p: null, done: null, photo: null, edit: null, dropOld: false };
+async function plNoteDlg(p, done, edit) {        // (1.115.0) edit: one of your own notes, to change its words or photo
   if (typeof NA === 'undefined' || !NA.user()) { openAcct(); return; }
-  NOTE.p = p; NOTE.done = done || null; NOTE.photo = null;
-  $('noteTitle').textContent = 'Note for ' + p.name; $('nBody').value = ''; $('nPrev').hidden = true; $('nPhoto').parentElement.classList.remove('has'); nSay('');
+  NOTE.p = p; NOTE.done = done || null; NOTE.photo = null; NOTE.edit = edit || null; NOTE.dropOld = false;
+  $('noteTitle').textContent = (edit ? 'Edit your note: ' : 'Note for ') + plNm(p); $('nBody').value = edit ? edit.body : ''; $('nPrev').hidden = true; $('nPhoto').parentElement.classList.remove('has'); nSay('');
+  if (edit && edit.photo) plPhLoad(edit.photo).then(u => { if (NOTE.edit === edit && !NOTE.photo && !NOTE.dropOld) { $('nPrev').querySelector('img').src = u; $('nPrev').hidden = false; $('nPhoto').parentElement.classList.add('has'); } }).catch(() => {});
   $('nBody').placeholder = p.layer === 'club' ? 'Berths, welcome, food, fuel, what has changed…' : p.layer === 'bar' ? 'How the bar looked, depth, where it broke, tide and wind when you crossed…' : 'Holding, swell, the state of the buoy, what has changed…';
-  $('nPost').disabled = false; $('nPost').textContent = 'Post public note';
+  $('nPost').disabled = false; $('nPost').textContent = edit ? 'Save changes' : 'Post public note';
   const d = $('noteDlg'); if (!d.open) d.showModal();
+  if (edit) { $('nName').hidden = true; nWho(); if (!PHONE.matches) setTimeout(() => $('nBody').focus(), 50); return; }
   const m = await plMe(); const named = !!(m && m.first_name && m.last_name);
   $('nName').hidden = named; if (named) { $('nFirst').value = m.first_name; $('nLast').value = m.last_name; }
   nWho();
@@ -4749,6 +4753,7 @@ function nBoatNow() { const b = $('bName').value.trim(), dr = parseFloat(($('bDr
   return { name: b, kind: $('bKind').value === 'motor' ? 'motor' : 'sail', draft: b && dr > 0 && dr < 15 ? dr.toFixed(2).replace(/\.?0+$/, '') : '' }; }
 function nSay(t) { $('nErr').textContent = t || ''; $('nErr').hidden = !t; }
 function nWho() {
+  if (NOTE.edit) { $('nWho').innerHTML = plWho(NOTE.edit); $('nBoatNote').textContent = ''; return; }
   const f = $('nFirst').value.trim(), l = $('nLast').value.trim(), bt = nBoatNow();
   $('nWho').textContent = [f ? f + (l ? ' ' + l[0].toUpperCase() + '.' : '') : 'Your name', bt.name ? (bt.kind === 'motor' ? 'MV ' : 'SV ') + bt.name : '',
     bt.draft ? (+bt.draft).toFixed(1) + ' m draft' : '', fmtNoteDay(Date.now())].filter(Boolean).join(' · ');
@@ -4759,10 +4764,11 @@ $('noteX').onclick = () => $('noteDlg').close();
 $('nPhoto').onchange = async () => { const f = $('nPhoto').files && $('nPhoto').files[0]; $('nPhoto').value = ''; if (!f) return; nSay('');
   try { NOTE.photo = await plShrink(f); $('nPrev').querySelector('img').src = URL.createObjectURL(NOTE.photo); $('nPrev').hidden = false; $('nPhoto').parentElement.classList.add('has'); }
   catch (e) { NOTE.photo = null; $('nPrev').hidden = true; $('nPhoto').parentElement.classList.remove('has'); nSay("That photo couldn't be read. Try a JPEG or a screenshot of it."); } };
-$('nPhX').onclick = () => { NOTE.photo = null; $('nPrev').hidden = true; $('nPhoto').parentElement.classList.remove('has'); };
+$('nPhX').onclick = () => { if (!NOTE.photo && NOTE.edit && NOTE.edit.photo) NOTE.dropOld = true; NOTE.photo = null; $('nPrev').hidden = true; $('nPhoto').parentElement.classList.remove('has'); };
 $('nPost').onclick = async () => {
   const p = NOTE.p, t = $('nBody').value.trim(), f = $('nFirst').value.trim(), l = $('nLast').value.trim(), bt = nBoatNow(), btn = $('nPost'); nSay('');
   if (!p) return;
+  if (NOTE.edit) { await nSave(); return; }
   if (!f || !l) { nSay('Add your first and last name. Only the first letter of your last name is shown.'); return; }
   if (!t) { nSay('Write your note first.'); return; }
   btn.disabled = true; btn.textContent = 'Posting…';
@@ -4782,9 +4788,25 @@ $('nPost').onclick = async () => {
     catch (e) { if (ph) NA.remove('places-photos/' + ph).catch(() => {}); throw e; }
     $('noteDlg').close(); if (PL.counts) PL.counts[p.id] = (PL.counts[p.id] || 0) + 1;
     if (NOTE.done) NOTE.done(); else if (PL.open === p.id) plRender();
-    toast('Note posted for ' + p.name);
+    toast('Note posted for ' + plNm(p));
   } catch (e) { nSay(e.message); btn.disabled = false; btn.textContent = 'Post public note'; }
 };
+// (1.115.0) save an edited note: new words, a new photo (the old one is deleted) or the photo taken off
+async function nSave() {
+  const r = NOTE.edit, t = $('nBody').value.trim(), btn = $('nPost'); nSay('');
+  if (!t) { nSay('Write your note first, or delete it from the list.'); return; }
+  btn.disabled = true; btn.textContent = 'Saving…';
+  let ph, up = null;
+  try {
+    if (NOTE.photo) { btn.textContent = 'Uploading photo…'; up = `${NA.user().id}/${crypto.randomUUID()}.jpg`; await NA.put('places-photos/' + up, NOTE.photo, 'image/jpeg'); ph = up; }
+    else if (NOTE.dropOld) ph = null;
+    const body = ph === undefined ? { body: t } : { body: t, photo: ph };
+    try { await NA.db(`places_notes?id=eq.${encodeURIComponent(r.id)}`, { method: 'PATCH', body, prefer: 'return=minimal' }); }
+    catch (e) { if (up) NA.remove('places-photos/' + up).catch(() => {}); throw e; }
+    if (r.photo && ph !== undefined) { NA.remove('places-photos/' + r.photo).catch(() => {}); PLPH.delete(r.photo); }
+    $('noteDlg').close(); if (NOTE.done) NOTE.done(); toast('Note saved');
+  } catch (e) { nSay(e.message); btn.disabled = false; btn.textContent = 'Save changes'; }
+}
 // (1.112.0) a photo for a note: at most 1600 px on its long side, saved again as a JPEG (no location or camera details kept)
 async function plShrink(file) {
   let src = null, w, h;
