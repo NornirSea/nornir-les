@@ -1445,6 +1445,689 @@
    "mg_cycles": 4,
    "note": "Light-air sunny afternoon from 202.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart-South Arm-Kingston circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps averaged 14:30-16:00, a map snapshot every minute); 50 m grid 28.8 x 28.8 km so the circle and Newtown fit at every direction; cores 32 + 96 for c6a.32xlarge.",
    "map_dt": 60.0
+  },
+  "N_DAY": {
+   "direction": 0.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 44800.0,
+    "width": 38400.0,
+    "centre_from_inflow": 8800.0,
+    "centre_from_side": 16800.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 3600.0,
+    "y0": 4800.0,
+    "length": 28800.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air sunny day from 0 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 304 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it).",
+   "map_dt": 60.0,
+   "profile_points": [
+    [
+     100.0,
+     1.06,
+     -3.0
+    ],
+    [
+     832.0,
+     1.55,
+     -59.0
+    ],
+    [
+     1532.0,
+     2.12,
+     -60.0
+    ],
+    [
+     3098.0,
+     2.69,
+     -60.0
+    ]
+   ]
+  },
+  "NNE_DAY": {
+   "direction": 22.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 44800.0,
+    "width": 38400.0,
+    "centre_from_inflow": 10100.0,
+    "centre_from_side": 13300.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 3600.0,
+    "y0": 4800.0,
+    "length": 28800.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air sunny day from 22.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 214 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it).",
+   "map_dt": 60.0,
+   "profile_points": [
+    [
+     100.0,
+     1.08,
+     -3.0
+    ],
+    [
+     821.0,
+     1.57,
+     -60.0
+    ],
+    [
+     1516.0,
+     2.17,
+     -60.0
+    ],
+    [
+     3087.0,
+     2.62,
+     -60.0
+    ]
+   ]
+  },
+  "NE_DAY": {
+   "direction": 45.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 44800.0,
+    "width": 38400.0,
+    "centre_from_inflow": 13000.0,
+    "centre_from_side": 10800.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 3600.0,
+    "y0": 4800.0,
+    "length": 28800.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air sunny day from 45 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 81 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it).",
+   "map_dt": 60.0,
+   "profile_points": [
+    [
+     100.0,
+     1.25,
+     -5.0
+    ],
+    [
+     786.0,
+     1.7,
+     -60.0
+    ],
+    [
+     1486.0,
+     2.29,
+     -60.0
+    ],
+    [
+     3077.0,
+     3.1,
+     -60.0
+    ]
+   ]
+  },
+  "ENE_DAY": {
+   "direction": 67.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 44800.0,
+    "width": 38400.0,
+    "centre_from_inflow": 16600.0,
+    "centre_from_side": 10000.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 3600.0,
+    "y0": 4800.0,
+    "length": 28800.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air sunny day from 67.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 55 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it).",
+   "map_dt": 60.0,
+   "profile_points": [
+    [
+     100.0,
+     1.17,
+     -4.0
+    ],
+    [
+     803.0,
+     1.69,
+     -60.0
+    ],
+    [
+     1508.0,
+     2.19,
+     -60.0
+    ],
+    [
+     3086.0,
+     3.59,
+     -60.0
+    ]
+   ]
+  },
+  "SW_DAY": {
+   "direction": 225.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 44800.0,
+    "width": 38400.0,
+    "centre_from_inflow": 23000.0,
+    "centre_from_side": 27600.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 3600.0,
+    "y0": 4800.0,
+    "length": 28800.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air sunny day from 225 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 50 h).",
+   "map_dt": 60.0,
+   "profile_points": [
+    [
+     100.0,
+     1.07,
+     2.0
+    ],
+    [
+     776.0,
+     1.77,
+     22.0
+    ],
+    [
+     1472.0,
+     2.22,
+     34.0
+    ],
+    [
+     3032.0,
+     3.64,
+     28.0
+    ]
+   ]
+  },
+  "WSW_DAY": {
+   "direction": 247.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 44800.0,
+    "width": 38400.0,
+    "centre_from_inflow": 20600.0,
+    "centre_from_side": 28400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 4800.0,
+    "y0": 4800.0,
+    "length": 28800.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air sunny day from 247.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 76 h).",
+   "map_dt": 60.0,
+   "profile_points": [
+    [
+     100.0,
+     1.1,
+     2.0
+    ],
+    [
+     764.0,
+     1.87,
+     12.0
+    ],
+    [
+     1456.0,
+     2.51,
+     18.0
+    ],
+    [
+     3024.0,
+     3.88,
+     9.0
+    ]
+   ]
+  },
+  "W_DAY": {
+   "direction": 270.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 48000.0,
+    "width": 38400.0,
+    "centre_from_inflow": 20000.0,
+    "centre_from_side": 28400.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 8000.0,
+    "y0": 4800.0,
+    "length": 28800.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air sunny day from 270 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 83 h).",
+   "map_dt": 60.0,
+   "profile_points": [
+    [
+     100.0,
+     1.12,
+     0.0
+    ],
+    [
+     773.0,
+     1.93,
+     -6.0
+    ],
+    [
+     1466.0,
+     2.34,
+     -3.0
+    ],
+    [
+     3017.0,
+     3.31,
+     -10.0
+    ]
+   ]
+  },
+  "WNW_DAY": {
+   "direction": 292.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 48000.0,
+    "width": 38400.0,
+    "centre_from_inflow": 18100.0,
+    "centre_from_side": 27100.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 9600.0,
+    "y0": 4800.0,
+    "length": 28800.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air sunny day from 292.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 73 h).",
+   "map_dt": 60.0,
+   "profile_points": [
+    [
+     100.0,
+     1.16,
+     -2.0
+    ],
+    [
+     798.0,
+     2.03,
+     -14.0
+    ],
+    [
+     1493.0,
+     2.71,
+     -13.0
+    ],
+    [
+     3070.0,
+     3.88,
+     -20.0
+    ]
+   ]
+  },
+  "NW_DAY": {
+   "direction": 315.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 48000.0,
+    "width": 38400.0,
+    "centre_from_inflow": 15600.0,
+    "centre_from_side": 24200.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 9600.0,
+    "y0": 4800.0,
+    "length": 28800.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air sunny day from 315 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 82 h).",
+   "map_dt": 60.0,
+   "profile_points": [
+    [
+     100.0,
+     1.22,
+     -7.0
+    ],
+    [
+     790.0,
+     2.08,
+     -28.0
+    ],
+    [
+     1482.0,
+     2.79,
+     -32.0
+    ],
+    [
+     3049.0,
+     3.57,
+     -34.0
+    ]
+   ]
+  },
+  "NNW_DAY": {
+   "direction": 337.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 44800.0,
+    "width": 38400.0,
+    "centre_from_inflow": 11600.0,
+    "centre_from_side": 20600.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 6400.0,
+    "y0": 4800.0,
+    "length": 28800.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air sunny day from 337.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 140 h).",
+   "map_dt": 60.0,
+   "profile_points": [
+    [
+     100.0,
+     1.08,
+     -5.0
+    ],
+    [
+     831.0,
+     1.88,
+     -51.0
+    ],
+    [
+     1528.0,
+     2.23,
+     -50.0
+    ],
+    [
+     3089.0,
+     2.87,
+     -54.0
+    ]
+   ]
+  },
+  "NW_DAY_TEST": {
+   "direction": 315.0,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 19200.0,
+    "width": 16000.0,
+    "centre_from_inflow": 9600.0,
+    "centre_from_side": 8000.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 4800.0,
+    "y0": 4800.0,
+    "length": 6400.0,
+    "width": 6400.0
+   },
+   "cores": [
+    2,
+    2
+   ],
+   "skip_time": 0.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 600.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "free 10-minute set-up test of the sunny-day runs with a measured upper-wind profile (NW_DAY settings, small domains)",
+   "map_dt": 300.0,
+   "profile_points": [
+    [
+     100.0,
+     1.22,
+     -7.0
+    ],
+    [
+     790.0,
+     2.08,
+     -28.0
+    ],
+    [
+     1482.0,
+     2.79,
+     -32.0
+    ],
+    [
+     3049.0,
+     3.57,
+     -34.0
+    ]
+   ],
+   "test": true
   }
  },
  "regional": {
