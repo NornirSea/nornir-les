@@ -1,9 +1,8 @@
 // POST /api/stripe/webhook  (Stripe calls this; signed with STRIPE_WEBHOOK_SECRET)
-// checkout.session.completed and paid: mark the Windfield order paid, then start its model run (when GH_DISPATCH_TOKEN is set;
-// without it the order waits as "paid" for Nornir to start). Safe to receive twice: only an unpaid order moves on.
+// checkout.session.completed and paid: mark the Windfield order paid and email Nornir. The run is started by Nornir on AWS
+// (never automatically on GitHub). Safe to receive twice: only an unpaid order moves on.
 import {json, safe, missing, db, verifyStripe} from '../../../payments/util.js';
 
-const REPO = 'NornirSea/nornir-les';
 export const onRequestPost = safe(async function ({request, env}) {
   const no = missing(env, ['STRIPE_WEBHOOK_SECRET', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY']); if (no) return no;
   const body = await request.text();
@@ -20,12 +19,15 @@ export const onRequestPost = safe(async function ({request, env}) {
     return json({ok: true, check: true});
   }
   await db(env, `windfield_orders?id=eq.${id}&status=eq.unpaid`, {method: 'PATCH', body: {status: 'paid', paid_at: new Date().toISOString(), amount_paid: s.amount_total / 100}});
-  if (env.GH_DISPATCH_TOKEN) {                       // start the run, as the Studio page does for staff runs
-    const order = {v: 1, name: o.name, bbox: o.bbox, directions: o.directions, dx: o.dx, ref: o.id, ...(o.add_to ? {add_to: o.add_to} : {})};
-    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/studio.yml/dispatches`, {method: 'POST',
-      headers: {Authorization: 'Bearer ' + env.GH_DISPATCH_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'nornir-payments'},
-      body: JSON.stringify({ref: 'main', inputs: {order: JSON.stringify(order), tag: `${o.name} · ${o.id.slice(0, 4)}`, build_only: 'false'}})});
-    if (r.status === 204) await db(env, `windfield_orders?id=eq.${id}`, {method: 'PATCH', body: {status: 'running'}});
+  // (23 Dec 2026) paid orders are never started automatically: GitHub's free runners can't be used for a paid service, so
+  // every paid order waits as "paid" and Nornir starts it on AWS. Nornir gets an email for each one.
+  if (env.RESEND_API_KEY) {
+    const to = env.ORDERS_TO || 'hello@getnornir.com';
+    const text = `New paid Windfield order: "${o.name}"\nA$${(s.amount_total / 100).toFixed(2)} paid\nResolution: ${o.dx} m\n` +
+      `Directions: ${(o.directions || []).join(', ')}\nArea (W, S, E, N): ${(o.bbox || []).join(', ')}\n` + (o.add_to ? `Adds to model: ${o.add_to}\n` : '') +
+      `Order id: ${o.id}\n\nIt waits as "paid" until it's started on AWS.`;
+    try { await fetch('https://api.resend.com/emails', {method: 'POST', headers: {Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json'},
+      body: JSON.stringify({from: env.MAIL_FROM || 'Nornir Windfield <models@getnornir.com>', to: [to], subject: `New Windfield order: ${o.name} (A$${(s.amount_total / 100).toFixed(2)})`, text})}); } catch (e) {}
   }
   return json({ok: true});
 });

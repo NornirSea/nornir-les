@@ -82,15 +82,17 @@ OWNED_BBOX = [ORD.bbox[0] - 0.1, ...ORD.bbox.slice(1)]; row = {...ORD, direction
 console.log(`checkout: added direction on an owned model A$${orderPrice({...ORD, directions: [90]}, true)}; not owned or another area A$${orderPrice({...ORD, directions: [90]})}`);
 row = {...ORD, stripe_session: 'cs_test_1', price_aud: price};
 row = {...row, user_id: 'someone-else'}; res = await checkout({request: req({order_id: ORD.id}), env}); assert.equal(res.status, 404); row.user_id = 'u1';
-// webhook: paid -> order paid and run started; a repeat does nothing more
+// webhook: paid -> order paid and Nornir emailed; never started automatically (paid runs go on AWS); a repeat does nothing more
 const evt = amount => JSON.stringify({type: 'checkout.session.completed', data: {object: {payment_status: 'paid', amount_total: amount, currency: 'aud', metadata: {order_id: ORD.id}}}});
 const hook = async b => { const tt = Math.floor(Date.now() / 1000); return webhook({request: new Request('https://getnornir.com/api/stripe/webhook', {method: 'POST', body: b,
   headers: {'Stripe-Signature': `t=${tt},v1=${createHmac('sha256', sec).update(`${tt}.${b}`).digest('hex')}`}}), env}); };
-calls = []; res = await hook(evt(price * 100)); assert.equal(res.status, 200); assert.equal(row.status, 'running'); assert.ok(row.paid_at);
-const dispatch = calls.find(c => c[1].includes('api.github.com')); assert.ok(dispatch); const inp = JSON.parse(JSON.parse(dispatch[2]).inputs.order); assert.equal(inp.ref, ORD.id); assert.deepEqual(inp.directions, [270, 315]);
-calls = []; res = await hook(evt(price * 100)); assert.equal((await res.json()).already, 'running'); assert.ok(!calls.some(c => c[1].includes('api.github.com')));
+env.GH_DISPATCH_TOKEN = 'ghp_test'; env.RESEND_API_KEY = 're_test';        // even with a run token set, nothing starts on GitHub
+calls = []; res = await hook(evt(price * 100)); assert.equal(res.status, 200); assert.equal(row.status, 'paid'); assert.ok(row.paid_at);
+assert.ok(!calls.some(c => c[1].includes('api.github.com')));
+const mail = calls.find(c => c[1].includes('api.resend.com')); assert.ok(mail); const mj = JSON.parse(mail[2]); assert.ok(mj.to.includes('hello@getnornir.com')); assert.ok(mj.text.includes(ORD.id));
+calls = []; res = await hook(evt(price * 100)); assert.equal((await res.json()).already, 'paid'); assert.ok(!calls.some(c => c[1].includes('api.resend.com')));
 row = {...ORD, price_aud: price}; calls = []; await hook(evt(1)); assert.equal(row.status, 'paid'); assert.ok(/differs/.test(row.note)); assert.ok(!calls.some(c => c[1].includes('api.github.com')));
 res = await webhook({request: new Request('https://x/api/stripe/webhook', {method: 'POST', body: evt(100), headers: {'Stripe-Signature': 't=1,v1=00'}}), env}); assert.equal(res.status, 400);
 res = await checkout({request: req({order_id: ORD.id}), env: {}}); assert.equal(res.status, 503);
-console.log('webhook: marks paid and starts the run once; wrong amount held for checking; bad signature refused; not set up -> 503');
+console.log('webhook: marks paid and emails Nornir once, never starts a run itself; wrong amount held for checking; bad signature refused; not set up -> 503');
 console.log('ALL PASS');

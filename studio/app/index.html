@@ -439,7 +439,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
 const REPO = 'NornirSea/nornir-les';
 const S = {U10: 8, IN_FLAT: 1500, IN_RAMP: 2000, OUT_FLAT: 1500, OUT_RAMP: 1500, SIDE_RAMP: 1500, SIDE_GAP: 800, DOWN_GAP: 1000,
            DXS: [50, 100, 200], NZ_GUESS: 64, MAX_HOURS: 4.5, MAX_CELLS: 400 * 320, K_TIME: 1.8e-9, ZT_GUESS: 300, MIN_SIDE: 1500, MAX_SIDE: 100000, MAX_DIRS: 8};
-// Ordering is closed to the public until payments are live (January). Staff (anyone who opens the app once with ?staff,
+// Ordering is open to everyone (pay by card, below; 23 Dec 2026). Staff (anyone who opens the app once with ?staff,
 // or who has a GitHub token saved on this device) still sees the GitHub panel and can start runs at no charge.
 // ?staff=off turns staff mode off again on this device.
 const STAFF = (() => {
@@ -450,14 +450,14 @@ const STAFF = (() => {
     return q !== null || localStorage.getItem('wfs_staff') === 'true' || !!localStorage.getItem('wfs_ghtoken');
   } catch (e) { return q !== null && q !== 'off'; }
 })();
-// Paying by card (Stripe Checkout) is switched on per device with ?pay (and off with ?pay=off) while it's being tested; it
-// becomes the normal way to order when ordering opens. Staff with a GitHub token still run at no charge.
+// (23 Dec 2026) ordering is open: paying by card (Stripe Checkout) is the normal way to order, for everyone. ?pay=off turns it
+// off on one device (staff testing; ?pay turns it back on). Staff with a GitHub token still run at no charge.
 const PAY = (() => { const u = new URLSearchParams(location.search), q = u.get('pay') ?? (u.has('paid') || u.has('unpaid') ? '' : null);   // back from Stripe counts too
   try { if (q === 'off') { localStorage.setItem('wfs_pay', 'false'); return false; } if (q !== null) localStorage.setItem('wfs_pay', 'true');
-    return q !== null || localStorage.getItem('wfs_pay') === 'true'; } catch (e) { return q !== null && q !== 'off'; } })();
+    return q !== null || localStorage.getItem('wfs_pay') !== 'false'; } catch (e) { return q !== 'off'; } })();
 const PAYING = () => PAY && !(STAFF && GH.ok);     // this order goes through Stripe (staff with a working GitHub token still run free)
-const PRICE_TAG = PAY ? 'INCL. GST<br>PAY BY CARD' : STAFF ? 'STAFF RUN<br>NO CHARGE' : 'ORDERING OPENS<br>IN JANUARY';
-const CLOSED_NOTE = 'Ordering opens in January. Until then you can draw any area to see its price, and explore the free sample models on the spot pages (Windfield home, then See sample models).';
+const PRICE_TAG = PAY ? 'INCL. GST<br>PAY BY CARD' : STAFF ? 'STAFF RUN<br>NO CHARGE' : 'SIGN IN<br>TO ORDER';
+const CLOSED_NOTE = 'Ordering is switched off on this device. Open Windfield with ?pay to turn it back on.';
 const GRID_NOTE = {200: 'Big areas and the broad pattern: valleys, headlands, wind shadows of ranges. Fast and cheap.',
                    100: 'Bays, harbours and farms: the main bends and wind shadows.',
                    50: 'Sites and properties: gusty patches, shadows of buildings and trees. Smaller areas only.'};
@@ -903,7 +903,7 @@ function refreshNew() {
   map.getSource('domain').setData(fc(doms)); map.getSource('zone').setData(fc(zones));
   $('orderJson').textContent = JSON.stringify(currentOrder());
   $('run').disabled = !(STAFF || PAY) || !(N.ok && $('ack').checked);
-  $('run').textContent = !(STAFF || PAY) ? 'ORDERING OPENS IN JANUARY' : !NA.user() ? (PAYING() ? 'SIGN IN TO ORDER' : 'SIGN IN TO RUN')
+  $('run').textContent = !(STAFF || PAY) ? 'ORDERING OFF ON THIS DEVICE' : !NA.user() ? (PAYING() ? 'SIGN IN TO ORDER' : 'SIGN IN TO RUN')
     : PAYING() ? (N.ok && N.total ? `PAY A$${N.total} AND RUN MODEL` : 'PAY AND RUN MODEL')
     : (N.ok ? 'RUN MODEL (NO CHARGE)' : 'RUN MODEL') + (GH.ok ? '' : ' (VIA GITHUB ISSUE)');
   $('st1').classList.toggle('done', !!N.bbox && !errs.length); $('st2').classList.toggle('done', dl.length > 0); $('st3').classList.toggle('done', N.ok);
@@ -1104,7 +1104,7 @@ NA.fromLink().then(type => {
 }).catch(e => openAcct('in', '', '') || ($('aErr').textContent = e.message, $('aErr').hidden = false));
 
 $('run').onclick = async () => {
-  if (!STAFF && !PAY) return;                          // public ordering opens in January
+  if (!STAFF && !PAY) return;                          // ordering switched off on this device (?pay=off)
   if (!NA.user()) { openAcct('in', 'Sign in or create an account to place your order. Your area and choices stay as they are.'); return; }
   const o = currentOrder();
   // a default name that is unique (date, time and the area's centre), so two unnamed orders never share a name
@@ -1303,7 +1303,7 @@ async function payFor(id, note = 'runNote') {
 // back from Stripe: paid, or left the payment page without paying
 { const q = new URLSearchParams(location.search), paid = q.get('paid'), un = q.get('unpaid');
   if (paid || un) { history.replaceState(null, '', location.pathname);
-    setTimeout(() => { $('runNote').textContent = $('runNote').dataset.sent = paid ? 'Payment received, thank you. Your model run starts in a minute or two: follow it under My models. A receipt is on its way by email.'
+    setTimeout(() => { $('runNote').textContent = $('runNote').dataset.sent = paid ? 'Payment received, thank you. We\'ll start your model shortly and email you as soon as it\'s ready. A receipt is on its way by email.'
       : 'Payment not completed, so nothing was charged. Your area is still drawn: press Pay when you\'re ready.'; }, 0); } }
 async function buyDirection(o, d) {
   const q = buyQuote(o, d); if (!q) return;
@@ -1358,15 +1358,15 @@ function renderList() {
       box = `<div class="ibox"><b class="t">Add a wind direction</b>Type the bearing the wind blows from, in degrees; the price shows as you type.` +
         `<div class="cusrow"><input id="cbIn" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-label="Bearing in degrees" value="${BOX.buy.d ?? ''}"><span class="note" style="margin:0">°</span></div>` +
         `<div id="cbQuote" class="note" style="margin-top:6px"></div>` +
-        `<div class="row2"><button class="btn go" data-pay disabled>${STAFF ? 'Add' : 'Opens in January'}</button><button class="btn" data-x>Cancel</button></div>` +
-        (GH.ok ? '' : `<p class="note">${STAFF ? 'Connect GitHub (New model tab) to add directions.' : 'Adding directions opens in January.'}</p>`) + `</div>`;
+        `<div class="row2"><button class="btn go" data-pay disabled>${PAYING() ? 'Pay' : 'Add'}</button><button class="btn" data-x>Cancel</button></div>` +
+        (GH.ok ? '' : `<p class="note">${STAFF ? 'Connect GitHub (New model tab) to add directions.' : 'Sign in to add directions.'}</p>`) + `</div>`;
     } else if (BOX.buy?.id === o.id) {
       const q = buyQuote(o, BOX.buy.d), nm = dirName(BOX.buy.d);
       box = !q ? `<div class="ibox"><b class="t">Add ${nm} wind</b>This area is too big for a ${nm} model at any resolution.<div class="row2"><button class="btn" data-x>Close</button></div></div>`
         : `<div class="ibox"><b class="t">Add ${nm} wind to this model</b>Same area, ${q.dx} m resolution${q.dx !== dx ? ` (${dx} m is too big for this area)` : ''}. Extra directions on a model you own cost less than the first.` +
           `<div class="price" style="margin-top:6px"><div class="big">A$${q.price}</div><div style="text-align:right;font:600 13px var(--num);color:var(--good)">${PRICE_TAG}</div></div>` +
           `<div class="row2"><button class="btn go" data-pay ${GH.ok || PAYING() ? '' : 'disabled'}>${PAYING() ? `Pay A$${q.price}` : STAFF ? 'Add (no charge)' : `A$${q.price}`}</button><button class="btn" data-x>Cancel</button></div>` +
-          (GH.ok || PAYING() ? '' : `<p class="note">${STAFF ? 'Connect GitHub (New model tab) to add directions.' : 'Adding directions opens in January.'}</p>`) + `</div>`;
+          (GH.ok || PAYING() ? '' : `<p class="note">${STAFF ? 'Connect GitHub (New model tab) to add directions.' : 'Sign in to add directions.'}</p>`) + `</div>`;
     }
     if (BOX.del === o.id) box = `<div class="ibox warn"><b class="t">Delete "${esc(nameOf(o))}" for good?</b>This removes the model and all its wind maps, on every device. ` +
       `<b style="color:var(--bad)">It can't be undone</b>: to get it back you would have to buy and run it again.` +
@@ -1391,13 +1391,13 @@ function renderList() {
   const cbLive = () => {                 // price as you type, without redrawing the list (so the keyboard stays up)
     const inp = $('cbIn'), out = $('cbQuote'), pay = inp.closest('.ibox').querySelector('[data-pay]');
     const o = M.idx.orders.find(x => x.id === BOX.buy.id), d = parseBearing(inp.value);
-    BOX.buy.d = null; pay.disabled = true; pay.textContent = STAFF ? 'Add' : 'Opens in January';
+    BOX.buy.d = null; pay.disabled = true; pay.textContent = PAYING() ? 'Pay' : 'Add';
     if (d === null) { out.textContent = 'Type a bearing from 0 to 359.'; return; }
     if (o.runs.some(r => sameDir(r.direction, d))) { out.textContent = `This model already has ${dirName(d)}.`; return; }
     const q = buyQuote(o, d);
     if (!q) { out.textContent = `This area is too big for a ${dirName(d)} model at any resolution.`; return; }
     BOX.buy.d = d;
-    out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · extra direction · <span style="color:var(--good)">${STAFF ? 'staff run, no charge' : 'ordering opens in January'}</span>`;
+    out.innerHTML = `<span class="big" style="font-size:30px;color:var(--ink)">A$${q.price}</span> &nbsp;${dirName(d)} · ${q.dx} m resolution · extra direction · <span style="color:var(--good)">${PAYING() ? 'incl. GST, pay by card' : STAFF ? 'staff run, no charge' : ''}</span>`;
     pay.textContent = PAYING() ? `Pay A$${q.price}` : STAFF ? 'Add (no charge)' : `A$${q.price}`; pay.disabled = !(GH.ok || PAYING());
   };
   if ($('cbIn')) { $('cbIn').oninput = cbLive; cbLive(); $('cbIn').closest('.ibox').querySelectorAll('button').forEach(b => b.onpointerdown = e => e.preventDefault()); }
