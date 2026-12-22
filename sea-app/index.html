@@ -1073,6 +1073,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <label class="tog">Terrain shading<input type="checkbox" id="lShade" checked></label>
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
       <label class="tog">Colour-blind friendly colours<input type="checkbox" id="lCB"></label>
+      <label class="tog">Place names<input type="checkbox" id="lNames" checked></label>
       <label class="tog">Sea marks<input type="checkbox" id="lSea" checked></label>
       <label class="tog">Charts (New Zealand)<input type="checkbox" id="lChart" checked></label>
       <p class="src" style="margin:2px 0 0">From LINZ chart data. Not for navigation.</p>
@@ -1169,7 +1170,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.117.0', APP_DATE = '23 Dec 2026';
+const APP_VERSION = '1.118.0', APP_DATE = '23 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2553,6 +2554,17 @@ const roadNo = l => l.type === 'symbol' && (/shield|road-number|road_number|road
   || /shield/i.test(JSON.stringify(l.layout?.['icon-image'] || '')));
 function noRoadNumbers() { try { for (const l of map.getStyle().layers) if (roadNo(l)) map.setLayoutProperty(l.id, 'visibility', 'none'); } catch (e) { console.warn('road numbers:', e); }
   noMarineParks(); }
+// (1.118.0) place names on or off (Map › Layers): every name and label the basemap draws (towns, suburbs, roads, parks,
+// water names). Our own labels stay: Places pins, chart soundings and the warnings. Only labels that were showing are
+// hidden, so turning names back on doesn't bring back ones the map keeps hidden (road numbers, marine parks' styles)
+let NAMES_HID = new Set();
+const baseLabel = l => l.type === 'symbol' && !/^(pl_|nzc_)/.test(l.id) && !roadNo(l);
+function placeNames() {
+  try { const on = $('lNames').checked; if (!map.getStyle()?.layers) return;      // style not in yet: style.load calls this again
+    if (on) { for (const id of NAMES_HID) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); NAMES_HID = new Set(); return; }
+    for (const l of map.getStyle().layers) if (baseLabel(l) && map.getLayoutProperty(l.id, 'visibility') !== 'none') { map.setLayoutProperty(l.id, 'visibility', 'none'); NAMES_HID.add(l.id); }
+  } catch (e) { console.warn('place names:', e); }
+}
 // (1.106.0) no marine-park labels at sea (the green "Huon Multiple Use Zone", "Tasman Fracture Marine Park" and so on):
 // Mapbox's place labels for parks (poi_label, class park_like) whose names say Zone, Marine, Sanctuary or Aquatic are
 // left out; parks on land keep their labels
@@ -2627,7 +2639,7 @@ function makeMap() {
     a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); };
   map.once('load', attrib); map.once('idle', attrib);
   map.touchZoomRotate.disableRotation();
-  map.on('style.load', () => { WMgen++; noRoadNumbers(); satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); plMap(); });
+  map.on('style.load', () => { WMgen++; noRoadNumbers(); NAMES_HID = new Set(); placeNames(); satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); plMap(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
   map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; WARM = 1; OF.clear = 1; });
@@ -4097,6 +4109,8 @@ $('lChart').onchange = () => map && chartVis();
 { const v = store('L_lWarn'); if (v != null) $('lWarn').checked = !!v; }
 $('lWarn').onchange = () => { store('L_lWarn', $('lWarn').checked); if (map) { draw(); updateReadouts(); } };
 wLoad(); setInterval(wLoad, 5 * 60e3); setInterval(wBtn, 60e3); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wLoad(); });
+$('lNames').checked = store('names') !== false;
+$('lNames').onchange = () => { store('names', $('lNames').checked); if (map) placeNames(); };
 $('lSea').onchange = () => { if (map.getLayer('seamark')) map.setLayoutProperty('seamark', 'visibility', $('lSea').checked ? 'visible' : 'none'); };
 // night mode
 function setNight(on) {
