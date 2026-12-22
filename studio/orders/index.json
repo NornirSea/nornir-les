@@ -1027,7 +1027,7 @@
   },
   {
    "id": "d50457055401",
-   "name": "Hobart light-air afternoon (sea breeze) 50 m",
+   "name": "Hobart light air 50 m",
    "bbox": [
     147.22726,
     -43.07267,
@@ -1035,7 +1035,9 @@
     -42.85233
    ],
    "directions": [
-    112
+    112,
+    135,
+    158
    ],
    "runs": [
     {
@@ -1048,10 +1050,32 @@
       50.0
      ],
      "warnings": 0
+    },
+    {
+     "direction": 135.0,
+     "file": "d50457055401/135.json",
+     "dx": 50.0,
+     "heights": [
+      10.0,
+      30.0,
+      50.0
+     ],
+     "warnings": 0
+    },
+    {
+     "direction": 157.5,
+     "file": "d50457055401/158.json",
+     "dx": 50.0,
+     "heights": [
+      10.0,
+      30.0,
+      50.0
+     ],
+     "warnings": 0
     }
    ],
    "issue": null,
-   "done": "2026-12-22 10:48 UTC"
+   "done": "2026-12-22 19:30 UTC"
   }
  ]
 }

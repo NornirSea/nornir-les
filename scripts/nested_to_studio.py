@@ -19,6 +19,7 @@ ap.add_argument("result"); ap.add_argument("order_id"); ap.add_argument("name")
 ap.add_argument("--trim", type=float, default=1500.0)
 ap.add_argument("--orders", default="studio/orders")
 ap.add_argument("--circle", help="LAT,LON,R_KM: show only this circle (cells outside are empty)")
+ap.add_argument("--scale", type=float, default=1.0, help="multiply every speed (e.g. 0.85: light-air runs assume a fully sunny afternoon; real light afternoons include cloudy ones)")
 ap.add_argument("--smooth", type=float, default=0.0, help="average the wind over this many metres (box), water and land apart, to take out the turbulent streaks a short average leaves")
 a = ap.parse_args()
 if not (a.order_id[0] in "od" and a.order_id[1:].isdigit() and len(a.order_id) <= 21):
@@ -68,7 +69,7 @@ Y0, Y1 = ch["y0"] + j0 * dx, ch["y0"] + j1 * dx
 r = ratio[:, j0:j1, i0:i1][:, ::-1]                                    # top row = left of the wind
 d = dirn[:, j0:j1, i0:i1][:, ::-1]
 wt = water[j0:j1, i0:i1][::-1]
-rq = np.where(np.isfinite(r), np.clip(np.round(r * 100), 0, 250), 255)
+rq = np.where(np.isfinite(r), np.clip(np.round(r * a.scale * 100), 0, 250), 255)
 dq = np.where(np.isfinite(d), np.round(d / 360 * 256) % 256, 0)
 lon, lat = model_ll(info, [X0, X1, X1, X0], [Y1, Y1, Y0, Y0])           # top-left, top-right, bottom-right, bottom-left
 fin = r[0][np.isfinite(r[0])]
@@ -84,7 +85,7 @@ doc = dict(v=1, order=a.order_id, direction=direction, dx=dx, dz=float(ch["dz"])
            summary=dict(median=float(np.median(fin)) if fin.size else None,
                         p10=float(np.percentile(fin, 10)) if fin.size else None,
                         p90=float(np.percentile(fin, 90)) if fin.size else None),
-           made=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
+           scale=a.scale, made=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
 od = os.path.join(a.orders, a.order_id); os.makedirs(od, exist_ok=True)
 fn = os.path.join(od, f"{int(round(direction)) % 360:03d}.json")
 json.dump(doc, open(fn, "w"), separators=(",", ":"))
