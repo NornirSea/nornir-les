@@ -14,6 +14,7 @@
 ## 22 Dec 2026 - Hobart light-air runs (thermal, 50 m over the Hobart-South Arm-Kingston circle)
 
 - ESE_DAY: sunny afternoon, light ESE (5.8 kn), sea breeze; 50 m grid with 20 m layers in a 100 m outer grid; c6a.32xlarge Spot, about 4.75 h, about US$13.50. On light ESE afternoons the river blows about 9-11 kn up the Derwent (sensors); this run gives about 11 kn at the bridge where the neutral model gives about 4. Published as Windfield model d50457055401 'Hobart light-air afternoon (sea breeze) 50 m' (scripts/nested_to_studio.py), a beta model in Nornir Sea (region pack).
+- 22 Dec evening: the afternoon model republished cut to Juri's circle (centre off Taroona, 12.25 km) and smoothed over 250 m (wind as a vector, water and land apart) to take out turbulent streaks left by the 18-snapshot average (nested_to_studio.py --circle --smooth); future thermal runs save a map snapshot every minute (cases.json map_dt 60).
 - ESE_DRAIN: clear night, light ESE, cold-air drainage; third attempt running (two crashed in PALM: an intermittent memory abort while linking the grids, and once after the last time step - run_case.sh now keeps palmrun's temporary folder and rescues the output).
 
 ## High seas warnings (21 Dec 2026): Bureau (METAREA 10) and MetService (METAREA 14) ocean gale, storm and hurricane force warnings

@@ -18,6 +18,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("result"); ap.add_argument("order_id"); ap.add_argument("name")
 ap.add_argument("--trim", type=float, default=1500.0)
 ap.add_argument("--orders", default="studio/orders")
+ap.add_argument("--circle", help="LAT,LON,R_KM: show only this circle (cells outside are empty)")
+ap.add_argument("--smooth", type=float, default=0.0, help="average the wind over this many metres (box), water and land apart, to take out the turbulent streaks a short average leaves")
 a = ap.parse_args()
 if not (a.order_id[0] in "od" and a.order_id[1:].isdigit() and len(a.order_id) <= 21):
     sys.exit("order id must look like d123456 (the app only opens ids like that)")
@@ -33,6 +35,34 @@ ny, nx = ratio.shape[1:]
 assert (ny, nx) == (ch["ny"], ch["nx"]), f"maps {ratio.shape} do not match the 50 m grid {ch['nx']} x {ch['ny']}"
 t = int(round(a.trim / dx))
 i0, i1, j0, j1 = t, nx - t, t, ny - t
+if a.smooth > 0:      # smooth the wind as a vector, water cells from water cells and land from land, so shores stay sharp
+    from scipy.ndimage import uniform_filter
+    n = max(3, int(round(a.smooth / dx)) | 1)
+    wm = water >= 0.5
+    for k in range(ratio.shape[0]):
+        ok = np.isfinite(ratio[k]) & np.isfinite(dirn[k])
+        th = np.radians(np.nan_to_num(dirn[k])); rr = np.nan_to_num(ratio[k])
+        U, V = rr * np.sin(th), rr * np.cos(th)
+        Us, Vs, Rs = np.zeros_like(U), np.zeros_like(V), np.zeros_like(rr)
+        for cls in (wm, ~wm):
+            w = (ok & cls).astype(float); den = uniform_filter(w, n, mode="nearest")
+            with np.errstate(invalid="ignore", divide="ignore"):
+                su = uniform_filter(U * w, n, mode="nearest") / den; sv = uniform_filter(V * w, n, mode="nearest") / den
+                sr = uniform_filter(rr * w, n, mode="nearest") / den      # mean speed (a vector mean would weaken turning flow)
+            Us[cls], Vs[cls], Rs[cls] = su[cls], sv[cls], sr[cls]
+        ratio[k] = np.where(ok, Rs, np.nan); dirn[k] = np.where(ok, np.degrees(np.arctan2(Us, Vs)) % 360, np.nan)
+    print(f"smoothed over {n} x {n} cells ({n * dx:g} m), water and land apart")
+if a.circle:          # keep only the circle: cells outside are empty (255), and the file is cut to the circle's square
+    import math
+    clat, clon, rkm = (float(x) for x in a.circle.split(","))
+    Xc = ch["x0"] + (np.arange(nx) + 0.5) * dx; Yc = ch["y0"] + (np.arange(ny) + 0.5) * dx
+    LO, LA = model_ll(info, *np.meshgrid(Xc, Yc))
+    dist = np.hypot((LA - clat) * 111320.0, (LO - clon) * 111320.0 * math.cos(math.radians(clat)))
+    out = dist > rkm * 1000
+    ratio[:, out] = np.nan; dirn[:, out] = np.nan
+    jj, ii = np.where(~out)
+    i0, i1, j0, j1 = max(i0, ii.min()), min(i1, ii.max() + 1), max(j0, jj.min()), min(j1, jj.max() + 1)
+    print(f"cut to the circle {clat},{clon} r {rkm} km: {int((~out).sum())} cells inside")
 X0, X1 = ch["x0"] + i0 * dx, ch["x0"] + i1 * dx                       # cell edges in the outer grid's frame
 Y0, Y1 = ch["y0"] + j0 * dx, ch["y0"] + j1 * dx
 r = ratio[:, j0:j1, i0:i1][:, ::-1]                                    # top row = left of the wind
@@ -58,7 +88,11 @@ doc = dict(v=1, order=a.order_id, direction=direction, dx=dx, dz=float(ch["dz"])
 od = os.path.join(a.orders, a.order_id); os.makedirs(od, exist_ok=True)
 fn = os.path.join(od, f"{int(round(direction)) % 360:03d}.json")
 json.dump(doc, open(fn, "w"), separators=(",", ":"))
-bbox = [round(float(min(lon)), 5), round(float(min(lat)), 5), round(float(max(lon)), 5), round(float(max(lat)), 5)]
+if a.circle:
+    _la = np.degrees(rkm * 1000 / 6371000.0); _lo = _la / math.cos(math.radians(clat))
+    bbox = [round(clon - _lo, 5), round(clat - _la, 5), round(clon + _lo, 5), round(clat + _la, 5)]
+else:
+    bbox = [round(float(min(lon)), 5), round(float(min(lat)), 5), round(float(max(lon)), 5), round(float(max(lat)), 5)]
 order = dict(id=a.order_id, name=a.name, bbox=bbox, directions=[int(round(direction)) % 360])
 tmp = os.path.join(od, "order.tmp.json"); json.dump(order, open(tmp, "w"))
 index(tmp, od, os.path.join(a.orders, "index.json")); os.remove(tmp)

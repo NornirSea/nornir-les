@@ -598,7 +598,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          f"    mask_x_loop(1,:) = {root.dx / 2:.1f}, {root.L - root.dx / 2:.1f}, {root.dx:.1f},",
          f"    mask_y_loop(1,:) = {root.dx / 2:.1f}, {root.W - root.dx / 2:.1f}, {root.dx:.1f},",
          "    mask_k_over_surface(1,:) = 1, 2,",
-         f"    dt_domask(1) = 300.0, skip_time_domask(1) = {skip:.1f},",
+         f"    dt_domask(1) = {float(c.get('map_dt', 300.0)):.1f}, skip_time_domask(1) = {skip:.1f},",
          *(gust_mask(2, root, skip) if c.get("gust_map") else []),
          "/"]
     open(os.path.join(outdir, f"{run}_p3d"), "w").write("\n".join(R) + "\n")
@@ -621,7 +621,7 @@ def write_namelists(outdir, run, c, root, child, sr, sc, prof, sensors):
          f"    mask_x_loop(1,:) = {child.dx / 2:.1f}, {child.L - child.dx / 2:.1f}, {child.dx:.1f},",
          f"    mask_y_loop(1,:) = {child.dx / 2:.1f}, {child.W - child.dx / 2:.1f}, {child.dx:.1f},",
          "    mask_k_over_surface(1,:) = 1, 2, 3,",
-         f"    dt_domask(1) = 300.0, skip_time_domask(1) = {skip:.1f},"]
+         f"    dt_domask(1) = {float(c.get('map_dt', 300.0)):.1f}, skip_time_domask(1) = {skip:.1f},"]
     m = 1
     for s in sensors:
         if not s["inside"]:
