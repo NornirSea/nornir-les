@@ -1,81 +1,24 @@
 {
  "issued": {
-  "IDN20400": "2026-12-22T00:15:20+00:00",
-  "IDS20201": "2026-12-22T00:15:27+00:00",
-  "IDT20100": "2026-12-22T00:29:49+00:00",
-  "IDV20600": "2026-12-22T00:15:32+00:00",
-  "IDW20100": "2026-12-22T00:15:31+00:00"
+  "IDN20400": "2026-12-22T11:09:31+00:00",
+  "IDS20201": "2026-12-22T11:00:05+00:00",
+  "IDT20100": "2026-12-22T11:22:26+00:00",
+  "IDV20600": "2026-12-22T11:22:26+00:00",
+  "IDW20100": "2026-12-22T11:09:34+00:00"
  },
  "warnings": [
   {
    "state": "HS",
    "level": "gale",
    "rank": 2,
-   "headline": "Final Gale warning 11 (Bureau of Meteorology high seas): Northwesterly quarter winds 30/40 knots, easing throughout area by 220300 UTC. Rough to very rough seas. Moderate to heavy swell.",
-   "areas": "High seas: Southern area",
-   "aac": [
-    "HS_AU11_gale_0"
-   ],
-   "effective": "2026-12-21T23:47:00+00:00",
-   "expires": "2026-12-22T06:47:00+00:00",
-   "sent": "2026-12-21T23:47:00+00:00",
-   "web": "https://www.bom.gov.au/marine/high-seas.shtml",
-   "src": "Bureau of Meteorology",
-   "product": "WWMIWS10",
-   "move": "",
-   "zones": [
-    {
-     "type": "Feature",
-     "geometry": {
-      "type": "Polygon",
-      "coordinates": [
-       [
-        [
-         85.0,
-         -50.0
-        ],
-        [
-         91.0,
-         -50.0
-        ],
-        [
-         94.0,
-         -56.0
-        ],
-        [
-         86.0,
-         -55.0
-        ],
-        [
-         85.0,
-         -50.0
-        ]
-       ]
-      ]
-     },
-     "properties": {
-      "aac": "HS_AU11_gale_0",
-      "name": "Southern area",
-      "lab": [
-       89.333,
-       -52.698
-      ]
-     }
-    }
-   ]
-  },
-  {
-   "state": "HS",
-   "level": "gale",
-   "rank": 2,
-   "headline": "Gale warning 12 (Bureau of Meteorology high seas): Southerly quarter winds 30/40 knots developing from 230000 UTC. Rough to very rough seas. Moderate to heavy swell.",
+   "headline": "Gale warning 12 (Bureau of Meteorology high seas): Southerly quarter winds 30/40 knots developing from 230000 UTC. Winds contracting to north of 41s from 230300 UTC. Rough to very rough seas. Low to moderate swell.",
    "areas": "High seas: Southeastern area",
    "aac": [
     "HS_AU12_gale_0"
    ],
-   "effective": "2026-12-21T23:47:00+00:00",
-   "expires": "2026-12-22T08:00:00+00:00",
-   "sent": "2026-12-21T23:47:00+00:00",
+   "effective": "2026-12-22T05:48:00+00:00",
+   "expires": "2026-12-22T14:00:00+00:00",
+   "sent": "2026-12-22T05:48:00+00:00",
    "web": "https://www.bom.gov.au/marine/high-seas.shtml",
    "src": "Bureau of Meteorology",
    "product": "WWMIWS10",
@@ -92,7 +35,7 @@
          -39.0
         ],
         [
-         145.0,
+         146.0,
          -39.0
         ],
         [
@@ -114,8 +57,8 @@
       "aac": "HS_AU12_gale_0",
       "name": "Southeastern area",
       "lab": [
-       144.243,
-       -39.97
+       144.685,
+       -40.315
       ]
      }
     }
@@ -123,58 +66,72 @@
   },
   {
    "state": "NSW",
-   "level": "strong",
-   "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between Smoky Cape and Gabo Island for 22 December",
-   "areas": "New South Wales: Macquarie Coast, Hunter Coast, Sydney Coast, Illawarra Coast, Batemans Coast and Eden Coast",
+   "level": "gale",
+   "rank": 2,
+   "headline": "Gale Force Wind Warning for coastal waters between Montague Island and Gabo Island for 23 December",
+   "areas": "New South Wales: Eden Coast",
    "aac": [
-    "NSW_MW006",
-    "NSW_MW005",
-    "NSW_MW004",
-    "NSW_MW003",
-    "NSW_MW002",
     "NSW_MW001"
    ],
-   "effective": "2026-12-22T00:00:00+00:00",
-   "expires": "2026-12-22T13:00:00+00:00",
+   "effective": "2026-12-22T13:00:00+00:00",
+   "expires": "2026-12-23T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:15:20+00:00",
+   "sent": "2026-12-22T11:09:31+00:00",
    "product": "IDN20400"
   },
   {
    "state": "NSW",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between Point Danger and Gabo Island for 23 December",
-   "areas": "New South Wales: Byron Coast, Coffs Coast, Macquarie Coast, Hunter Coast, Sydney Coast, Illawarra Coast, Batemans Coast and Eden Coast",
+   "headline": "Strong Wind Warning for coastal waters between Smoky Cape and Ulladulla and between Montague Island and Gabo Island for 22 December",
+   "areas": "New South Wales: Macquarie Coast, Hunter Coast, Sydney Coast, Illawarra Coast and Eden Coast",
+   "aac": [
+    "NSW_MW006",
+    "NSW_MW005",
+    "NSW_MW004",
+    "NSW_MW003",
+    "NSW_MW001"
+   ],
+   "effective": "2026-12-22T11:00:00+00:00",
+   "expires": "2026-12-22T13:00:00+00:00",
+   "web": "https://www.bom.gov.au/australia/warnings",
+   "sent": "2026-12-22T11:09:31+00:00",
+   "product": "IDN20400"
+  },
+  {
+   "state": "NSW",
+   "level": "strong",
+   "rank": 1,
+   "headline": "Strong Wind Warning for coastal waters between Point Danger and Montague Island and for Sydney Enclosed Waters for 23 December",
+   "areas": "New South Wales: Sydney Enclosed Waters, Byron Coast, Coffs Coast, Macquarie Coast, Hunter Coast, Sydney Coast, Illawarra Coast and Batemans Coast",
    "aac": [
     "NSW_MW008",
     "NSW_MW007",
     "NSW_MW006",
     "NSW_MW005",
     "NSW_MW004",
+    "NSW_MW009",
     "NSW_MW003",
-    "NSW_MW002",
-    "NSW_MW001"
+    "NSW_MW002"
    ],
    "effective": "2026-12-22T13:00:00+00:00",
    "expires": "2026-12-23T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:15:20+00:00",
+   "sent": "2026-12-22T11:09:31+00:00",
    "product": "IDN20400"
   },
   {
    "state": "NZ",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale warning 129 (MetService high seas): Clockwise 35 kt at times. Gale area moving with low.",
-   "areas": "High seas: Forties and Pacific",
+   "headline": "Gale warning 130 (MetService high seas): Clockwise 35 kt easing next 6 hours. Gale area moving with low.",
+   "areas": "High seas: Pacific",
    "aac": [
-    "HS_NZ129_gale_0"
+    "HS_NZ130_gale_0"
    ],
-   "effective": "2026-12-22T00:00:00+00:00",
-   "expires": "2026-12-22T07:00:00+00:00",
-   "sent": "2026-12-21T23:52:00+00:00",
+   "effective": "2026-12-22T06:00:00+00:00",
+   "expires": "2026-12-22T13:00:00+00:00",
+   "sent": "2026-12-22T06:54:00+00:00",
    "web": "https://wwmiws.wmo.int/index.php/metareas/display/14",
    "src": "MetService",
    "product": "WWMIWS14",
@@ -187,158 +144,114 @@
       "coordinates": [
        [
         [
-         -166.0,
-         -48.0
+         -163.0,
+         -51.0
         ],
         [
-         -168.24,
-         -47.978
+         -164.106,
+         -50.288
         ],
         [
-         -170.475,
-         -47.913
+         -165.179,
+         -49.566
         ],
         [
-         -170.447,
-         -47.705
+         -166.221,
+         -48.834
         ],
         [
-         -170.397,
-         -47.498
+         -167.232,
+         -48.093
         ],
         [
-         -170.326,
-         -47.295
+         -166.905,
+         -47.911
         ],
         [
-         -170.125,
-         -46.9
+         -166.562,
+         -47.743
         ],
         [
-         -169.996,
-         -46.71
+         -166.203,
+         -47.591
         ],
         [
-         -169.684,
-         -46.351
+         -165.449,
+         -47.337
         ],
         [
-         -169.504,
-         -46.183
+         -165.056,
+         -47.236
         ],
         [
-         -169.098,
-         -45.875
+         -164.247,
+         -47.087
         ],
         [
-         -168.638,
-         -45.606
+         -163.418,
+         -47.012
         ],
         [
-         -168.391,
-         -45.489
+         -163.0,
+         -47.003
         ],
         [
-         -167.868,
-         -45.29
+         -162.582,
+         -47.012
         ],
         [
-         -167.594,
-         -45.209
+         -161.753,
+         -47.087
         ],
         [
-         -167.027,
-         -45.086
+         -160.944,
+         -47.236
         ],
         [
-         -166.443,
-         -45.018
+         -160.551,
+         -47.337
         ],
         [
-         -166.148,
-         -45.004
+         -159.797,
+         -47.591
         ],
         [
-         -165.852,
-         -45.004
+         -159.438,
+         -47.743
         ],
         [
-         -165.264,
-         -45.045
+         -159.095,
+         -47.911
         ],
         [
-         -164.687,
-         -45.141
+         -158.768,
+         -48.093
         ],
         [
-         -164.406,
-         -45.209
+         -159.779,
+         -48.834
         ],
         [
-         -163.866,
-         -45.383
+         -160.821,
+         -49.566
         ],
         [
-         -163.609,
-         -45.489
+         -161.894,
+         -50.288
         ],
         [
-         -163.126,
-         -45.735
-        ],
-        [
-         -162.902,
-         -45.875
-        ],
-        [
-         -162.496,
-         -46.183
-        ],
-        [
-         -162.316,
-         -46.351
-        ],
-        [
-         -162.004,
-         -46.71
-        ],
-        [
-         -161.875,
-         -46.9
-        ],
-        [
-         -161.674,
-         -47.295
-        ],
-        [
-         -161.603,
-         -47.498
-        ],
-        [
-         -161.553,
-         -47.705
-        ],
-        [
-         -161.525,
-         -47.913
-        ],
-        [
-         -163.76,
-         -47.978
-        ],
-        [
-         -166.0,
-         -48.0
+         -163.0,
+         -51.0
         ]
        ]
       ]
      },
      "properties": {
-      "aac": "HS_NZ129_gale_0",
-      "name": "Forties and Pacific",
+      "aac": "HS_NZ130_gale_0",
+      "name": "Pacific",
       "lab": [
-       -166.0,
-       -46.502
+       -163.008,
+       -48.828
       ],
       "mv": [
        "SE",
@@ -352,25 +265,22 @@
    "state": "SA",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for ALL South Australia coastal waters for 22 December",
-   "areas": "South Australia: Adelaide Metropolitan Waters, Far West Coast, Upper West Coast, Lower West Coast, Central Coast, South Central Coast, Spencer Gulf, Gulf St Vincent, Investigator Strait, Upper South East Coast and Lower South East Coast",
+   "headline": "Strong Wind Warning for coastal waters between Fowlers Bay and Cape Carnot and between Murray Mouth and SA-VIC Border and for Central Coast, South Central Coast, Spencer Gulf and Investigator Strait for 22 December",
+   "areas": "South Australia: Upper West Coast, Lower West Coast, Central Coast, South Central Coast, Spencer Gulf, Investigator Strait, Upper South East Coast and Lower South East Coast",
    "aac": [
-    "SA_MW001",
     "SA_MW002",
     "SA_MW003",
     "SA_MW004",
     "SA_MW008",
     "SA_MW005",
-    "SA_MW006",
     "SA_MW007",
     "SA_MW009",
-    "SA_MW010",
-    "SA_MW011"
+    "SA_MW010"
    ],
-   "effective": "2026-12-21T23:30:00+00:00",
+   "effective": "2026-12-22T10:30:00+00:00",
    "expires": "2026-12-22T13:30:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:15:27+00:00",
+   "sent": "2026-12-22T11:00:05+00:00",
    "product": "IDS20201"
   },
   {
@@ -393,53 +303,52 @@
    "effective": "2026-12-22T13:30:00+00:00",
    "expires": "2026-12-23T13:30:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:15:27+00:00",
+   "sent": "2026-12-22T11:00:05+00:00",
    "product": "IDS20201"
   },
   {
    "state": "TAS",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale Force Wind Warning for coastal waters between Sandy Cape and Stanley and between Northern Tip of Flinders Island and Wineglass Bay and for Banks Strait and Franklin Sound for 23 December",
-   "areas": "Tasmania: Far North West Coast, Banks Strait and Franklin Sound, East of Flinders Island and Upper East Coast",
+   "headline": "Gale Force Wind Warning for coastal waters between Sandy Cape and Stanley and between Northern Tip of Flinders Island and Tasman Island and for Banks Strait and Franklin Sound for 23 December",
+   "areas": "Tasmania: Far North West Coast, Banks Strait and Franklin Sound, East of Flinders Island, Upper East Coast and Lower East Coast",
    "aac": [
     "TAS_MW001",
     "TAS_MW009",
     "TAS_MW003",
-    "TAS_MW004"
+    "TAS_MW004",
+    "TAS_MW005"
    ],
    "effective": "2026-12-22T13:00:00+00:00",
    "expires": "2026-12-23T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:29:49+00:00",
+   "sent": "2026-12-22T11:22:26+00:00",
    "product": "IDT20100"
   },
   {
    "state": "TAS",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between Low Rocky Point and Northern Tip of Flinders Island for 22 December",
-   "areas": "Tasmania: Far North West Coast, Central North Coast and Central West Coast",
+   "headline": "Strong Wind Warning for coastal waters between Sandy Cape and Northern Tip of Flinders Island for 22 December",
+   "areas": "Tasmania: Far North West Coast and Central North Coast",
    "aac": [
     "TAS_MW001",
-    "TAS_MW002",
-    "TAS_MW008"
+    "TAS_MW002"
    ],
-   "effective": "2026-12-22T00:00:00+00:00",
+   "effective": "2026-12-22T11:00:00+00:00",
    "expires": "2026-12-22T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:29:49+00:00",
+   "sent": "2026-12-22T11:22:26+00:00",
    "product": "IDT20100"
   },
   {
    "state": "TAS",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between Stanley and Northern Tip of Flinders Island and between Wineglass Bay and Sandy Cape and for Derwent Estuary, Frederick Henry Bay and Norfolk Bays, Storm Bay and Channel for 23 December",
-   "areas": "Tasmania: Derwent Estuary, Frederick Henry Bay and Norfolk Bay, Storm Bay, Channel, Central North Coast, Lower East Coast, South East Coast, South West Coast and Central West Coast",
+   "headline": "Strong Wind Warning for coastal waters between Stanley and Northern Tip of Flinders Island and between Tasman Island and Sandy Cape and for Derwent Estuary, Frederick Henry Bay and Norfolk Bays, Storm Bay and Channel for 23 December",
+   "areas": "Tasmania: Derwent Estuary, Frederick Henry Bay and Norfolk Bay, Storm Bay, Channel, Central North Coast, South East Coast, South West Coast and Central West Coast",
    "aac": [
     "TAS_MW002",
-    "TAS_MW005",
     "TAS_MW006",
     "TAS_MW007",
     "TAS_MW008",
@@ -451,49 +360,18 @@
    "effective": "2026-12-22T13:00:00+00:00",
    "expires": "2026-12-23T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:29:49+00:00",
+   "sent": "2026-12-22T11:22:26+00:00",
    "product": "IDT20100"
   },
   {
    "state": "VIC",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale Force Wind Warning for coastal waters between Cape Otway and Lakes Entrance for 23 December",
-   "areas": "Victoria: Central Coast and Central Gippsland Coast",
+   "headline": "Gale Force Wind Warning for coastal waters between Cape Otway and 60nm east of Gabo Island and for Port Phillip and Western Port for 23 December",
+   "areas": "Victoria: Port Phillip, Western Port, Central Coast, Central Gippsland Coast and East Gippsland Coast",
    "aac": [
     "VIC_MW002",
-    "VIC_MW003"
-   ],
-   "effective": "2026-12-22T13:00:00+00:00",
-   "expires": "2026-12-23T13:00:00+00:00",
-   "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:15:32+00:00",
-   "product": "IDV20600"
-  },
-  {
-   "state": "VIC",
-   "level": "strong",
-   "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between SA-VIC Border and Cape Otway and between Lakes Entrance and 60nm east of Gabo Island for 22 December",
-   "areas": "Victoria: West Coast and East Gippsland Coast",
-   "aac": [
-    "VIC_MW001",
-    "VIC_MW004"
-   ],
-   "effective": "2026-12-22T00:00:00+00:00",
-   "expires": "2026-12-22T13:00:00+00:00",
-   "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:15:32+00:00",
-   "product": "IDV20600"
-  },
-  {
-   "state": "VIC",
-   "level": "strong",
-   "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between SA-VIC Border and Cape Otway and between Lakes Entrance and 60nm east of Gabo Island and for Port Phillip and Western Port for 23 December",
-   "areas": "Victoria: Port Phillip, Western Port, West Coast and East Gippsland Coast",
-   "aac": [
-    "VIC_MW001",
+    "VIC_MW003",
     "VIC_MW004",
     "VIC_MW005",
     "VIC_MW006"
@@ -501,15 +379,45 @@
    "effective": "2026-12-22T13:00:00+00:00",
    "expires": "2026-12-23T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:15:32+00:00",
+   "sent": "2026-12-22T11:22:26+00:00",
+   "product": "IDV20600"
+  },
+  {
+   "state": "VIC",
+   "level": "strong",
+   "rank": 1,
+   "headline": "Strong Wind Warning for coastal waters between Lakes Entrance and 60nm east of Gabo Island for 22 December",
+   "areas": "Victoria: East Gippsland Coast",
+   "aac": [
+    "VIC_MW004"
+   ],
+   "effective": "2026-12-22T11:00:00+00:00",
+   "expires": "2026-12-22T13:00:00+00:00",
+   "web": "https://www.bom.gov.au/australia/warnings",
+   "sent": "2026-12-22T11:22:26+00:00",
+   "product": "IDV20600"
+  },
+  {
+   "state": "VIC",
+   "level": "strong",
+   "rank": 1,
+   "headline": "Strong Wind Warning for coastal waters between SA-VIC Border and Cape Otway for 23 December",
+   "areas": "Victoria: West Coast",
+   "aac": [
+    "VIC_MW001"
+   ],
+   "effective": "2026-12-22T13:00:00+00:00",
+   "expires": "2026-12-23T13:00:00+00:00",
+   "web": "https://www.bom.gov.au/australia/warnings",
+   "sent": "2026-12-22T11:22:26+00:00",
    "product": "IDV20600"
   },
   {
    "state": "WA",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between North West Cape and Cape Naturaliste and between Israelite Bay and WA-SA Border and for Perth Local Waters for 22 December",
-   "areas": "Western Australia: Perth Local Waters, Ningaloo Coast, Gascoyne Coast, Geraldton Coast, Lancelin Coast, Perth Coast, Bunbury Geographe Coast and Eucla Coast",
+   "headline": "Strong Wind Warning for coastal waters between North West Cape and Cape Naturaliste and for Perth Local Waters for 22 December",
+   "areas": "Western Australia: Perth Local Waters, Ningaloo Coast, Gascoyne Coast, Geraldton Coast, Lancelin Coast, Perth Coast and Bunbury Geographe Coast",
    "aac": [
     "WA_MW005",
     "WA_MW006",
@@ -517,13 +425,12 @@
     "WA_MW008",
     "WA_MW009",
     "WA_MW010",
-    "WA_MW014",
     "WA_MW015"
    ],
-   "effective": "2026-12-21T23:00:00+00:00",
+   "effective": "2026-12-22T11:00:00+00:00",
    "expires": "2026-12-22T16:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:15:31+00:00",
+   "sent": "2026-12-22T11:09:34+00:00",
    "product": "IDW20100"
   },
   {
@@ -539,11 +446,11 @@
    "effective": "2026-12-22T16:00:00+00:00",
    "expires": "2026-12-23T16:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-22T00:15:31+00:00",
+   "sent": "2026-12-22T11:09:34+00:00",
    "product": "IDW20100"
   }
  ],
  "source": "Bureau of Meteorology; high seas: Bureau of Meteorology and MetService via WMO WWMIWS",
  "licence": "Bureau: non-commercial, with attribution",
- "fetched": "2026-12-22T04:20:46Z"
+ "fetched": "2026-12-22T11:48:13Z"
 }
