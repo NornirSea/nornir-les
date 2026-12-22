@@ -1411,9 +1411,9 @@
    "parent": {
     "dx": 100.0,
     "dz": 40.0,
-    "length": 41600.0,
+    "length": 48000.0,
     "width": 38400.0,
-    "centre_from_inflow": 25900.0,
+    "centre_from_inflow": 30700.0,
     "centre_from_side": 25100.0
    },
    "child": {
@@ -1421,7 +1421,7 @@
     "dz": 20.0,
     "x0": 3600.0,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -1443,7 +1443,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny afternoon from 202.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart-South Arm-Kingston circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps averaged 14:30-16:00, a map snapshot every minute); 50 m grid 28.8 x 28.8 km so the circle and Newtown fit at every direction; cores 32 + 96 for c6a.32xlarge.",
+   "note": "Light-air sunny afternoon from 202.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart-South Arm-Kingston circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps averaged 14:30-16:00, a map snapshot every minute); 50 m grid 28.8 x 28.8 km so the circle and Newtown fit at every direction; cores 32 + 96 for c6a.32xlarge. 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0
   },
   "N_DAY": {
@@ -1451,9 +1451,9 @@
    "parent": {
     "dx": 100.0,
     "dz": 40.0,
-    "length": 44800.0,
+    "length": 48000.0,
     "width": 38400.0,
-    "centre_from_inflow": 8800.0,
+    "centre_from_inflow": 13600.0,
     "centre_from_side": 16800.0
    },
    "child": {
@@ -1461,7 +1461,7 @@
     "dz": 20.0,
     "x0": 3600.0,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -1483,7 +1483,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny day from 0 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 304 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it).",
+   "note": "Light-air sunny day from 0 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 304 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it). 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0,
    "profile_points": [
     [
@@ -1513,9 +1513,9 @@
    "parent": {
     "dx": 100.0,
     "dz": 40.0,
-    "length": 44800.0,
+    "length": 48000.0,
     "width": 38400.0,
-    "centre_from_inflow": 10100.0,
+    "centre_from_inflow": 14900.0,
     "centre_from_side": 13300.0
    },
    "child": {
@@ -1523,7 +1523,7 @@
     "dz": 20.0,
     "x0": 3600.0,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -1545,7 +1545,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny day from 22.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 214 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it).",
+   "note": "Light-air sunny day from 22.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 214 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it). 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0,
    "profile_points": [
     [
@@ -1575,9 +1575,9 @@
    "parent": {
     "dx": 100.0,
     "dz": 40.0,
-    "length": 44800.0,
+    "length": 48000.0,
     "width": 38400.0,
-    "centre_from_inflow": 13000.0,
+    "centre_from_inflow": 17800.0,
     "centre_from_side": 10800.0
    },
    "child": {
@@ -1585,7 +1585,7 @@
     "dz": 20.0,
     "x0": 3600.0,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -1607,7 +1607,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny day from 45 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 81 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it).",
+   "note": "Light-air sunny day from 45 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 81 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it). 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0,
    "profile_points": [
     [
@@ -1637,9 +1637,9 @@
    "parent": {
     "dx": 100.0,
     "dz": 40.0,
-    "length": 44800.0,
+    "length": 48000.0,
     "width": 38400.0,
-    "centre_from_inflow": 16600.0,
+    "centre_from_inflow": 21400.0,
     "centre_from_side": 10000.0
    },
    "child": {
@@ -1647,7 +1647,7 @@
     "dz": 20.0,
     "x0": 3600.0,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -1669,7 +1669,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny day from 67.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 55 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it).",
+   "note": "Light-air sunny day from 67.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 55 h). Upper-wind turn capped at 60 deg (more would bring the upper wind back towards the inflow edge, where PALM's outflow boundary cannot take it). 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0,
    "profile_points": [
     [
@@ -1699,9 +1699,9 @@
    "parent": {
     "dx": 100.0,
     "dz": 40.0,
-    "length": 44800.0,
+    "length": 48000.0,
     "width": 38400.0,
-    "centre_from_inflow": 23000.0,
+    "centre_from_inflow": 27800.0,
     "centre_from_side": 27600.0
    },
    "child": {
@@ -1709,7 +1709,7 @@
     "dz": 20.0,
     "x0": 3600.0,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -1731,7 +1731,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny day from 225 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 50 h).",
+   "note": "Light-air sunny day from 225 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 50 h). 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0,
    "profile_points": [
     [
@@ -1761,17 +1761,17 @@
    "parent": {
     "dx": 100.0,
     "dz": 40.0,
-    "length": 44800.0,
+    "length": 48000.0,
     "width": 38400.0,
-    "centre_from_inflow": 20600.0,
+    "centre_from_inflow": 24200.0,
     "centre_from_side": 28400.0
    },
    "child": {
     "dx": 50.0,
     "dz": 20.0,
-    "x0": 4800.0,
+    "x0": 3600.0,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -1793,7 +1793,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny day from 247.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 76 h).",
+   "note": "Light-air sunny day from 247.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 76 h). 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0,
    "profile_points": [
     [
@@ -1825,15 +1825,15 @@
     "dz": 40.0,
     "length": 48000.0,
     "width": 38400.0,
-    "centre_from_inflow": 20000.0,
+    "centre_from_inflow": 20400.0,
     "centre_from_side": 28400.0
    },
    "child": {
     "dx": 50.0,
     "dz": 20.0,
-    "x0": 8000.0,
+    "x0": 3600.0,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -1855,7 +1855,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny day from 270 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 83 h).",
+   "note": "Light-air sunny day from 270 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 83 h). 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0,
    "profile_points": [
     [
@@ -1893,9 +1893,9 @@
    "child": {
     "dx": 50.0,
     "dz": 20.0,
-    "x0": 9600.0,
+    "x0": 4800,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -1917,7 +1917,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny day from 292.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 73 h).",
+   "note": "Light-air sunny day from 292.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 73 h). 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0,
    "profile_points": [
     [
@@ -1955,9 +1955,9 @@
    "child": {
     "dx": 50.0,
     "dz": 20.0,
-    "x0": 9600.0,
+    "x0": 4800,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -1979,7 +1979,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny day from 315 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 82 h).",
+   "note": "Light-air sunny day from 315 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 82 h). 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0,
    "profile_points": [
     [
@@ -2009,17 +2009,17 @@
    "parent": {
     "dx": 100.0,
     "dz": 40.0,
-    "length": 44800.0,
+    "length": 48000.0,
     "width": 38400.0,
-    "centre_from_inflow": 11600.0,
+    "centre_from_inflow": 13600.0,
     "centre_from_side": 20600.0
    },
    "child": {
     "dx": 50.0,
     "dz": 20.0,
-    "x0": 6400.0,
+    "x0": 3600.0,
     "y0": 4800.0,
-    "length": 28800.0,
+    "length": 33600.0,
     "width": 28800.0
    },
    "cores": [
@@ -2041,7 +2041,7 @@
    },
    "top_min": 5000.0,
    "mg_cycles": 4,
-   "note": "Light-air sunny day from 337.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 140 h).",
+   "note": "Light-air sunny day from 337.5 deg (22 Dec 2026): as ESE_DAY (50 m at 20 m layers over the Hobart circle, 100 m outer, mg_cycles 4, 5 km top, 11:00-16:00 AEDT, maps 14:30-16:00, a snapshot every minute), fed the upper wind ECMWF gives over Storm Bay on light days from this direction (tools/light_profiles.py, 2 years: 140 h). 23 Dec: 50 m grid 33.6 km along the wind, starting 4.8 km upwind of the circle, so the ripples where it takes over from the 100 m grid die out before the circle.",
    "map_dt": 60.0,
    "profile_points": [
     [
