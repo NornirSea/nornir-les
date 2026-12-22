@@ -1,0 +1,6 @@
+2026-12-22T12:24:23Z machine up: 128 vCPUs, 246 GB memory, 284G disk free
+2026-12-22T12:24:33Z PALM from cache (AMD_EPYC_7R13_Processor)
+2026-12-22T12:24:34Z inputs ready: hobart_sse_day (28M)
+2026-12-22T12:24:35Z PALM main started (hobart_sse_day) on 128 processes, limit 540 min
+2026-12-22T18:56:38Z PALM main finished in 392 min
+2026-12-22T18:56:50Z DONE: 392 min in all; results and outputs saved (1.4G of output, gust frames not kept)
