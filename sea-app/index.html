@@ -1174,7 +1174,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.118.1', APP_DATE = '23 Dec 2026';
+const APP_VERSION = '1.118.2', APP_DATE = '23 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1583,6 +1583,7 @@ function driveDir(v, ms, user) {
   if (k && k !== S.cur) setCase(k, user, user);
   else if ((was == null) !== (NORUN == null)) { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); try { if (NORUN == null) seed(); paintField(); updateReadouts(); } catch (e) {} }
   if (NORUN != null) $('caseNote').textContent = `no ${pt(d)} run yet`;
+  else if (was != null && k === S.cur && C[k]) $('caseNote').textContent = C[k].mix ? 'blend of two models' : `${caseLabel(k)} model`;   // (1.118.2) back on a run it has
   $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}°<small>${pt(d)}</small>`; dialDraw(d);   // (1.106.1) shown in the middle of the dial
   const what = k ? (C[k]?.mix ? `a blend of the ${caseLabel(C[k].mix[0])} and ${caseLabel(C[k].mix[1])} models` : `the ${caseLabel(k)} model`) : '';
   $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: forecast at ${drvName()}` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HT()} m.`
