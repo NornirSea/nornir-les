@@ -1,0 +1,11 @@
+{
+ "key": "nested-ese_drain-20261222-0829-51007167309",
+ "instance": "i-09d5fe95735449629",
+ "type": "c6a.32xlarge",
+ "market": "spot",
+ "direction": "ESE_DRAIN",
+ "region": "nested",
+ "scale": "1",
+ "started": "2026-12-22T08:29:48Z",
+ "github_run": "51007167309"
+}
