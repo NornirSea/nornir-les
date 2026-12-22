@@ -20,6 +20,7 @@ ap.add_argument("--trim", type=float, default=1500.0)
 ap.add_argument("--orders", default="studio/orders")
 ap.add_argument("--circle", help="LAT,LON,R_KM: show only this circle (cells outside are empty)")
 ap.add_argument("--scale", type=float, default=1.0, help="multiply every speed (e.g. 0.85: light-air runs assume a fully sunny afternoon; real light afternoons include cloudy ones)")
+ap.add_argument("--edge", default="", help="M,KM: also smooth ALONG the wind over M metres at the 50 m grid's upwind edge, fading to none KM in - takes out the standing ripples where the 50 m grid takes over from the 100 m one (e.g. 1000,7)")
 ap.add_argument("--smooth", type=float, default=0.0, help="average the wind over this many metres (box), water and land apart, to take out the turbulent streaks a short average leaves")
 a = ap.parse_args()
 if not (a.order_id[0] in "od" and a.order_id[1:].isdigit() and len(a.order_id) <= 21):
@@ -53,6 +54,27 @@ if a.smooth > 0:      # smooth the wind as a vector, water cells from water cell
             Us[cls], Vs[cls], Rs[cls] = su[cls], sv[cls], sr[cls]
         ratio[k] = np.where(ok, Rs, np.nan); dirn[k] = np.where(ok, np.degrees(np.arctan2(Us, Vs)) % 360, np.nan)
     print(f"smoothed over {n} x {n} cells ({n * dx:g} m), water and land apart")
+if a.edge:            # the 50 m grid's first few km downwind of its inflow edge: smooth along the wind (x), fading out
+    from scipy.ndimage import uniform_filter1d
+    em, ekm = (float(x) for x in a.edge.split(","))
+    n = max(3, int(round(em / dx)) | 1)
+    wgt = np.clip(1.0 - (np.arange(nx) + 0.5) * dx / (ekm * 1000.0), 0.0, 1.0)[None, :]   # 1 at the inflow edge -> 0 at KM
+    wm = water >= 0.5
+    for k in range(ratio.shape[0]):
+        ok = np.isfinite(ratio[k]) & np.isfinite(dirn[k])
+        th = np.radians(np.nan_to_num(dirn[k])); rr = np.nan_to_num(ratio[k])
+        U, V = rr * np.sin(th), rr * np.cos(th)
+        Us, Vs, Rs = U.copy(), V.copy(), rr.copy()
+        for cls in (wm, ~wm):
+            w = (ok & cls).astype(float); den = uniform_filter1d(w, n, axis=1, mode="nearest")
+            with np.errstate(invalid="ignore", divide="ignore"):
+                su = uniform_filter1d(U * w, n, axis=1, mode="nearest") / den; sv = uniform_filter1d(V * w, n, axis=1, mode="nearest") / den
+                sr = uniform_filter1d(rr * w, n, axis=1, mode="nearest") / den
+            Us[cls], Vs[cls], Rs[cls] = su[cls], sv[cls], sr[cls]
+        W = np.broadcast_to(wgt, rr.shape)
+        Rb = W * Rs + (1 - W) * rr; Ub = W * Us + (1 - W) * U; Vb = W * Vs + (1 - W) * V
+        ratio[k] = np.where(ok, Rb, np.nan); dirn[k] = np.where(ok, np.degrees(np.arctan2(Ub, Vb)) % 360, np.nan)
+    print(f"smoothed along the wind over {n * dx:g} m at the upwind edge, fading out {ekm:g} km in")
 if a.circle:          # keep only the circle: cells outside are empty (255), and the file is cut to the circle's square
     import math
     clat, clon, rkm = (float(x) for x in a.circle.split(","))
