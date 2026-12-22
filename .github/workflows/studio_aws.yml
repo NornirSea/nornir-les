@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "run, status, collect or stop"
+        description: "run, status, collect, stop, or check (free: tests the NOTIFY_TOKEN against the site)"
         default: "status"
       order:
         description: 'run: order JSON, e.g. {"name":"Test","bbox":[w,s,e,n],"directions":[315],"dx":100,"ref":"<uuid>"}'
@@ -146,8 +146,28 @@ jobs:
           aws s3 cp key.txt "s3://$BUCKET/windfield/$OID/keys/$(printf %03d "$DIR").txt" --only-show-errors   # the latest run of this direction
           echo "### $OID wind from $DIR°: $KEY on $ID ($TYPE, $MARKET)" >> "$GITHUB_STEP_SUMMARY"
 
+  check:
+    if: inputs.action == 'check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: NOTIFY_TOKEN matches the site's
+        env:
+          NOTIFY_TOKEN: ${{ secrets.NOTIFY_TOKEN }}
+        run: |
+          [ -n "$NOTIFY_TOKEN" ] || { echo "::error::NOTIFY_TOKEN is not set in GitHub"; exit 1; }
+          # an empty order: the site answers 400 once the token is accepted, 401 if the two copies differ, 503 if not set up
+          C=$(curl -s -o body.txt -w '%{http_code}' -X POST https://getnornir.com/api/windfield/notify \
+                -H "Authorization: Bearer $NOTIFY_TOKEN" -H "Content-Type: application/json" -d '{"refs":[]}')
+          echo "site answered $C: $(cat body.txt)"
+          case "$C" in
+            400) echo "::notice title=NOTIFY_TOKEN::GitHub and the site have the same NOTIFY_TOKEN" ;;
+            401) echo "::error title=NOTIFY_TOKEN::the GitHub and Cloudflare NOTIFY_TOKEN values are different"; exit 1 ;;
+            *)   echo "::error title=NOTIFY_TOKEN::the site isn't set up for it yet ($C)"; exit 1 ;;
+          esac
+
   manage:
-    if: inputs.action != 'run'
+    if: inputs.action != 'run' && inputs.action != 'check'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
