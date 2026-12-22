@@ -1,0 +1,160 @@
+{
+ "case": "NW_DAY_TEST",
+ "direction": 315.0,
+ "u10_inflow": 3.0,
+ "sensors": [
+  {
+   "id": 612,
+   "name": "Newtown Beacon",
+   "height": 6,
+   "speed_ratio": 0.3826457574635623,
+   "direction": 319.8279455508583,
+   "gust_factor": 1.9317107198594852,
+   "levels": [
+    {
+     "z": 10.0,
+     "speed_ratio": 0.403456179388684,
+     "direction": 319.8279455508583,
+     "gust_factor": 1.9317107198594852,
+     "samples": 175
+    },
+    {
+     "z": 30.0,
+     "speed_ratio": 0.6112811035549589,
+     "direction": 320.7967793585002,
+     "gust_factor": 1.5284420328237676,
+     "samples": 175
+    },
+    {
+     "z": 50.0,
+     "speed_ratio": 0.9520421280892783,
+     "direction": 320.34291260478307,
+     "gust_factor": 1.414754358310179,
+     "samples": 175
+    }
+   ]
+  },
+  {
+   "id": 602,
+   "name": "Port Tower",
+   "height": 25,
+   "speed_ratio": 0.4602021180204875,
+   "direction": 321.87001162139427,
+   "gust_factor": 2.0740766706331186,
+   "levels": [
+    {
+     "z": 10.0,
+     "speed_ratio": 0.28276811200756397,
+     "direction": 338.60408874624505,
+     "gust_factor": 2.6783532281101508,
+     "samples": 175
+    },
+    {
+     "z": 30.0,
+     "speed_ratio": 0.49550755447109557,
+     "direction": 321.87001162139427,
+     "gust_factor": 2.0740766706331186,
+     "samples": 175
+    },
+    {
+     "z": 50.0,
+     "speed_ratio": 0.8077200078988885,
+     "direction": 315.6235891271481,
+     "gust_factor": 1.62963608954788,
+     "samples": 175
+    }
+   ]
+  },
+  {
+   "id": 607,
+   "name": "Tasman Bridge South",
+   "height": 50,
+   "speed_ratio": 0.7565780908768839,
+   "direction": 322.3312280632903,
+   "gust_factor": 1.5382402645118578,
+   "levels": [
+    {
+     "z": 10.0,
+     "speed_ratio": 0.37285172359402313,
+     "direction": 336.10524268130496,
+     "gust_factor": 1.5159870236348798,
+     "samples": 175
+    },
+    {
+     "z": 30.0,
+     "speed_ratio": 0.5243985516506888,
+     "direction": 328.11969293564937,
+     "gust_factor": 1.3139232786714115,
+     "samples": 175
+    },
+    {
+     "z": 50.0,
+     "speed_ratio": 0.7565780908768839,
+     "direction": 322.3312280632903,
+     "gust_factor": 1.5382402645118578,
+     "samples": 175
+    },
+    {
+     "z": 70.0,
+     "speed_ratio": 1.1623823754760165,
+     "direction": 320.22962715300923,
+     "gust_factor": 1.169973426467956,
+     "samples": 175
+    },
+    {
+     "z": 90.0,
+     "speed_ratio": 1.3644858090523506,
+     "direction": 319.15811887097993,
+     "gust_factor": 1.0570593042937815,
+     "samples": 175
+    }
+   ]
+  },
+  {
+   "id": 601,
+   "name": "Tasman Bridge North",
+   "height": 50,
+   "speed_ratio": 0.9284374191601846,
+   "direction": 320.8765848071733,
+   "gust_factor": 1.4383666234273516,
+   "levels": [
+    {
+     "z": 10.0,
+     "speed_ratio": 0.3347019443773527,
+     "direction": 331.688156650753,
+     "gust_factor": 1.7082828648351855,
+     "samples": 175
+    },
+    {
+     "z": 30.0,
+     "speed_ratio": 0.5679649289362091,
+     "direction": 324.2691783949916,
+     "gust_factor": 1.3042321171234068,
+     "samples": 175
+    },
+    {
+     "z": 50.0,
+     "speed_ratio": 0.9284374191601846,
+     "direction": 320.8765848071733,
+     "gust_factor": 1.4383666234273516,
+     "samples": 175
+    },
+    {
+     "z": 70.0,
+     "speed_ratio": 1.1855758669878174,
+     "direction": 319.6270226247759,
+     "gust_factor": 1.1341033291028972,
+     "samples": 175
+    },
+    {
+     "z": 90.0,
+     "speed_ratio": 1.3769897531744333,
+     "direction": 318.88395820306727,
+     "gust_factor": 1.0578233154577115,
+     "samples": 175
+    }
+   ]
+  }
+ ],
+ "notes": []
+}
