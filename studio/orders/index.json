@@ -1024,6 +1024,34 @@
     "lon": 147.458,
     "r_km": 54.0
    }
+  },
+  {
+   "id": "d50457055401",
+   "name": "Hobart light-air afternoon (sea breeze) 50 m",
+   "bbox": [
+    147.195,
+    -43.09621,
+    147.57241,
+    -42.80407
+   ],
+   "directions": [
+    112
+   ],
+   "runs": [
+    {
+     "direction": 112.5,
+     "file": "d50457055401/112.json",
+     "dx": 50.0,
+     "heights": [
+      10.0,
+      30.0,
+      50.0
+     ],
+     "warnings": 0
+    }
+   ],
+   "issue": null,
+   "done": "2026-12-22 10:13 UTC"
   }
  ]
 }

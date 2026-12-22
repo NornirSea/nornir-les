@@ -1,7 +1,8 @@
 {
- "beta_models_note": "Windfield models every signed-in account sees during the beta (as well as its own orders)",
+ "beta_models_note": "Windfield models every signed-in account sees during the beta (as well as its own orders). d50457055401 (22 Dec 2026): the Hobart light-air afternoon (sea breeze) 50 m run - region pack.",
  "beta_models": [
-  "d50457055327"
+  "d50457055327",
+  "d50457055401"
  ],
  "levels": [
   "free",
