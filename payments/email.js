@@ -65,17 +65,36 @@ const orderRows = (o, paid) => [['Model', o.name], ['Wind directions', (o.direct
   ['Detail', `${o.dx} m grid`], ['Area', areaKm(o.bbox)], ...(o.add_to ? [['Added to', 'a model you already own']] : []),
   ...(paid != null ? [['Paid', `A$${Number(paid).toFixed(2)} incl. GST`]] : [])];
 
-export function orderReceived(o, paid, site) {
-  const n = (o.directions || []).length;
-  const subject = `We've got your order: ${o.name}`;
-  const text = `Thanks for your order.\n\n${orderRows(o, paid).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n` +
-    `We'll start your model shortly and email you as soon as it's ready, with a PDF report of the wind for ${n === 1 ? 'that direction' : `all ${n} directions`}. ` +
-    `Your payment receipt comes separately from Stripe.\n\nWindfield: ${site}/windfield/app/\n\nQuestions? Just reply to this email.\n\nNornir Windfield`;
+// The seller on every tax invoice (ATO: say it's a tax invoice, seller's identity and ABN, date, what was sold, the GST,
+// and for A$1,000 or more the buyer's identity). Forward Slash Tasmania Pty Ltd is GST registered from 1 Apr 2025.
+export const SELLER = {legal: 'Forward Slash Tasmania Pty Ltd', trading: 'Nornir', abn: '51 685 341 459'};
+const hobartDate = d => new Date(d || Date.now()).toLocaleDateString('en-AU', {timeZone: 'Australia/Hobart', day: 'numeric', month: 'long', year: 'numeric'});
+export const gstOf = total => Math.round(Number(total) * 100 / 11) / 100;          // GST in a GST-inclusive price (1/11)
+const invNo = o => 'WF-' + String(o.id || '').replace(/-/g, '').slice(0, 8).toUpperCase();
+
+// to the customer when they've paid: thanks, what happens next, and their tax invoice
+export function orderReceived(o, paid, site, buyer = {}) {
+  const n = (o.directions || []).length, total = Number(paid), gst = gstOf(total), date = hobartDate(buyer.date);
+  const what = `Windfield wind model: ${o.name} (${n} wind direction${n === 1 ? '' : 's'}, ${o.dx} m grid${o.add_to ? ', added to a model you own' : ''})`;
+  const who = [buyer.name, buyer.email].filter(Boolean).join(', ');
+  const inv = [['Invoice number', invNo(o)], ['Date', date],
+    ['From', `${SELLER.legal}, trading as ${SELLER.trading}`], ['ABN', SELLER.abn], ...(who ? [['Billed to', who]] : []),
+    ['Description', what], ['GST', `A$${gst.toFixed(2)}`], ['Total paid', `A$${total.toFixed(2)} (total price includes GST)`]];
+  const subject = `Tax invoice ${invNo(o)}: we've got your order for ${o.name}`;
+  const text = `Thanks for your order.\n\n${orderRows(o, null).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n` +
+    `We'll start your model shortly and email you as soon as it's ready, with a PDF report of the wind for ${n === 1 ? 'that direction' : `all ${n} directions`}.\n\n` +
+    `TAX INVOICE\n${inv.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nKeep this email as your tax invoice. Stripe also sends a payment receipt.\n\n` +
+    `Windfield: ${site}/windfield/app/\n\nQuestions? Just reply to this email.\n\nNornir Windfield`;
+  const invTable = `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;margin:8px 0 4px">` +
+    inv.map(([k, v], i) => `<tr><td style="padding:7px 0;border-top:1px solid #e6eaee;color:${MUTE};font-size:13px;width:38%;vertical-align:top">${esc(k)}</td>` +
+      `<td style="padding:7px 0;border-top:1px solid #e6eaee;color:${INK};font-size:14px;${i === inv.length - 1 ? 'font-weight:700' : 'font-weight:600'}">${esc(v)}</td></tr>`).join('') + `</table>`;
   const html = page({site, title: 'Thanks, we\u2019ve got your order', intro: p('Your payment went through and your wind model is in the queue.'),
-    rows: orderRows(o, paid),
-    body: p(`We\u2019ll start your model shortly and email you as soon as it\u2019s ready, with a PDF report of the wind for ${n === 1 ? 'that direction' : `all ${n} directions`}.`, 'margin-top:16px') +
-      p('Your payment receipt comes separately from Stripe.', `color:${MUTE};font-size:13px`),
-    button: {href: `${site}/windfield/app/`, label: 'Open Windfield'}});
+    rows: orderRows(o, null),
+    body: p(`We\u2019ll start your model shortly and email you as soon as it\u2019s ready, with a PDF report of the wind for ${n === 1 ? 'that direction' : `all ${n} directions`}.`, 'margin-top:16px'),
+    button: {href: `${site}/windfield/app/`, label: 'Open Windfield'},
+    after: `<div style="margin-top:26px;padding:16px 18px;border:1px solid #dfe4e8;border-radius:10px;background:#fafbfc">` +
+      `<div style="font-size:18px;font-weight:700;color:${INK};letter-spacing:.02em">Tax invoice</div>${invTable}` +
+      p('Keep this email as your tax invoice. Stripe also sends a payment receipt.', `color:${MUTE};font-size:12px;margin:10px 0 0`) + `</div>`});
   return {subject, text, html};
 }
 

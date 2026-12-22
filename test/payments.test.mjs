@@ -94,6 +94,10 @@ assert.ok(!calls.some(c => c[1].includes('api.github.com')));
 const mails = calls.filter(c => c[1].includes('api.resend.com')).map(c => JSON.parse(c[2])); assert.equal(mails.length, 2);
 const toCust = mails.find(m => m.to.includes('sailor@example.com')), toUs = mails.find(m => m.to.includes('hello@getnornir.com'));
 assert.ok(toCust && /got your order/.test(toCust.subject) && toCust.html.includes('NW') && toCust.text.includes('A$'));
+// the customer's email is a valid tax invoice: labelled, seller and ABN, date, description, GST (1/11), buyer, "includes GST"
+for (const need of ['Tax invoice', 'Forward Slash Tasmania Pty Ltd', '51 685 341 459', 'Windfield wind model', 'total price includes GST', 'sailor@example.com', `A$${(Math.round(price * 100 / 11) / 100).toFixed(2)}`])
+  assert.ok(toCust.html.includes(need) && toCust.text.toLowerCase().includes(need.toLowerCase()), 'tax invoice needs: ' + need);
+assert.ok(/Tax invoice WF-/.test(toCust.subject));
 assert.ok(toUs && toUs.text.includes(ORD.id) && toUs.html.includes('sailor@example.com') && toUs.reply_to === 'hello@getnornir.com');
 calls = []; res = await hook(evt(price * 100)); assert.equal((await res.json()).already, 'paid'); assert.ok(!calls.some(c => c[1].includes('api.resend.com')));
 row = {...ORD, price_aud: price}; calls = []; await hook(evt(1)); assert.equal(row.status, 'paid'); assert.ok(/differs/.test(row.note)); assert.ok(!calls.some(c => c[1].includes('api.github.com')));

@@ -27,7 +27,7 @@ export const onRequestPost = safe(async function ({request, env}) {
     const site = env.SITE_URL || 'https://getnornir.com', paid = s.amount_total / 100;
     let customer = s.customer_details?.email || s.customer_email || null;
     try { customer = customer || await emailOf(env, o.user_id); } catch (e) {}
-    if (customer) await send(env, {to: customer, ...orderReceived(o, paid, site)});
+    if (customer) await send(env, {to: customer, ...orderReceived(o, paid, site, {name: s.customer_details?.name, email: customer, date: s.created ? s.created * 1000 : Date.now()})});
     await send(env, {to: env.ORDERS_TO || 'hello@getnornir.com', ...newOrderForNornir(o, paid, customer, site)});
   }
   return json({ok: true});
