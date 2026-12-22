@@ -488,6 +488,11 @@ html.night .vbuy{color:#0a0101}html.night .vlist{background:#140404!important;bo
 .tlMenu{display:none}
 .dmenu .ditem[hidden]{display:none}
 .instDlg{width:min(92vw,420px)}
+.offList{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;font-size:15px}
+.offList li{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.offList small{color:var(--mute);white-space:nowrap}.offList small.ok{color:var(--good,#5fd38d)}
+.offBar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:14px 0 0}
+.offBar i{display:block;height:100%;width:0;background:var(--sig);transition:width .3s}
 .inSteps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;counter-reset:st}
 .inSteps li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;font-size:15px;line-height:1.35;counter-increment:st}
 .inSteps li::before{content:counter(st);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--sig);color:#0b0f13;font:700 14px var(--num)}
@@ -787,6 +792,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <div id="dBrand"></div>
   <nav class="dmenu">
     <button class="ditem" data-go id="dInst" hidden><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>Install the app</button>
+    <button class="ditem" data-go id="dOff" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg><span class="offT">Save for offline</span></button>
     <button class="ditem" data-go id="dAcct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Account</button>
     <a class="ditem cMail" href="mailto:hello@getnornir.com?subject=Nornir%20Sea"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>Get in touch</a>
     <a class="ditem cFb" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24"><path d="M14 8.5V7c0-.8.5-1.3 1.3-1.3H17V2.5h-2.6C11.6 2.5 10 4.2 10 7v1.5H7.5v3.3H10V21.5h4v-9.7h2.7l.4-3.3H14z"/></svg>Nornir on Facebook</a>
@@ -801,6 +807,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <nav class="dmenu">
     <button class="ditem" id="tlAcct" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="tlAcctT">Sign in</span></button>
     <button class="ditem" id="tlInst" type="button" hidden><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>Install the app</button>
+    <button class="ditem" id="tlOff" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg><span class="offT">Save for offline</span></button>
     <button class="ditem" id="tlBoatBtn" type="button" aria-expanded="false" aria-controls="tlBoat"><svg viewBox="0 0 24 24"><path d="M3 17h18l-2 4H5l-2-4zM12 3v13M12 4l7 10h-7"/></svg>Boat settings<i class="dchev" aria-hidden="true">›</i></button>
     <a class="ditem cMail" href="mailto:hello@getnornir.com?subject=Nornir%20Sea"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>Get in touch</a>
     <a class="ditem cFb" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24"><path d="M14 8.5V7c0-.8.5-1.3 1.3-1.3H17V2.5h-2.6C11.6 2.5 10 4.2 10 7v1.5H7.5v3.3H10V21.5h4v-9.7h2.7l.4-3.3H14z"/></svg>Nornir on Facebook</a>
@@ -813,6 +820,14 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   <div id="instBody"></div>
   <p class="src" id="instNote" style="margin:10px 0 0">It's free and takes a few seconds. Nornir Sea will be in the App Store and Google Play later; this is the same app.</p>
   <div class="row2" style="margin-top:12px"><button class="btn" id="instLater" type="button">Not now</button></div>
+</dialog>
+<dialog id="offDlg" class="acctDlg instDlg" aria-labelledby="offTitle">
+  <div class="acctHead"><h2 id="offTitle">Save for offline</h2><button class="acctX" id="offX" type="button" aria-label="Close">✕</button></div>
+  <p class="note" style="margin-top:0" id="offLead"></p>
+  <ul class="offList" id="offList"></ul>
+  <div class="offBar" id="offBar" hidden><i></i></div>
+  <p class="src" id="offNote" style="margin:10px 0 0"></p>
+  <div class="row2" style="margin-top:12px"><button class="btn on" id="offGo" type="button">Save</button><button class="btn" id="offLater" type="button">Not now</button></div>
 </dialog>
 <dialog id="noteDlg" class="acctDlg noteDlg" aria-labelledby="noteTitle">
   <div class="acctHead"><h2 id="noteTitle">Add a note</h2><button class="acctX" id="noteX" type="button" aria-label="Close">✕</button></div>
@@ -1154,7 +1169,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.116.0', APP_DATE = '22 Dec 2026';
+const APP_VERSION = '1.117.0', APP_DATE = '23 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5075,6 +5090,72 @@ function instOpen() {
     try { const r = await e.userChoice; if (r && r.outcome === 'accepted') $('instDlg').close(); } catch (er) {} instUI(); };
   const d = $('instDlg'); if (!d.open) d.showModal();
 }
+// (1.117.0) Save for offline: every direction of this account's wind models and the tide packs, saved on the device in one
+// go, so a crew that never turned the dial through every direction still has them all when the signal drops. They go in
+// the same offline store sw.js uses (wf-data), under the same addresses the app loads them from. Offered once after
+// sign-in, and again whenever new directions are published; also in the menu, which shows "Offline ready" when all is saved.
+const OFF = { busy: false, done: 0, total: 0, st: null }, OFFC = 'wf-data';
+function offItems() {
+  const items = [];
+  for (const o of WF.mine) { const v = encodeURIComponent(o.done || o.id), g = o.name.replace(/\s*\(.*\)$/, '');
+    for (const r of o.runs || []) items.push({ g, url: new URL(WFBASE + r.file + '?v=' + v, location.href).href, bytes: r.bytes || ((r.dx || 100) >= 100 ? 3.4e6 : 0.7e6) }); }
+  for (const p of CAT?.packs || []) if (allowed(p)) items.push({ g: p.name, url: new URL(p.file + '?v=' + APP_VERSION, location.href).href, bytes: p.bytes || 1.5e6 });
+  return items;
+}
+async function offStatus() {
+  const items = offItems(); if (!items.length || !('caches' in window)) return { items: [], missing: [], mb: 0 };
+  const c = await caches.open(OFFC), missing = [];
+  for (const it of items) if (!(await c.match(it.url))) missing.push(it);
+  return { items, missing, mb: missing.reduce((a, x) => a + x.bytes, 0) / 1e6 };
+}
+function offUI() {
+  const st = OFF.st, has = !!(st && st.items.length), ready = has && !st.missing.length;
+  const t = OFF.busy ? `Saving for offline… ${Math.round(OFF.done / Math.max(1, OFF.total) * 100)}%` : ready ? 'Offline ready ✓' : 'Save for offline';
+  for (const id of ['dOff', 'tlOff']) { const b = $(id); if (!b) continue; b.hidden = !has; b.querySelector('.offT').textContent = t; }
+}
+function offBar() { $('offBar').firstElementChild.style.width = (OFF.total ? OFF.done / OFF.total * 100 : 0) + '%'; }
+async function offOpen(auto) {
+  const st = OFF.busy ? OFF.st : (OFF.st = await offStatus()); offUI(); if (!st.items.length) return;
+  const gs = new Map(); for (const it of st.items) { const g = gs.get(it.g) || { n: 0, miss: 0 }; g.n++; if (st.missing.includes(it)) g.miss++; gs.set(it.g, g); }
+  $('offList').innerHTML = [...gs].map(([k, g]) => `<li><span>${k}</span><small${g.miss ? '' : ' class="ok"'}>${!g.miss ? 'saved ✓' : g.miss === g.n ? 'not saved' : `${g.n - g.miss} of ${g.n} saved`}</small></li>`).join('');
+  const left = !!st.missing.length;
+  $('offLead').textContent = !left ? 'Everything is saved on this device and works with no signal.'
+    : auto && store('offSaved') ? 'New wind model directions are ready. Save them on this device so they work with no signal too.'
+    : 'Save the wind models and tides on this device, so they keep working offshore with no signal.';
+  $('offGo').hidden = !left; $('offGo').disabled = OFF.busy; $('offLater').textContent = left ? 'Not now' : 'Close';
+  $('offGo').textContent = OFF.busy ? 'Saving…' : `Save (about ${Math.max(1, Math.round(st.mb))} MB)`;
+  $('offNote').textContent = left ? 'Best on Wi-Fi. Keep Nornir Sea open while it saves. If it stops, tap Save again to carry on.'
+    : 'New directions are added from time to time. Open this again when you have signal to top up.';
+  $('offBar').hidden = !OFF.busy; offBar();
+  const d = $('offDlg'); if (!d.open) d.showModal();
+}
+async function offSave() {
+  if (OFF.busy) return; const st = OFF.st = await offStatus(); if (!st.missing.length) return offOpen();
+  OFF.busy = true; OFF.done = 0; OFF.total = st.missing.length; offOpen();
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}   // ask the browser not to clear it when space is short
+  const c = await caches.open(OFFC); let failed = 0;
+  for (const it of st.missing) {
+    try { if (!(await c.match(it.url))) { const r = await fetch(it.url); if (!r.ok) throw new Error('HTTP ' + r.status); if (!(await c.match(it.url))) await c.put(it.url, r); } }
+    catch (e) { failed++; if (!navigator.onLine) { OFF.done = OFF.total; break; } }
+    OFF.done++; offBar(); offUI();
+  }
+  OFF.busy = false; OFF.st = await offStatus(); if (!OFF.st.missing.length) store('offSaved', 1);
+  offUI(); if ($('offDlg').open) offOpen();
+  toast(OFF.st.missing.length ? 'Not everything saved. Tap Save for offline again when you have signal.' : 'Saved: the wind models and tides now work with no signal.');
+}
+// offered once after sign-in, and again when new model directions are published (not over another open window)
+function offSig() { return WF.mine.map(o => o.id + '@' + (o.done || '')).sort().join(','); }
+async function offPrompt() {
+  if (typeof NA === 'undefined' || !NA.user() || !('caches' in window) || OFF.busy) return;
+  OFF.st = await offStatus(); offUI(); if (!OFF.st.missing.length || store('offAsk') === offSig()) return;
+  (function again() {
+    if (document.querySelector('dialog[open]') || document.body.classList.contains('measuring')) { setTimeout(again, 15000); return; }
+    store('offAsk', offSig()); offOpen(true); })();
+}
+$('offGo').onclick = () => offSave();
+$('offX').onclick = $('offLater').onclick = () => $('offDlg').close();
+$('offDlg').addEventListener('click', e => { if (e.target === $('offDlg')) $('offDlg').close(); });
+$('dOff').onclick = () => offOpen(); $('tlOff').onclick = () => { $('tlDlg').close(); offOpen(); };
 function instUI() { const show = !isApp(); $('dInst').hidden = !show; $('tlInst').hidden = !show; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.ev = e; if ($('instDlg').open) instOpen(); });
 addEventListener('appinstalled', () => { INST.ev = null; store('instSeen', 1); if ($('instDlg').open) $('instDlg').close(); instUI(); });
@@ -5264,6 +5345,7 @@ load().then(async () => {
   makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); if (!GATE && !TERMSGATE) startHere(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
   tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); glMeta(); await getForecast(); selectHour(nowIdx(), false); keepOffline();
   setTimeout(wfPrefetch, 500);
+  setTimeout(offPrompt, 4000);
   checkDetails();
 }).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
 }
