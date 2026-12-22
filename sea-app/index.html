@@ -1174,7 +1174,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.118.2', APP_DATE = '23 Dec 2026';
+const APP_VERSION = '1.119.0', APP_DATE = '23 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3295,17 +3295,20 @@ function wNear(w) {
 // (1.105.1) the warnings that matter to you: in your map area, or within WKM of where you are
 function wMine() { const t = Date.now();
   return WARN.w.map((w, i) => ({ w, i, near: wNear(w), km: wFromMe(w) })).filter(o => t < o.w.t1 && (o.near || o.km <= WKM)); }
-// (1.105.2) a warning counts as seen once you've opened the warnings panel while it was listed (kept on this device)
-const wKey = w => [w.product, w.headline, w.effective, w.aac.join(',')].join('|');
-function wSeen() { const t = Date.now(), all = store('wSeen') || {};
-  for (const k in all) if (all[k] < t) delete all[k];         // forget ones that have ended
-  return all; }
-function wMarkSeen() { const all = wSeen(); for (const o of wMine()) all[wKey(o.w)] = o.w.t1 === Infinity ? Date.now() + 7 * 864e5 : o.w.t1; store('wSeen', all); }
+try { localStorage.removeItem('wf.wSeen'); } catch (e) {}   // the per-warning list it used before 1.119.0
+// (1.119.0) the button flashes again only when a warning goes up a category (strong wind → gale → storm force → hurricane
+// force), not for every reissue or new area. What you've seen is the highest category, kept until the last warning you saw
+// ends; after that (no warnings for a while), the next one flashes as new.
+function wSeenTop() { const t = store('wSeenTop'); return t && t.until > Date.now() ? t : null; }
+function wMarkSeen() { const ws = wMine().map(o => o.w); if (!ws.length) return; const old = wSeenTop();
+  const rank = Math.max(old ? old.rank : 0, ...ws.map(w => w.rank || 0)),
+    until = Math.max(old ? old.until : 0, ...ws.map(w => w.t1 === Infinity ? Date.now() + 7 * 864e5 : w.t1));
+  store('wSeenTop', { rank, until }); }
 // the warnings button under night mode: in the warning's colour when there's one for your map area or within WKM of you,
-// flashing until you've opened the panel to see it, then solid until a new one comes up
+// flashing until you've opened the panel to see it, then solid until a warning goes up a category (1.119.0)
 function wBtn() {
   const el = $('warnBtn'); if (!el) return; const ws = wMine().map(o => o.w), w = ws.reduce((m, x) => !m || x.rank > m.rank ? x : m, null);
-  const seen = wSeen(), fresh = ws.some(x => !seen[wKey(x)]);
+  const seen = wSeenTop(), fresh = !!w && (!seen || (w.rank || 0) > seen.rank);
   el.classList.toggle('has', !!w); el.classList.toggle('near', fresh);
   if (w) el.style.setProperty('--wc', WRNLV[w.level][1]); else el.style.removeProperty('--wc');
   el.setAttribute('aria-label', ws.length ? `Marine warnings: ${ws.length} for your map area or within ${WKM} km of you` : 'Marine warnings: none near you');
