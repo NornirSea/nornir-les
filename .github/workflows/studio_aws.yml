@@ -28,8 +28,8 @@ on:
         description: "run: machine type (32 cores is plenty for a Windfield model)"
         default: "c6a.8xlarge"
       market:
-        description: "run: spot or on-demand"
-        default: "spot"
+        description: "run: on-demand (customer orders: AWS can't take the machine back mid-run) or spot (cheaper, for Nornir's own runs)"
+        default: "on-demand"
       limit_hours:
         description: "run: hard time limit for PALM on each machine (hours)"
         default: "4"

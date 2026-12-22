@@ -2,6 +2,7 @@
 // checkout.session.completed and paid: mark the Windfield order paid and email Nornir. The run is started by Nornir on AWS
 // (never automatically on GitHub). Safe to receive twice: only an unpaid order moves on.
 import {json, safe, missing, db, verifyStripe} from '../../../payments/util.js';
+import {send, emailOf, orderReceived, newOrderForNornir} from '../../../payments/email.js';
 
 export const onRequestPost = safe(async function ({request, env}) {
   const no = missing(env, ['STRIPE_WEBHOOK_SECRET', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY']); if (no) return no;
@@ -20,14 +21,14 @@ export const onRequestPost = safe(async function ({request, env}) {
   }
   await db(env, `windfield_orders?id=eq.${id}&status=eq.unpaid`, {method: 'PATCH', body: {status: 'paid', paid_at: new Date().toISOString(), amount_paid: s.amount_total / 100}});
   // (23 Dec 2026) paid orders are never started automatically: GitHub's free runners can't be used for a paid service, so
-  // every paid order waits as "paid" and Nornir starts it on AWS. Nornir gets an email for each one.
+  // every paid order waits as "paid" and Nornir starts it on AWS. The customer gets an "order received" email and Nornir a
+  // new-order email (payments/email.js); a failed email never fails the webhook.
   if (env.RESEND_API_KEY) {
-    const to = env.ORDERS_TO || 'hello@getnornir.com';
-    const text = `New paid Windfield order: "${o.name}"\nA$${(s.amount_total / 100).toFixed(2)} paid\nResolution: ${o.dx} m\n` +
-      `Directions: ${(o.directions || []).join(', ')}\nArea (W, S, E, N): ${(o.bbox || []).join(', ')}\n` + (o.add_to ? `Adds to model: ${o.add_to}\n` : '') +
-      `Order id: ${o.id}\n\nIt waits as "paid" until it's started on AWS.`;
-    try { await fetch('https://api.resend.com/emails', {method: 'POST', headers: {Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json'},
-      body: JSON.stringify({from: env.MAIL_FROM || 'Nornir Windfield <models@getnornir.com>', to: [to], subject: `New Windfield order: ${o.name} (A$${(s.amount_total / 100).toFixed(2)})`, text})}); } catch (e) {}
+    const site = env.SITE_URL || 'https://getnornir.com', paid = s.amount_total / 100;
+    let customer = s.customer_details?.email || s.customer_email || null;
+    try { customer = customer || await emailOf(env, o.user_id); } catch (e) {}
+    if (customer) await send(env, {to: customer, ...orderReceived(o, paid, site)});
+    await send(env, {to: env.ORDERS_TO || 'hello@getnornir.com', ...newOrderForNornir(o, paid, customer, site)});
   }
   return json({ok: true});
 });
