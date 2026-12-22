@@ -33,7 +33,7 @@ LOG="$HOME/palmrun_${RUN}.log"; : > "$LOG"
 LIMIT=${PALM_CASE_LIMIT:-19000}          # seconds of wall time we allow PALM
 T0=$(date +%s)
 cd "$PREFIX"
-setsid palmrun -r "$RUN" -c default -a "d3#" -X "$NP" -t "$LIMIT" -v -z < "$HOME/answers_case.txt" > "$LOG" 2>&1 &
+setsid palmrun -r "$RUN" -c default -a "d3#" -X "$NP" -t "$LIMIT" -v -z -B < "$HOME/answers_case.txt" > "$LOG" 2>&1 &
 PID=$!
 SHOWN=0; LAST=0
 while kill -0 "$PID" 2>/dev/null; do
@@ -59,5 +59,36 @@ echo "--- last lines of palmrun log:"; tail -n 60 "$LOG"
 echo "--- output files:"; find "$J" -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 || true
 for f in "$J"/MONITORING/*_rc*; do [ -f "$f" ] && { echo "--- $f (tail)"; tail -n 15 "$f"; }; done
 NC=$(find "$J/OUTPUT" -name '*masked*' -size +1k 2>/dev/null | wc -l)
+# PALM can crash while shutting down after the last time step (seen 22 Dec 2026, nested ESE_DRAIN on 128 cores:
+# "double free or corruption" after "calculating cpu statistics"); palmrun then never copies the output out of its
+# temporary folder. Rescue the mask files from there under the names palmrun would have given them.
+if [ "$NC" -eq 0 ]; then
+  grep -q -- '-finished-   time-stepping' "$LOG" && echo "PALM finished time-stepping but crashed afterwards - rescuing its output" \
+    || echo "PALM did not finish time-stepping - rescuing whatever output it wrote"
+  mkdir -p "$J/OUTPUT"
+  while IFS= read -r f; do
+    b=$(basename "$f")                                   # DATA_MASK_NETCDF[_N02]_M001 or DATA_MASK_AV_NETCDF[_N02]_M001
+    case "$b" in
+      DATA_MASK_AV_NETCDF*) rest=${b#DATA_MASK_AV_NETCDF}; out="${RUN}_av_masked${rest}.000.nc" ;;
+      DATA_MASK_NETCDF*)    rest=${b#DATA_MASK_NETCDF};    out="${RUN}_masked${rest}.000.nc" ;;
+      *) continue ;;
+    esac
+    cp "$f" "$J/OUTPUT/$out" && echo "  rescued $b -> $out ($(du -h "$f" | cut -f1))"
+  done < <(find "$PREFIX" -path "$J" -prune -o -type f -name 'DATA_MASK*NETCDF*' -newer "$HOME/answers_case.txt" -print 2>/dev/null)
+  python3 - "$J/OUTPUT" <<'PY' || true
+import glob, sys
+try:
+    import netCDF4
+except ImportError:
+    sys.exit(0)
+for f in sorted(glob.glob(sys.argv[1] + "/*masked*.nc")):
+    try:
+        with netCDF4.Dataset(f) as nc:
+            print(f"  readable: {f.split('/')[-1]}  ({len(nc.dimensions['time']) if 'time' in nc.dimensions else '?'} output times)")
+    except Exception as e:
+        print(f"  NOT readable: {f.split('/')[-1]}: {e}")
+PY
+  NC=$(find "$J/OUTPUT" -name '*masked*' -size +1k 2>/dev/null | wc -l)
+fi
 [ "$NC" -gt 0 ] || { echo "PALM produced no masked output - see the log above"; exit 1; }
 echo "PALM case $RUN finished: $NC masked output files"
