@@ -1204,6 +1204,45 @@
    "mg_cycles": 4,
    "note": "free 10-minute set-up test of ESE_DRAIN on a GitHub runner (small domains, same settings)",
    "test": true
+  },
+  "ESE_DAY": {
+   "direction": 112.5,
+   "parent": {
+    "dx": 100.0,
+    "dz": 40.0,
+    "length": 41600.0,
+    "width": 32000.0,
+    "centre_from_inflow": 22200.0,
+    "centre_from_side": 9600.0
+   },
+   "child": {
+    "dx": 50.0,
+    "dz": 20.0,
+    "x0": 3600.0,
+    "y0": 1600.0,
+    "length": 25600.0,
+    "width": 28800.0
+   },
+   "cores": [
+    32,
+    96
+   ],
+   "skip_time": 12600.0,
+   "thermal": {
+    "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+    "u10": 3.0,
+    "pt_surface": 291.15,
+    "lapse_above": 0.6,
+    "inversion": 600.0,
+    "q_surface": 0.007,
+    "water_temperature": 288.65,
+    "soil_temperature": 292.15,
+    "origin": "2026-12-15 00:00:00 +00",
+    "end_time": 18000.0
+   },
+   "top_min": 5000.0,
+   "mg_cycles": 4,
+   "note": "Light-air afternoon (22 Dec 2026): same grids and checked settings as ESE_DRAIN (50 m at 20 m layers over the Hobart-South Arm-Kingston circle, 100 m outer, mg_cycles 4, 5 km top, cores 32+96 for c6a.32xlarge); the weather as SE_SEABREEZE: 11:00-16:00 AEDT, maps averaged 14:30-16:00."
   }
  },
  "regional": {
