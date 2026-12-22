@@ -39,6 +39,7 @@ def describe(nc):
 
 
 NEST = ""          # "" = root domain, "N02" = first child
+SPEED_ONLY = {"John Garrow"}   # (22 Dec 2026) its wind vane is off: its speed is compared, never its direction
 
 
 def mask_files(job, av, nest=None):
@@ -348,16 +349,19 @@ def main():
     for s in res["sensors"]:
         lv = "  ".join(f"{l['z']:.0f}:{l['speed_ratio']:.2f}/{l['direction']:.0f}" for l in s["levels"])
         g = f"{s['gust_factor']:.2f}" if s["gust_factor"] else "  -"
-        print(f"{s['name']:22s}{s['height']:6.0f}m{s['speed_ratio']:7.2f}{s['direction']:6.0f}{g:>6s}   {lv}")
+        nd = s["name"] in SPEED_ONLY          # its measured direction is not used, so the comparison shows none
+        if nd:
+            lv = "  ".join(f"{l['z']:.0f}:{l['speed_ratio']:.2f}" for l in s["levels"])
+        print(f"{s['name']:22s}{s['height']:6.0f}m{s['speed_ratio']:7.2f}{'-' if nd else format(s['direction'], '.0f'):>6s}{g:>6s}   {lv}")
     names = {s["name"]: s for s in res["sensors"]}
-    if "John Garrow" in names:
-        jg = names["John Garrow"]
-        print("\nrelative to John Garrow (speed ratio, turning in deg; + = clockwise):")
+    ref = names.get("Tasman Bridge South")
+    if ref:
+        print("\nrelative to Tasman Bridge South (speed ratio, turning in deg; + = clockwise):")
         for s in res["sensors"]:
-            if s is jg:
+            if s is ref:
                 continue
-            turn = (s["direction"] - jg["direction"] + 540) % 360 - 180
-            print(f"  {s['name']:22s} {s['speed_ratio'] / jg['speed_ratio']:5.2f}  {turn:+5.0f}")
+            turn = "" if s["name"] in SPEED_ONLY else f"{(s['direction'] - ref['direction'] + 540) % 360 - 180:+5.0f}"
+            print(f"  {s['name']:22s} {s['speed_ratio'] / ref['speed_ratio']:5.2f}  {turn}")
 
 
 if __name__ == "__main__":
