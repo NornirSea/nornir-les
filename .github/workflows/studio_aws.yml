@@ -1,0 +1,260 @@
+name: Windfield order on AWS
+
+# Paid Windfield orders run on AWS, never on GitHub's free runners (their terms don't allow selling the compute).
+#   run:     check the order, build each direction's inputs here (world-wide data downloads only), and start one AWS
+#            machine per direction (scripts/aws_userdata.sh + aws_run.sh, as the Hobart runs). Every machine deletes
+#            itself when it finishes or at its time limit. build_only=true stops after building the inputs (free test).
+#   status:  progress of every direction of an order (oid from the run's summary, e.g. d123456789).
+#   collect: once directions are DONE, turn their results into the Windfield model files, publish them, make the PDF
+#            report and email the customer (as the GitHub Studio workflow does).
+#   stop:    delete an order's machines now.
+# Started by hand by Nornir for each paid order: the order JSON is in the "New paid Windfield order" email and in
+# Supabase (windfield_orders): {"name": ..., "bbox": [w, s, e, n], "directions": [...], "dx": 100, "ref": "<order uuid>"}
+# plus "add_to": "<model id>" for extra directions on a model the customer owns.
+run-name: "Windfield AWS ${{ inputs.action }} ${{ inputs.oid }}"
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "run, status, collect or stop"
+        default: "status"
+      order:
+        description: 'run: order JSON, e.g. {"name":"Test","bbox":[w,s,e,n],"directions":[315],"dx":100,"ref":"<uuid>"}'
+        default: ""
+      oid:
+        description: "status / collect / stop: the order's model id (from the run summary, e.g. d123456789)"
+        default: ""
+      instance_type:
+        description: "run: machine type (32 cores is plenty for a Windfield model)"
+        default: "c6a.8xlarge"
+      market:
+        description: "run: spot or on-demand"
+        default: "spot"
+      limit_hours:
+        description: "run: hard time limit for PALM on each machine (hours)"
+        default: "4"
+      build_only:
+        description: "run: only build the inputs here (free test: no AWS machine, nothing published)"
+        default: "false"
+
+permissions:
+  id-token: write
+  contents: write
+  actions: write
+
+env:
+  BUCKET: nornir-les-results-562732751698
+  ROLE: arn:aws:iam::562732751698:role/nornir-les-github
+  AWS_REGION: ap-southeast-2
+
+jobs:
+  plan:
+    if: inputs.action == 'run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      id: ${{ steps.o.outputs.id }}
+      dirs: ${{ steps.o.outputs.dirs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy scipy
+      - name: Read and check the order
+        id: o
+        env:
+          INPUT: ${{ inputs.order }}
+          RUNID: ${{ github.run_id }}
+        run: |
+          python scripts/studio_order.py
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "Model id: \`$(python -c "import json; print(json.load(open('order.json'))['id'])")\` (use it for status / collect / stop)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order
+          path: order.json
+
+  launch:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        direction: ${{ fromJSON(needs.plan.outputs.dirs) }}
+    env:
+      DIR: ${{ matrix.direction }}
+      OID: ${{ needs.plan.outputs.id }}
+      TYPE: ${{ inputs.instance_type }}
+      MARKET: ${{ inputs.market }}
+      HOURS: ${{ inputs.limit_hours }}
+      BUILD_ONLY: ${{ inputs.build_only == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: order
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy scipy rasterio netCDF4 matplotlib requests affine
+      - name: Build model inputs from world-wide data
+        run: |
+          python scripts/studio_build.py build order.json "$DIR" build
+          tar -czf build.tgz -C build .
+          ls -la build build.tgz
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: env.BUILD_ONLY != 'true'
+        with:
+          role-to-assume: ${{ env.ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Upload inputs and start the machine
+        if: env.BUILD_ONLY != 'true'
+        run: |
+          set -euo pipefail
+          KEY="wf-$OID-$(printf %03d "$DIR")-$(date -u +%Y%m%d-%H%M)-${GITHUB_RUN_ID}"
+          LIMIT=$(python -c "print(int(float('$HOURS') * 3600))")
+          aws s3 cp build.tgz "s3://$BUCKET/runs/$KEY/build.tgz" --only-show-errors
+          aws s3 cp order.json "s3://$BUCKET/windfield/$OID/order.json" --only-show-errors
+          sed -e "s|__BUCKET__|$BUCKET|" -e "s|__KEY__|$KEY|" -e "s|__LIMIT__|$LIMIT|" -e "s|__REF__|${GITHUB_REF_NAME}|" \
+              scripts/aws_userdata.sh > ud.sh
+          AMI=$(aws ec2 describe-images --owners 099720109477 \
+                --filters "Name=name,Values=ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*" "Name=state,Values=available" \
+                --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)
+          MKT=()
+          [ "$MARKET" = "spot" ] && MKT=(--instance-market-options '{"MarketType":"spot","SpotOptions":{"SpotInstanceType":"one-time","InstanceInterruptionBehavior":"terminate"}}')
+          SUBNETS=$(aws ec2 describe-subnets --filters Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text)
+          ID=""
+          for SN in $SUBNETS; do
+            if OUT=$(aws ec2 run-instances --image-id "$AMI" --instance-type "$TYPE" --subnet-id "$SN" \
+                  --iam-instance-profile Name=nornir-les-runner --instance-initiated-shutdown-behavior terminate \
+                  --user-data file://ud.sh --metadata-options HttpTokens=required "${MKT[@]}" \
+                  --block-device-mappings '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":100,"VolumeType":"gp3","DeleteOnTermination":true}}]' \
+                  --tag-specifications "ResourceType=instance,Tags=[{Key=project,Value=nornir-les},{Key=Name,Value=les-$KEY},{Key=run,Value=$KEY},{Key=windfield,Value=$OID}]" \
+                                       "ResourceType=volume,Tags=[{Key=project,Value=nornir-les},{Key=run,Value=$KEY}]" \
+                  --query 'Instances[0].InstanceId' --output text 2>err.txt); then
+              ID=$OUT; echo "started $ID in $SN"; break
+            fi
+            echo "subnet $SN: $(cat err.txt)"
+          done
+          [ -n "$ID" ] || { echo "Could not start a $TYPE ($MARKET) machine in any zone"; exit 1; }
+          printf '{"key":"%s","instance":"%s","type":"%s","market":"%s","direction":"%s","order":"%s","started":"%s","github_run":"%s"}\n' \
+            "$KEY" "$ID" "$TYPE" "$MARKET" "$DIR" "$OID" "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > launch.json
+          aws s3 cp launch.json "s3://$BUCKET/runs/$KEY/launch.json" --only-show-errors
+          echo "$KEY" > key.txt
+          aws s3 cp key.txt "s3://$BUCKET/windfield/$OID/keys/$(printf %03d "$DIR").txt" --only-show-errors   # the latest run of this direction
+          echo "### $OID wind from $DIR°: $KEY on $ID ($TYPE, $MARKET)" >> "$GITHUB_STEP_SUMMARY"
+
+  manage:
+    if: inputs.action != 'run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ACTION: ${{ inputs.action }}
+      OID: ${{ inputs.oid }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Find the order's runs
+        run: |
+          set -uo pipefail
+          [[ "$OID" =~ ^[od][0-9]{1,20}$ ]] || { echo "give the order's model id (oid), e.g. d123456789"; exit 1; }
+          W="s3://$BUCKET/windfield/$OID"
+          aws s3 cp "$W/order.json" order.json --only-show-errors || { echo "no order $OID on S3"; exit 1; }
+          : > keys.txt
+          for f in $(aws s3 ls "$W/keys/" | awk '{print $4}'); do aws s3 cp "$W/keys/$f" - >> keys.txt; echo >> keys.txt; done
+          sed -i '/^$/d' keys.txt; cat order.json; echo; cat keys.txt
+      - name: Status
+        if: env.ACTION == 'status' || env.ACTION == 'stop'
+        run: |
+          set -uo pipefail
+          while read -r K; do
+            S3="s3://$BUCKET/runs/$K"
+            echo "== $K"
+            ID=$(aws s3 cp "$S3/launch.json" - 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['instance'])" || true)
+            [ -n "$ID" ] && aws ec2 describe-instances --instance-ids "$ID" --query 'Reservations[0].Instances[0].[InstanceId,State.Name,InstanceType,LaunchTime]' --output text 2>&1 || true
+            aws s3 cp "$S3/status.txt" - 2>/dev/null || echo "(no status yet - still setting up)"
+            if [ "$ACTION" = "stop" ] && [ -n "$ID" ]; then aws ec2 terminate-instances --instance-ids "$ID" --output text; fi
+          done < keys.txt
+      - uses: actions/setup-python@v5
+        if: env.ACTION == 'collect'
+        with:
+          python-version: "3.12"
+      - name: Make the model files from the finished directions
+        id: make
+        if: env.ACTION == 'collect'
+        run: |
+          set -uo pipefail
+          pip install --quiet numpy scipy netCDF4 matplotlib reportlab requests
+          mkdir -p dl; N=0
+          while read -r K; do
+            S3="s3://$BUCKET/runs/$K"
+            if ! aws s3 cp "$S3/status.txt" - 2>/dev/null | grep -q DONE; then echo "$K: not finished - skipped"; continue; fi
+            rm -rf c; mkdir -p c/build c/job/OUTPUT c/res
+            aws s3 cp "$S3/build.tgz" c/build.tgz --only-show-errors && tar -xzf c/build.tgz -C c/build || { echo "$K: no inputs"; continue; }
+            aws s3 cp "$S3/output" c/job/OUTPUT --recursive --only-show-errors
+            aws s3 cp "$S3/results" c/res --recursive --only-show-errors
+            D=$(python3 -c "import json; print(json.load(open('c/build/case.json'))['direction'])")
+            if python3 scripts/studio_publish.py export c/build c/res "dl/$(printf %03d "$D").json" c/job; then N=$((N + 1)); echo "$K: direction $D ready"
+            else echo "$K: could not make the model file"; fi
+          done < keys.txt
+          ls -la dl; echo "n=$N" >> "$GITHUB_OUTPUT"
+          [ "$N" -gt 0 ] || { echo "no direction finished yet"; exit 1; }
+      - name: Save the result
+        id: save
+        if: env.ACTION == 'collect'
+        run: |
+          ID=$(python3 -c "import json; o=json.load(open('order.json')); print(o['id'])")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch --quiet origin main && git reset --quiet --hard origin/main
+            mkdir -p "studio/orders/$ID"
+            cp dl/*.json "studio/orders/$ID/"
+            cp dl/*.terrain.npz "studio/orders/$ID/" 2>/dev/null || true
+            if [ ! -f "$RUNNER_TEMP/report.pdf" ] && [ ! -f "$RUNNER_TEMP/report.failed" ]; then
+              cp order.json "studio/orders/$ID/order.json"
+              timeout 600 python scripts/windfield_report.py --studio "studio/orders/$ID" "$RUNNER_TEMP/report.pdf" || touch "$RUNNER_TEMP/report.failed"
+              rm -f "studio/orders/$ID/order.json"
+            fi
+            [ -f "$RUNNER_TEMP/report.pdf" ] && cp "$RUNNER_TEMP/report.pdf" "studio/orders/$ID/report.pdf"
+            python scripts/studio_publish.py index order.json "studio/orders/$ID" studio/orders/index.json
+            git add studio/orders
+            git commit --quiet -m "Windfield results (AWS): $ID"
+            if git push --quiet origin HEAD:main; then echo "published"; exit 0; fi
+            sleep $((5 * i))
+          done
+          echo "could not save the result to the repository"; exit 1
+      - name: Email the person who ordered
+        if: env.ACTION == 'collect'
+        continue-on-error: true
+        env:
+          NOTIFY_TOKEN: ${{ secrets.NOTIFY_TOKEN }}
+          N: ${{ steps.make.outputs.n }}
+        run: |
+          [ -n "$NOTIFY_TOKEN" ] || { echo "::notice title=Email::NOTIFY_TOKEN not set, no email sent"; exit 0; }
+          python3 - <<'EOF'
+          import base64, json, os, urllib.request
+          o = json.load(open("order.json"))
+          if not o.get("ref"):
+              print("not an account order: no email"); raise SystemExit
+          rep = os.path.join(os.environ["RUNNER_TEMP"], "report.pdf")
+          body = dict(refs=[o["ref"]], model_id=o.get("add_to") or o["id"], name=o["name"], done=int(os.environ.get("N") or 0),
+                      total=len(o["directions"]), report_name=f"{o['name']} - Windfield report.pdf")
+          if os.path.exists(rep):
+              body["report_b64"] = base64.b64encode(open(rep, "rb").read()).decode()
+          req = urllib.request.Request("https://getnornir.com/api/windfield/notify", data=json.dumps(body).encode(), method="POST",
+                                       headers={"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["NOTIFY_TOKEN"]})
+          try:
+              print(urllib.request.urlopen(req, timeout=120).read().decode())
+          except urllib.error.HTTPError as e:
+              print("notify failed:", e.code, e.read().decode()[:300])
+          EOF
+      - name: Republish the site
+        if: env.ACTION == 'collect'
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/dispatches" -f ref=main
