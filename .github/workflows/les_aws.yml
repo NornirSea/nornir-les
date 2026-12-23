@@ -36,7 +36,7 @@ on:
         description: "run: 2 = 200 m warm-up then 100 m (recommended), 1 = single run"
         default: "2"
       variant:
-        description: "run: set-up JSON (as the free tests, region.yml); with \"settle\": true the inflow is settled first here (1 stage only)"
+        description: "run: set-up JSON (as the free tests, region.yml); with \"settle\": true the inflow is settled first here (1 stage only). Nested cases: JSON merged into the case for a test, eg {\"cores\":[64,64],\"thermal\":{\"end_time\":240}}"
         default: ""
       key:
         description: "status / collect / stop: run key (blank = latest)"
@@ -92,7 +92,18 @@ jobs:
           VA=(); [ -n "$VARIANT" ] && VA=(--variant "$VARIANT")
           if [ "$SETTLE" = "true" ] && [ "$STAGES" != "1" ]; then echo "settle: single-stage runs only (set stages to 1)"; exit 1; fi
           if [ "$REGION" = "nested" ]; then        # a nested Hobart case from cases.json 'nested' (one stage, its own settings)
-            [ "$STAGES" = "1" ] && [ "$SETTLE" != "true" ] && [ -z "$VARIANT" ] || { echo "nested cases: stages 1, no variant"; exit 1; }
+            [ "$STAGES" = "1" ] && [ "$SETTLE" != "true" ] || { echo "nested cases: stages 1, no settling"; exit 1; }
+            if [ -n "$VARIANT" ]; then   # a test: merge the variant JSON into this case here only (cases.json in the repo is not changed)
+              python - <<'PY'
+          import json, os
+          f = 'cases/cases.json'; c = json.load(open(f)); case = c['nested'][os.environ['DIR']]; v = json.loads(os.environ['VARIANT'])
+          def merge(a, b):
+              for k, x in b.items():
+                  if isinstance(x, dict) and isinstance(a.get(k), dict): merge(a[k], x)
+                  else: a[k] = x
+          merge(case, v); json.dump(c, open(f, 'w'), indent=1); print('test variant applied:', v)
+          PY
+            fi
             python scripts/build_nested.py "$DIR" build
           elif [ "$STAGES" = "2" ]; then             # warm-up run at 200 m, then the 100 m run started from it
             python scripts/build_region.py "$REGION" "$DIR" build/pre --scale "$SCALE" --stage pre $EXTRA "${VA[@]}"
