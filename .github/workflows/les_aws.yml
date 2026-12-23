@@ -243,6 +243,7 @@ jobs:
               aws s3 cp "$S3/logs/run_main.log" run_main.log --only-show-errors || { echo "no logs/run_main.log"; exit 0; }
               echo "== setup steps, messages and first steps"; grep -n -E -e "-start-|-finished-|ID: |ERROR|error|SIGSEGV|memory|Mem:|RUN  ITER|^ +[0-9]+ +[0-9]+ +[0-9]{3}:" run_main.log | head -150
               echo "== what came just before the first crash"; grep -n -m1 -B30 -E "Backtrace|runtime error occured" run_main.log || true
+              echo "== around the first abort"; grep -n -m1 -B20 -A3 -E "Program received signal|MPI_ABORT|Fortran runtime|ERROR|STOP" run_main.log || true; echo "== line count $(wc -l < run_main.log)"; grep -n -v -E "^#[0-9]+ +0x|^-+$|^ *$" run_main.log | sed -n "36,140p"
               echo "== last 120 lines"; tail -n 120 run_main.log
               if aws s3 cp "$S3/logs/machine.log" machine.log --only-show-errors; then echo "== machine log: errors"; grep -n -i -E "fortran|error|bound|abort|pmc|nest|mpi_|segment|killed|oom|memory" machine.log | head -60; fi
               ;;
