@@ -375,7 +375,10 @@ def build_domain(dom, base, layers, lnz0, bld, taper, chm_pack, log=print):
     while lad.shape[0] > 2 and not lad[-1].any():
         lad = lad[:-1]
     zlad = np.arange(lad.shape[0]) * dz; zlad[1:] -= 0.5 * dz
-    stats = dict(nx=dom.nx, ny=dom.ny, zt_max=float(zt.max()), lidar_share=lidar_share,
+    # (23 Dec) the ground along each edge of the grid: the nesting set-up has crashed when a 50 m grid's edge crossed high ground
+    e3 = 3
+    edges = dict(upwind=float(zt[:, :e3].max()), downwind=float(zt[:, -e3:].max()), side0=float(zt[:e3, :].max()), side1=float(zt[-e3:, :].max()))
+    stats = dict(nx=dom.nx, ny=dom.ny, zt_max=float(zt.max()), edges=edges, lidar_share=lidar_share,
                  water_share=float((water > 0.5).mean()), lake_cells=int(lake.sum()), lake_max_height=float(dem[lake].max()) if lake.any() else 0.0, tree_share=float((tree_lai > 0).mean()),
                  building_cells=int((fa.sum(0) > 0).sum()), building_frontal_m2=float(fa.sum()),
                  bridge=binfo, canopy_levels=int(lad.shape[0] - 1),
@@ -725,6 +728,7 @@ def main():
     print(f"  root {root.nx}x{root.ny}x{vert['nz_root']}, child {child.nx}x{child.ny}x{vert['nz_child']} = {pts / 1e6:.1f} M points; "
           f"child top {vert['child_top']:.0f} m, root uniform to {vert['root_stretch_start']:.0f} m, top {vert['root_top']:.0f} m")
     for lab, s in (("root", sr), ("child", sc)):
+        print(f"  {lab}: highest ground on each edge (m): " + ", ".join(f"{k} {v:.0f}" for k, v in s['edges'].items()))
         print(f"  {lab}: terrain max {s['zt_max']:.0f} m; LiDAR {s['lidar_share'] * 100:.0f}%; water {s['water_share'] * 100:.0f}%, "
               f"treed {s['tree_share'] * 100:.0f}%, building cells {s['building_cells']}, building frontal area {s['building_frontal_m2'] / 1e6:.2f} km2; "
               f"bridge {s['bridge']}; land z0 median {s['z0_land_median']}")
