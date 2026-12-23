@@ -45,19 +45,31 @@ RUN=$(python3 -c "import json; print(json.load(open('$MAIN/case.json'))['run'])"
 st "inputs ready: $RUN ($(du -sh "$HOME/build" | cut -f1))"
 
 palm_stage() {   # palm_stage BUILD_DIR LIMIT_S LABEL: run PALM with the log copied to S3 every 5 minutes
-  local B=$1 LIM=$2 LAB=$3 R0 T0 P RC MIN
+  # PALM sometimes dies at random while linking the nested grids (heap corruption inside MPI_Intercomm_merge, seen
+  # 23 Dec 2026: the same case and build passed and failed). A crash before time-stepping starts costs only minutes,
+  # so start PALM again, up to 3 tries. A crash after time-stepping has started is never retried.
+  local B=$1 LIM=$2 LAB=$3 R0 T0 P RC MIN TRY
   R0=$(python3 -c "import json; print(json.load(open('$B/case.json'))['run'])")
   LOG=$HOME/run_$LAB.log
-  ( PALM_CASE_LIMIT=$LIM bash "$REPO/scripts/run_case.sh" "$B" > "$LOG" 2>&1; echo $? > "$HOME/palm_$LAB.rc" ) &
-  P=$!
-  st "PALM $LAB started ($R0) on $(nproc) processes, limit $((LIM / 60)) min"
-  T0=$(date +%s)
-  while kill -0 "$P" 2>/dev/null; do
-    sleep 300
-    tail -c 30000 "$LOG" > "$HOME/log_tail.txt"; aws s3 cp "$HOME/log_tail.txt" "$S3/log_tail.txt" --only-show-errors || true
+  for TRY in 1 2 3; do
+    rm -rf "$HOME/palm/JOBS/$R0"; rm -f "$HOME/palm_$LAB.rc"
+    ( PALM_CASE_LIMIT=$LIM bash "$REPO/scripts/run_case.sh" "$B" > "$LOG" 2>&1; echo $? > "$HOME/palm_$LAB.rc" ) &
+    P=$!
+    st "PALM $LAB started ($R0) on $(nproc) processes, limit $((LIM / 60)) min$([ "$TRY" -gt 1 ] && echo ", try $TRY")"
+    T0=$(date +%s)
+    while kill -0 "$P" 2>/dev/null; do
+      sleep ${PALM_POLL:-300}
+      tail -c 30000 "$LOG" > "$HOME/log_tail.txt"; aws s3 cp "$HOME/log_tail.txt" "$S3/log_tail.txt" --only-show-errors || true
+    done
+    wait "$P" 2>/dev/null
+    RC=$(cat "$HOME/palm_$LAB.rc" 2>/dev/null || echo 99); MIN=$(( ($(date +%s) - T0) / 60 ))
+    if [ "$RC" != 0 ] && ! grep -q -- '-start----   time-stepping' "$LOG" && [ "$TRY" -lt 3 ]; then
+      aws s3 cp "$LOG" "$S3/logs/run_${LAB}_try$TRY.log" --only-show-errors || true
+      st "PALM $LAB crashed during setup (code $RC after $MIN min) - starting it again"
+      continue
+    fi
+    break
   done
-  wait "$P" 2>/dev/null
-  RC=$(cat "$HOME/palm_$LAB.rc" 2>/dev/null || echo 99); MIN=$(( ($(date +%s) - T0) / 60 ))
   tail -c 30000 "$LOG" > "$HOME/log_tail.txt"; aws s3 cp "$HOME/log_tail.txt" "$S3/log_tail.txt" --only-show-errors || true
   aws s3 cp "$LOG" "$S3/logs/run_$LAB.log" --only-show-errors || true
   for d in MONITORING LOG_FILES; do [ -d "$HOME/palm/JOBS/$R0/$d" ] && aws s3 cp "$HOME/palm/JOBS/$R0/$d" "$S3/logs/$LAB/$d" --recursive --only-show-errors; done
