@@ -1,0 +1,229 @@
+{
+ "run": "hobart_ssw_day",
+ "case": "SSW_DAY",
+ "direction": 202.5,
+ "nested": true,
+ "source": "real",
+ "frame": {
+  "lat0": -42.877,
+  "lon0": 147.348,
+  "L": 48000.0,
+  "W": 38400.0,
+  "Xc": 30700.0,
+  "Yc": 25100.0,
+  "xh": [
+   0.38268343236508967,
+   0.9238795325112868
+  ],
+  "yh": [
+   -0.9238795325112868,
+   0.38268343236508967
+  ]
+ },
+ "root": {
+  "dx": 100.0,
+  "dz": 40.0,
+  "nx": 480,
+  "ny": 384
+ },
+ "child": {
+  "dx": 50.0,
+  "dz": 20.0,
+  "nx": 640,
+  "ny": 576,
+  "x0": 5200.0,
+  "y0": 4800.0,
+  "L": 32000.0,
+  "W": 28800.0
+ },
+ "dx": 50.0,
+ "dz": 20.0,
+ "stats_root": {
+  "nx": 480,
+  "ny": 384,
+  "zt_max": 1261.8491235351562,
+  "lidar_share": 0.5792805989583333,
+  "water_share": 0.3973198784722222,
+  "lake_cells": 512,
+  "lake_max_height": 278.16048095703127,
+  "tree_share": 0.46597764756944443,
+  "building_cells": 22913,
+  "building_frontal_m2": 6134467.508050461,
+  "bridge": {
+   "length": 1354.3223790886157,
+   "piers": 29,
+   "top_max": 49.90134900955636,
+   "cells": 18
+  },
+  "canopy_levels": 2,
+  "z0_land_median": 0.07930333820394453,
+  "paved_share": 0.12442491319444444
+ },
+ "stats_child": {
+  "nx": 640,
+  "ny": 576,
+  "zt_max": 1264.353984375,
+  "lidar_share": 0.5696967230902777,
+  "water_share": 0.4371473524305556,
+  "lake_cells": 368,
+  "lake_max_height": 293.44730712890623,
+  "tree_share": 0.47213270399305557,
+  "building_cells": 39379,
+  "building_frontal_m2": 4807141.8880055025,
+  "bridge": {
+   "length": 1354.3223790886157,
+   "piers": 29,
+   "top_max": 49.90134900955636,
+   "cells": 35
+  },
+  "canopy_levels": 3,
+  "z0_land_median": 0.09999999680245637,
+  "paved_share": 0.11111382378472222
+ },
+ "vertical": {
+  "nz_root": 96,
+  "nz_child": 96,
+  "child_top": 1920.0,
+  "root_stretch_start": 2000.0,
+  "root_top": 5086.084557099135,
+  "turning": null,
+  "gust_masks": null
+ },
+ "sensors": [
+  {
+   "id": 612,
+   "name": "Newtown Beacon",
+   "lat": -42.84194,
+   "lon": 147.32949,
+   "height": 6,
+   "height_range": [
+    4,
+    10
+   ],
+   "X": 33724.53929012607,
+   "Y": 27985.372319126876,
+   "Xc": 28524.53929012607,
+   "Yc": 23185.372319126876,
+   "ks": [
+    1,
+    2,
+    3
+   ],
+   "inside": true,
+   "mask": 2
+  },
+  {
+   "id": 602,
+   "name": "Port Tower",
+   "lat": -42.88181,
+   "lon": 147.33817,
+   "height": 25,
+   "height_range": [
+    15,
+    35
+   ],
+   "X": 29899.335133887012,
+   "Y": 25635.35185408027,
+   "Xc": 24699.335133887012,
+   "Yc": 20835.35185408027,
+   "ks": [
+    1,
+    2,
+    3
+   ],
+   "inside": true,
+   "mask": 3
+  },
+  {
+   "id": 607,
+   "name": "Tasman Bridge South",
+   "lat": -42.86472,
+   "lon": 147.34583,
+   "height": 50,
+   "height_range": [
+    46,
+    61
+   ],
+   "X": 31893.86582176633,
+   "Y": 25785.907671201552,
+   "Xc": 26693.86582176633,
+   "Yc": 20985.907671201552,
+   "ks": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "inside": true,
+   "mask": 4
+  },
+  {
+   "id": 601,
+   "name": "Tasman Bridge North",
+   "lat": -42.8645,
+   "lon": 147.344,
+   "height": 50,
+   "height_range": [
+    46,
+    61
+   ],
+   "X": 31859.401460846082,
+   "Y": 25933.036594889178,
+   "Xc": 26659.401460846082,
+   "Yc": 21133.036594889178,
+   "ks": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "inside": true,
+   "mask": 5
+  },
+  {
+   "id": 613,
+   "name": "John Garrow",
+   "lat": -42.91497,
+   "lon": 147.36657,
+   "height": 6,
+   "height_range": [
+    4,
+    10
+   ],
+   "X": 27378.385311347545,
+   "Y": 22086.283069975892,
+   "Xc": 22178.385311347545,
+   "Yc": 17286.283069975892,
+   "ks": [
+    1,
+    2,
+    3
+   ],
+   "inside": true,
+   "mask": 6
+  }
+ ],
+ "inflow_profile": {
+  "u10": 3.0,
+  "z0": 0.05,
+  "cap_height": 600.0
+ },
+ "thermal": {
+  "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+  "u10": 3.0,
+  "pt_surface": 291.15,
+  "lapse_above": 0.6,
+  "inversion": 600.0,
+  "q_surface": 0.007,
+  "water_temperature": 288.65,
+  "soil_temperature": 292.15,
+  "origin": "2026-12-15 00:00:00 +00",
+  "end_time": 18000.0
+ },
+ "cores": [
+  32,
+  96
+ ]
+}

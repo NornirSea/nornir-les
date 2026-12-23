@@ -1,0 +1,30 @@
+output files: ['hobart_ssw_day_masked_M001.000.nc', 'hobart_ssw_day_masked_N02_M001.000.nc', 'hobart_ssw_day_masked_N02_M002.000.nc', 'hobart_ssw_day_masked_N02_M003.000.nc', 'hobart_ssw_day_masked_N02_M004.000.nc', 'hobart_ssw_day_masked_N02_M005.000.nc', 'hobart_ssw_day_masked_N02_M006.000.nc']
+instantaneous mask files: {1: 'hobart_ssw_day_masked_N02_M001.000.nc', 2: 'hobart_ssw_day_masked_N02_M002.000.nc', 3: 'hobart_ssw_day_masked_N02_M003.000.nc', 4: 'hobart_ssw_day_masked_N02_M004.000.nc', 5: 'hobart_ssw_day_masked_N02_M005.000.nc', 6: 'hobart_ssw_day_masked_N02_M006.000.nc'}
+  Newtown Beacon (hobart_ssw_day_masked_N02_M002.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); zs_3d('zs_3d',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  Port Tower (hobart_ssw_day_masked_N02_M003.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); zs_3d('zs_3d',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  Tasman Bridge South (hobart_ssw_day_masked_N02_M004.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); zs_3d('zs_3d',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  Tasman Bridge North (hobart_ssw_day_masked_N02_M005.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); zs_3d('zs_3d',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  John Garrow (hobart_ssw_day_masked_N02_M006.000.nc): time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); zs_3d('zs_3d',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+map file: hobart_ssw_day_masked_N02_M001.000.nc time('time',); ku_above_surf('ku_above_surf',); kw_above_surf('kw_above_surf',); x('x',); xu('xu',); y('y',); yv('yv',); zs_3d('zs_3d',); u('time', 'ku_above_surf', 'y', 'xu'); v('time', 'ku_above_surf', 'yv', 'x'); w('time', 'kw_above_surf', 'y', 'x')
+  90 time(s) in the map file
+  10.0 m above water: speed ratio median 2.06, 10-90% 1.51-2.53
+  10.0 m above land:  speed ratio median 0.43, 10-90% 0.11-1.11
+  30.0 m above water: speed ratio median 2.23, 10-90% 1.63-2.79
+  30.0 m above land:  speed ratio median 1.16, 10-90% 0.40-1.96
+  50.0 m above water: speed ratio median 2.37, 10-90% 1.75-2.99
+  50.0 m above land:  speed ratio median 1.70, 10-90% 0.81-2.49
+root map saved (90 snapshots)
+
+SSW_DAY - wind from 202.5 deg; speeds relative to the inflow wind at 10 m
+sensor                 height  speed   dir  gust   by level (z: ratio/dir)
+Newtown Beacon             6m   3.01   136  1.18   10:3.17/136  30:3.46/138  50:3.66/140
+Port Tower                25m   3.36   144  1.12   10:2.27/143  30:3.58/144  50:3.72/148
+Tasman Bridge South       50m   2.92   149  1.15   10:1.94/142  30:2.30/146  50:2.92/149  70:3.47/151  90:3.77/153
+Tasman Bridge North       50m   3.02   151  1.17   10:2.24/150  30:2.30/150  50:3.02/151  70:3.82/152  90:4.02/152
+John Garrow                6m   2.61     -  1.05   10:2.76  30:3.14  50:3.37
+
+relative to Tasman Bridge South (speed ratio, turning in deg; + = clockwise):
+  Newtown Beacon          1.03    -12
+  Port Tower              1.15     -4
+  Tasman Bridge North     1.04     +3
+  John Garrow             0.90  
