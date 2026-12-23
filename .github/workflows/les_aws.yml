@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "run, status, log, collect, stop or remap (rebuild the wind maps from a finished run's saved output)"
+        description: "run, build (build and check the inputs only - free, no AWS), status, log, collect, stop or remap (rebuild the wind maps from a finished run's saved output)"
         default: "status"
       direction:
         description: "run: direction key (N, NNE ... NNW)"
@@ -53,7 +53,7 @@ env:
 
 jobs:
   run:
-    if: github.event.inputs.action == 'run'
+    if: github.event.inputs.action == 'run' || github.event.inputs.action == 'build'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -130,11 +130,20 @@ jobs:
         run: |
           tar -czf build.tgz -C build .
           ls -la build build.tgz
+      - name: Built only (action build) - no machine started
+        if: github.event.inputs.action == 'build'
+        run: |
+          echo "inputs built and checked for $REGION $DIR; nothing was started in AWS"
+          python - <<'PY'
+          import json; c = json.load(open('build/case.json')); print(json.dumps({k: c[k] for k in c if not isinstance(c[k], (list, dict)) or k in ('checks', 'summary')}, indent=1)[:3000])
+          PY
       - uses: aws-actions/configure-aws-credentials@v4
+        if: github.event.inputs.action == 'run'
         with:
           role-to-assume: ${{ env.ROLE }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Upload inputs and start the machine
+        if: github.event.inputs.action == 'run'
         run: |
           set -euo pipefail
           TAG=$(echo "$REGION-$DIR" | tr 'A-Z' 'a-z'); [ "$SCALE" != "1" ] && TAG="$TAG-s$SCALE"
@@ -172,7 +181,7 @@ jobs:
           cat launch.json
 
   manage:
-    if: github.event.inputs.action != 'run'
+    if: github.event.inputs.action != 'run' && github.event.inputs.action != 'build'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
