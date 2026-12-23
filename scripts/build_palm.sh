@@ -47,30 +47,6 @@ new = """       IF ( dp_smooth )  THEN
 assert len(pat.findall(s)) == 1, "Nornir patch p2: PALM source block not found"
 open(f, "w").write(pat.sub(lambda m: new, s)); print("Nornir patch p2 applied to", f)
 PY
-# PALM_DEBUG=1: a slow build for finding crashes - bounds checks, line numbers and a backtrace on a crash
-if [ "${PALM_DEBUG:-0}" = 1 ]; then
-  python3 - <<'PY'
-import os, re
-n = 0
-for root, _, files in os.walk('.'):
-    for fn in files:
-        if 'palm.config' not in fn: continue
-        p = os.path.join(root, fn)
-        try: s = open(p).read()
-        except Exception: continue
-        out = []
-        for line in s.split('\n'):
-            if re.match(r'\s*%?compiler_options', line) and 'gfortran' not in line and '-cpp' in line:
-                old = line
-                line = re.sub(r'\s-O(?:[0-3sg]|fast)\b', '', line)
-                line = re.sub(r'\s-march=\S+|\s-mtune=\S+', '', line)
-                line = line.rstrip() + ' -O1 -g -fbacktrace -fcheck=bounds'
-                print('debug flags:', p, '\n  was:', old.strip(), '\n  now:', line.strip()); n += 1
-            out.append(line)
-        open(p, 'w').write('\n'.join(out))
-assert n > 0, 'PALM_DEBUG: no compiler_options line found to change'
-PY
-fi
 python3 -m venv "$HOME/venv"
 "$HOME/venv/bin/pip" install --quiet --upgrade pip
 "$HOME/venv/bin/pip" install --quiet -r requirements.txt > "$HOME/pip.log" 2>&1 \
@@ -82,6 +58,20 @@ tail -25 "$HOME/palm_install.log"
 EXE=$(ls "$PREFIX"/MAKE_DEPOSITORY_default/palm "$PREFIX"/MAKE_DEPOSITORY_default/*/palm 2>/dev/null | sed -n 1p || true)
 [ -x "$PREFIX/bin/palmrun" ] || { echo "PALM install failed: no palmrun"; grep -n -i -E "error|abort" "$HOME/palm_install.log" | tail -30 || true; exit 1; }
 [ -n "$EXE" ] || { echo "PALM build failed: no palm executable in MAKE_DEPOSITORY_default"; grep -n -i -E "error" "$HOME/palm_install.log" | tail -40 || true; exit 1; }
+# PALM_DEBUG=1: rebuild slow, for finding crashes - bounds checks, line numbers and a backtrace on a crash
+if [ "${PALM_DEBUG:-0}" = 1 ]; then
+  CFG="$PREFIX/.palm.config.default"
+  grep -q '^%compiler_options ' "$CFG" || { echo "PALM_DEBUG: no %compiler_options line in $CFG"; exit 1; }
+  sed -i -E '/^%compiler_options /{s/[[:space:]]-O([0-3sg]|fast)\b//g; s/[[:space:]]-m(arch|tune)=[^[:space:]]+//g; s/$/ -O1 -g -fbacktrace -fcheck=bounds/}' "$CFG"
+  grep -n '^%compiler_options ' "$CFG"
+  grep -q -- '-fcheck=bounds' "$CFG" || { echo "PALM_DEBUG: flags not set"; exit 1; }
+  rm -rf "$PREFIX"/MAKE_DEPOSITORY_default
+  ( cd "$PREFIX" && export PATH="$PREFIX/bin:$PATH" && yes y | palmbuild -c default -v > "$HOME/palm_debug_build.log" 2>&1 ) || true
+  tail -15 "$HOME/palm_debug_build.log"
+  EXE=$(ls "$PREFIX"/MAKE_DEPOSITORY_default/palm "$PREFIX"/MAKE_DEPOSITORY_default/*/palm 2>/dev/null | sed -n 1p || true)
+  [ -n "$EXE" ] || { echo "PALM debug rebuild failed"; grep -n -i error "$HOME/palm_debug_build.log" | tail -30; exit 1; }
+  readelf -S "$EXE" | grep -q debug_line && echo "debug build: line numbers present" || { echo "PALM debug rebuild has no line numbers"; exit 1; }
+fi
 echo "PALM executable: $EXE"
 grep -n "compiler_options" "$PREFIX"/.palm.config.* || true
 ls -la "$PREFIX"/.palm.config.* || true
