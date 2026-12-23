@@ -162,7 +162,7 @@ jobs:
           LIMIT=$(python -c "print(int(float('$HOURS') * 3600))")
           aws s3 cp build.tgz "s3://$BUCKET/runs/$KEY/build.tgz" --only-show-errors
           if echo "$VARIANT" | grep -q '"palm_debug"'; then   # crash test: the machine uses the debug PALM build
-            echo debug > pd.txt; aws s3 cp pd.txt "s3://$BUCKET/runs/$KEY/palm_debug" --only-show-errors; echo "PALM debug build will be used"
+            python -c "import json,os; v=json.loads(os.environ['VARIANT'])['palm_debug']; print('safe' if v == 'safe' else 'debug')" > pd.txt; aws s3 cp pd.txt "s3://$BUCKET/runs/$KEY/palm_debug" --only-show-errors; echo "PALM debug build will be used"
           fi
           sed -e "s|__BUCKET__|$BUCKET|" -e "s|__KEY__|$KEY|" -e "s|__LIMIT__|$LIMIT|" -e "s|__REF__|${GITHUB_REF_NAME}|" \
               scripts/aws_userdata.sh > ud.sh

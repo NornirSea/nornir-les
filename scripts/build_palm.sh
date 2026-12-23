@@ -59,12 +59,14 @@ EXE=$(ls "$PREFIX"/MAKE_DEPOSITORY_default/palm "$PREFIX"/MAKE_DEPOSITORY_defaul
 [ -x "$PREFIX/bin/palmrun" ] || { echo "PALM install failed: no palmrun"; grep -n -i -E "error|abort" "$HOME/palm_install.log" | tail -30 || true; exit 1; }
 [ -n "$EXE" ] || { echo "PALM build failed: no palm executable in MAKE_DEPOSITORY_default"; grep -n -i -E "error" "$HOME/palm_install.log" | tail -40 || true; exit 1; }
 # PALM_DEBUG=1: rebuild slow, for finding crashes - bounds checks, line numbers and a backtrace on a crash
-if [ "${PALM_DEBUG:-0}" = 1 ]; then
+# PALM_DEBUG=safe: normal speed (-O3) but without -Ofast's fast-maths shortcuts, with line numbers
+if [ "${PALM_DEBUG:-0}" != 0 ]; then
+  FL='-O1 -g -fbacktrace -fcheck=bounds'; [ "$PALM_DEBUG" = safe ] && FL='-O3 -g -fbacktrace'
   CFG="$PREFIX/.palm.config.default"
   grep -q '^%compiler_options ' "$CFG" || { echo "PALM_DEBUG: no %compiler_options line in $CFG"; exit 1; }
-  sed -i -E '/^%compiler_options /{s/[[:space:]]-O([0-3sg]|fast)\b//g; s/[[:space:]]-m(arch|tune)=[^[:space:]]+//g; s/$/ -O1 -g -fbacktrace -fcheck=bounds/}' "$CFG"
+  sed -i -E '/^%compiler_options /{s/[[:space:]]-O([0-3sg]|fast)\b//g; s/[[:space:]]-m(arch|tune)=[^[:space:]]+//g; s/$/ '"$FL"'/}' "$CFG"
   grep -n '^%compiler_options ' "$CFG"
-  grep -q -- '-fcheck=bounds' "$CFG" || { echo "PALM_DEBUG: flags not set"; exit 1; }
+  grep -q -- "$FL" "$CFG" || { echo "PALM_DEBUG: flags not set"; exit 1; }
   rm -rf "$PREFIX"/MAKE_DEPOSITORY_default
   ( cd "$PREFIX" && export PATH="$PREFIX/bin:$PATH" && yes y | palmbuild -c default -v > "$HOME/palm_debug_build.log" 2>&1 ) || true
   tail -15 "$HOME/palm_debug_build.log"

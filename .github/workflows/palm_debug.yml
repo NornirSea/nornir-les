@@ -1,5 +1,10 @@
 name: PALM debug build (free, for finding crashes)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "debug (slow, bounds checks) or safe (-O3 without -Ofast)"
+        default: "debug"
 permissions:
   id-token: write
   contents: read
@@ -18,7 +23,7 @@ jobs:
         run: |
           sudo mkdir -p /home/ubuntu && sudo chown "$USER" /home/ubuntu
           cp -r "$GITHUB_WORKSPACE" /home/ubuntu/nornir-les
-          cd /home/ubuntu && HOME=/home/ubuntu PALM_DEBUG=1 PATH=/usr/bin:$PATH bash /home/ubuntu/nornir-les/scripts/build_palm.sh
+          cd /home/ubuntu && HOME=/home/ubuntu PALM_DEBUG=${{ github.event.inputs.kind }} PATH=/usr/bin:$PATH bash /home/ubuntu/nornir-les/scripts/build_palm.sh
           tar -czf /tmp/palm.tgz -C /home/ubuntu palm_src palm .palm venv 2>/dev/null || tar -czf /tmp/palm.tgz -C /home/ubuntu palm_src palm venv
           ls -la /tmp/palm.tgz
       - uses: aws-actions/configure-aws-credentials@v4
@@ -26,4 +31,4 @@ jobs:
           role-to-assume: arn:aws:iam::562732751698:role/nornir-les-github
           aws-region: ap-southeast-2
       - name: Save it for the AWS crash test
-        run: aws s3 cp /tmp/palm.tgz s3://nornir-les-results-562732751698/cache/palm-v25.10.1p2-noble-debug.tgz --only-show-errors && echo saved
+        run: aws s3 cp /tmp/palm.tgz s3://nornir-les-results-562732751698/cache/palm-v25.10.1p2-noble-${{ github.event.inputs.kind }}.tgz --only-show-errors && echo saved
