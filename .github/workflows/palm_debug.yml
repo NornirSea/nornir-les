@@ -1,0 +1,29 @@
+name: PALM debug build (free, for finding crashes)
+on: workflow_dispatch
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: System packages (as on the AWS machines)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran g++ make cmake coreutils libopenmpi-dev openmpi-bin libnetcdff-dev netcdf-bin \
+            libfftw3-dev python3-pip python3-venv flex bison
+      - name: Build PALM with debug flags (as /home/ubuntu, the home on the AWS machines, so its paths work there)
+        run: |
+          sudo mkdir -p /home/ubuntu && sudo chown "$USER" /home/ubuntu
+          cp -r "$GITHUB_WORKSPACE" /home/ubuntu/nornir-les
+          cd /home/ubuntu && HOME=/home/ubuntu PALM_DEBUG=1 PATH=/usr/bin:$PATH bash /home/ubuntu/nornir-les/scripts/build_palm.sh
+          tar -czf /tmp/palm.tgz -C /home/ubuntu palm_src palm .palm venv 2>/dev/null || tar -czf /tmp/palm.tgz -C /home/ubuntu palm_src palm venv
+          ls -la /tmp/palm.tgz
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::562732751698:role/nornir-les-github
+          aws-region: ap-southeast-2
+      - name: Save it for the AWS crash test
+        run: aws s3 cp /tmp/palm.tgz s3://nornir-les-results-562732751698/cache/palm-v25.10.1p2-noble-debug.tgz --only-show-errors && echo saved

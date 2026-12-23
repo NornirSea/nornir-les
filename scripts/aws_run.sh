@@ -21,7 +21,11 @@ st "machine up: $(nproc) vCPUs, $(free -g | awk '/^Mem/{print $2}') GB memory, $
 # ---- PALM: from our S3 cache if it was built on this kind of CPU before, otherwise build it (about 15-25 min)
 CPU=$(lscpu | sed -n 's/^Model name: *//p' | head -1 | tr -c 'A-Za-z0-9\n' '_' | cut -c1-48)
 CACHE="s3://$B/cache/palm-v25.10.1p2-noble-$CPU.tgz"   # p1, p2: Nornir patches (see build_palm.sh)
-if aws s3 cp "$CACHE" /tmp/palm.tgz --only-show-errors 2>/dev/null && tar -xzf /tmp/palm.tgz -C "$HOME"; then
+if aws s3 ls "$S3/palm_debug" >/dev/null 2>&1; then   # a crash test: the debug build made on GitHub (palm_debug.yml), never built here
+  CACHE="s3://$B/cache/palm-v25.10.1p2-noble-debug.tgz"
+  aws s3 cp "$CACHE" /tmp/palm.tgz --only-show-errors && tar -xzf /tmp/palm.tgz -C "$HOME" || fail "no debug PALM build in the cache"
+  st "PALM debug build from cache"
+elif aws s3 cp "$CACHE" /tmp/palm.tgz --only-show-errors 2>/dev/null && tar -xzf /tmp/palm.tgz -C "$HOME"; then
   st "PALM from cache ($CPU)"
 else
   st "building PALM ($CPU)"

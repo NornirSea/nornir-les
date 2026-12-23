@@ -47,6 +47,30 @@ new = """       IF ( dp_smooth )  THEN
 assert len(pat.findall(s)) == 1, "Nornir patch p2: PALM source block not found"
 open(f, "w").write(pat.sub(lambda m: new, s)); print("Nornir patch p2 applied to", f)
 PY
+# PALM_DEBUG=1: a slow build for finding crashes - bounds checks, line numbers and a backtrace on a crash
+if [ "${PALM_DEBUG:-0}" = 1 ]; then
+  python3 - <<'PY'
+import os, re
+n = 0
+for root, _, files in os.walk('.'):
+    for fn in files:
+        if 'palm.config' not in fn: continue
+        p = os.path.join(root, fn)
+        try: s = open(p).read()
+        except Exception: continue
+        out = []
+        for line in s.split('\n'):
+            if re.match(r'\s*%?compiler_options', line) and 'gfortran' not in line and '-cpp' in line:
+                old = line
+                line = re.sub(r'\s-O(?:[0-3sg]|fast)\b', '', line)
+                line = re.sub(r'\s-march=\S+|\s-mtune=\S+', '', line)
+                line = line.rstrip() + ' -O1 -g -fbacktrace -fcheck=bounds'
+                print('debug flags:', p, '\n  was:', old.strip(), '\n  now:', line.strip()); n += 1
+            out.append(line)
+        open(p, 'w').write('\n'.join(out))
+assert n > 0, 'PALM_DEBUG: no compiler_options line found to change'
+PY
+fi
 python3 -m venv "$HOME/venv"
 "$HOME/venv/bin/pip" install --quiet --upgrade pip
 "$HOME/venv/bin/pip" install --quiet -r requirements.txt > "$HOME/pip.log" 2>&1 \
@@ -59,4 +83,5 @@ EXE=$(ls "$PREFIX"/MAKE_DEPOSITORY_default/palm "$PREFIX"/MAKE_DEPOSITORY_defaul
 [ -x "$PREFIX/bin/palmrun" ] || { echo "PALM install failed: no palmrun"; grep -n -i -E "error|abort" "$HOME/palm_install.log" | tail -30 || true; exit 1; }
 [ -n "$EXE" ] || { echo "PALM build failed: no palm executable in MAKE_DEPOSITORY_default"; grep -n -i -E "error" "$HOME/palm_install.log" | tail -40 || true; exit 1; }
 echo "PALM executable: $EXE"
+grep -n "compiler_options" "$PREFIX"/.palm.config.* || true
 ls -la "$PREFIX"/.palm.config.* || true
