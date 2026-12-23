@@ -233,6 +233,7 @@ jobs:
               echo "== setup steps, messages and first steps"; grep -n -E -e "-start-|-finished-|ID: |ERROR|error|SIGSEGV|memory|Mem:|RUN  ITER|^ +[0-9]+ +[0-9]+ +[0-9]{3}:" run_main.log | head -150
               echo "== what came just before the first crash"; grep -n -m1 -B30 -E "Backtrace|runtime error occured" run_main.log || true
               echo "== last 120 lines"; tail -n 120 run_main.log
+              if aws s3 cp "$S3/logs/machine.log" machine.log --only-show-errors; then echo "== machine log: errors"; grep -n -i -E "fortran|error|bound|abort|pmc|nest|mpi_|segment|killed|oom|memory" machine.log | head -60; fi
               ;;
             status)
               echo "== status"; aws s3 cp "$S3/status.txt" - 2>/dev/null || echo "(no status yet - the machine is still setting up)"
