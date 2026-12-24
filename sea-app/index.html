@@ -1177,7 +1177,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.125.0', APP_DATE = '24 Dec 2026';
+const APP_VERSION = '1.125.1', APP_DATE = '24 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4920,13 +4920,16 @@ function plDraw() {
   const b = map.getBounds(), pad = .05 * (b.getEast() - b.getWest()), dark = darkMap(), lab = z >= 9;
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.textAlign = 'center'; fx.textBaseline = 'top';
   fx.font = '600 12px "Barlow Condensed",sans-serif'; fx.lineJoin = 'round'; fx.lineWidth = 2.8;
+  const put = [];
   for (const f of PLGEO.features) {
     const [x, y] = f.geometry.coordinates, ic = PLC[f.properties.layer];
     if (!ic || x < b.getWest() - pad || x > b.getEast() + pad || y < b.getSouth() - pad || y > b.getNorth() + pad) continue;
     const p = map.project([x, y]), w = ic.width / 2 * k, h = ic.height / 2 * k;
     if (f.id === PLSEL) { fx.beginPath(); fx.arc(p.x, p.y - 7, 14, 0, 2 * Math.PI); fx.fillStyle = 'rgba(255,106,26,.35)'; fx.fill(); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 2; fx.stroke(); fx.lineWidth = 2.8; }
     fx.drawImage(ic, p.x - w / 2, p.y - h, w, h);
-    if (lab && f.properties.name) { fx.strokeStyle = dark ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)'; fx.strokeText(f.properties.name, p.x, p.y + 3);
+    if (lab && f.properties.name) { const tw = fx.measureText(f.properties.name).width + 4, r = [p.x - tw / 2, p.y + 2, p.x + tw / 2, p.y + 17];
+      if (put.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue;   // a name that would sit on another is left out
+      put.push(r); fx.strokeStyle = dark ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)'; fx.strokeText(f.properties.name, p.x, p.y + 3);
       fx.fillStyle = dark ? '#ffe08a' : '#3d2c00'; fx.fillText(f.properties.name, p.x, p.y + 3); }
   }
   fx.restore();
