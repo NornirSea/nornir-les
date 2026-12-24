@@ -223,7 +223,8 @@ body.measuring #map .maplibregl-canvas{cursor:crosshair}
 .wwarn{border-left:3px solid var(--wc);background:rgba(255,255,255,.05);border-radius:6px;padding:6px 8px;margin:6px 0;font-size:12.5px;line-height:1.35;display:flex;flex-direction:column;gap:2px;text-align:left}
 .wwarn b{color:var(--wc);font-family:'Barlow Condensed',sans-serif;font-size:14px;letter-spacing:.02em}
 .wwarn .wh{opacity:.75}
-.wchip{display:block;width:100%;margin:0 0 7px;padding:3px 8px;border:0;border-radius:5px;background:var(--wc);color:#000;font-family:inherit;font-size:12px;font-weight:600;line-height:1.3;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wchip{display:inline-block;flex:none;margin:0;padding:2px 6px;border:0;border-radius:4px;background:var(--wc);color:#000;font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.03em;line-height:1.3;cursor:pointer;white-space:nowrap}
+.wpop .wd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .wwarn a,.wwarn button{color:var(--wc);text-decoration:none;font:inherit;font-weight:600;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 #windVenue{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}   /* (1.106.2) the divider the Manual controls heading had */
 .mcGrid{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px;align-items:start;margin-top:2px}
@@ -1175,7 +1176,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.122.0', APP_DATE = '24 Dec 2026';
+const APP_VERSION = '1.123.0', APP_DATE = '24 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3202,7 +3203,8 @@ function seaPop() {                            // wind, current, tide and waves 
   if (q) html += row('SURFACE', q.water ? 'water' : 'land');
   if (D && q && q.kn != null) html += row('MODEL', `${caseLabel(S.cur)} ${d3(C[S.cur].dir_from)}° · ${HT()} m · ${D.wf ? D.wf.name : 'Hobart reach'}`);   // only inside the model
   if (!html) html = '<div class="wd" style="margin:0">No wind or current data here</div>';
-  html = wPop() + html;                        // (1.104.0) a Bureau warning for this spot goes first
+  { const wc = wPop();                         // (1.123.0) a Bureau warning for this spot: a tag at the right of the direction line
+    if (wc) html = /<div class="wd">/.test(html) ? html.replace(/<div class="wd">(.*?)<\/div>/, (m, t) => `<div class="wd"><span>${t}</span>${wc}</div>`) : wc + html; }
   if (!WPOP.pop) {
     WPOP.pop = new maplibregl.Popup({ className: 'wpop', maxWidth: '250px', focusAfterOpen: false, offset: 8, closeOnClick: false });   // a tap elsewhere moves the box there; its × closes it
     WPOP.pop.on('close', () => { if (WPOP.quiet) return; WPOP.pop = null; S.pll = null; S.probe = null; draw(); updateReadouts(); });
@@ -3402,13 +3404,13 @@ function wCard(w, now, zone, tag, i, brief) {
     + (i != null ? `<button data-wi="${i}">Show on map ›</button>` : '')
     + `<a href="${wEsc(w.web)}" target="_blank" rel="noopener">${w.src === 'MetService' ? 'MetService high seas warnings (WMO) ›' : w.zones ? 'Bureau of Meteorology high seas ›' : 'Bureau of Meteorology warning ›'}</a></div>`;
 }
-function wPop() {                    // (1.121.0) warnings for the tapped spot: one short line each at the top of the tap box
-  if (!S.pll) return '';              // (the warnings button has the full warning); tapping the line opens the warnings panel
-  const seen = new Set();
-  return Object.values(wZones(S.t || Date.now(), true)).filter(z => wIn(z.f, wFr(z.f, S.pll[0]), S.pll[1]))
-    .sort((p, q) => q.w.rank - p.w.rank || q.now - p.now)
-    .filter(z => { const k = z.w.level + ':' + z.now; if (seen.has(k)) return false; seen.add(k); return true; })
-    .map(z => `<button class="wchip" type="button" style="--wc:${WRNLV[z.w.level][1]}">⚠ ${WRNLV[z.w.level][0]}${z.now ? '' : ' from ' + wWhen(z.w.t0)} ›</button>`).join('');
+function wPop() {                    // (1.123.0) the warning for the tapped spot: one small tag beside the wind direction line
+  if (!S.pll) return '';              // (the highest in force at the selected time, else the next one, marked LATER); tap it for the warnings panel
+  const z = Object.values(wZones(S.t || Date.now(), true)).filter(z => wIn(z.f, wFr(z.f, S.pll[0]), S.pll[1]))
+    .sort((p, q) => q.now - p.now || q.w.rank - p.w.rank)[0];
+  if (!z) return '';
+  const nm = { strong: 'STRONG WIND', gale: 'GALE', storm: 'STORM FORCE', hurricane: 'HURRICANE' }[z.w.level] || 'WARNING';
+  return `<button class="wchip" type="button" title="${WRNLV[z.w.level][0]} – tap for details" style="--wc:${WRNLV[z.w.level][1]}">⚠ ${nm}${z.now ? '' : ' LATER'}</button>`;
 }
 document.addEventListener('click', e => { if (e.target.closest('.wchip') && $('wpop').hidden) { e.stopPropagation(); $('warnBtn').click(); } });
 function wList() {                   // the warnings panel: only your map area and within WKM of you, map area first
