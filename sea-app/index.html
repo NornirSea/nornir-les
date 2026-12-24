@@ -444,11 +444,12 @@ html.night .swPop{background:rgba(20,4,4,.95)!important;border-color:var(--line)
 .fcCtl{margin:12px 0 4px}
 /* the tapped spot in a pop-up on the map, as in Windfield */
 .maplibregl-popup.wpop{z-index:6}            /* above the wind and current layers drawn over the map */
-.wpop .maplibregl-popup-content{background:rgba(11,15,19,.94);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;backdrop-filter:blur(6px)}
+.wpop .maplibregl-popup-content{background:rgba(11,15,19,.94);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;backdrop-filter:blur(6px)}
 .wpop .maplibregl-popup-tip{border-top-color:rgba(11,15,19,.94)!important;border-bottom-color:rgba(11,15,19,.94)!important;border-left-color:transparent;border-right-color:transparent}
 .wpop.maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:rgba(11,15,19,.94)!important;border-top-color:transparent!important;border-bottom-color:transparent!important}
 .wpop.maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:rgba(11,15,19,.94)!important;border-top-color:transparent!important;border-bottom-color:transparent!important}
-.wpop .maplibregl-popup-close-button{color:var(--mute);font-size:22px;width:30px;height:30px;right:2px;top:2px}
+.wpop .maplibregl-popup-close-button{color:var(--mute);font-size:22px;line-height:1;width:26px;height:26px;right:8px;top:6px;padding:0;border-radius:6px}
+.wpop .maplibregl-popup-close-button+*,.wpop .maplibregl-popup-content>:first-child:not(.maplibregl-popup-close-button){margin-right:28px}   /* clear of the close button, which sits over the right-hand edge */
 .wpop .wk{font:700 30px/1 var(--num);color:var(--sig);font-variant-numeric:tabular-nums}
 .wpop .wk small{font-size:15px;color:var(--mute);margin-left:3px}
 .wpop .wk.cur{color:var(--cur)}
@@ -1176,7 +1177,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.123.1', APP_DATE = '24 Dec 2026';
+const APP_VERSION = '1.124.0', APP_DATE = '24 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3187,8 +3188,7 @@ function seaPop() {                            // wind, current, tide and waves 
   const eta = tasEta(S.pll[0], S.pll[1], S.t), up = eta != null && tasEta(S.pll[0], S.pll[1], S.t + 6e5) > eta, f = fcAt(S.sel);
   const row = (k, v) => `<div class="wr">${k}<span>${v}</span></div>`, dir3 = d => d3(Math.round(d));
   let html = '';
-  if (q && q.kn != null) html = `<div class="wk">${q.kn.toFixed(1)}<small>kn</small></div><div class="wd">from ${dir3(q.dir)}° ${pt(q.dir)}</div>`
-    + row('OF INFLOW WIND', `${Math.round(q.rel * 100)}%`);
+  if (q && q.kn != null) html = `<div class="wk">${q.kn.toFixed(1)}<small>kn</small></div><div class="wd">from ${dir3(q.dir)}° ${pt(q.dir)}</div>`;   // (1.124.0) no 'of inflow wind' line
   else {   // (1.97.3) outside the wind model too (it used to say "Outside the Windfield model"): the forecast wind there
     // the tapped spot's own wind: from the hour cards when they're for this spot (tapping moves them here); when the cards follow
     // the boat instead, from the worldwide map wind (ECMWF) at the spot
@@ -3200,8 +3200,7 @@ function seaPop() {                            // wind, current, tide and waves 
     html += row('CURRENT', `${kt.toFixed(2)} kn to ${dir3(set)}°`); }
   if (eta != null) html += row('TIDE', `${eta >= 0 ? '+' : ''}${eta.toFixed(2)} m ${up ? '▲' : '▼'}`);
   if (featOk('waves')) html += popWaves(row, dir3, q ? q.water : undefined);
-  if (q) html += row('SURFACE', q.water ? 'water' : 'land');
-  if (D && q && q.kn != null) html += row('MODEL', `${caseLabel(S.cur)} ${d3(C[S.cur].dir_from)}° · ${HT()} m · ${D.wf ? D.wf.name : 'Hobart reach'}`);   // only inside the model
+  if (D && q && q.kn != null) html += row('MODEL', D.wf ? D.wf.name : 'Hobart reach');   // (1.124.0) just the model's name   // only inside the model
   if (!html) html = '<div class="wd" style="margin:0">No wind or current data here</div>';
   { const wc = wPop();                         // (1.123.0) a Bureau warning for this spot: a tag at the right of the direction line
     if (wc) html = /<div class="wd">/.test(html) ? html.replace(/<div class="wd">(.*?)<\/div>/, (m, t) => `<div class="wd"><span>${t}</span>${wc}</div>`) : wc + html; }
