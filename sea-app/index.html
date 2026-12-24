@@ -1176,7 +1176,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.123.0', APP_DATE = '24 Dec 2026';
+const APP_VERSION = '1.123.1', APP_DATE = '24 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3412,7 +3412,9 @@ function wPop() {                    // (1.123.0) the warning for the tapped spo
   const nm = { strong: 'STRONG WIND', gale: 'GALE', storm: 'STORM FORCE', hurricane: 'HURRICANE' }[z.w.level] || 'WARNING';
   return `<button class="wchip" type="button" title="${WRNLV[z.w.level][0]} – tap for details" style="--wc:${WRNLV[z.w.level][1]}">⚠ ${nm}${z.now ? '' : ' LATER'}</button>`;
 }
-document.addEventListener('click', e => { if (e.target.closest('.wchip') && $('wpop').hidden) { e.stopPropagation(); $('warnBtn').click(); } });
+document.addEventListener('click', e => { if (!e.target.closest('.wchip')) return; e.stopPropagation();   // (1.123.1) the tag: close the tap box, open the warnings panel
+  if (WPOP.pop) WPOP.pop.remove();
+  if ($('wpop').hidden) $('warnBtn').click(); });
 function wList() {                   // the warnings panel: only your map area and within WKM of you, map area first
   const el = $('wList'); if (!el) return; const t = Date.now();
   const ws = wMine().sort((p, q) => q.near - p.near || p.km - q.km || q.w.rank - p.w.rank || p.w.t0 - q.w.t0);
