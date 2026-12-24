@@ -1174,7 +1174,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.119.0', APP_DATE = '23 Dec 2026';
+const APP_VERSION = '1.120.0', APP_DATE = '24 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1761,7 +1761,13 @@ async function load() {
   GRANTS = PROFILE ? profs[PROFILE].grants || [] : await accountGrants(); if (typeof plRender === 'function') try { plRender(); } catch (e) {}
   try { SAVEDFC = await (await fetch('forecast.json?v=' + APP_VERSION)).json(); } catch (e) { SAVEDFC = null; }
   await loadMyModels();
+  // (1.120.0) Sydney to Hobart 2026: until the end of 2 Jan 2027 (Hobart time), the first time the app opens on a device
+  // with the Hobart light air 50 m model it goes straight to that model, on its area. After that it remembers the choice.
+  const RACE = { id: 'd50457055401', until: Date.parse('2027-01-03T00:00:00+11:00') };
+  let raceOpen = false;
+  if (Date.now() < RACE.until && !store('race26') && WF.mine.some(m => m.id === RACE.id)) { store('venue', 'wf:' + RACE.id); store('race26', true); raceOpen = true; }
   let want = store('venue'); if (!want || want === 'hobart') { want = defaultVenue(); store('venue', want); }
+  if (raceOpen) VIEWED = true;                 // stay on the Hobart model's area: the opening location doesn't move the map this time
   await chooseVenue(want); if (!D && want !== 'forecast' && want !== defaultVenue()) { want = defaultVenue(); store('venue', want); await chooseVenue(want); }
   const sb = CAT.packs.find(p => p.kind === 'tides-detail' && allowed(p));
   if (sb) await loadSB(sb);
