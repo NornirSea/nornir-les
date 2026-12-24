@@ -1177,7 +1177,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.124.0', APP_DATE = '24 Dec 2026';
+const APP_VERSION = '1.125.0', APP_DATE = '24 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2260,7 +2260,7 @@ function draw() {
   fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
   fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = C[S.cur];
-  fwDraw(); glDraw(); wDraw(); measDraw();                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
+  fwDraw(); glDraw(); wDraw(); plDraw(); measDraw();      // (1.125.0) places on the warnings canvas, over the warning zones                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
   if (D && $('lArrows').checked) {
     const step = Math.max(2, Math.round(46 / sc)); fx.lineWidth = 1.6; fx.strokeStyle = darkMap() ? 'rgba(255,255,255,.85)' : 'rgba(20,33,43,.8)';
     for (let y = step >> 1; y < ny; y += step) for (let x = step >> 1; x < nx; x += step) { const g = y * nx + x; if (isNaN(c.rel[g])) continue;
@@ -4895,27 +4895,47 @@ function plIcons() { return Promise.all(Object.values(LAYER).filter(l => l.icon)
 async function plMap() {
   if (!map || !map.getStyle || !map.getStyle()) return;
   const src = map.getSource('places');
-  if (src) { src.setData(plGeo()); plSel(); return; }
+  if (src) { src.setData(PLGEO = plGeo()); plSel(); draw(); return; }
   try {
     const imgs = await plIcons(), ids = Object.values(LAYER).filter(l => l.icon).map(l => l.id);
     if (!map.getStyle() || map.getSource('places')) return;
-    ids.forEach((id, k) => { if (!map.hasImage('pl-' + id)) map.addImage('pl-' + id, imgs[k], { pixelRatio: 2 }); });
-    map.addSource('places', { type: 'geojson', data: plGeo() });
+    ids.forEach((id, k) => { if (!map.hasImage('pl-' + id)) map.addImage('pl-' + id, imgs[k], { pixelRatio: 2 });
+      if (!PLC[id]) { const c = document.createElement('canvas'); c.width = imgs[k].width; c.height = imgs[k].height; c.getContext('2d').putImageData(imgs[k], 0, 0); PLC[id] = c; } });
+    map.addSource('places', { type: 'geojson', data: PLGEO = plGeo() });
     const font = MB.on ? ['DIN Pro Medium', 'Arial Unicode MS Regular'] : ['Noto Sans Regular'], dark = darkMap();
-    map.addLayer({ id: 'pl_sel', type: 'circle', source: 'places', paint: { 'circle-color': '#ff6a1a', 'circle-opacity': ['case', ['boolean', ['feature-state', 'sel'], false], .35, 0],
-      'circle-stroke-color': '#ff6a1a', 'circle-stroke-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2, 0], 'circle-radius': 14, 'circle-translate': [0, -7] } });
+    map.addLayer({ id: 'pl_sel', type: 'circle', source: 'places', paint: { 'circle-opacity': 0, 'circle-stroke-width': 0, 'circle-radius': 14, 'circle-translate': [0, -7] } });   // (1.125.0) drawn by plDraw
     map.addLayer({ id: 'pl_pts', type: 'symbol', source: 'places', layout: { 'icon-image': ['concat', 'pl-', ['get', 'layer']], 'icon-anchor': 'bottom',
       'icon-size': ['interpolate', ['linear'], ['zoom'], 5, .4, 9, .6, 12, .8], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
       'text-field': ['step', ['zoom'], '', 9, ['get', 'name']], 'text-font': font, 'text-size': 12, 'text-max-width': 16, 'text-anchor': 'top', 'text-offset': [0, .25], 'text-optional': true },
-      paint: { 'text-color': dark ? '#ffe08a' : '#3d2c00', 'text-halo-color': dark ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)', 'text-halo-width': 1.4 } });
-    plSel();
+      paint: { 'icon-opacity': 0, 'text-opacity': 0 } });   // (1.125.0) invisible: kept for tapping; plDraw draws the places over the warning zones
+    plSel(); draw();
   } catch (e) { console.warn('places', e); }
 }
-let PLSEL = null;
+let PLSEL = null, PLGEO = null; const PLC = {};
+// (1.125.0) the places (moorings, anchorages, clubs ...) drawn on the warnings canvas, so they sit over the warning zones and the
+// wind and current lines; same size, anchor and labels as the map layer had (that layer stays, invisible, for tapping)
+function plDraw() {
+  if (!map || !PLGEO || !PLGEO.features.length || !map.getLayer('pl_pts')) return;
+  const fx = WX(), z = map.getZoom(), k = z <= 5 ? .4 : z >= 12 ? .8 : z < 9 ? .4 + (z - 5) * .05 : .6 + (z - 9) * .2 / 3;
+  const b = map.getBounds(), pad = .05 * (b.getEast() - b.getWest()), dark = darkMap(), lab = z >= 9;
+  fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.textAlign = 'center'; fx.textBaseline = 'top';
+  fx.font = '600 12px "Barlow Condensed",sans-serif'; fx.lineJoin = 'round'; fx.lineWidth = 2.8;
+  for (const f of PLGEO.features) {
+    const [x, y] = f.geometry.coordinates, ic = PLC[f.properties.layer];
+    if (!ic || x < b.getWest() - pad || x > b.getEast() + pad || y < b.getSouth() - pad || y > b.getNorth() + pad) continue;
+    const p = map.project([x, y]), w = ic.width / 2 * k, h = ic.height / 2 * k;
+    if (f.id === PLSEL) { fx.beginPath(); fx.arc(p.x, p.y - 7, 14, 0, 2 * Math.PI); fx.fillStyle = 'rgba(255,106,26,.35)'; fx.fill(); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 2; fx.stroke(); fx.lineWidth = 2.8; }
+    fx.drawImage(ic, p.x - w / 2, p.y - h, w, h);
+    if (lab && f.properties.name) { fx.strokeStyle = dark ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)'; fx.strokeText(f.properties.name, p.x, p.y + 3);
+      fx.fillStyle = dark ? '#ffe08a' : '#3d2c00'; fx.fillText(f.properties.name, p.x, p.y + 3); }
+  }
+  fx.restore();
+}
 function plSel() { if (!map || !map.getSource('places')) return;
   if (PLSEL != null) try { map.setFeatureState({ source: 'places', id: PLSEL }, { sel: false }); } catch (e) {}
   const p = PL.open && plFind(PL.open); PLSEL = p && PL.on.has(p.layer) ? PLACES.indexOf(p) : null;
-  if (PLSEL != null) try { map.setFeatureState({ source: 'places', id: PLSEL }, { sel: true }); } catch (e) {} }
+  if (PLSEL != null) try { map.setFeatureState({ source: 'places', id: PLSEL }, { sel: true }); } catch (e) {}
+  draw(); }
 function plTap(e) {                                      // a tap on a place: open it in the Places panel (true = handled)
   if (!map.getLayer('pl_pts')) return false;
   const b = 10, f = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['pl_pts'] })[0];
