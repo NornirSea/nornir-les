@@ -322,7 +322,17 @@ html.night .sel{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://ww
 .mblogo{font:700 13px var(--txt);letter-spacing:.01em;color:#fff;text-decoration:none;text-shadow:0 1px 2px rgba(0,0,0,.65);opacity:.92}
 .legs{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:row-reverse;gap:6px;align-items:flex-end}
 .leg{width:190px;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:600 12px var(--num);color:var(--mute)}
-.loading{position:absolute;inset:0;display:grid;place-items:center;font:600 18px var(--num);color:var(--mute);letter-spacing:.04em}
+.loading{position:fixed;inset:0;z-index:66;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 12vh) 9vw calc(env(safe-area-inset-bottom,0px) + 7vh);color:var(--ink);
+  background:linear-gradient(180deg,rgba(11,15,19,.88) 0%,rgba(11,15,19,.35) 38%,rgba(11,15,19,.25) 62%,rgba(11,15,19,.92) 100%),url(splash.jpg) center/cover no-repeat #0b0f13;transition:opacity .45s ease}   /* (1.127.0) the start-up screen */
+.loading.out{opacity:0;pointer-events:none}
+.ldBrand{display:flex;align-items:center;gap:14px}
+.ldBrand img{width:clamp(52px,13vw,72px);height:auto;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.ldBrand span{display:flex;flex-direction:column;font:700 clamp(30px,8vw,44px)/1 var(--num);letter-spacing:.01em}
+.ldBrand small{font-size:.38em;font-weight:600;letter-spacing:.12em;color:#c9d3da;margin-bottom:4px}
+.ldBrand em{font-style:normal;color:var(--sig)}
+.ldBrand b{font-weight:inherit;white-space:nowrap}
+.ldTag{margin:auto 0 0;font:700 clamp(40px,11vw,76px)/1.02 var(--num);letter-spacing:-.005em;text-shadow:0 2px 24px rgba(0,0,0,.55);max-width:11ch}
+.ldMsg{margin-top:28px;font:600 13px var(--num);letter-spacing:.1em;color:#c9d3da;min-height:1.2em}
 .tabs{display:none}
 /* night: panels and controls through a red filter (bright enough to read); the map itself switches to a dark style with red water */
 /* night: every panel, card and button turns red on near-black (no white light), by colour rather than a filter, so the wind
@@ -541,7 +551,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   .probe{bottom:calc(var(--mb, 0px) + 10px)}.mapwrap.mb .probe{bottom:calc(var(--mb, 0px) + 34px)}.mblogo{bottom:calc(var(--mb, 0px) + 10px)}
   .legs{bottom:calc(var(--mb, 0px) + 10px)}
   .maplibregl-ctrl-bottom-right{bottom:calc(var(--mb, 0px) + 10px)}
-  .loading{left:var(--ml, 0px)}
+
 }
 /* the set and drift reading is the longest: its tile gets more room */
 .inst{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1.6fr) minmax(0,1fr)}
@@ -788,6 +798,9 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 </style>
 </head>
 <body>
+<div class="loading" id="loading"><div class="ldBrand"><img src="favicon.svg" alt=""><span><small>NORNIR</small><b>Nornir <em>Sea</em></b></span></div>
+      <h1 class="ldTag">For serious sailors.</h1><div class="ldMsg" id="loadMsg">LOADING NORNIR SEA…</div></div>
+
 <div class="sbar" aria-hidden="true"></div>
 <button class="ltab" id="lTab" type="button" aria-label="Show the controls" aria-expanded="false" aria-controls="colL"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
 <div class="scrim" id="scrim"></div>
@@ -1089,7 +1102,6 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     <div class="probe" id="probe">Tap the map to read the wind and current there</div>
     <div class="legs"><div class="leg" id="legTide" hidden><div>Current, knots</div><div class="ramp" id="tramp"></div><div class="ticks" id="tticks"></div></div>
       <div class="leg" id="legWind"><div id="legT">Wind, knots</div><div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div></div></div>
-    <div class="loading" id="loading">LOADING NORNIR SEA…</div>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
@@ -1177,7 +1189,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.126.0', APP_DATE = '24 Dec 2026';
+const APP_VERSION = '1.127.0', APP_DATE = '24 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1217,7 +1229,7 @@ async function getPack(url, label) {      // pack file -> { M: its description, 
   const total = +res.headers.get('Content-Length') || 0, rd = res.body.getReader(), chunks = []; let got = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length;
     const mb = `${(got / 1e6).toFixed(1)} MB${total ? ' of ' + (total / 1e6).toFixed(1) : ''}`, ld = $('loading');   // the start-up screen, or the Wind panel once the app is open
-    if (ld) ld.textContent = `LOADING ${label.toUpperCase()}… ${mb}`; else if ($('caseNote')) $('caseNote').textContent = `loading ${mb}`; }
+    if (ld) $('loadMsg').textContent = `LOADING ${label.toUpperCase()}… ${mb}`; else if ($('caseNote')) $('caseNote').textContent = `loading ${mb}`; }
   const M = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
   const zb = Uint8Array.from(atob(M.bin), c => c.charCodeAt(0));
   const raw = new Uint8Array(await new Response(new Blob([zb]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -5395,7 +5407,7 @@ if (GATE) {
 }
 if (!GATE && typeof NA !== 'undefined' && NA.user() && store('termsOk') !== NA.user().id && !store('tester')) termsGate();
 load().then(async () => {
-  $('loading').remove();
+  { const ld = $('loading'); ld.id = 'loadingOut'; ld.classList.add('out'); setTimeout(() => ld.remove(), 500); }   // (1.127.0) the start-up screen fades away
   applyVenue();
   const profs = ACCESS?.profiles || {};
   $('testBox').hidden = !PROFILE;
@@ -5419,7 +5431,7 @@ load().then(async () => {
   setTimeout(wfPrefetch, 500);
   setTimeout(offPrompt, 4000);
   checkDetails();
-}).catch(e => { $('loading').textContent = 'Could not load Nornir Sea: ' + e.message; });
+}).catch(e => { $('loadMsg').textContent = 'Could not load Nornir Sea: ' + e.message; });
 }
 </script>
 </body>
