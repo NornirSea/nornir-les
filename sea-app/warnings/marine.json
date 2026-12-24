@@ -1,11 +1,12 @@
 {
  "issued": {
-  "IDN20400": "2026-12-24T00:08:27+00:00",
-  "IDQ20085": "2026-12-24T00:08:27+00:00",
-  "IDS20201": "2026-12-23T23:00:03+00:00",
-  "IDT20100": "2026-12-24T00:08:31+00:00",
-  "IDV20600": "2026-12-24T00:40:25+00:00",
-  "IDW20100": "2026-12-24T00:08:35+00:00"
+  "IDD20105": "2026-12-24T05:00:03+00:00",
+  "IDN20400": "2026-12-24T05:05:03+00:00",
+  "IDQ20085": "2026-12-24T05:00:02+00:00",
+  "IDS20201": "2026-12-24T05:00:03+00:00",
+  "IDT20100": "2026-12-24T05:05:04+00:00",
+  "IDV20600": "2026-12-24T05:15:02+00:00",
+  "IDW20100": "2026-12-24T05:01:02+00:00"
  },
  "warnings": [
   {
@@ -17,9 +18,9 @@
    "aac": [
     "HS_AU1_gale_0"
    ],
-   "effective": "2026-12-23T23:58:00+00:00",
-   "expires": "2026-12-24T08:00:00+00:00",
-   "sent": "2026-12-23T23:58:00+00:00",
+   "effective": "2026-12-24T05:55:00+00:00",
+   "expires": "2026-12-24T14:00:00+00:00",
+   "sent": "2026-12-24T05:55:00+00:00",
    "web": "https://www.bom.gov.au/marine/high-seas.shtml",
    "src": "Bureau of Meteorology",
    "product": "WWMIWS10",
@@ -32,8 +33,8 @@
       "coordinates": [
        [
         [
-         95.0,
-         -37.0
+         96.0,
+         -38.0
         ],
         [
          105.0,
@@ -44,12 +45,12 @@
          -45.0
         ],
         [
-         90.0,
-         -42.0
+         97.0,
+         -44.0
         ],
         [
-         95.0,
-         -37.0
+         96.0,
+         -38.0
         ]
        ]
       ]
@@ -58,69 +59,8 @@
       "aac": "HS_AU1_gale_0",
       "name": "Western area",
       "lab": [
-       95.852,
-       -40.379
-      ]
-     }
-    }
-   ]
-  },
-  {
-   "state": "HS",
-   "level": "gale",
-   "rank": 2,
-   "headline": "Gale warning 12 (Bureau of Meteorology high seas): Dangerous clockwise winds 30/40 knots within 240 nm of low in all quadrants except the eastern semicircle, increasing to 34/47 knots within 120 nm of low in the southern semicircle. Rough to very rough seas, rising to very rough to high seas within 120 nm of low in the southern semicircle. Moderate to heavy swell.",
-   "areas": "High seas: Southeastern area",
-   "aac": [
-    "HS_AU12_gale_0"
-   ],
-   "effective": "2026-12-23T23:58:00+00:00",
-   "expires": "2026-12-24T08:00:00+00:00",
-   "sent": "2026-12-23T23:58:00+00:00",
-   "web": "https://www.bom.gov.au/marine/high-seas.shtml",
-   "src": "Bureau of Meteorology",
-   "product": "WWMIWS10",
-   "move": "",
-   "zones": [
-    {
-     "type": "Feature",
-     "geometry": {
-      "type": "Polygon",
-      "coordinates": [
-       [
-        [
-         149.0,
-         -38.0
-        ],
-        [
-         152.0,
-         -32.0
-        ],
-        [
-         155.0,
-         -34.0
-        ],
-        [
-         155.0,
-         -40.0
-        ],
-        [
-         150.0,
-         -40.0
-        ],
-        [
-         149.0,
-         -38.0
-        ]
-       ]
-      ]
-     },
-     "properties": {
-      "aac": "HS_AU12_gale_0",
-      "name": "Southeastern area",
-      "lab": [
-       152.328,
-       -37.328
+       99.444,
+       -41.634
       ]
      }
     }
@@ -135,9 +75,9 @@
    "aac": [
     "HS_AU2_gale_0"
    ],
-   "effective": "2026-12-24T00:35:00+00:00",
-   "expires": "2026-12-24T08:00:00+00:00",
-   "sent": "2026-12-24T00:35:00+00:00",
+   "effective": "2026-12-24T05:55:00+00:00",
+   "expires": "2026-12-24T14:00:00+00:00",
+   "sent": "2026-12-24T05:55:00+00:00",
    "web": "https://www.bom.gov.au/marine/high-seas.shtml",
    "src": "Bureau of Meteorology",
    "product": "WWMIWS10",
@@ -188,6 +128,71 @@
    ]
   },
   {
+   "state": "HS",
+   "level": "gale",
+   "rank": 2,
+   "headline": "Gale warning 12 (Bureau of Meteorology high seas): Dangerous clockwise winds 30/40 knots within 240 nm of low in all quadrants except the eastern semicircle. Wind speeds increasing to 34/47 knots within 120 nm of low in the southern semicircle, before easing below 47 knots from 250000 UTC. Rough to very rough seas, rising to very rough to high seas within 120 nm of low in the southern semicircle until 250000 UTC. Moderate to heavy swell.",
+   "areas": "High seas: Southeastern area",
+   "aac": [
+    "HS_AU12_gale_0"
+   ],
+   "effective": "2026-12-24T06:02:00+00:00",
+   "expires": "2026-12-24T14:00:00+00:00",
+   "sent": "2026-12-24T06:02:00+00:00",
+   "web": "https://www.bom.gov.au/marine/high-seas.shtml",
+   "src": "Bureau of Meteorology",
+   "product": "WWMIWS10",
+   "move": "",
+   "zones": [
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         149.0,
+         -38.0
+        ],
+        [
+         152.0,
+         -32.0
+        ],
+        [
+         154.0,
+         -32.0
+        ],
+        [
+         155.0,
+         -34.0
+        ],
+        [
+         155.0,
+         -40.0
+        ],
+        [
+         150.0,
+         -40.0
+        ],
+        [
+         149.0,
+         -38.0
+        ]
+       ]
+      ]
+     },
+     "properties": {
+      "aac": "HS_AU12_gale_0",
+      "name": "Southeastern area",
+      "lab": [
+       152.328,
+       -37.328
+      ]
+     }
+    }
+   ]
+  },
+  {
    "state": "NSW",
    "level": "gale",
    "rank": 2,
@@ -202,21 +207,22 @@
     "NSW_MW002",
     "NSW_MW001"
    ],
-   "effective": "2026-12-24T00:00:00+00:00",
+   "effective": "2026-12-24T05:00:00+00:00",
    "expires": "2026-12-24T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:08:27+00:00",
+   "sent": "2026-12-24T05:05:03+00:00",
    "product": "IDN20400"
   },
   {
    "state": "NSW",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale Force Wind Warning for coastal waters between Seal Rocks and Gabo Island for 25 December",
-   "areas": "New South Wales: Hunter Coast, Sydney Coast, Illawarra Coast, Batemans Coast and Eden Coast",
+   "headline": "Gale Force Wind Warning for coastal waters between Seal Rocks and Gabo Island and for Sydney Enclosed Waters for 25 December",
+   "areas": "New South Wales: Sydney Enclosed Waters, Hunter Coast, Sydney Coast, Illawarra Coast, Batemans Coast and Eden Coast",
    "aac": [
     "NSW_MW005",
     "NSW_MW004",
+    "NSW_MW009",
     "NSW_MW003",
     "NSW_MW002",
     "NSW_MW001"
@@ -224,7 +230,7 @@
    "effective": "2026-12-24T13:00:00+00:00",
    "expires": "2026-12-25T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:08:27+00:00",
+   "sent": "2026-12-24T05:05:03+00:00",
    "product": "IDN20400"
   },
   {
@@ -237,46 +243,60 @@
     "NSW_MW008",
     "NSW_MW007"
    ],
-   "effective": "2026-12-24T00:00:00+00:00",
+   "effective": "2026-12-24T05:00:00+00:00",
    "expires": "2026-12-24T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:08:27+00:00",
+   "sent": "2026-12-24T05:05:03+00:00",
    "product": "IDN20400"
   },
   {
    "state": "NSW",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between Point Danger and Seal Rocks and for Sydney Enclosed Waters for 25 December",
-   "areas": "New South Wales: Sydney Enclosed Waters, Byron Coast, Coffs Coast and Macquarie Coast",
+   "headline": "Strong Wind Warning for coastal waters between Point Danger and Seal Rocks for 25 December",
+   "areas": "New South Wales: Byron Coast, Coffs Coast and Macquarie Coast",
    "aac": [
     "NSW_MW008",
     "NSW_MW007",
-    "NSW_MW006",
-    "NSW_MW009"
+    "NSW_MW006"
    ],
    "effective": "2026-12-24T13:00:00+00:00",
    "expires": "2026-12-25T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:08:27+00:00",
+   "sent": "2026-12-24T05:05:03+00:00",
    "product": "IDN20400"
+  },
+  {
+   "state": "NT",
+   "level": "strong",
+   "rank": 1,
+   "headline": "Strong Wind Warning for coastal waters between Cape Wessel and Cape Arnhem for 25 December",
+   "areas": "Northern Territory: Gove Peninsula Coast",
+   "aac": [
+    "NT_MW005"
+   ],
+   "effective": "2026-12-24T14:30:00+00:00",
+   "expires": "2026-12-25T14:30:00+00:00",
+   "web": "https://www.bom.gov.au/australia/warnings",
+   "sent": "2026-12-24T05:00:03+00:00",
+   "product": "IDD20105"
   },
   {
    "state": "NZ",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale warning 142 (MetService high seas): Westerly 35 kt developing next 6 hours. Gale area then slow moving.",
+   "headline": "Gale warning 145 (MetService high seas): Westerly 35 kt easing next 6-12 hours. Gale area moving east 30 kt.",
    "areas": "High seas: Southern",
    "aac": [
-    "HS_NZ142_gale_0"
+    "HS_NZ145_gale_0"
    ],
-   "effective": "2026-12-24T00:00:00+00:00",
-   "expires": "2026-12-24T07:00:00+00:00",
-   "sent": "2026-12-23T23:50:00+00:00",
+   "effective": "2026-12-24T06:00:00+00:00",
+   "expires": "2026-12-24T13:00:00+00:00",
+   "sent": "2026-12-24T06:11:00+00:00",
    "web": "https://wwmiws.wmo.int/index.php/metareas/display/14",
    "src": "MetService",
    "product": "WWMIWS14",
-   "move": "slow moving",
+   "move": "moving E 30 kn",
    "zones": [
     {
      "type": "Feature",
@@ -285,198 +305,206 @@
       "coordinates": [
        [
         [
-         -127.447,
-         -62.251
+         -129.171,
+         -63.147
         ],
         [
-         -125.353,
-         -61.235
+         -128.802,
+         -63.067
         ],
         [
-         -124.895,
-         -61.096
+         -125.708,
+         -62.593
         ],
         [
-         -124.643,
-         -61.049
+         -122.708,
+         -62.056
         ],
         [
-         -124.248,
-         -61.008
+         -122.438,
+         -62.022
         ],
         [
-         -123.844,
-         -61.004
+         -122.023,
+         -62.001
         ],
         [
-         -123.316,
-         -61.055
+         -121.471,
+         -62.031
         ],
         [
-         -122.946,
-         -61.136
+         -121.077,
+         -62.096
         ],
         [
-         -122.614,
-         -61.248
+         -120.715,
+         -62.195
         ],
         [
-         -122.419,
-         -61.34
+         -120.398,
+         -62.324
         ],
         [
-         -122.25,
-         -61.442
+         -120.139,
+         -62.478
         ],
         [
-         -122.05,
-         -61.613
+         -119.948,
+         -62.653
         ],
         [
-         -121.922,
-         -61.799
+         -119.832,
+         -62.841
         ],
         [
-         -121.872,
-         -61.994
+         -119.799,
+         -63.037
         ],
         [
-         -121.903,
-         -62.189
+         -119.824,
+         -63.167
         ],
         [
-         -121.97,
-         -62.316
+         -119.886,
+         -63.294
         ],
         [
-         -122.073,
-         -62.438
+         -119.986,
+         -63.417
         ],
         [
-         -122.21,
-         -62.552
+         -120.121,
+         -63.533
         ],
         [
-         -122.379,
-         -62.657
+         -120.291,
+         -63.64
         ],
         [
-         -123.026,
-         -63.001
+         -120.492,
+         -63.735
         ],
         [
-         -124.368,
-         -63.68
+         -120.844,
+         -63.855
         ],
         [
-         -124.604,
-         -63.78
+         -122.059,
+         -64.098
         ],
         [
-         -126.094,
-         -64.302
+         -124.001,
+         -64.442
         ],
         [
-         -127.64,
-         -64.808
+         -127.002,
+         -64.91
         ],
         [
-         -127.899,
-         -64.879
+         -128.886,
+         -65.405
         ],
         [
-         -128.324,
-         -64.956
+         -130.841,
+         -65.875
         ],
         [
-         -128.777,
-         -64.995
+         -131.13,
+         -65.931
         ],
         [
-         -129.241,
-         -64.994
+         -131.592,
+         -65.985
         ],
         [
-         -129.839,
-         -64.932
+         -132.072,
+         -65.999
         ],
         [
-         -130.249,
-         -64.841
+         -132.549,
+         -65.973
         ],
         [
-         -130.494,
-         -64.763
+         -133.146,
+         -65.879
         ],
         [
-         -130.711,
-         -64.671
+         -133.538,
+         -65.767
         ],
         [
-         -130.977,
-         -64.511
+         -133.867,
+         -65.625
         ],
         [
-         -131.11,
-         -64.394
+         -134.118,
+         -65.459
         ],
         [
-         -131.206,
-         -64.27
+         -134.239,
+         -65.339
         ],
         [
-         -131.276,
-         -64.077
+         -134.32,
+         -65.213
         ],
         [
-         -131.274,
-         -63.946
+         -134.36,
+         -65.083
         ],
         [
-         -131.234,
-         -63.817
+         -134.36,
+         -64.952
         ],
         [
-         -131.156,
-         -63.69
+         -134.319,
+         -64.823
         ],
         [
-         -131.042,
-         -63.57
+         -134.24,
+         -64.697
         ],
         [
-         -130.895,
-         -63.457
+         -134.124,
+         -64.576
         ],
         [
-         -130.717,
-         -63.353
+         -133.973,
+         -64.462
         ],
         [
-         -130.401,
-         -63.218
+         -133.791,
+         -64.358
         ],
         [
-         -128.843,
-         -62.723
+         -133.579,
+         -64.265
         ],
         [
-         -127.447,
-         -62.251
+         -133.217,
+         -64.148
+        ],
+        [
+         -131.095,
+         -63.645
+        ],
+        [
+         -129.171,
+         -63.147
         ]
        ]
       ]
      },
      "properties": {
-      "aac": "HS_NZ142_gale_0",
+      "aac": "HS_NZ145_gale_0",
       "name": "Southern",
       "lab": [
-       -124.856,
-       -62.457
+       -129.113,
+       -64.298
       ],
       "mv": [
-       "slow",
-       0
+       "E",
+       30
       ]
      }
     }
@@ -486,14 +514,14 @@
    "state": "NZ",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale warning 143 (MetService high seas): Northwest 35 kt at times. Gale area moving with front.",
+   "headline": "Gale warning 146 (MetService high seas): Northwest 35 kt at times. Gale area moving with front.",
    "areas": "High seas: Pacific",
    "aac": [
-    "HS_NZ143_gale_0"
+    "HS_NZ146_gale_0"
    ],
-   "effective": "2026-12-24T00:00:00+00:00",
-   "expires": "2026-12-24T07:00:00+00:00",
-   "sent": "2026-12-23T23:51:00+00:00",
+   "effective": "2026-12-24T06:00:00+00:00",
+   "expires": "2026-12-24T13:00:00+00:00",
+   "sent": "2026-12-24T06:12:00+00:00",
    "web": "https://wwmiws.wmo.int/index.php/metareas/display/14",
    "src": "MetService",
    "product": "WWMIWS14",
@@ -506,102 +534,102 @@
       "coordinates": [
        [
         [
-         -161.971,
-         -49.032
+         -154.97,
+         -50.032
         ],
         [
-         -162.025,
-         -48.999
-        ],
-        [
-         -162.0,
-         -48.983
-        ],
-        [
-         -161.943,
-         -49.001
-        ],
-        [
-         -160.44,
-         -49.026
-        ],
-        [
-         -158.936,
-         -49.031
-        ],
-        [
-         -157.431,
-         -49.016
-        ],
-        [
-         -156.645,
-         -49.743
-        ],
-        [
-         -155.836,
-         -50.463
+         -155.026,
+         -49.999
         ],
         [
          -155.001,
-         -51.178
+         -49.983
         ],
         [
-         -154.14,
-         -51.886
+         -154.942,
+         -50.001
         ],
         [
-         -152.834,
-         -53.038
+         -154.172,
+         -50.012
         ],
         [
-         -151.924,
-         -53.798
+         -151.862,
+         -50.012
         ],
         [
-         -154.425,
-         -53.924
+         -150.323,
+         -49.986
         ],
         [
-         -156.937,
+         -148.785,
+         -49.94
+        ],
+        [
+         -147.903,
+         -50.698
+        ],
+        [
+         -146.524,
+         -51.822
+        ],
+        [
+         -145.635,
+         -52.579
+        ],
+        [
+         -144.241,
+         -53.702
+        ],
+        [
+         -145.906,
+         -53.81
+        ],
+        [
+         -147.578,
+         -53.896
+        ],
+        [
+         -149.255,
+         -53.959
+        ],
+        [
+         -150.937,
          -53.999
         ],
         [
-         -157.018,
-         -54.013
+         -151.014,
+         -54.014
         ],
         [
-         -157.033,
+         -151.033,
          -53.968
         ],
         [
-         -157.841,
+         -151.841,
          -53.185
         ],
         [
-         -158.999,
+         -152.999,
          -52.001
         ],
         [
-         -159.779,
-         -51.265
+         -153.808,
+         -51.216
         ],
         [
-         -160.532,
-         -50.525
-        ],
-        [
-         -161.971,
-         -49.032
+         -154.97,
+         -50.032
         ]
        ]
       ]
      },
      "properties": {
-      "aac": "HS_NZ143_gale_0",
+      "aac": "HS_NZ146_gale_0",
       "name": "Pacific",
       "lab": [
-       -156.333,
-       -52.277
+       -149.623,
+       -51.967
       ],
       "mv": [
        "E",
@@ -615,18 +643,18 @@
    "state": "NZ",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale warning 144 (MetService high seas): Northwest 35 kt at times. Gale area moving with front.",
+   "headline": "Gale warning 147 (MetService high seas): Clockwise 35 kt developing next 6-12 hours. Gale area then moving with low.",
    "areas": "High seas: Forties",
    "aac": [
-    "HS_NZ144_gale_0"
+    "HS_NZ147_gale_0"
    ],
-   "effective": "2026-12-24T00:00:00+00:00",
-   "expires": "2026-12-24T07:00:00+00:00",
-   "sent": "2026-12-23T23:52:00+00:00",
+   "effective": "2026-12-24T06:00:00+00:00",
+   "expires": "2026-12-24T13:00:00+00:00",
+   "sent": "2026-12-24T06:13:00+00:00",
    "web": "https://wwmiws.wmo.int/index.php/metareas/display/14",
    "src": "MetService",
    "product": "WWMIWS14",
-   "move": "moving E 5 kn",
+   "move": "moving ESE 30 kn",
    "zones": [
     {
      "type": "Feature",
@@ -635,86 +663,347 @@
       "coordinates": [
        [
         [
-         162.029,
-         -45.031
+         173.0,
+         -52.0
         ],
         [
-         161.982,
-         -45.011
+         171.377,
+         -51.989
         ],
         [
-         161.979,
-         -44.992
+         169.756,
+         -51.955
         ],
         [
-         164.145,
-         -45.031
+         169.807,
+         -51.678
         ],
         [
-         166.239,
-         -45.021
+         169.856,
+         -51.542
         ],
         [
-         167.813,
-         -46.473
+         169.997,
+         -51.278
         ],
         [
-         169.474,
-         -47.9
+         170.089,
+         -51.151
         ],
         [
-         170.757,
-         -49.056
+         170.311,
+         -50.91
         ],
         [
-         171.646,
-         -49.818
+         170.442,
+         -50.797
         ],
         [
-         169.356,
-         -49.93
+         170.735,
+         -50.589
         ],
         [
-         167.058,
-         -49.999
+         171.069,
+         -50.409
         ],
         [
-         166.983,
-         -50.013
+         171.249,
+         -50.33
         ],
         [
-         166.968,
-         -49.969
+         171.632,
+         -50.195
         ],
         [
-         166.162,
-         -49.186
+         172.247,
+         -50.058
         ],
         [
-         165.001,
-         -48.001
+         172.892,
+         -50.003
         ],
         [
-         163.474,
-         -46.525
+         173.54,
+         -50.03
         ],
         [
-         162.029,
-         -45.031
+         174.168,
+         -50.141
+        ],
+        [
+         174.751,
+         -50.33
+        ],
+        [
+         175.102,
+         -50.496
+        ],
+        [
+         175.265,
+         -50.589
+        ],
+        [
+         175.558,
+         -50.797
+        ],
+        [
+         175.689,
+         -50.91
+        ],
+        [
+         175.911,
+         -51.151
+        ],
+        [
+         176.003,
+         -51.278
+        ],
+        [
+         176.144,
+         -51.542
+        ],
+        [
+         176.193,
+         -51.678
+        ],
+        [
+         176.244,
+         -51.955
+        ],
+        [
+         174.623,
+         -51.989
+        ],
+        [
+         173.0,
+         -52.0
         ]
        ]
       ]
      },
      "properties": {
-      "aac": "HS_NZ144_gale_0",
+      "aac": "HS_NZ147_gale_0",
       "name": "Forties",
       "lab": [
-       167.634,
-       -48.399
+       173.0,
+       -51.001
+      ],
+      "mv": [
+       "ESE",
+       30
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "state": "NZ",
+   "level": "gale",
+   "rank": 2,
+   "headline": "Gale warning 148 (MetService high seas): Northwest 35 kt easing next 6 hours. Gale area moving east 25 kt.",
+   "areas": "High seas: Forties",
+   "aac": [
+    "HS_NZ148_gale_0"
+   ],
+   "effective": "2026-12-24T06:00:00+00:00",
+   "expires": "2026-12-24T13:00:00+00:00",
+   "sent": "2026-12-24T06:14:00+00:00",
+   "web": "https://wwmiws.wmo.int/index.php/metareas/display/14",
+   "src": "MetService",
+   "product": "WWMIWS14",
+   "move": "moving E 25 kn",
+   "zones": [
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         169.116,
+         -46.354
+        ],
+        [
+         170.551,
+         -47.323
+        ],
+        [
+         172.108,
+         -48.32
+        ],
+        [
+         172.289,
+         -48.475
+        ],
+        [
+         172.421,
+         -48.65
+        ],
+        [
+         172.48,
+         -48.775
+        ],
+        [
+         172.514,
+         -48.904
+        ],
+        [
+         172.523,
+         -49.034
+        ],
+        [
+         172.505,
+         -49.164
+        ],
+        [
+         172.461,
+         -49.292
+        ],
+        [
+         172.392,
+         -49.415
+        ],
+        [
+         172.298,
+         -49.53
+        ],
+        [
+         172.182,
+         -49.637
+        ],
+        [
+         172.044,
+         -49.732
+        ],
+        [
+         171.804,
+         -49.852
+        ],
+        [
+         171.434,
+         -49.959
+        ],
+        [
+         171.135,
+         -49.995
+        ],
+        [
+         170.831,
+         -49.993
+        ],
+        [
+         170.533,
+         -49.952
+        ],
+        [
+         170.254,
+         -49.873
+        ],
+        [
+         169.931,
+         -49.717
+        ],
+        [
+         168.402,
+         -48.713
+        ],
+        [
+         167.416,
+         -48.032
+        ],
+        [
+         166.932,
+         -47.689
+        ],
+        [
+         166.794,
+         -47.574
+        ],
+        [
+         165.591,
+         -46.366
+        ],
+        [
+         164.769,
+         -45.498
+        ],
+        [
+         164.657,
+         -45.318
+        ],
+        [
+         164.597,
+         -45.127
+        ],
+        [
+         164.591,
+         -44.931
+        ],
+        [
+         164.639,
+         -44.738
+        ],
+        [
+         164.739,
+         -44.556
+        ],
+        [
+         164.886,
+         -44.391
+        ],
+        [
+         165.074,
+         -44.249
+        ],
+        [
+         165.377,
+         -44.105
+        ],
+        [
+         165.632,
+         -44.036
+        ],
+        [
+         165.992,
+         -44.001
+        ],
+        [
+         166.352,
+         -44.033
+        ],
+        [
+         166.608,
+         -44.1
+        ],
+        [
+         166.913,
+         -44.241
+        ],
+        [
+         167.104,
+         -44.382
+        ],
+        [
+         168.317,
+         -45.59
+        ],
+        [
+         169.116,
+         -46.354
+        ]
+       ]
+      ]
+     },
+     "properties": {
+      "aac": "HS_NZ148_gale_0",
+      "name": "Forties",
+      "lab": [
+       167.651,
+       -46.665
       ],
       "mv": [
        "E",
-       5
+       25
       ]
      }
     }
@@ -729,25 +1018,26 @@
    "aac": [
     "QLD_MW014"
    ],
-   "effective": "2026-12-24T00:00:00+00:00",
+   "effective": "2026-12-24T05:00:00+00:00",
    "expires": "2026-12-24T14:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:08:27+00:00",
+   "sent": "2026-12-24T05:00:02+00:00",
    "product": "IDQ20085"
   },
   {
    "state": "QLD",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between Cape Moreton and Point Danger for 25 December",
-   "areas": "Queensland: Gold Coast Waters",
+   "headline": "Strong Wind Warning for coastal waters between Cape Moreton and Point Danger and for Torres Strait for 25 December",
+   "areas": "Queensland: Torres Strait and Gold Coast Waters",
    "aac": [
+    "QLD_MW003",
     "QLD_MW014"
    ],
    "effective": "2026-12-24T14:00:00+00:00",
    "expires": "2026-12-25T14:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:08:27+00:00",
+   "sent": "2026-12-24T05:00:02+00:00",
    "product": "IDQ20085"
   },
   {
@@ -760,22 +1050,35 @@
     "SA_MW002",
     "SA_MW005"
    ],
-   "effective": "2026-12-23T22:30:00+00:00",
+   "effective": "2026-12-24T04:30:00+00:00",
    "expires": "2026-12-24T13:30:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-23T23:00:03+00:00",
+   "sent": "2026-12-24T05:00:03+00:00",
+   "product": "IDS20201"
+  },
+  {
+   "state": "SA",
+   "level": "strong",
+   "rank": 1,
+   "headline": "Strong Wind Warning for coastal waters between Murray Mouth and Cape Jaffa for 25 December",
+   "areas": "South Australia: Upper South East Coast",
+   "aac": [
+    "SA_MW009"
+   ],
+   "effective": "2026-12-24T13:30:00+00:00",
+   "expires": "2026-12-25T13:30:00+00:00",
+   "web": "https://www.bom.gov.au/australia/warnings",
+   "sent": "2026-12-24T05:00:03+00:00",
    "product": "IDS20201"
   },
   {
    "state": "TAS",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between Northern Tip of Flinders Island and South East Cape and for Banks Strait and Franklin Sound, Derwent Estuary, Frederick Henry Bay and Norfolk Bays, Storm Bay and Channel for 24 December",
-   "areas": "Tasmania: Derwent Estuary, Frederick Henry Bay and Norfolk Bay, Storm Bay, Channel, Banks Strait and Franklin Sound, East of Flinders Island, Upper East Coast, Lower East Coast and South East Coast",
+   "headline": "Strong Wind Warning for coastal waters between Northern Tip of Flinders Island and St Helens Point and between Wineglass Bay and South East Cape and for Derwent Estuary, Frederick Henry Bay and Norfolk Bays, Storm Bay and Channel for 24 December",
+   "areas": "Tasmania: Derwent Estuary, Frederick Henry Bay and Norfolk Bay, Storm Bay, Channel, East of Flinders Island, Lower East Coast and South East Coast",
    "aac": [
-    "TAS_MW009",
     "TAS_MW003",
-    "TAS_MW004",
     "TAS_MW005",
     "TAS_MW006",
     "TAS_MW012",
@@ -783,10 +1086,10 @@
     "TAS_MW014",
     "TAS_MW011"
    ],
-   "effective": "2026-12-24T00:00:00+00:00",
+   "effective": "2026-12-24T05:00:00+00:00",
    "expires": "2026-12-24T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:08:31+00:00",
+   "sent": "2026-12-24T05:05:04+00:00",
    "product": "IDT20100"
   },
   {
@@ -801,37 +1104,22 @@
    "effective": "2026-12-24T13:00:00+00:00",
    "expires": "2026-12-25T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:08:31+00:00",
+   "sent": "2026-12-24T05:05:04+00:00",
    "product": "IDT20100"
-  },
-  {
-   "state": "VIC",
-   "level": "gale",
-   "rank": 2,
-   "headline": "Gale Force Wind Warning for coastal waters between Lakes Entrance and 60nm east of Gabo Island for 24 December",
-   "areas": "Victoria: East Gippsland Coast",
-   "aac": [
-    "VIC_MW004"
-   ],
-   "effective": "2026-12-24T00:00:00+00:00",
-   "expires": "2026-12-24T13:00:00+00:00",
-   "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:40:25+00:00",
-   "product": "IDV20600"
   },
   {
    "state": "VIC",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for Port Phillip for 24 December",
-   "areas": "Victoria: Port Phillip",
+   "headline": "Strong Wind Warning for coastal waters between Lakes Entrance and 60nm east of Gabo Island for 24 December",
+   "areas": "Victoria: East Gippsland Coast",
    "aac": [
-    "VIC_MW005"
+    "VIC_MW004"
    ],
-   "effective": "2026-12-24T00:00:00+00:00",
+   "effective": "2026-12-24T05:00:00+00:00",
    "expires": "2026-12-24T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:40:25+00:00",
+   "sent": "2026-12-24T05:15:02+00:00",
    "product": "IDV20600"
   },
   {
@@ -846,7 +1134,7 @@
    "effective": "2026-12-24T13:00:00+00:00",
    "expires": "2026-12-25T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:40:25+00:00",
+   "sent": "2026-12-24T05:15:02+00:00",
    "product": "IDV20600"
   },
   {
@@ -859,32 +1147,32 @@
     "WA_MW012",
     "WA_MW013"
    ],
-   "effective": "2026-12-23T23:00:00+00:00",
+   "effective": "2026-12-24T05:00:00+00:00",
    "expires": "2026-12-24T16:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:08:35+00:00",
+   "sent": "2026-12-24T05:01:02+00:00",
    "product": "IDW20100"
   },
   {
    "state": "WA",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between Cape Cuvier and Jurien Bay and between Walpole and Israelite Bay for 25 December",
-   "areas": "Western Australia: Gascoyne Coast, Geraldton Coast, Albany Coast and Esperance Coast",
+   "headline": "Strong Wind Warning for coastal waters between Cape Cuvier and Kalbarri and between Cape Naturaliste and Israelite Bay for 25 December",
+   "areas": "Western Australia: Gascoyne Coast, Leeuwin Coast, Albany Coast and Esperance Coast",
    "aac": [
     "WA_MW006",
-    "WA_MW007",
+    "WA_MW011",
     "WA_MW012",
     "WA_MW013"
    ],
    "effective": "2026-12-24T16:00:00+00:00",
    "expires": "2026-12-25T16:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-24T00:08:35+00:00",
+   "sent": "2026-12-24T05:01:02+00:00",
    "product": "IDW20100"
   }
  ],
  "source": "Bureau of Meteorology; high seas: Bureau of Meteorology and MetService via WMO WWMIWS",
  "licence": "Bureau: non-commercial, with attribution",
- "fetched": "2026-12-24T02:44:22Z"
+ "fetched": "2026-12-24T09:29:00Z"
 }
