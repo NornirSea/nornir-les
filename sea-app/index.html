@@ -863,6 +863,15 @@ html.night #tabs button svg{stroke:currentColor}
 /* (1.131.0) Track in the bottom menu is orange while tracking, open panel or not, the same as an open tab */
 #tabs #trkTab[aria-pressed=true]{color:var(--sig);background:rgba(255,106,26,.12);box-shadow:none}
 #locBtn svg{stroke-width:2}
+
+/* (1.132.0) map style: three picture tiles, the chosen one outlined in orange */
+.styleTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.styleTiles button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;border:0;background:none;cursor:pointer;font:500 12.5px var(--txt);color:var(--mute)}
+.styleTiles img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.styleTiles button[aria-pressed=true]{color:var(--sig)}
+.styleTiles button[aria-pressed=true] img{box-shadow:0 0 0 2px var(--sig)}
+.styleTiles button:focus-visible{outline:none}.styleTiles button:focus-visible img{box-shadow:0 0 0 2px var(--sig),0 0 0 4px rgba(255,106,26,.35)}
+html.night .styleTiles img{filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-42deg) brightness(.7)}
 </style>
 </head>
 <body>
@@ -1147,8 +1156,8 @@ html.night #tabs button svg{stroke:currentColor}
       <button id="warnBtn" aria-label="Marine warnings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5M12 17.2v.3"/></svg></button>
     </div>
     <div class="lpop" id="lpop" hidden>
-      <div class="lbl">Map</div>
-      <div class="seg" id="styles"><button data-s="positron">Light</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
+      <div class="lbl">Map style</div>
+      <div class="styleTiles" id="styles" role="group" aria-label="Map style"><button data-s="positron" type="button"><img src="icons/map-light.jpg" alt="" width="120" height="80"><span>Light</span></button><button data-s="dark" type="button"><img src="icons/map-dark.jpg" alt="" width="120" height="80"><span>Dark</span></button><button data-s="satellite" type="button"><img src="icons/map-satellite.jpg" alt="" width="120" height="80"><span>Satellite</span></button></div>
       <label class="tog" style="margin-top:8px">Night mode<input type="checkbox" id="lNight"></label>
       <label class="tog">Colour-blind friendly colours<input type="checkbox" id="lCB"></label>
       <div class="lbl" style="margin-top:12px">Layers</div>
@@ -1254,7 +1263,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.131.3', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.132.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
