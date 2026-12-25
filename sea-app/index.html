@@ -1284,7 +1284,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.134.2', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.134.3', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4281,6 +4281,12 @@ function d3Apply() {
   for (const id of D3LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
   } catch (e) { console.warn('3D map', e); }
 }
+// (1.134.3) the engine also stops drawing the ground short of the horizon (its far limit is set from a horizon line it puts
+// at 85% of the true one), which cut the far shore and hills off in a straight line. In 3D the far limit is set by hand to
+// 60 times the camera's distance from the middle of the screen, so the land runs on to the real horizon; back in flat
+// the engine works it out again. (MapLibre's own setting for this; checked against 5.24.1.)
+function d3Far() { const t = map && map.transform; if (!t || !t.overrideNearFarZ || !t.cameraToCenterDistance) return;
+  try { t.overrideNearFarZ(t.height / 50, t.cameraToCenterDistance * 60); map.triggerRepaint(); } catch (e) { console.warn('3D far', e); } }
 function set3D(on) {
   if (!map || on === D3) return;
   D3 = on; $('d3Btn').setAttribute('aria-pressed', on); document.body.classList.toggle('d3', on);
@@ -4289,13 +4295,14 @@ function set3D(on) {
     // (at 85° about 75 times the camera's height, at 65° only about 17 times). So 3D sits near the flattest tilt the engine
     // allows (85°), and a slightly wider lens (45°, from about 37°) looks more like your own eyes. Both go back when you leave 3D
     map.setMaxPitch(85); if (map.setVerticalFieldOfView) map.setVerticalFieldOfView(45);
+    d3Far(); map.on('resize', d3Far);
     map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); map.touchPitch.enable();
     // (1.133.1) down close to the water, looking along it, as from the boat: at your boat when tracking, otherwise where the map is
     d3Apply(); map.easeTo({ center: S.gps ? [S.gps.lon, S.gps.lat] : map.getCenter(), zoom: Math.min(14, Math.max(12.5, map.getZoom())),   // (1.134.1) a little higher up than before (it went to zoom 15): sees further along the water
       pitch: 84, bearing: S.gps && S.gps.cog != null ? S.gps.cog : map.getBearing(), duration: 1400 });
     toast('3D map: wind and tide layers are hidden. Two fingers tilt and turn the map.');
   } else {
-    try { map.setTerrain(null); if (map.setSky) map.setSky(undefined); } catch (e) {}
+    try { map.setTerrain(null); if (map.setSky) map.setSky(undefined); map.off('resize', d3Far); map.transform?.clearNearFarZOverride?.(); } catch (e) {}
     if (map.isStyleLoaded()) for (const id of ['windshade', 'windshade1']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible');   // the tide and ocean shading come back with the redraw below, if they are on
     map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.touchPitch.disable();
     map.easeTo({ pitch: 0, bearing: 0, duration: 700 });
