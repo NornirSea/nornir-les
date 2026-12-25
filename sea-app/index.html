@@ -1284,7 +1284,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.134.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.134.1', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4274,9 +4274,10 @@ function d3Apply() {
     tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] });
   map.setTerrain({ source: 'dem3d', exaggeration: 1.3 });
   // (1.133.1) low over the water you see the horizon: a sky behind it, fading into haze, in the map's own mood
-  if (map.setSky) map.setSky(NIGHT ? { 'sky-color': '#1a0503', 'horizon-color': '#3a0d08', 'fog-color': '#2a0a06', 'sky-horizon-blend': .6, 'horizon-fog-blend': .7, 'fog-ground-blend': .7, 'atmosphere-blend': 0 }
-    : darkMap() ? { 'sky-color': '#0d1824', 'horizon-color': '#2a3a4a', 'fog-color': '#1c2733', 'sky-horizon-blend': .6, 'horizon-fog-blend': .7, 'fog-ground-blend': .7, 'atmosphere-blend': 0 }
-    : { 'sky-color': '#7fb2dd', 'horizon-color': '#dbe9f3', 'fog-color': '#e6eef4', 'sky-horizon-blend': .5, 'horizon-fog-blend': .6, 'fog-ground-blend': .75, 'atmosphere-blend': 0 });
+  // (1.134.1) haze only in the last sliver before the horizon (fog-ground-blend .97), so the far shore stays clear
+  if (map.setSky) map.setSky(NIGHT ? { 'sky-color': '#1a0503', 'horizon-color': '#3a0d08', 'fog-color': '#2a0a06', 'sky-horizon-blend': .4, 'horizon-fog-blend': .3, 'fog-ground-blend': .97, 'atmosphere-blend': 0 }
+    : darkMap() ? { 'sky-color': '#16283a', 'horizon-color': '#3a5064', 'fog-color': '#2a3a4a', 'sky-horizon-blend': .4, 'horizon-fog-blend': .3, 'fog-ground-blend': .97, 'atmosphere-blend': 0 }
+    : { 'sky-color': '#5d9fd6', 'horizon-color': '#c9def0', 'fog-color': '#d4e4f1', 'sky-horizon-blend': .35, 'horizon-fog-blend': .3, 'fog-ground-blend': .97, 'atmosphere-blend': 0 });
   for (const id of D3LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
   } catch (e) { console.warn('3D map', e); }
 }
@@ -4286,7 +4287,7 @@ function set3D(on) {
   if (on) {
     map.setMaxPitch(82); map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); map.touchPitch.enable();
     // (1.133.1) down close to the water, looking along it, as from the boat: at your boat when tracking, otherwise where the map is
-    d3Apply(); map.easeTo({ center: S.gps ? [S.gps.lon, S.gps.lat] : map.getCenter(), zoom: Math.min(15, Math.max(13.5, map.getZoom() + 1.5)),
+    d3Apply(); map.easeTo({ center: S.gps ? [S.gps.lon, S.gps.lat] : map.getCenter(), zoom: Math.min(14, Math.max(12.5, map.getZoom())),   // (1.134.1) a little higher up than before (it went to zoom 15): sees further along the water
       pitch: 80, bearing: S.gps && S.gps.cog != null ? S.gps.cog : map.getBearing(), duration: 1400 });
     toast('3D map: wind and tide layers are hidden. Two fingers tilt and turn the map.');
   } else {
