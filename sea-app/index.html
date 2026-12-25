@@ -1189,7 +1189,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.127.1', APP_DATE = '24 Dec 2026';
+const APP_VERSION = '1.128.0', APP_DATE = '25 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1584,6 +1584,9 @@ function mixCase(a, b, wa, d) {
   return key;
 }
 // which model the map shows: the forecast direction (when the direction follows it) or the slider
+// light afternoons where another run fits the real wind better than the nearest direction (see driveDir)
+const PMSWAP = { d50457055401: { from: 'WF68', to: 'WF90', h0: 14, h1: 17, kn: 10 } };
+let PMSWAP_ON = null;
 let lastV = { v: null, ms: null }, NORUN = null;   // NORUN: the direction asked for when the model has no run near it
 function driveDir(v, ms, user) {
   if (!D) return;
@@ -1592,13 +1595,19 @@ function driveDir(v, ms, user) {
   let k = null;
   if (follow) { const nc = nearestCase(v.d, v.w, ms); if (nc && nc[0] === 'SE_SEABREEZE' && nc[1] <= 22.5) k = 'SE_SEABREEZE'; }
   k = k || dirCase(d);
+  // (1.128.0) a light ENE afternoon in the Hobart light-air model shows the E run: on those afternoons the river gets the SE
+  // sea breeze, which the E run models well (16 months of TasPorts readings: direction off 75-90° with the ENE run, 11-23° with E)
+  PMSWAP_ON = null;
+  const sw = follow && k && D.wf && PMSWAP[D.wf.id];
+  if (sw && k === sw.from && v.w != null && v.w <= sw.kn && ms != null && D.cases.some(c => c.name === sw.to)) {
+    const hr = hourIn(ms, HOB); if (hr >= sw.h0 && hr <= sw.h1) { k = sw.to; PMSWAP_ON = sw.to; } }
   // (1.118.1) no run within 22.5° (the light-air model only has some directions): the map no longer keeps showing the last
   // model's wind (it showed the ESE pattern for a south-westerly); the model's shading and flow are hidden until a run fits
   const was = NORUN; NORUN = k ? null : d;
   if (k && k !== S.cur) setCase(k, user, user);
   else if ((was == null) !== (NORUN == null)) { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); try { if (NORUN == null) seed(); paintField(); updateReadouts(); } catch (e) {} }
   if (NORUN != null) $('caseNote').textContent = `no ${pt(d)} run yet`;
-  else if (was != null && k === S.cur && C[k]) $('caseNote').textContent = C[k].mix ? 'blend of two models' : `${caseLabel(k)} model`;   // (1.118.2) back on a run it has
+  else if (was != null && k === S.cur && C[k]) $('caseNote').textContent = C[k].mix ? 'blend of two models' : PMSWAP_ON === k ? `${caseLabel(k)} model · sea breeze on a light ENE afternoon` : `${caseLabel(k)} model`;   // (1.118.2) back on a run it has
   $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}°<small>${pt(d)}</small>`; dialDraw(d);   // (1.106.1) shown in the middle of the dial
   const what = k ? (C[k]?.mix ? `a blend of the ${caseLabel(C[k].mix[0])} and ${caseLabel(C[k].mix[1])} models` : `the ${caseLabel(k)} model`) : '';
   $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: forecast at ${drvName()}` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HT()} m.`
@@ -4065,7 +4074,7 @@ function setCase(name, user, keepFlow) { if (!D) return;
   if (!C[name]) { if (D.wf && D.wfRuns.some(x => 'WF' + Math.round(x.r.direction) === name)) wfLater(name, user, keepFlow); return; }
   WFWANT = null; S.cur = name; if (!/^MIX/.test(name)) store('cur', name);
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
-  $('caseNote').textContent = C[name].mix ? 'blend of two models' : `${caseLabel(name)} model`; if (!keepFlow) seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
+  $('caseNote').textContent = C[name].mix ? 'blend of two models' : PMSWAP_ON === name ? `${caseLabel(name)} model · sea breeze on a light ENE afternoon` : `${caseLabel(name)} model`; if (!keepFlow) seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
   if (user) { paintField(); updateReadouts(); } }
 let LOCALKN = null;                       // the forecast speed the map is set to at the boat / tapped spot (Hobart region model)
 function localNote() {
