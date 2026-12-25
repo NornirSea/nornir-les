@@ -1,0 +1,8 @@
+2026-12-24T13:54:44Z machine up: 128 vCPUs, 246 GB memory, 284G disk free
+2026-12-24T13:54:55Z PALM safe build from cache
+2026-12-24T13:54:57Z inputs ready: hobart_ene_day (31M)
+2026-12-24T13:54:58Z PALM main started (hobart_ene_day) on 128 processes, limit 720 min
+2026-12-24T14:00:00Z PALM main crashed during setup (code 1 after 5 min) - starting it again
+2026-12-24T14:00:00Z PALM main started (hobart_ene_day) on 128 processes, limit 720 min, try 2
+2026-12-24T21:52:25Z PALM main finished in 472 min
+2026-12-24T21:52:38Z DONE: 477 min in all; results and outputs saved (1.5G of output, gust frames not kept)
