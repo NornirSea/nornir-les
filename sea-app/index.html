@@ -1284,7 +1284,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.134.4', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.134.5', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4307,7 +4307,7 @@ $('lSea').onchange = () => { if (map.getLayer('seamark')) map.setLayoutProperty(
 // stay); back to flat brings them back. Off each time the app opens. Two fingers tilt and turn the map while in 3D.
 const D3LAYERS = ['windshade', 'windshade1', 'oceanshade', 'tideshade'];
 function d3Apply() {
-  if (!map || !map.isStyleLoaded()) return;                 // the style's 'style.load' calls this again once it is in
+  if (!map || !map.getStyle()) return;                      // (1.134.5) not isStyleLoaded(): that is false whenever any tile is still loading. If the style itself isn't in yet, the catch below skips it and 'style.load' calls this again
   try {
   if (!map.getSource('dem3d')) map.addSource('dem3d', { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 12,
     tiles: [CLEANDEM ? 'cdem://{z}/{x}/{y}' : DEMURL + '{z}/{x}/{y}.png'] });
@@ -4342,7 +4342,7 @@ function set3D(on) {
     toast('3D map: wind and tide layers are hidden. Two fingers tilt and turn the map.');
   } else {
     try { map.setTerrain(null); if (map.setSky) map.setSky(undefined); map.off('resize', d3Far); map.transform?.clearNearFarZOverride?.(); } catch (e) {}
-    if (map.isStyleLoaded()) for (const id of ['windshade', 'windshade1']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible');   // the tide and ocean shading come back with the redraw below, if they are on
+    for (const id of ['windshade', 'windshade1']) try { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); } catch (e) {}   // (1.134.5) was skipped while map tiles were still loading, which left the wind shading off after 3D   // the tide and ocean shading come back with the redraw below, if they are on
     map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.touchPitch.disable();
     map.easeTo({ pitch: 0, bearing: 0, duration: 700 });
     map.once('moveend', () => { map.setMaxPitch(0); if (map.setVerticalFieldOfView) map.setVerticalFieldOfView(36.87); WARM = 1; paintField(); draw(); });
