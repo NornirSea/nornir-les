@@ -1150,15 +1150,14 @@ html.night #tabs button svg{stroke:currentColor}
       <div class="lbl">Map</div>
       <div class="seg" id="styles"><button data-s="positron">Light</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
       <label class="tog" style="margin-top:8px">Night mode<input type="checkbox" id="lNight"></label>
+      <label class="tog">Colour-blind friendly colours<input type="checkbox" id="lCB"></label>
       <div class="lbl" style="margin-top:12px">Layers</div>
       <div hidden><input type="checkbox" id="lColour"><input type="checkbox" id="lFlow"><input type="checkbox" id="lArrows"><input type="checkbox" id="lTide"><input type="checkbox" id="lTFlow"><input type="checkbox" id="lTShade"><input type="checkbox" id="lDrift"><input type="checkbox" id="lWShade"><input type="checkbox" id="lWArr"><input type="checkbox" id="lCShade"><input type="checkbox" id="lCArr"><input type="checkbox" id="lCFlow"><input type="checkbox" id="lWFlow"></div>
       <label class="tog">Terrain shading<input type="checkbox" id="lShade" checked></label>
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
-      <label class="tog">Colour-blind friendly colours<input type="checkbox" id="lCB"></label>
       <label class="tog">Place names<input type="checkbox" id="lNames" checked></label>
       <label class="tog">Sea marks<input type="checkbox" id="lSea" checked></label>
-      <label class="tog">Charts (New Zealand)<input type="checkbox" id="lChart" checked></label>
-      <p class="src" style="margin:2px 0 0">From LINZ chart data. Not for navigation.</p>
+      <input type="checkbox" id="lChart" checked hidden>   <!-- (1.131.3) NZ charts are always on: they only draw over NZ waters. Credit (LINZ, not for navigation) is in the map credits -->
     </div>
     <div class="lpop" id="wpop" hidden>
       <div class="lbl">Marine warnings</div>
@@ -1255,7 +1254,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.131.2', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.131.3', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4225,7 +4224,6 @@ $('warnBtn').onclick = e => { e.stopPropagation(); const open = $('wpop').hidden
 $('wList').onclick = e => { const b = e.target.closest('[data-wi]'); if (b) wShow(+b.dataset.wi); };
 document.addEventListener('pointerdown', e => { if (!$('wpop').hidden && !e.target.closest('#wpop,#warnBtn')) { $('wpop').hidden = true; $('warnBtn').setAttribute('aria-expanded', false); } });
 document.addEventListener('pointerdown', e => { if (!$('lpop').hidden && !e.target.closest('#lpop,#layersBtn')) { $('lpop').hidden = true; $('layersBtn').setAttribute('aria-expanded', false); } });
-{ const v = store('L_lChart'); if (v != null) $('lChart').checked = !!v; }
 $('lChart').onchange = () => map && chartVis();
 { const v = store('L_lWarn'); if (v != null) $('lWarn').checked = !!v; }
 $('lWarn').onchange = () => { store('L_lWarn', $('lWarn').checked); if (map) { draw(); updateReadouts(); } };
