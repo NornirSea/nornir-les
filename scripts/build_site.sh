@@ -88,8 +88,10 @@ echo "Site files: $(find "$OUT" -type f | wc -l) (Cloudflare Pages free plan: 20
 echo "Nornir Sea $(grep -o "APP_VERSION = '[0-9.]*'" sea-app/index.html | grep -o '[0-9][0-9.]*')"
 if [ -n "${MAPBOX_TOKEN:-}" ] && [ -f "$A/mapbox.js" ]; then sed -i "s|__MAPBOX_TOKEN__|$MAPBOX_TOKEN|" "$A/mapbox.js"; fi   # Nornir Sea's Mapbox maps
 
-
+# (25 Dec 2026) during the Sydney to Hobart the Nornir home (/) sends visitors to Nornir Sea (302, temporary: remove the
+# first line below to bring the home page back). Windfield is still at /windfield/.
 cat > "$OUT/_redirects" <<'EOF'
+/                 /sea/              302
 /regatta          /sea/              301
 /regatta/*        /sea/app/:splat    301
 /sea/wind/*       /sea/app/wind/:splat    301
