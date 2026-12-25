@@ -877,6 +877,9 @@ html.night .styleTiles img{filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-
 .rail .d3t{font:700 14px/1 var(--num);letter-spacing:.02em;color:var(--ink)}
 .rail #d3Btn[aria-pressed=true] .d3t{color:var(--sig)}
 body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
+
+/* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
+body:not(.labs) #d3Btn{display:none!important}
 </style>
 </head>
 <body>
@@ -972,6 +975,11 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
         <div id="testBox" hidden>
           <div class="lbl" style="margin-top:14px">Test login <span>staff only</span></div>
           <select id="profile" class="sel" aria-label="Test login"></select>
+        </div>
+        <div id="labsBox" hidden>
+          <div class="lbl" style="margin-top:14px">Labs <span>staff only</span></div>
+          <label class="tog">Show features in testing<input type="checkbox" id="labsOn"></label>
+          <p class="src" style="margin:2px 0 0">In testing now: 3D map. Beta users don't see these. Turn off to see the app as they do.</p>
         </div>
 </dialog>
 <dialog id="obDlg" class="acctDlg" aria-labelledby="obTitle">
@@ -1246,6 +1254,12 @@ const TSTOPS_CB = [[0,[40,100,190]],[0.25,[110,175,225]],[0.5,[190,215,215]],[0.
 // show under it: full strength to zoom 12, half by zoom 15. The same over land and water.
 const shadeZoomK = () => { const z = map ? map.getZoom() : 10; return z <= 12 ? 1 : Math.max(.5, 1 - (z - 12) / 6); };
 let D3 = false;                                    // (1.133.0) the 3D map is on
+// (1.134.0) Labs: features still being built show only for staff accounts listed here (Supabase user ids, not emails,
+// as this file is public), on their devices, unless they switch Labs off in the account box. Beta users never see them.
+// To release a feature, take its body.labs rule out of the CSS. Not a lock (the code is public), just out of sight.
+const LABS_IDS = ['81781d5b-2062-4ba2-80b2-8d64a4113cf6'];          // hello@jurimegarrity.com
+const isStaff = () => typeof NA !== 'undefined' && !!NA.user() && LABS_IDS.includes(NA.user().id);
+const labsOn = () => isStaff() && store('labsOff') !== true;
 const SHADE_ZOOM = ['interpolate', ['linear'], ['zoom'], 12, 1, 15, .5];
 const TSHA = 190;                      // tide shading opacity out of 255 (125 until 1.68.0 looked washed out)
 let TSTOPS = store('cbColours') ? TSTOPS_CB : TSTOPS_STD;
@@ -1270,7 +1284,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.133.2', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.134.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4284,6 +4298,12 @@ function set3D(on) {
   }
 }
 $('d3Btn').onclick = () => set3D(!D3);
+
+// Labs (1.134.0): the switch shows for staff only; in-testing features show when it's on
+function labsUI() { const on = labsOn(); document.body.classList.toggle('labs', on); $('labsBox').hidden = !isStaff(); $('labsOn').checked = on;
+  if (!on && D3) set3D(false); }
+$('labsOn').onchange = () => { store('labsOff', !$('labsOn').checked); labsUI(); };
+labsUI();
 // night mode
 function setNight(on) {
   const changed = on !== NIGHT; NIGHT = on;
@@ -5397,6 +5417,7 @@ if (!isApp() && !store('instSeen') && /iOS|ios|android/i.test(instKind())) setTi
   instOpen(); }, 20000);
 $('tlBoatBtn').onclick = () => { const o = $('tlBoat').hidden; $('tlBoat').hidden = !o; $('tlBoatBtn').setAttribute('aria-expanded', o); };
 function acctPanel() {
+  try { labsUI(); } catch (e) {}                          // (1.134.0) signing in or out shows or hides Labs
   const u = NA.user(), ab = $('acctBtn');
   ab.classList.toggle('out', !u); ab.querySelector('i').textContent = u ? (u.email || '?')[0].toUpperCase() : '?';
   ab.querySelector('span').textContent = u ? 'Account' : 'Sign in'; $('tlAcctT').textContent = u ? `Account · ${u.email}` : 'Sign in'; ab.title = u ? `Signed in as ${u.email}` : 'Sign in or create an account';
