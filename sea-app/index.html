@@ -1270,7 +1270,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.133.1', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.133.2', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4307,10 +4307,11 @@ document.addEventListener('visibilitychange', () => {        // back after 15 mi
   VIEWED = false; FCTAP = false; startHere(); });
 function gpsStop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; DRV.F = DRV.ll = null; setTimeout(() => { fSrcUI(); if (FC.hours.length) selectHour(Math.max(0, S.sel), false); }, 0); S.follow_gps = false; clearTimeout(TRK.back); locUI(); FCBOAT = false; BOATFC = null; fcLabel(); GPSPREV = null; wakeOff(); S.gps = null; $('gpsBtn').textContent = 'Off'; $('gpsBtn').classList.remove('on'); draw(); updateReadouts(); }
 function gpsStart() {
-  if (!navigator.geolocation) { $('gpsNote').textContent = 'This browser has no GPS access.'; return; }
+  if (!navigator.geolocation) { $('gpsNote').textContent = 'This browser has no GPS access.'; toast('This browser has no GPS access, so tracking cannot start.'); return; }
   $('gpsBtn').textContent = 'Starting…';
   setTimeout(wakeOn, 0); FCBOAT = true; BOATFC = null;
   TRK.pts = []; trkNew(); trkSave(); S.follow_gps = true; locUI();       // a new tracking session starts a new track, centred on the boat
+  toast('Tracking on: finding your position…');                    // (1.133.2) say so: the map only moves once the first fix comes in
   watch = navigator.geolocation.watchPosition(p => {
     const la = p.coords.latitude, lo = p.coords.longitude, [gx, gy] = D ? LL2G(lo, la) : [0, 0];
     let sog = p.coords.speed != null && !isNaN(p.coords.speed) ? p.coords.speed * 1.944 : null, cog = p.coords.heading != null && !isNaN(p.coords.heading) ? p.coords.heading : null;
@@ -4329,8 +4330,10 @@ function gpsStart() {
     boatForecast(lo, la); drvMove(lo, la);
     wakeOn(); draw(); updateReadouts();
   }, err => {          // only a refused permission stops tracking; a lost signal or a slow fix just waits for the next one
-    if (err.code === 1) { $('gpsNote').textContent = 'Location access is off for Nornir Sea. Allow it in your browser settings to track your boat.'; gpsStop(); return; }
-    if (!navigator.geolocation || !window.isSecureContext) { $('gpsNote').textContent = 'GPS works when Nornir Sea is opened from getnornir.com/sea/ in your browser.'; gpsStop(); return; }
+    if (err.code === 1) { $('gpsNote').textContent = 'Location access is off for Nornir Sea. Allow it in your browser settings to track your boat.'; gpsStop();
+      // (1.133.2) said on screen too: the note is in the Boat panel, which phones and tablets keep in the menu, so a refused permission looked like a dead button
+      toast(/iPhone|iPad/.test(navigator.userAgent) ? 'Tracking needs location. On iPhone: Settings › Privacy & Security › Location Services › Safari Websites › While Using the App.' : 'Tracking needs location. Allow location for getnornir.com in your browser settings.'); return; }
+    if (!navigator.geolocation || !window.isSecureContext) { $('gpsNote').textContent = 'GPS works when Nornir Sea is opened from getnornir.com/sea/ in your browser.'; gpsStop(); toast('GPS works when Nornir Sea is opened from getnornir.com/sea/.'); return; }
     $('gpsBtn').textContent = 'Waiting for GPS…'; },
   { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
@@ -4447,7 +4450,7 @@ $('locBtn').onclick = () => {
   if (!navigator.geolocation) { toast('This browser has no location access.'); return; }
   if (HERE) centreOn(HERE, 500);                                          // go to the last known spot straight away, then to the fresh one
   navigator.geolocation.getCurrentPosition(p => { HERE = [p.coords.longitude, p.coords.latitude]; VIEWED = true; centreOn(HERE, 500); draw(); },
-    () => { if (!HERE) toast('Your location is not available. Check that location is allowed for this site.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }); };
+    e => { if (e && e.code === 1) toast(/iPhone|iPad/.test(navigator.userAgent) ? 'Location is off for Nornir Sea. On iPhone: Settings › Privacy & Security › Location Services › Safari Websites › While Using the App.' : 'Location is off for Nornir Sea. Allow location for getnornir.com in your browser settings.'); else if (!HERE) toast('Your location is not available right now.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }); };
 // boat
 $('bName').value = store('bName') || ''; $('bDraft').value = store('bDraft') || ''; $('bKind').value = store('bKind') || 'sail';
 $('bKind').onchange = () => store('bKind', $('bKind').value);
