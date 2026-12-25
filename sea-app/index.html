@@ -872,6 +872,11 @@ html.night #tabs button svg{stroke:currentColor}
 .styleTiles button[aria-pressed=true] img{box-shadow:0 0 0 2px var(--sig)}
 .styleTiles button:focus-visible{outline:none}.styleTiles button:focus-visible img{box-shadow:0 0 0 2px var(--sig),0 0 0 4px rgba(255,106,26,.35)}
 html.night .styleTiles img{filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-42deg) brightness(.7)}
+
+/* (1.133.0) 3D map: the flat wind and tide drawings and their keys are hidden (the boat, track and measure canvas stays) */
+.rail .d3t{font:700 14px/1 var(--num);letter-spacing:.02em;color:var(--ink)}
+.rail #d3Btn[aria-pressed=true] .d3t{color:var(--sig)}
+body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 </style>
 </head>
 <body>
@@ -1152,6 +1157,7 @@ html.night .styleTiles img{filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-
       <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
       <button id="measBtn" aria-label="Measure distance" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
       <button id="locBtn" aria-label="Show my location"><svg viewBox="0 0 24 24"><path d="M21 3 3 10.5l7.5 3 3 7.5z"/></svg></button>
+      <button id="d3Btn" aria-label="3D map" aria-pressed="false"><span class="d3t">3D</span></button>
       <button id="layersBtn" aria-label="Map style and layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg></button>
       <button id="warnBtn" aria-label="Marine warnings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5M12 17.2v.3"/></svg></button>
     </div>
@@ -1239,6 +1245,7 @@ const TSTOPS_CB = [[0,[40,100,190]],[0.25,[110,175,225]],[0.5,[190,215,215]],[0.
 // (1.118.1) the wind shading (forecast and venue models) fades as you zoom right in, so the coast, moorings and marks still
 // show under it: full strength to zoom 12, half by zoom 15. The same over land and water.
 const shadeZoomK = () => { const z = map ? map.getZoom() : 10; return z <= 12 ? 1 : Math.max(.5, 1 - (z - 12) / 6); };
+let D3 = false;                                    // (1.133.0) the 3D map is on
 const SHADE_ZOOM = ['interpolate', ['linear'], ['zoom'], 12, 1, 15, .5];
 const TSHA = 190;                      // tide shading opacity out of 255 (125 until 1.68.0 looked washed out)
 let TSTOPS = store('cbColours') ? TSTOPS_CB : TSTOPS_STD;
@@ -1263,7 +1270,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.132.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.133.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2722,7 +2729,7 @@ function addWindLayer() {
 function tideLayer(show) {
   if (!map || !map.getStyle()) return;
   try {
-    if (!show || !tsh.width || !tsh.height) { if (map.getLayer('tideshade')) map.setLayoutProperty('tideshade', 'visibility', 'none'); return; }
+    if (!show || D3 || !tsh.width || !tsh.height) { if (map.getLayer('tideshade')) map.setLayoutProperty('tideshade', 'visibility', 'none'); return; }
     const co = [[0, 0], [W, 0], [W, H], [0, H]].map(q => { const l = map.unproject(q); return [l.lng, l.lat]; });
     let src = map.getSource('tideshade');
     if (!src) { map.addSource('tideshade', { type: 'canvas', canvas: tsh, animate: false, coordinates: co }); src = map.getSource('tideshade'); }
@@ -2753,7 +2760,7 @@ function makeMap() {
     a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); };
   map.once('load', attrib); map.once('idle', attrib);
   map.touchZoomRotate.disableRotation();
-  map.on('style.load', () => { WMgen++; noRoadNumbers(); NAMES_HID = new Set(); placeNames(); satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); plMap(); });
+  map.on('style.load', () => { WMgen++; noRoadNumbers(); NAMES_HID = new Set(); placeNames(); satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); plMap(); if (D3) d3Apply(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
   map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; WARM = 1; OF.clear = 1; });
@@ -2950,6 +2957,7 @@ function windFade() { if ((windFade.n = (windFade.n || 0) + 1) % 2) return;
   px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
 let WARM = 0;
 function step() {
+  if (D3) { requestAnimationFrame(step); return; }          // (1.133.0) 3D: the flat wind and tide layers are hidden, so nothing to move
   const venueFlow = $('lFlow').checked && W && P.length && map && NORUN == null;
   const reps = WARM && map && !map.isMoving() ? 28 : 1; if (reps > 1) WARM = 0;
   for (let r = 0; r < reps; r++) {
@@ -3133,7 +3141,7 @@ const osh = document.createElement('canvas'), oshx = osh.getContext('2d'), om = 
 function oceanLayer(show) {
   if (!map || !map.getStyle()) return;
   try {
-    if (!show || !osh.width || !osh.height) { if (map.getLayer('oceanshade')) map.setLayoutProperty('oceanshade', 'visibility', 'none'); return; }
+    if (!show || D3 || !osh.width || !osh.height) { if (map.getLayer('oceanshade')) map.setLayoutProperty('oceanshade', 'visibility', 'none'); return; }
     const co = [[0, 0], [W, 0], [W, H], [0, H]].map(q => { const l = map.unproject(q); return [l.lng, l.lat]; });
     let src = map.getSource('oceanshade');
     if (!src) { map.addSource('oceanshade', { type: 'canvas', canvas: osh, animate: false, coordinates: co }); src = map.getSource('oceanshade'); }
@@ -4240,6 +4248,36 @@ wLoad(); setInterval(wLoad, 5 * 60e3); setInterval(wBtn, 60e3); document.addEven
 $('lNames').checked = store('names') !== false;
 $('lNames').onchange = () => { store('names', $('lNames').checked); if (map) placeNames(); };
 $('lSea').onchange = () => { if (map.getLayer('seamark')) map.setLayoutProperty('seamark', 'visibility', $('lSea').checked ? 'visible' : 'none'); };
+
+// (1.133.0) 3D map (base account): tilts the map and raises the land, like Google Maps. The wind and tide layers are
+// drawn flat for a straight-down view, so in 3D they are hidden (the map, places, sea marks, charts, your boat and track
+// stay); back to flat brings them back. Off each time the app opens. Two fingers tilt and turn the map while in 3D.
+const D3LAYERS = ['windshade', 'windshade1', 'oceanshade', 'tideshade'];
+function d3Apply() {
+  if (!map || !map.isStyleLoaded()) return;                 // the style's 'style.load' calls this again once it is in
+  try {
+  if (!map.getSource('dem3d')) map.addSource('dem3d', { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 12,
+    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] });
+  map.setTerrain({ source: 'dem3d', exaggeration: 1.5 });
+  for (const id of D3LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
+  } catch (e) { console.warn('3D map', e); }
+}
+function set3D(on) {
+  if (!map || on === D3) return;
+  D3 = on; $('d3Btn').setAttribute('aria-pressed', on); document.body.classList.toggle('d3', on);
+  if (on) {
+    map.setMaxPitch(70); map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); map.touchPitch.enable();
+    d3Apply(); map.easeTo({ pitch: 60, duration: 900 });
+    toast('3D map: wind and tide layers are hidden. Two fingers tilt and turn the map.');
+  } else {
+    try { map.setTerrain(null); } catch (e) {}
+    if (map.isStyleLoaded()) for (const id of ['windshade', 'windshade1']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible');   // the tide and ocean shading come back with the redraw below, if they are on
+    map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.touchPitch.disable();
+    map.easeTo({ pitch: 0, bearing: 0, duration: 700 });
+    map.once('moveend', () => { map.setMaxPitch(0); WARM = 1; paintField(); draw(); });
+  }
+}
+$('d3Btn').onclick = () => set3D(!D3);
 // night mode
 function setNight(on) {
   const changed = on !== NIGHT; NIGHT = on;
