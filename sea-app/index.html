@@ -149,7 +149,7 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .tile.start{container-type:inline-size}@container (max-width:150px){.tLaps{top:5px;bottom:auto;left:9px;right:auto;align-items:flex-start}.tLaps li:not(:first-child){display:none}.tLaps li{font-size:12px;line-height:1.2}.tile.start.hasLaps>b{visibility:hidden}}.tile.start.live span{color:var(--sig)}
 .rail{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .rail button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(11,15,19,.86);cursor:pointer;display:grid;place-items:center}
-/* the map credits (i), moved into the button column under night mode: small, and opens to the left only when tapped */
+/* the map credits (i), moved into the button column under the warnings button: small, and opens to the left only when tapped */
 .rail .maplibregl-ctrl-attrib{position:relative;align-self:center;margin:2px 0 0;padding:0;min-height:0;background:none!important;box-shadow:none}
 .rail .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button{display:block;position:static;width:24px;height:24px;border-radius:50%;border:0;background-color:rgba(255,255,255,.88)}
 .rail .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner{display:none}
@@ -524,7 +524,7 @@ details.info>summary::before{content:'i';display:grid;place-items:center;width:1
 details.info[open]>summary{color:var(--ink);border-color:var(--sig)}
 details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2px}
 
-/* the instrument strip (SOG, COG, wind, set and drift, start timer) opens and closes from the button in the top-right corner */
+/* the instrument strip (SOG, COG, tide against your course, timer; one row since 1.130.0) opens and closes from the button in the top-right corner */
 .inst[hidden]{display:none}
 .instBtn{position:absolute;right:10px;top:10px;width:44px;height:var(--ibh,44px);border-radius:10px;cursor:pointer;display:grid;place-items:center;z-index:3;
   border:1px solid rgba(255,255,255,.14);background:rgba(11,15,19,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
@@ -854,7 +854,7 @@ html.night #tabs button svg{stroke:currentColor}
 @container (max-width:150px){.inst .tLaps{top:3px}.inst .tLaps li{font-size:10px;line-height:1}}
 .instBtn{height:44px}
 @media (max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
-  .inst{gap:5px}.inst .tile{padding:3px 7px}
+  .inst{gap:5px}.inst .tile{padding:3px 7px}.inst .tile b{letter-spacing:.02em}   /* (1.131.1) 'TIDE vs COG' clear of the tile's edge */
   .inst .tile span{font-size:17px}.inst .tile span small{font-size:9.5px;margin-left:1px}
   .inst .tile.rel span svg{width:13px;height:13px;margin-right:1px}
   .tile.rel .ang{display:none}
@@ -1255,7 +1255,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.131.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.131.1', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3399,7 +3399,7 @@ function wMarkSeen() { const ws = wMine().map(o => o.w); if (!ws.length) return;
   const rank = Math.max(old ? old.rank : 0, ...ws.map(w => w.rank || 0)),
     until = Math.max(old ? old.until : 0, ...ws.map(w => w.t1 === Infinity ? Date.now() + 7 * 864e5 : w.t1));
   store('wSeenTop', { rank, until }); }
-// the warnings button under night mode: in the warning's colour when there's one for your map area or within WKM of you,
+// the warnings button at the bottom of the map buttons: in the warning's colour when there's one for your map area or within WKM of you,
 // flashing until you've opened the panel to see it, then solid until a warning goes up a category (1.119.0)
 function wBtn() {
   const el = $('warnBtn'); if (!el) return; const ws = wMine().map(o => o.w), w = ws.reduce((m, x) => !m || x.rank > m.rank ? x : m, null);
@@ -3519,7 +3519,7 @@ function wLegend() {
     + `<div class="wkeyR dash" style="--wc:#9aa4ad"><i></i><b>Dashed edge</b><span>starts later</span></div></div>`;   // (1.106.3) examples, drawn like the rows above
 }
 // ---- Measure distance (1.107.0, base account; 1.108.0 editing, draft line, magnetic bearings, times) ----
-// The ruler button above the track button. Tap the map to place points; a draft line runs from the last point to the
+// The ruler button at the top of the map buttons. Tap the map to place points; a draft line runs from the last point to the
 // pointer (on a touch screen, to the finger while it's down) so you can see where the next leg will go. Tap the last
 // point again to finish the line (tap it once more to carry on). Drag any point to move it, tap a point to delete it,
 // tap or drag the small circle in the middle of a leg to add a point there. Undo steps back through every change.
@@ -4396,7 +4396,7 @@ $('locBtn').onclick = () => {
   if (!navigator.geolocation) { toast('This browser has no location access.'); return; }
   if (HERE) centreOn(HERE, 500);                                          // go to the last known spot straight away, then to the fresh one
   navigator.geolocation.getCurrentPosition(p => { HERE = [p.coords.longitude, p.coords.latitude]; VIEWED = true; centreOn(HERE, 500); draw(); },
-    () => toast('Your location is not available. Check that location is allowed for this site.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }); };
+    () => { if (!HERE) toast('Your location is not available. Check that location is allowed for this site.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }); };
 // boat
 $('bName').value = store('bName') || ''; $('bDraft').value = store('bDraft') || ''; $('bKind').value = store('bKind') || 'sail';
 $('bKind').onchange = () => store('bKind', $('bKind').value);
