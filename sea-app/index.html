@@ -796,6 +796,49 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   html.night .ltab{background:rgba(10,0,0,.8)}
 }
 @media (prefers-reduced-motion:reduce){#colL,#colM,.ltab,.ltab svg{transition:none!important}}
+/* (1.129.0) refined controls: the map buttons as one see-through stack, icon tabs on phones, calmer panel headings,
+   switches in Places and Layers, segmented forecast picker. Same on tablets held sideways and computers */
+.rail{gap:0;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.rail button{border:0;border-radius:0;background:rgba(19,26,33,.66);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+.rail button+button{box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+.rail>button:first-child{border-radius:14px 14px 0 0}#warnBtn{border-radius:0 0 14px 14px}
+.rail button[aria-pressed=true],.rail button[aria-expanded=true],.instBtn[aria-expanded=true]{background:rgba(255,106,26,.2)}
+#warnBtn.has{background:color-mix(in srgb,var(--wc) 18%,rgba(19,26,33,.66))}
+.rail .maplibregl-ctrl-attrib{margin-top:10px}
+.menuBtn,.instBtn{border:0;border-radius:14px;background:rgba(19,26,33,.66);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+@media (max-width:900px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px), (min-width:901px) and (orientation:landscape) and (min-height:501px){#fitBtn{border-radius:14px 14px 0 0}}
+#tabs svg{display:none}
+.tp .lbl,.tp .svH,.tp .plLay,.tp .mcTitle{font:600 15px var(--txt);letter-spacing:0;color:var(--ink)}
+.tp .lbl span{font:400 12.5px var(--txt);letter-spacing:0}
+.tp .plReg{font:600 12.5px var(--txt);letter-spacing:0;color:var(--mute)}
+.lbl,.lpop .lbl,.svH{font-family:var(--txt);letter-spacing:0}
+.tp .plGrpD>summary.plLay{font-size:15px;min-height:48px}
+.plSoon{display:flex;flex-direction:column;gap:2px;padding:12px 2px 4px;border-top:1px solid var(--line);font:600 15px var(--txt)}
+.plSoon span{font:400 13px var(--txt);color:var(--mute)}
+.tog input{width:46px;height:28px;border-radius:14px;background:#33404c}
+.tog input::after{top:3px;left:3px;width:22px;height:22px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s cubic-bezier(.3,.7,.4,1)}
+.tog input:checked{background:var(--sig)}.tog input:checked::after{transform:translateX(18px);background:#fff}
+.tp .tog input{width:40px;height:24px;border-radius:12px}.tp .tog input::after{width:18px;height:18px}.tp .tog input:checked::after{transform:translateX(16px)}
+.tp .plGrpD>summary .plTick{appearance:none;-webkit-appearance:none;width:40px;height:24px;border-radius:12px;background:#33404c;position:relative;order:5;margin:0 0 0 8px}
+.tp .plGrpD>summary .plTick::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s cubic-bezier(.3,.7,.4,1)}
+.tp .plGrpD>summary .plTick:checked{background:var(--sig)}.tp .plGrpD>summary .plTick:checked::after{transform:translateX(16px)}
+.plGrpD>summary .plCnt{order:4}.plGrpD>summary::after{order:6}
+.seg button[aria-pressed=true]{box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.seg.pills button[aria-pressed=true]{color:var(--sig)}
+.fcSeg{margin-bottom:2px}
+@media (prefers-reduced-motion:reduce){.tog input::after,.plTick::after{transition:none!important}}
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
+  #tabs{border:0;border-radius:18px;padding:3px;background:rgba(19,26,33,.8);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  #tabs button{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11.5px var(--txt);letter-spacing:.01em;color:var(--mute);border-radius:14px;padding:4px 2px}
+  #tabs button svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body.sheet #tabs button[aria-pressed=true]{color:var(--sig);background:rgba(255,106,26,.12);box-shadow:none}
+  #colM,.panels{bottom:calc(var(--tb) + 64px)}
+}
+html.night #tabs button svg{stroke:currentColor}
+/* the warning button inside the stack flashes its own background, with no glow spilling over the buttons beside it */
+#warnBtn.near{animation-name:wflash2}
+@keyframes wflash2{0%,100%{background-color:rgba(19,26,33,.66)}50%{background-color:color-mix(in srgb,var(--wc) 55%,rgba(19,26,33,.66))}}
+@media (prefers-reduced-motion:reduce){#warnBtn.near{box-shadow:inset 0 0 0 2px var(--wc)}}
 </style>
 </head>
 <body>
@@ -889,7 +932,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
           <p class="note ok" id="aOk" role="status" hidden></p>
         </div>
         <div id="testBox" hidden>
-          <div class="lbl" style="margin-top:14px">TEST LOGIN <span>staff only</span></div>
+          <div class="lbl" style="margin-top:14px">Test login <span>staff only</span></div>
           <select id="profile" class="sel" aria-label="Test login"></select>
         </div>
 </dialog>
@@ -903,11 +946,11 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <label class="chk" id="obNewsL"><input type="checkbox" id="obNews"><span>Send me Nornir news and updates (optional)</span></label>
     </div>
     <p class="note" id="obLead" style="margin-top:0">Optional, and it helps us make Nornir Sea better for you. You can change it any time under Account.</p>
-    <div class="lbl">HOME WATERS</div>
+    <div class="lbl">Home waters</div>
     <select class="sel" id="obHome" aria-label="Home waters"><option value="">Choose…</option><option>Tasmania</option><option>Victoria</option><option>New South Wales</option><option>Queensland</option><option>South Australia</option><option>Western Australia</option><option>Northern Territory</option><option>New Zealand North Island</option><option>New Zealand South Island</option><option>Somewhere else</option></select>
-    <div class="lbl">YOU SAIL MOSTLY</div>
+    <div class="lbl">You sail mostly</div>
     <div class="seg" id="obStyle"><button type="button" data-v="racing" aria-pressed="false">Racing</button><button type="button" data-v="cruising" aria-pressed="false">Cruising</button><button type="button" data-v="both" aria-pressed="false">Both</button></div>
-    <div class="lbl">HOW DID YOU HEAR ABOUT NORNIR?</div>
+    <div class="lbl">How did you hear about Nornir?</div>
     <select class="sel" id="obHeard" aria-label="How did you hear about Nornir"><option value="">Choose…</option><option>A friend</option><option>My sailing club</option><option>Social media</option><option>Search</option><option>Something else</option></select>
     <div class="row2"><button class="btn on" id="obSave" type="submit">Save</button><button class="btn" id="obSkip" type="button">Skip for now</button></div>
     <p class="note bad" id="obErr" role="alert" hidden></p>
@@ -919,19 +962,19 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <button class="acctBtn out" id="acctBtn" type="button" aria-haspopup="dialog" aria-controls="acctDlg"><i aria-hidden="true">?</i><span>Sign in</span></button>
       <button class="tlMenu" id="tlMenu" type="button" aria-haspopup="dialog" aria-controls="tlDlg" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="sub">Venue wind models, tides and currents for sailors, on the water and ahead of the race.</div></div>
-    <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true">Wind</button><button data-t="pTide" aria-pressed="false">Sea</button><button data-t="pBoat" aria-pressed="false">Boat</button><button data-t="pPlaces" aria-pressed="false">Places</button><button data-t="pSaved" aria-pressed="false">Saved</button></div>
+    <div class="seg tabs" id="tabs"><button data-t="pWind" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg><span>Wind</span></button><button data-t="pTide" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg><span>Sea</span></button><button data-t="pBoat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M12 4l7 11h-7M4 18h16l-2 3H6z"/></svg><span>Boat</span></button><button data-t="pPlaces" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 0 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Places</span></button><button data-t="pSaved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Saved</span></button></div>
     <div class="panels">
       <button class="grab" type="button" aria-label="Close"><i></i></button>
       <section class="card show tp" id="pWind">
-        <div class="lbl">SELECT MODEL</div>
+        <div class="lbl">Model</div>
         <select id="venueSel" class="sel" aria-label="Select model" hidden></select>
         <!-- the model picker: a list (not the phone's own picker) so venues you don't have can carry a Buy button -->
         <div class="vpick"><button class="sel vpBtn" id="venuePick" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="venueList"></button>
           <div class="vlist" id="venueList" role="listbox" aria-label="Select model" hidden></div></div>
         <p class="src" id="vpNote" role="status" style="margin:6px 0 0" hidden></p>
         <div class="fcCtl">
-          <div class="lbl">SELECT FORECAST<i id="fcPlace2" hidden></i></div>
-          <select id="fcModel" class="sel" aria-label="Select forecast"></select>
+          <div class="lbl">Forecast<i id="fcPlace2" hidden></i></div>
+          <select id="fcModel" class="sel" aria-label="Select forecast" style="display:none"></select><div class="seg fcSeg" id="fcSeg" role="group" aria-label="Forecast"><button type="button" data-m="ecmwf">ECMWF</button><button type="button" data-m="gfs">GFS</button><button type="button" data-m="gem">GEM</button></div>
           <div class="src" id="fcSrc" style="margin:4px 0 0" hidden></div>   <!-- only when offline, old or unavailable -->
           <div class="src" id="fcWhere" hidden><span id="fcWhereT" hidden></span><button class="lnk" id="fcHome" type="button">Follow my boat</button></div>
           <!-- the wind at the selected time beside the time itself, then the graph straight under them -->
@@ -950,18 +993,18 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <p class="src" id="fwNote" style="margin:6px 0 0" hidden></p>
         <div id="windVenue">
         <div class="mcGrid">
-          <div class="mcL"><div class="lbl">WIND HEIGHT</div>
+          <div class="mcL"><div class="lbl">Wind height</div>
             <div class="seg pills hVert" id="hts"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
             <div class="src">above the water or ground</div></div>
-          <div class="mcR"><div class="lbl">WIND DIRECTION</div>
+          <div class="mcR"><div class="lbl">Wind direction</div>
             <div class="dirDial" id="dirDial" role="slider" tabindex="0" aria-label="Wind direction in degrees (where the wind comes from): drag round the circle or use the arrow keys" aria-valuemin="0" aria-valuemax="359"><svg viewBox="-56 -56 112 112" aria-hidden="true"><circle class="dRing" r="42"/><g id="dTicks"></g><g id="dCases"></g><g id="dHand"><line class="dArr" x1="0" y1="-42" x2="0" y2="-26"/><path class="dArr" d="M-5 -32 0 -26 5 -32"/><circle class="dKnob" cy="-42" r="7"/></g></svg><div class="dirVal" id="dirv">–</div></div><input type="range" id="mdir" min="0" max="359" step="1" value="292" hidden aria-hidden="true" tabindex="-1">
             <div class="src" id="caseNote"></div></div>
         </div>
         <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
         <label class="tog">Model follows forecast<input type="checkbox" id="follow"></label>
-        <div id="followSrc" hidden><div class="lbl">FOLLOW THE FORECAST AT</div><div class="seg pills" id="fSrc"><button type="button" data-s="boat" aria-pressed="false">My boat</button><button type="button" data-s="home" aria-pressed="false">Hobart</button><button type="button" data-s="obs" aria-pressed="false" hidden>Station</button></div>
+        <div id="followSrc" hidden><div class="lbl">Follow the forecast at</div><div class="seg pills" id="fSrc"><button type="button" data-s="boat" aria-pressed="false">My boat</button><button type="button" data-s="home" aria-pressed="false">Hobart</button><button type="button" data-s="obs" aria-pressed="false" hidden>Station</button></div>
         <p class="src" id="fSrcNote" style="margin:4px 0 0"></p></div>
-        <div class="lbl" id="refLbl">WIND SPEED <span>inflow wind, 10 m</span></div>
+        <div class="lbl" id="refLbl">Wind speed <span>inflow wind, 10 m</span></div>
         <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Inflow wind in knots"></div>
         <p class="note" id="localNote" hidden></p>
         <div id="obsBox" hidden><label class="tog">Follow a weather station<select id="obsSel" aria-label="Weather station to follow"><option value="">Off</option></select></label>
@@ -976,12 +1019,12 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <section class="card show tp" id="pTide">
         <div class="seg seaTabs" id="seaTabs" role="tablist" aria-label="Sea"><button type="button" data-p="seaTide" aria-pressed="true">Tide</button><button type="button" data-p="seaWaves" aria-pressed="false">Waves</button><button type="button" data-p="seaCur" aria-pressed="false">Currents</button></div>
         <div class="seaPane" id="seaTide">
-        <div class="lbl">SELECT TIDE MODEL</div>
+        <div class="lbl">Tide model</div>
         <select id="tModel" class="sel" aria-label="Tidal current model">
           <option value="sb">Storm Bay · 150–450 m</option>
           <option value="tas">TAS statewide · about 2 km</option>
         </select>
-        <div class="lbl"><b style="font-weight:inherit">TIDE<i id="tidePlace" style="font-style:normal"></i></b> <span id="tideWhen"></span></div>
+        <div class="lbl"><b style="font-weight:inherit">Tide<i id="tidePlace" style="font-style:normal"></i></b> <span id="tideWhen"></span></div>
         <div class="src" id="tideWhere" hidden><span id="tideWhereT"></span></div>
         <div class="row tdTop"><div class="big" id="tideH">–<small>m</small></div><div><div id="tideTrend"></div><div class="src" id="tideNext"></div></div></div>
         <svg id="tideCurve" viewBox="0 0 270 70" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
@@ -996,7 +1039,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         </details>
         </div>
         <div class="seaPane" id="seaWaves" hidden>
-        <div class="lbl"><b style="font-weight:inherit">WAVES · <i id="wvPlace" style="font-style:normal">HOBART</i></b> <span id="wvWhen"></span></div>
+        <div class="lbl"><b style="font-weight:inherit">Waves · <i id="wvPlace" style="font-style:normal">Hobart</i></b> <span id="wvWhen"></span></div>
         <div id="wvNone" class="src" hidden>No wave forecast for this spot and time.</div>
         <div id="wvNow">
         <div class="row tdTop"><div class="big" id="wvBig">–<small>m</small></div><div><div id="wvFrom"></div><div class="src" id="wvPer"></div></div></div>
@@ -1010,7 +1053,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         <p class="src" style="margin:4px 0 0">Tap the water for the waves and swell there. The forecast graph and cards show them too (Open-Meteo).</p>
         </div>
         <div class="seaPane" id="seaCur" hidden>
-        <div class="lbl">OCEAN CURRENTS</div>
+        <div class="lbl">Ocean currents</div>
         <div class="cuHere" id="cuHere" hidden></div>
         <div id="cuCtl"><div class="seg pills" style="margin-top:6px"><button data-k="lCFlow">Flow</button><button data-k="lCShade">Shade</button></div>
         <div class="pkey"><div>Ocean current, knots</div><div class="ramp" id="curamp"></div><div class="ticks" id="cuticks"></div></div></div>
@@ -1018,19 +1061,19 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
         </div>
       </section>
       <section class="card tp" id="pPlaces">
-        <div class="lbl">PLACES</div>
+        <div class="lbl">Places</div>
         <div id="plList"></div>
         <p class="note" id="plFoot">Mooring details are from Marine and Safety Tasmania (MAST). Notes come from other sailors and are not checked by Nornir or MAST: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p>
       </section>
       <section class="card tp" id="pSaved">
-        <div class="lbl">SAVED</div>
+        <div class="lbl">Saved</div>
         <div class="seg" id="svTabs" role="tablist"><button type="button" data-s="svpTracks" aria-pressed="true">Tracks</button><button type="button" data-s="svpWpts" aria-pressed="false">Waypoints</button><button type="button" data-s="svpCharts" aria-pressed="false" aria-label="Offline charts">Charts</button></div>
         <div class="svPane" id="svpTracks"><div id="svTracks"><p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p></div></div>
         <div class="svPane" id="svpWpts" hidden><p class="note" style="margin-top:0">Your saved waypoints will show here.</p></div>
-        <div class="svPane" id="svpCharts" hidden><div class="svH">OFFLINE CHARTS</div><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div>
+        <div class="svPane" id="svpCharts" hidden><div class="svH">Offline charts</div><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div>
       </section>
       <section class="card show tp" id="pBoat">
-        <div class="lbl">BOAT</div>
+        <div class="lbl">Boat</div>
         <div class="field"><span>Boat</span><input id="bName" placeholder="Boat name" aria-label="Boat name"></div>
         <div class="field"><span>Length (m)</span><input id="bLen" inputmode="decimal" placeholder="9.1" aria-label="Boat length overall in metres"></div>
         <div class="field"><span>Type</span><select class="sel" id="bKind" aria-label="Sail or motor"><option value="sail">Sail (SV)</option><option value="motor">Motor (MV)</option></select></div>
@@ -1083,9 +1126,9 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <button id="warnBtn" aria-label="Marine warnings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5M12 17.2v.3"/></svg></button>
     </div>
     <div class="lpop" id="lpop" hidden>
-      <div class="lbl">MAP</div>
+      <div class="lbl">Map</div>
       <div class="seg" id="styles"><button data-s="positron">Light</button><button data-s="dark">Dark</button><button data-s="satellite">Satellite</button></div>
-      <div class="lbl" style="margin-top:12px">LAYERS</div>
+      <div class="lbl" style="margin-top:12px">Layers</div>
       <div hidden><input type="checkbox" id="lColour"><input type="checkbox" id="lFlow"><input type="checkbox" id="lArrows"><input type="checkbox" id="lTide"><input type="checkbox" id="lTFlow"><input type="checkbox" id="lTShade"><input type="checkbox" id="lDrift"><input type="checkbox" id="lWShade"><input type="checkbox" id="lWArr"><input type="checkbox" id="lCShade"><input type="checkbox" id="lCArr"><input type="checkbox" id="lCFlow"><input type="checkbox" id="lWFlow"></div>
       <label class="tog">Terrain shading<input type="checkbox" id="lShade" checked></label>
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
@@ -1096,7 +1139,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
       <p class="src" style="margin:2px 0 0">From LINZ chart data. Not for navigation.</p>
     </div>
     <div class="lpop" id="wpop" hidden>
-      <div class="lbl">MARINE WARNINGS</div>
+      <div class="lbl">Marine warnings</div>
       <label class="tog">Show warning zones on the map<input type="checkbox" id="lWarn" checked></label>
       <div id="wList"></div>
     </div>
@@ -1190,7 +1233,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.128.1', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.129.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1713,7 +1756,7 @@ function applyVenue() {                     // the Wind panel and title for the 
   $('venueLock').hidden = !!D || fcOnly;
   $('venueLockT').textContent = signedIn ? 'This wind model didn\'t load. Check your connection, or pick another model.' : 'Sign in or create a free account to use the wind models. Nornir Sea is in beta and accounts are free.';
   $('venueLockB').hidden = !!signedIn; $('venueLockB').onclick = () => openAcct();
-  $('refLbl').innerHTML = D?.wf ? (D.wf.anchor ? `WIND SPEED <span>on ${D.wf.anchor.label}, 10 m</span>` : 'WIND SPEED <span>inflow wind, 10 m</span>') : REF0;
+  $('refLbl').innerHTML = D?.wf ? (D.wf.anchor ? `Wind speed <span>on ${D.wf.anchor.label}, 10 m</span>` : 'Wind speed <span>inflow wind, 10 m</span>') : REF0;
   $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : fcOnly ? 'Worldwide forecast wind' : 'Sailing wind';
   $('brandCredit').innerHTML = D && !D.wf ? CREDIT0 : (D?.wf ? 'Wind: Windfield model (PALM over Copernicus DEM, ESA WorldCover). ' : '')
     + 'Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred"></span>.';
@@ -3448,7 +3491,7 @@ function wList() {                   // the warnings panel: only your map area a
 // (1.106.0) the colour key: each warning and the average wind it's issued for (Bureau of Meteorology thresholds)
 function wLegend() {
   const r = [['strong', 'Strong', '26–33 kn'], ['gale', 'Gale', '34–47 kn'], ['storm', 'Storm Force', '48–63 kn'], ['hurricane', 'Hurricane', '64 kn and over']];
-  return '<div class="lbl" style="margin-top:12px">WARNING KEY <span>wind range</span></div><div class="wkeyL">'
+  return '<div class="lbl" style="margin-top:12px">Warning key <span>wind range</span></div><div class="wkeyL">'
     + r.map(([k, nm, kn]) => `<div class="wkeyR" style="--wc:${WRNLV[k][1]}"><i></i><b>${nm}</b><span>${kn}</span></div>`).join('')
     + `<div class="wkeyR" style="--wc:#9aa4ad;margin-top:6px"><i></i><b>Solid edge</b><span>in force</span></div>`
     + `<div class="wkeyR dash" style="--wc:#9aa4ad"><i></i><b>Dashed edge</b><span>starts later</span></div></div>`;   // (1.106.3) examples, drawn like the rows above
@@ -3734,7 +3777,7 @@ function seaWaves() {
   const hs = FC.all || FC.hours; let best = null, bd = Infinity;
   for (const h of hs) { const d = Math.abs(h.ms - S.t); if (h.wv && d < bd) { bd = d; best = h; } }
   const w = featOk('waves') && best && bd <= 2 * 3.6e6 ? best.wv : null, H = w ? wvField(S.t, x => x.h) : null;
-  $('wvPlace').textContent = $('fcPlace').textContent; $('wvWhen').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`;
+  $('wvPlace').textContent = $('fcPlace').textContent.replace(/^([A-Z])([A-Z ]+)$/, (m, a, b) => a + b.toLowerCase());   // (1.129.0) sentence case in the panel $('wvWhen').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`;
   $('wvNone').hidden = !!(w && H != null); $('wvNow').hidden = !$('wvNone').hidden; if (!$('wvNone').hidden) return;
   const dir = d => `${d3(Math.round(d))}° ${pt(d)}`, part = q => q && q[0] != null && q[0] >= .05;
   $('wvBig').innerHTML = `${H.toFixed(1)}<small>m</small>`;
@@ -4048,7 +4091,10 @@ function dialFx() {                          // card width (five across), and ea
     for (const b of hs.querySelectorAll('.hr')) { const q = b.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - cx); if (d < bd) { bd = d; best = b; } }
     if (best && r.width && +best.dataset.i !== S.sel) selectHour(+best.dataset.i, true); }, 160); }, {passive: true}); }
 $('fcModel').innerHTML = FMODELS.map(m => `<option value="${m[0]}">${m[2]}</option>`).join('');
-$('fcModel').onchange = () => { S.model = $('fcModel').value; store('model', S.model); renderHours();
+// (1.129.0) the forecast picker is three buttons; the hidden select stays the one source of the choice
+const fcSegSync = () => { for (const b of $('fcSeg').children) b.setAttribute('aria-pressed', b.dataset.m === $('fcModel').value); };
+for (const b of $('fcSeg').children) b.onclick = () => { if ($('fcModel').value !== b.dataset.m) { $('fcModel').value = b.dataset.m; $('fcModel').onchange(); } };
+$('fcModel').onchange = () => { fcSegSync(); S.model = $('fcModel').value; store('model', S.model); renderHours();
   let i = Math.max(0, S.sel); if ((FC.hours[i]?.[S.model] || {}).w == null) i = Math.max(0, FC.hours.findIndex(h => (h[S.model] || {}).w != null));
   selectHour(i, false); fwModel(); fwNote();
   const pg = document.getElementById('plFc'); if (pg && pg._p && pg.classList.contains('plGauge')) plFcCheck(pg._p, pg);   // (1.118.1) the open place card follows the forecast
@@ -4572,16 +4618,18 @@ function plRender() {
   if (!featOk('places')) { $('plList').innerHTML = '<p class="note">Places is part of the region pack: moorings, anchorages, barways, marinas, jetties and ramps, bunkering and clubs, with notes from other sailors.</p>'; plMap(); return; }
   const groups = Object.values(LAYER).map(l => ({ lay: l.id,
     ps: l.soon ? [] : PLACES.filter(p => p.layer === l.id).sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name)) }));
+  const soon = [];
   for (const g of groups) {
-    if (!g.ps.length) { html += `<div class="plGrpD plOff" aria-disabled="true"><div class="plLay"><input type="checkbox" class="plTick" disabled aria-label="${esc(LAYER[g.lay].name)}: coming soon"><i></i>${esc(LAYER[g.lay].name.toUpperCase())}<span class="plCnt">SOON</span></div></div>`; continue; }
+    if (!g.ps.length) { soon.push(LAYER[g.lay].name); continue; }   // (1.129.0) kinds not ready yet: one 'Coming soon' line at the end
     const open = PL.exp.has(g.lay) || g.ps.some(p => p.id === PL.open); let reg = '';
-    html += `<details class="plGrpD" data-g="${esc(g.lay)}"${open ? ' open' : ''}><summary class="plLay"><input type="checkbox" class="plTick" data-l="${esc(g.lay)}" aria-label="Show ${esc(LAYER[g.lay].name)} on the map"${PL.on.has(g.lay) ? ' checked' : ''}><img src="${LAYER[g.lay].icon}" alt="">${esc(LAYER[g.lay].name.toUpperCase())}<span class="plCnt">${g.ps.length}</span></summary>`;
+    html += `<details class="plGrpD" data-g="${esc(g.lay)}"${open ? ' open' : ''}><summary class="plLay"><input type="checkbox" class="plTick" data-l="${esc(g.lay)}" aria-label="Show ${esc(LAYER[g.lay].name)} on the map"${PL.on.has(g.lay) ? ' checked' : ''}><img src="${LAYER[g.lay].icon}" alt="">${esc(LAYER[g.lay].name)}<span class="plCnt">${g.ps.length}</span></summary>`;
     for (const p of g.ps) { const warn = plLenMsg(p);
-      if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg.toUpperCase())}</div>`; }
+      if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg)}</div>`; }
       const nc = PL.counts && PL.counts[p.id], chips = (p.layer === 'moor' ? `<span>${p.len} m</span><span>${p.wind} kn</span>` : '') + (nc ? `<span class="n">${IC.note}${nc}</span>` : '');
       html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(plNm(p))}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}<span class="plRowChips">${chips}</span></summary><div class="plBody"></div></details>`; }
     html += '</details>';
   }
+  if (soon.length) html += `<div class="plSoon"><b>Coming soon</b><span>${esc(soon.map((x, i) => i ? x.toLowerCase() : x).join(', '))}</span></div>`;
   $('plList').innerHTML = html; plCounts();
   for (const c of $('plList').querySelectorAll('.plTick')) {
     c.addEventListener('click', e => e.stopPropagation());          // the tick box doesn't open or close the list
@@ -4624,7 +4672,7 @@ const plTile = (k, v, em, cls) => `<div class="plTile${cls ? ' ' + cls : ''}"><b
 const plChip = (ic, t, bad) => `<span class="plChip${bad ? ' bad' : ''}">${IC[ic] || ''}${t}</span>`;
 const plActs = (p, extra) => `<div class="plActs">${extra || ''}<button type="button" class="plAct" data-a="map">${IC.map}Map</button><button type="button" class="plAct" data-a="fc">${IC.fc}Forecast</button><button type="button" class="plAct" data-a="note">${IC.pen}Note</button></div>`;
 const plInfo = html => `<details class="plInfo"><summary>ⓘ Sources and limits</summary><p class="plSrc">${html}</p></details>`;
-const plNotesBox = () => `<div class="plNotes"><div class="svH">NOTES FROM SAILORS</div><div class="plNList"></div></div>`;
+const plNotesBox = () => `<div class="plNotes"><div class="svH">Notes from sailors</div><div class="plNList"></div></div>`;
 function plClubBody(p, body) {
   const ph = (p.phone || [])[0];
   const extra = (ph ? `<a class="plAct call" href="${plTel(ph[1])}">${IC.call}Call</a>` : '') + (p.email ? `<a class="plAct" href="mailto:${esc(p.email)}">${IC.mail}Email</a>` : '')
@@ -4682,7 +4730,7 @@ function plBarBody(d) {
     + `<div class="plChips">${p.launch ? plChip('boat', 'Launch: ' + esc(p.launch)) : ''}${p.chart ? plChip('map', 'Chart ' + esc(p.chart)) : ''}${plChip('radio', 'VHF 16')}</div>`
     + `<div class="plPos">${plDM(p.ll)}${p.approx ? ` (to about ${p.approx} m)` : ''}</div>`
     + `<details class="plMore"><summary>About this bar <span class="lead">· Nornir and MAST</span></summary>`
-    + `<div class="svH">NORNIR NOTE</div><p class="plTxt">${esc(p.note)}</p>`
+    + `<div class="svH">Nornir note</div><p class="plTxt">${esc(p.note)}</p>`
     + `<div class="svH">MAST</div><p class="plTxt">${esc(p.mast)}${p.q ? ` <q>${esc(p.q)}</q> (${link(p.qSrc)})` : ''}</p>`
     + (p.local ? `<p class="plTxt">${esc(p.local)}</p>` : '') + `</details>`
     + `<details class="plMore"><summary>Before you cross <span class="lead">· MAST's advice in brief</span></summary><ul class="plRules">`
@@ -5431,7 +5479,7 @@ load().then(async () => {
     const g = GRANTS.find(g => (g.area === '*' || g.area === p.id) && (g.level === '*' || g.level === p.level));
     return `${p.name}: ${allowed(p) ? (g?.until ? 'included until ' + fmtUntil(g.until) : 'included') : g?.until ? 'access ended ' + fmtUntil(g.until) : NA.user() || PROFILE ? 'not in this plan' : 'free with an account during the beta'}`; }).join('<br>')
     + (ACC.offline ? '<br><span style="opacity:.75">Offline: using the access this device last saw.</span>' : '');
-  $('fcModel').value = S.model;
+  $('fcModel').value = S.model; fcSegSync();
   tabsInit(); setCase(S.cur, false); setKn(S.kn, false);
   for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
   if (!window.maplibregl) throw new Error('the map library did not load');
