@@ -105,6 +105,7 @@ jobs:
           PY
             fi
             python scripts/build_nested.py "$DIR" build
+            python scripts/static_check.py build || true      # diagnostics only: ranges, bad values, the ground at the open edges
           elif [ "$STAGES" = "2" ]; then             # warm-up run at 200 m, then the 100 m run started from it
             python scripts/build_region.py "$REGION" "$DIR" build/pre --scale "$SCALE" --stage pre $EXTRA "${VA[@]}"
             python scripts/build_region.py "$REGION" "$DIR" build/main --scale "$SCALE" --stage main $EXTRA "${VA[@]}"
