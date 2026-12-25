@@ -151,8 +151,10 @@ footer p{margin:6px 0}
   .stats{grid-template-columns:1fr 1fr}
   .row,.grid3,.plans{grid-template-columns:1fr}
   .row{gap:24px}.row.flip .pic{order:0}
-  .hero .bg{inset:0;opacity:.35}
-  .hero .bg::after{background:linear-gradient(0deg,var(--bg) 0%,rgba(11,15,19,.55) 60%,rgba(11,15,19,.3) 100%)}
+  /* phones and tablets: the wind-flow picture as a band across the top, fading into the page behind the heading */
+  .hero{--hb:min(80vw,440px,70vh);padding-top:calc(var(--hb) - 150px)}
+  .hero .bg{inset:0 0 auto 0;height:var(--hb);opacity:1;background:url(app/splash.jpg) center 40%/cover}
+  .hero .bg::after{background:linear-gradient(0deg,var(--bg) 0%,var(--bg) 6%,rgba(11,15,19,.72) 38%,rgba(11,15,19,.12) 72%,rgba(11,15,19,.25) 100%)}
   section{padding:64px 0}
   .final{padding:40px 22px}
 }
