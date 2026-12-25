@@ -799,13 +799,16 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 /* (1.129.0) refined controls: the map buttons as one see-through stack, icon tabs on phones, calmer panel headings,
    switches in Places and Layers, segmented forecast picker. Same on tablets held sideways and computers */
 .rail{gap:0;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.rail button{border:0;border-radius:0;background:rgba(19,26,33,.66);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+.rail button{position:relative;border:0;border-radius:0;background:rgba(19,26,33,.8);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
 .rail button+button{box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
 .rail>button:first-child{border-radius:14px 14px 0 0}#warnBtn{border-radius:0 0 14px 14px}
-.rail button[aria-pressed=true],.rail button[aria-expanded=true],.instBtn[aria-expanded=true]{background:rgba(255,106,26,.2)}
-#warnBtn.has{background:color-mix(in srgb,var(--wc) 18%,rgba(19,26,33,.66))}
+/* (1.129.1) a button that's on looks like the open tab in the bottom bar: an orange-tinted rounded patch inside it, orange icon */
+.rail button::before,.instBtn::before{content:"";position:absolute;inset:3px;border-radius:11px;background:transparent;pointer-events:none}
+.rail button[aria-pressed=true]::before,.rail button[aria-expanded=true]::before,.instBtn[aria-expanded=true]::before{background:rgba(255,106,26,.12)}
+.rail button svg,.instBtn svg{position:relative}
+#warnBtn.has{background:color-mix(in srgb,var(--wc) 18%,rgba(19,26,33,.8))}
 .rail .maplibregl-ctrl-attrib{margin-top:10px}
-.menuBtn,.instBtn{border:0;border-radius:14px;background:rgba(19,26,33,.66);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.menuBtn,.instBtn{border:0;border-radius:14px;background:rgba(19,26,33,.8);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 @media (max-width:900px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px), (min-width:901px) and (orientation:landscape) and (min-height:501px){#fitBtn{border-radius:14px 14px 0 0}}
 #tabs svg{display:none}
 .tp .lbl,.tp .svH,.tp .plLay,.tp .mcTitle{font:600 15px var(--txt);letter-spacing:0;color:var(--ink)}
@@ -837,7 +840,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 html.night #tabs button svg{stroke:currentColor}
 /* the warning button inside the stack flashes its own background, with no glow spilling over the buttons beside it */
 #warnBtn.near{animation-name:wflash2}
-@keyframes wflash2{0%,100%{background-color:rgba(19,26,33,.66)}50%{background-color:color-mix(in srgb,var(--wc) 55%,rgba(19,26,33,.66))}}
+@keyframes wflash2{0%,100%{background-color:rgba(19,26,33,.8)}50%{background-color:color-mix(in srgb,var(--wc) 55%,rgba(19,26,33,.8))}}
 @media (prefers-reduced-motion:reduce){#warnBtn.near{box-shadow:inset 0 0 0 2px var(--wc)}}
 </style>
 </head>
@@ -1233,7 +1236,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.129.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.129.1', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
