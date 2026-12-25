@@ -842,6 +842,23 @@ html.night #tabs button svg{stroke:currentColor}
 #warnBtn.near{animation-name:wflash2}
 @keyframes wflash2{0%,100%{background-color:rgba(19,26,33,.8)}50%{background-color:color-mix(in srgb,var(--wc) 55%,rgba(19,26,33,.8))}}
 @media (prefers-reduced-motion:reduce){#warnBtn.near{box-shadow:inset 0 0 0 2px var(--wc)}}
+
+/* (1.130.0) the instruments: one row across the top on every screen (SOG, COG, tide against your course, timer), as tall as the map buttons and in the same glass */
+.inst{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:6px}
+.inst .tile,.inst .tile.cur{grid-column:auto;order:0}
+.inst .tile{height:44px;box-sizing:border-box;padding:3px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px;overflow:hidden;border:0;border-radius:14px;background:rgba(19,26,33,.8);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.inst .tile b{font:600 10px/1 var(--num);letter-spacing:.05em;white-space:nowrap}
+.inst .tile span{font-size:22px;line-height:1}.inst .tile span small{font-size:11px}
+.inst .tile.rel span svg{width:17px;height:17px;margin-right:3px}.inst .tile.rel span em{font-size:11px;margin-left:4px}
+.inst .tile.rel{container-type:inline-size}@container (max-width:120px){.tile.rel span em{display:none}}
+@container (max-width:150px){.inst .tLaps{top:3px}.inst .tLaps li{font-size:10px;line-height:1}}
+.instBtn{height:44px}
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
+  .inst{gap:5px}.inst .tile{padding:3px 7px}
+  .inst .tile span{font-size:17px}.inst .tile span small{font-size:9.5px;margin-left:1px}
+  .inst .tile.rel span svg{width:13px;height:13px;margin-right:1px}
+  .tile.rel .ang{display:none}
+}
 </style>
 </head>
 <body>
@@ -1104,11 +1121,10 @@ html.night #tabs button svg{stroke:currentColor}
   <div class="mapwrap" id="fig">
     <div id="map"></div><canvas class="ov" id="cf"></canvas><canvas class="ov" id="ct"></canvas><canvas class="ov" id="cc"></canvas><canvas class="ov" id="cp"></canvas><canvas class="ov" id="cw"></canvas><canvas class="ov" id="cs"></canvas>   <!-- (1.91.1) wind flow (cp) over the wave, tide and current streaks -->
     <button class="menuBtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <button class="instBtn" id="instBtn" aria-label="Sailing instruments: speed, course, set and drift, tide against your course, timer" aria-expanded="false" aria-controls="inst"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M6.5 20h11"/></svg></button>
+    <button class="instBtn" id="instBtn" aria-label="Sailing instruments: speed, course, tide against your course, timer" aria-expanded="false" aria-controls="inst"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M6.5 20h11"/></svg></button>
     <div class="inst" id="inst" hidden>
       <div class="tile"><b>SOG</b><span id="iSog">–</span></div>
       <div class="tile"><b>COG</b><span id="iCog">–</span></div>
-      <div class="tile cur"><b>SET / DRIFT</b><span id="iSet">–</span></div>
       <div class="tile cur rel"><b id="iRelL">TIDE vs COG</b><span id="iRel">–</span></div>
       <div class="tile start" id="iStartT" role="button" tabindex="0" aria-label="Timer: tap for the timer controls" aria-expanded="false" aria-controls="swPop"><b>TIMER</b><span id="iStart">0:00</span><ol class="tLaps" id="iLaps" aria-label="Laps" hidden></ol></div>
     </div>
@@ -1236,7 +1252,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.129.2', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.130.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3674,7 +3690,7 @@ function updateReadouts() {
     const ll = S.gps ? [S.gps.lon, S.gps.lat] : S.pll || [CAT.home.lon, CAT.home.lat], cur = currentLL(ll[0], ll[1], S.t), f = fcAt(S.sel);
     relTide(cur && cur.uv);
     if (cur) { const kt = Math.hypot(...cur.uv) * 1.944, set = (Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360;
-      $('iSet').innerHTML = `${d3(set)}<small>°</small> ${kt.toFixed(1)}<small>kn</small>`; } else $('iSet').textContent = '–';
+      }
     $('iSog').innerHTML = S.gps && S.gps.sog != null ? `${S.gps.sog.toFixed(1)}<small>kn</small>` : '–';
     $('iCog').innerHTML = S.gps && S.gps.cog != null ? `${d3(S.gps.cog)}<small>°</small>` : '–';
     if (S.pll) $('probe').innerHTML = cur ? `<b>${(Math.hypot(...cur.uv) * 1.944).toFixed(2)} kn</b> current to ${d3((Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360)}°<br><span style="color:var(--mute)">${cur.src === 'tas' ? 'statewide tidal model' : 'Storm Bay model'} · detailed wind here needs a venue pack</span>`
@@ -3685,7 +3701,7 @@ function updateReadouts() {
   const r = sample(...pnt);
   relTide(r && r.cur);
   if (r && r.cur) { const kt = Math.hypot(...r.cur) * 1.944, set = (Math.atan2(r.cur[0], r.cur[1]) * 180 / Math.PI + 360) % 360;
-    $('iSet').innerHTML = `${d3(set)}<small>°</small> ${kt.toFixed(1)}<small>kn</small>`; } else $('iSet').textContent = '–';
+    }
   $('iSog').innerHTML = S.gps && S.gps.sog != null ? `${S.gps.sog.toFixed(1)}<small>kn</small>` : '–';
   $('iCog').innerHTML = S.gps && S.gps.cog != null ? `${d3(S.gps.cog)}<small>°</small>` : '–';
   if (S.probe) { const q = sample(S.probe[0] + .5, S.probe[1] + .5);
@@ -4190,7 +4206,7 @@ function sizeInstBtn() {                       // the instruments button is as t
   const inst = $('inst'), was = inst.hidden; if (was) { inst.style.visibility = 'hidden'; inst.hidden = false; }
   const h = Math.round(inst.querySelector('.tile').getBoundingClientRect().height);
   if (was) { inst.hidden = true; inst.style.visibility = ''; }
-  if (h > 20) fig.style.setProperty('--ibh', h + 'px');
+  // (1.130.0) the tiles are now 44px, the same as the button: nothing to match
 }
 document.fonts?.ready.then(sizeInstBtn);                        // tile height settles once the fonts are in
 function setInst(open) { $('inst').hidden = !open; $('instBtn').setAttribute('aria-expanded', open); store('inst', open); mapPad(); }
