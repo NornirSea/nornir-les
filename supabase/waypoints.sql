@@ -15,9 +15,12 @@ create table if not exists public.waypoints (
   lat         double precision not null check (lat between -90 and 90),
   lon         double precision not null check (lon between -180 and 180),
   color       text not null default 'o' check (color ~ '^[a-z]$'),
+  symbol      text not null default 'dia' check (symbol ~ '^[a-z]{1,6}$'),   -- dia, cir, sq, tri, flag, anc, x, fish
   deleted     boolean not null default false,
   updated_at  timestamptz not null default now()
 );
+-- (27 Dec 2026) the symbol, for tables made before it
+alter table public.waypoints add column if not exists symbol text not null default 'dia' check (symbol ~ '^[a-z]{1,6}$');
 create index if not exists waypoints_user on public.waypoints (user_id, updated_at desc);
 
 alter table public.waypoints enable row level security;
