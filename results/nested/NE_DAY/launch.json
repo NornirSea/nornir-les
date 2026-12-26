@@ -1,0 +1,11 @@
+{
+ "key": "nested-ne_day-20261226-0200-51879730994",
+ "instance": "i-098154209e88fdb4b",
+ "type": "c6a.32xlarge",
+ "market": "spot",
+ "direction": "NE_DAY",
+ "region": "nested",
+ "scale": "1",
+ "started": "2026-12-26T02:00:13Z",
+ "github_run": "51879730994"
+}
