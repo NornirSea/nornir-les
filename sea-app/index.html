@@ -498,6 +498,21 @@ html.night .vbuy{color:#0a0101}html.night .vlist{background:#140404!important;bo
 .acctHead h2{margin:0;font:700 22px var(--num)}
 .acctX{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:none;color:var(--ink);font-size:15px;cursor:pointer}
 .acctX:hover,.acctX:focus-visible{border-color:var(--sig)}
+/* (1.137.0) staff Usage page */
+.useDlg{width:min(94vw,640px)}
+#useDays{display:flex;margin:4px 0 12px}#useDays button{flex:1}
+.useTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.useTiles div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.useTiles b{display:block;font:700 24px var(--num)}.useTiles span{font-size:12px;opacity:.75}
+.useBars{display:flex;align-items:flex-end;gap:4px;height:90px;margin:4px 0 2px}
+.useBars>span{flex:1;display:flex;align-items:flex-end;gap:1px;height:100%}
+.useBars i,.useBars em{flex:1;border-radius:3px 3px 0 0;min-height:2px;background:#4aa8ff}.useBars em{background:#9be36d}
+.useKey i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#4aa8ff;margin:0 3px 0 6px}.useKey i.g{background:#9be36d}
+.useAxis{display:flex;justify-content:space-between;font-size:11px;opacity:.7;margin-bottom:14px}
+.useDlg h3{font-size:14px;margin:14px 0 6px}
+.useT{width:100%;border-collapse:collapse;font-size:12.5px}.useT th{text-align:left;font-weight:600;opacity:.7;padding:4px 6px}
+.useT td{padding:5px 6px;border-top:1px solid var(--line);vertical-align:top}.useT td small{display:block;opacity:.65}
+.useT .n{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.useTiles{grid-template-columns:repeat(2,1fr)}.useT .hideS{display:none}}
 .tlMenu{display:none}
 .dmenu .ditem[hidden]{display:none}
 .instDlg{width:min(92vw,420px)}
@@ -1061,6 +1076,15 @@ body:not(.labs) #d3Btn{display:none!important}
           <label class="tog">Show features in testing<input type="checkbox" id="labsOn"></label>
           <p class="src" style="margin:2px 0 0">In testing now: 3D map. Beta users don't see these. Turn off to see the app as they do.</p>
         </div>
+        <div id="useBox" hidden>
+          <div class="lbl" style="margin-top:14px">Usage <span>staff only</span></div>
+          <button class="btn" id="useBtn" type="button" style="width:100%">See who's using Nornir Sea</button>
+        </div>
+</dialog>
+<dialog id="useDlg" class="acctDlg useDlg" aria-labelledby="useTitle">
+  <div class="acctHead"><h2 id="useTitle">Usage</h2><button class="acctX" id="useX" type="button" aria-label="Close">✕</button></div>
+  <div class="seg" id="useDays" role="group" aria-label="Period"><button type="button" data-d="7">7 days</button><button type="button" data-d="14" aria-pressed="true">14 days</button><button type="button" data-d="30">30 days</button><button type="button" data-d="90">90 days</button></div>
+  <div id="useBody"><p class="src">Loading…</p></div>
 </dialog>
 <dialog id="obDlg" class="acctDlg" aria-labelledby="obTitle">
   <div class="acctHead"><h2 id="obTitle">Tell us about your sailing</h2><button class="acctX" id="obX" type="button" aria-label="Close">✕</button></div>
@@ -1378,7 +1402,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.136.3', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.137.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1964,12 +1988,12 @@ function vpOpen(open) { const L = $('venueList'), sheet = open && matchMedia(SHE
 $('venuePick').onclick = () => vpOpen($('venueList').hidden);
 $('venueList').addEventListener('click', e => {
   const b = e.target.closest('.vbuy');
-  if (b) { vpOpen(false);
+  if (b) { vpOpen(false); logUse('buy', b.dataset.buy);
     // payments aren't switched on yet: signing up gives a free beta account; signed-in accounts are told buying opens soon
     if (typeof NA !== 'undefined' && NA.user()) { $('vpNote').textContent = 'Buying tuned venues opens soon.'; $('vpNote').hidden = false; setTimeout(() => { $('vpNote').hidden = true; }, 6000); } else openAcct();
     return; }
   const o = e.target.closest('.vopt'); if (!o || o.disabled) return;
-  vpOpen(false); if (o.dataset.v !== $('venueSel').value) { $('venueSel').value = o.dataset.v; vpRender(); switchVenue(o.dataset.v); } });
+  vpOpen(false); if (o.dataset.v !== $('venueSel').value) { $('venueSel').value = o.dataset.v; vpRender(); switchVenue(o.dataset.v); logUse('model', /^wf:/.test(o.dataset.v) ? 'windfield' : o.dataset.v); } });
 document.addEventListener('pointerdown', e => { if (!$('venueList').hidden && !e.target.closest('.vpick, #venueList')) vpOpen(false); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('venueList').hidden) { vpOpen(false); $('venuePick').focus(); } });
 function venueMenu() {                      // the Venue dropdown
@@ -3864,7 +3888,7 @@ function measDraw() {
     fx.lineWidth = 2 * r; fx.strokeStyle = i ? '#ff7a1a' : '#fff'; fx.stroke(); });
   fx.restore();
 }
-$('measBtn').onclick = e => { e.stopPropagation(); measSet(!MEAS.on); };
+$('measBtn').onclick = e => { e.stopPropagation(); measSet(!MEAS.on); if (MEAS.on) logUse('measure'); };
 $('measUndo').onclick = () => { const h = MEAS.hist.pop(); if (h) { MEAS.pts = h.pts; MEAS.open = h.open; } measText(); draw(); };
 $('measClr').onclick = () => { measKeep(); MEAS.pts = []; MEAS.open = true; measText(); draw(); };
 $('measDone').onclick = () => measSet(false);
@@ -4322,7 +4346,7 @@ $('fcModel').innerHTML = FMODELS.map(m => `<option value="${m[0]}">${m[2]}</opti
 // (1.129.0) the forecast picker is three buttons; the hidden select stays the one source of the choice
 const fcSegSync = () => { for (const b of $('fcSeg').children) b.setAttribute('aria-pressed', b.dataset.m === $('fcModel').value); $('fcPillT').textContent = fmName($('fcModel').value); wfShowUpd(); };
 for (const b of $('fcSeg').children) b.onclick = () => { if ($('fcModel').value !== b.dataset.m) { $('fcModel').value = b.dataset.m; $('fcModel').onchange(); } };
-$('fcModel').onchange = () => { fcSegSync(); S.model = $('fcModel').value; store('model', S.model); renderHours();
+$('fcModel').onchange = () => { fcSegSync(); S.model = $('fcModel').value; store('model', S.model); logUse('forecast', S.model); renderHours();
   let i = Math.max(0, S.sel); if ((FC.hours[i]?.[S.model] || {}).w == null) i = Math.max(0, FC.hours.findIndex(h => (h[S.model] || {}).w != null));
   selectHour(i, false); fwModel(); fwNote();
   const pg = document.getElementById('plFc'); if (pg && pg._p && pg.classList.contains('plGauge')) plFcCheck(pg._p, pg);   // (1.118.1) the open place card follows the forecast
@@ -4485,13 +4509,71 @@ function set3D(on) {
     map.once('moveend', () => { map.setMaxPitch(0); if (map.setVerticalFieldOfView) map.setVerticalFieldOfView(36.87); WARM = 1; paintField(); draw(); });
   }
 }
-$('d3Btn').onclick = () => set3D(!D3);
+$('d3Btn').onclick = () => { set3D(!D3); if (D3) logUse('d3'); };
 
 // Labs (1.134.0): the switch shows for staff only; in-testing features show when it's on
-function labsUI() { const on = labsOn(); document.body.classList.toggle('labs', on); $('labsBox').hidden = !isStaff(); $('labsOn').checked = on;
+function labsUI() { const on = labsOn(); document.body.classList.toggle('labs', on); $('labsBox').hidden = !isStaff(); $('useBox').hidden = !isStaff(); $('labsOn').checked = on;
   if (!on && D3) set3D(false); }
 $('labsOn').onchange = () => { store('labsOff', !$('labsOn').checked); labsUI(); };
 labsUI();
+
+// (1.137.0) Usage records: for signed-in accounts only (not test logins), a few moments - the app opened (once a day),
+// a wind model or forecast picked, tracking started, 3D, measuring, a place opened, a Buy button - with the time, the
+// app version and the kind of device. No locations or tracks. Kept on the device and sent in the background in small
+// batches, so nothing waits on it; if sending fails they wait for next time (at most 50, a week old). Accounts can
+// add their own records but can't read any back; staff see a summary on the Usage page (supabase/usage.sql).
+const useDev = () => { const c = matchMedia('(pointer:coarse)').matches, m = Math.min(screen.width, screen.height); return !c ? 'computer' : m < 600 ? 'phone' : 'tablet'; };
+const useUid = () => (typeof NA !== 'undefined' && NA.user() && !PROFILE) ? NA.user().id : null;
+let USE_T = null, USE_BUSY = false;
+function logUse(ev, detail) {
+  try { const uid = useUid(); if (!uid) return;
+    const q = store('useQ') || [];
+    q.push({ u: uid, event: ev, detail: detail == null || detail === '' ? null : String(detail).slice(0, 80), app_version: APP_VERSION, device: useDev(), at: new Date().toISOString() });
+    store('useQ', q.slice(-50)); clearTimeout(USE_T); USE_T = setTimeout(useFlush, 8000);
+  } catch (e) {} }
+function useOpen() {                                // once a day per account
+  const uid = useUid(); if (!uid) return; const k = uid + ' ' + new Date().toDateString();
+  if (store('useDay') !== k) { store('useDay', k); logUse('open'); } }
+async function useFlush() {
+  const uid = useUid(); if (USE_BUSY || !uid || !navigator.onLine) return;
+  const q = store('useQ') || []; if (!q.length) return;
+  const cut = Date.now() - 6 * 864e5, rows = q.filter(r => r.u === uid && Date.parse(r.at) > cut).map(({ u, ...r }) => r);
+  USE_BUSY = true;
+  try { if (rows.length) await NA.db('usage_events', { method: 'POST', body: rows, prefer: 'return=minimal' });
+    store('useQ', (store('useQ') || []).slice(q.length)); store('useFail', 0); }
+  catch (e) { const f = (store('useFail') || 0) + 1; store('useFail', f); if (f >= 5) { store('useQ', []); store('useFail', 0); } }   // a batch the database keeps refusing (a device clock far out, say) is let go
+  finally { USE_BUSY = false; } }
+setTimeout(() => { useOpen(); useFlush(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') useFlush(); else useOpen(); });
+
+// the staff Usage page
+let USE_DAYS = 14;
+const useAgo = t => { if (!t) return 'never'; const m = (Date.now() - Date.parse(t)) / 6e4;
+  return m < 2 ? 'just now' : m < 60 ? Math.round(m) + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : m < 2880 ? 'yesterday' : Math.round(m / 1440) + ' days ago'; };
+const USE_NAMES = { open: 'Opened the app', model: 'Picked a wind model', forecast: 'Picked a forecast', track: 'Started tracking', d3: '3D map', measure: 'Measured', place: 'Opened a place', buy: 'Tapped Buy' };
+async function useLoad() {
+  const B = $('useBody'); B.innerHTML = '<p class="src">Loading…</p>';
+  for (const b of $('useDays').children) b.setAttribute('aria-pressed', +b.dataset.d === USE_DAYS);
+  let j; try { j = await NA.db('rpc/usage_summary', { method: 'POST', body: { days: USE_DAYS } }); } catch (e) { B.innerHTML = `<p class="note bad">${esc(e.message)}</p>`; return; }
+  if (!j) { B.innerHTML = '<p class="note bad">This account can\u2019t see usage.</p>'; return; }
+  const dl = j.daily || [], mx = Math.max(1, ...dl.map(d => Math.max(d.active, d.signups)));
+  const dn = d => new Date(d + 'T00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  const users = j.users || [], seen = users.filter(u => u.last_seen);
+  B.innerHTML = `<div class="useTiles"><div><b>${j.accounts}</b><span>accounts</span></div><div><b>${j.new_7d}</b><span>new this week</span></div>
+      <div><b>${j.active_today}</b><span>used it today</span></div><div><b>${j.active_7d}</b><span>used it this week</span></div></div>
+    <h3>Each day <span class="src useKey"><i></i>used it<i class="g"></i>new accounts</span></h3>
+    <div class="useBars">${dl.map(d => `<span title="${dn(d.day)}: ${d.active} used it, ${d.signups} new"><i style="height:${d.active / mx * 100}%"></i><em style="height:${d.signups / mx * 100}%"></em></span>`).join('')}</div>
+    <div class="useAxis"><span>${dl.length ? dn(dl[0].day) : ''}</span><span>${dl.length ? dn(dl[dl.length - 1].day) : ''}</span></div>
+    <h3>What people did</h3>
+    ${(j.events || []).length ? `<table class="useT"><tr><th>Action</th><th class="n">Times</th><th class="n">People</th></tr>${j.events.map(e => `<tr><td>${esc(USE_NAMES[e.event] || e.event)}${e.detail ? `<small>${esc(e.detail)}</small>` : ''}</td><td class="n">${e.n}</td><td class="n">${e.users}</td></tr>`).join('')}</table>` : '<p class="src">Nothing recorded in this period yet. Records start from version 1.137.0.</p>'}
+    <h3>Accounts <span class="src">· ${seen.length} of ${users.length} seen since records began</span></h3>
+    <table class="useT"><tr><th>Account</th><th>Last used</th><th class="n">Days</th><th class="hideS">Device</th></tr>${users.map(u => `<tr><td>${esc(u.name || '')}<small>${esc(u.email || '')}</small></td>
+      <td>${u.last_seen ? useAgo(u.last_seen) : '<span class="src">not yet</span>'}<small>joined ${useAgo(u.created_at)}</small></td><td class="n">${u.days_active || 0}</td>
+      <td class="hideS">${esc(u.device || '')}${u.version ? `<small>${esc(u.version)}</small>` : ''}</td></tr>`).join('')}</table>`; }
+$('useBtn').onclick = () => { $('acctDlg').close(); $('useDlg').showModal(); useLoad(); };
+$('useX').onclick = () => $('useDlg').close();
+$('useDlg').addEventListener('click', e => { if (e.target === $('useDlg')) $('useDlg').close(); });
+for (const b of $('useDays').children) b.onclick = () => { USE_DAYS = +b.dataset.d; useLoad(); };
 // night mode
 function setNight(on) {
   const changed = on !== NIGHT; NIGHT = on;
@@ -4649,7 +4731,7 @@ $('gpsBtn').onclick = () => watch == null ? (gpsStart(), trkBack()) : askStop();
 // tracking keeps the boat in the middle of the screen itself (beside the panel column on wide screens), not shifted up by the cards or left by the buttons
 function followBoat(ms) { if (!S.gps || !map) return; const p = map.getPadding();
   map.easeTo({ center: [S.gps.lon, S.gps.lat], offset: [p.left ? 0 : ((p.right || 0) - (p.left || 0)) / 2, ((p.bottom || 0) - (p.top || 0)) / 2], duration: ms }); }
-$('trkTab').onclick = () => { if (watch == null) { gpsStart(); trkBack(); } else if (!S.follow_gps) trkBack(); else askStop(); };
+$('trkTab').onclick = () => { if (watch == null) { gpsStart(); trkBack(); logUse('track'); } else if (!S.follow_gps) trkBack(); else askStop(); };
 // (1.131.0) locate: puts where you are in the middle of the screen, once (tracking is the Track button in the bottom menu)
 function centreOn(ll, ms) { if (!map) return; const p = map.getPadding();
   map.easeTo({ center: ll, zoom: Math.max(map.getZoom(), 12), offset: [p.left ? 0 : ((p.right || 0) - (p.left || 0)) / 2, ((p.bottom || 0) - (p.top || 0)) / 2], duration: ms }); }
@@ -5342,7 +5424,7 @@ function plDeselect() {                      // nothing selected: no highlight o
   for (const o of $('plList').querySelectorAll('.plItem[open]')) o.open = false;
   plSel();
 }
-function plOpen(id, note) {
+function plOpen(id, note) { logUse('place', id);
   PL.note = note ? id : null;
   const tab = [...$('tabs').querySelectorAll('button[data-t]')].find(b => b.dataset.t === 'pPlaces');
   if (TABBED.matches && tab && tab.getAttribute('aria-pressed') !== 'true') tab.click(); else sheet(true);
@@ -5606,6 +5688,7 @@ if (!isApp() && !store('instSeen') && /iOS|ios|android/i.test(instKind())) setTi
 $('tlBoatBtn').onclick = () => { const o = $('tlBoat').hidden; $('tlBoat').hidden = !o; $('tlBoatBtn').setAttribute('aria-expanded', o); };
 function acctPanel() {
   try { labsUI(); } catch (e) {}                          // (1.134.0) signing in or out shows or hides Labs
+  try { useOpen(); } catch (e) {}                         // (1.137.0) a sign-in counts as opening the app that day
   const u = NA.user(), ab = $('acctBtn');
   ab.classList.toggle('out', !u); ab.querySelector('i').textContent = u ? (u.email || '?')[0].toUpperCase() : '?';
   ab.querySelector('span').textContent = u ? 'Account' : 'Sign in'; $('tlAcctT').textContent = u ? `Account · ${u.email}` : 'Sign in'; ab.title = u ? `Signed in as ${u.email}` : 'Sign in or create an account';
