@@ -971,6 +971,9 @@ body:not(.labs) .rtL{display:none!important}
 .rtLegs{padding:0 8px 0 10px}.rtLeg{display:flex;align-items:center;gap:9px;min-height:54px;border-top:1px solid var(--line)}.rtLeg:first-child{border-top:0}
 .rtLeg.cur .rtN{background:var(--sig);color:#fff}.rtN{width:22px;height:22px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font:700 12px var(--num);flex:none}
 .rtLeg button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer;padding:0;flex:none;font:600 13px var(--txt)}.rtLeg button:disabled{opacity:.3;cursor:default}
+.rtEd{display:flex;align-items:center;gap:12px;margin:10px 0}.rtEd .pill{height:30px;padding:0 12px;font-size:13px}.rtEd .pill.on{border-color:rgba(255,106,26,.55);background:rgba(255,106,26,.12);color:var(--sig)}
+.rtEd .pill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.rtLink{border:0;background:none;color:var(--mute);font:500 13px var(--txt);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0}
+.meas.rtMode .mSpd{display:none}
 .rtAdd{height:30px;padding:0 12px;margin:8px 0 10px;font-size:13px;color:var(--ink)}.wpMore .rtRm b{color:#ff7a6a}.wpMore .rtRm.warn{background:rgba(255,90,90,.12)}
 .wpBig button:disabled,.wpMore button:disabled{opacity:.45;cursor:default}
 #wbN{width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,106,26,.55);background:none;color:var(--sig);flex:none;cursor:pointer;padding:0;font:700 16px/1 var(--txt)}
@@ -1545,7 +1548,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.143.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.144.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3908,14 +3911,14 @@ const measDurTxt = nm => measDur(nm).replace(/<small>min<\/small>/, ' min').repl
 function measSet(on) {
   const card = document.querySelector('#colM .card.fc');      // the card keeps its height, so the map doesn't move
   if (card) card.style.minHeight = on ? card.offsetHeight + 'px' : '';
-  Object.assign(MEAS, { on, pts: [], open: true, hover: null, hist: [], drag: null, skip: false });
+  Object.assign(MEAS, { on, pts: [], open: true, hover: null, hist: [], drag: null, skip: false, route: null });
   $('measBtn').setAttribute('aria-pressed', on); $('meas').hidden = !on;
   document.body.classList.toggle('measuring', on);
   if (on) { if (WPOP.pop) { WPOP.quiet = true; WPOP.pop.remove(); WPOP.quiet = false; WPOP.pop = null; } S.pll = null; S.probe = null; $('probe').hidden = true;
     if (!$('lpop').hidden) $('layersBtn').click(); if (!$('wpop').hidden) $('warnBtn').click();
     if (!MEAS.decl) fetch('geo/decl.json?v=' + APP_VERSION).then(r => r.ok ? r.json() : null).then(g => { if (g && g.v) { MEAS.decl = g; measText(); } }).catch(() => {}); }
   else { $('probe').hidden = false; if (map) map.getCanvas().style.cursor = ''; }
-  measSpd(); measText(); if (map && W) draw();
+  measMode(); measSpd(); measText(); if (map && W) draw();
 }
 const measKeep = () => { MEAS.hist.push({ pts: MEAS.pts.map(q => q.slice()), open: MEAS.open }); if (MEAS.hist.length > 200) MEAS.hist.shift(); };
 function measHit(p, rad) {               // the point or leg middle under a screen position
@@ -3936,7 +3939,9 @@ function measClick(e) {
     if (h.i === n - 1) MEAS.open = !MEAS.open;                // tapping the last point finishes the line (again: carry on)
     else MEAS.pts.splice(h.i, 1);                              // any other point: delete it
   } else if (h && h.k === 'mid') { measKeep(); const a = MEAS.pts[h.i - 1], b = MEAS.pts[h.i]; MEAS.pts.splice(h.i, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); }
-  else if (MEAS.open) { measKeep(); MEAS.pts.push([e.lngLat.lng, e.lngLat.lat]); }
+  else if (MEAS.open) { measKeep(); let q = [e.lngLat.lng, e.lngLat.lat];
+    if (MEAS.route) { let bd = measRad(e) + 6; for (const w of wpVis()) { const p = map.project([w.lon, w.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; q = [w.lon, w.lat]; } } }   // a tap on a waypoint uses it
+    MEAS.pts.push(q); }
   else return;
   if (/touch/.test(e.originalEvent?.pointerType || '')) MEAS.hover = null;
   measText(); draw();
@@ -3991,10 +3996,11 @@ function measText() {
   if (leg) { const br = measBrg(leg[0], leg[1]), mg = measMag(br, leg[0]);
     put('mBrg', `${d3(br)}<small>°T</small>`); put('mBrgP', `${mg == null ? '' : d3(mg) + '°M · '}${pt(br)}${draft ? ' · next' : ''}`); }
   else { put('mBrg', '–'); put('mBrgP', '&nbsp;'); }
-  const hint = !n ? 'Tap the map to place the first point'
+  const hint = MEAS.route ? (!n ? 'Tap the map where the route starts' : n === 1 ? 'Tap the next turning point · a tap on a waypoint uses it' : 'Tap to add points · drag one to move it · tap one to delete it · Save when done')
+    : !n ? 'Tap the map to place the first point'
     : MEAS.open ? (n === 1 ? 'Tap the next point' : 'Tap to add points · tap the last point to finish · drag a point to move it')
     : 'Finished · drag a point to move it, tap one to delete it, tap a middle circle to add one · tap the last point to carry on';
-  $('measHint').textContent = n > 1 || draft ? hint : '';
+  $('measHint').textContent = n > 1 || draft || MEAS.route ? hint : '';
   // (1.108.2) the LEGS tile lists every leg in order with its length (and time), plus the draft leg; the newest stays in view
   let lg = '';
   for (let i = 1; i < n; i++) { const nm = measNm(measKm(P[i - 1], P[i]));
@@ -4039,8 +4045,8 @@ function measDraw() {
 }
 $('measBtn').onclick = e => { e.stopPropagation(); measSet(!MEAS.on); if (MEAS.on) logUse('measure'); };
 $('measUndo').onclick = () => { const h = MEAS.hist.pop(); if (h) { MEAS.pts = h.pts; MEAS.open = h.open; } measText(); draw(); };
-$('measClr').onclick = () => { measKeep(); MEAS.pts = []; MEAS.open = true; measText(); draw(); };
-$('measDone').onclick = () => measSet(false);
+$('measClr').onclick = () => { if (MEAS.route) { measSet(false); return; } measKeep(); MEAS.pts = []; MEAS.open = true; measText(); draw(); };   // (1.144.0) drawing a route: Cancel
+$('measDone').onclick = () => { if (MEAS.route && !rtSaveDrawn()) return; measSet(false); };
 const measKn = v => { MEAS.kn = Math.max(.5, Math.min(40, Math.round(v * 10) / 10)); store('measKn', MEAS.kn); measSpd(); measText(); draw(); };
 $('spdDn').onclick = () => measKn(Math.ceil(MEAS.kn * 2 - 1e-9) / 2 - .5);
 $('spdUp').onclick = () => measKn(Math.floor(MEAS.kn * 2 + 1e-9) / 2 + .5);
@@ -4782,6 +4788,7 @@ const wpLabs = () => true;   // (1.142.0) released to everyone (was Labs only)
 const wpUid = () => (typeof NA !== 'undefined' && NA.user()) ? NA.user().id : null;
 const wpKey = () => 'wpts:' + (wpUid() || 'local');
 const wpLive = () => WPT ? WPT.list.filter(w => !w.del) : [];
+const wpVis = () => wpLive().filter(w => w.sym !== 'rpt');   // (1.144.0) without the turning points of routes drawn on the map
 const wpCol = w => WPCOL[w.color] || WPCOL.o;
 const wpNow = () => S.gps ? [S.gps.lon, S.gps.lat] : null;
 const wpId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : r & 3 | 8).toString(16); }));
@@ -4862,7 +4869,7 @@ function wpParse(txt) {
 }
 // ----- the pins on the map, a tap on a pin, press and hold to add one
 function wpDraw() {
-  if (!WPT || !WPT.on || !map || !wpLabs()) return; const go = wpTarget(), L = wpLive().concat(go && go.id === 'pin' ? [go] : []); if (!L.length) return;
+  if (!WPT || !WPT.on || !map || !wpLabs()) return; const go = wpTarget(), L = wpVis().concat(go && go.id === 'pin' ? [go] : []); if (!L.length && !WPT.rt && !WPT.rview) return;
   const fx = WX(), dark = darkMap(), b = map.getBounds(), lab = map.getZoom() >= 8;
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (go && S.gps) { const a = map.project([S.gps.lon, S.gps.lat]), c = map.project([go.lon, go.lat]);
@@ -4878,7 +4885,7 @@ function wpDraw() {
 function wpTap(e) {
   if (!WPT || !WPT.on || !wpLabs()) return false; let best = null, bd = 18;
   const pin = WPT.pin && WPT.go === 'pin' ? [WPT.pin] : [];
-  for (const w of wpLive().concat(pin)) { const p = map.project([w.lon, w.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; best = w; } }
+  for (const w of wpVis().concat(pin)) { const p = map.project([w.lon, w.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; best = w; } }
   if (!best) return false; if (WPOP.pop) WPOP.pop.remove(); best.id === 'pin' ? wpHold([best.lon, best.lat]) : wpPop(best); return true;
 }
 let WPP = null;
@@ -4940,7 +4947,7 @@ function wpList() {
       + (w.note ? `<div class="wpNH">Note</div><div class="wpNB">${esc(w.note)}</div>` : '');
     wpDist(); return;
   }
-  const L = wpLive().sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
+  const L = wpVis().sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
   let h = `<div class="wpTop"><button type="button" class="pill on" data-a="add">${WPI.plus}Add</button><span class="wpG"><button type="button" class="pill" data-a="gpx" aria-expanded="false">${WPI.gpx}GPX<svg class="pChev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button>`
     + `<span class="wpMenu" hidden><button type="button" data-a="imp">Import GPX</button><button type="button" data-a="exp">Export GPX</button></span></span>${b ? '<span class="wpFrom">From the boat</span>' : ''}</div>`;
   if (!L.length) h += '<p class="note" style="margin-top:4px">No waypoints yet. Press and hold on the map to add one there, use the flag button to mark where the boat is, or tap Add to type a position.</p>' + rtSection();
@@ -4974,7 +4981,7 @@ $('wpView').onclick = async e => {
   else if (a === 'add') wpEdit(null);
   else if (a === 'gpx') { menu.hidden = !menu.hidden; bt.setAttribute('aria-expanded', !menu.hidden); }
   else if (a === 'imp') { menu.hidden = true; $('wpImp').click(); }
-  else if (a === 'exp') { menu.hidden = true; const L = wpLive(); if (!L.length) return toast('No waypoints to export yet.'); wpFile('Nornir waypoints.gpx', wpGpx(L, wpLabs() && document.body.classList.contains('labs') ? rtLive() : [])); logUse('wpt', 'export'); }
+  else if (a === 'exp') { menu.hidden = true; const L = wpVis(); if (!L.length && !rtLive().length) return toast('No waypoints to export yet.'); wpFile('Nornir waypoints.gpx', wpGpx(L, wpLabs() && document.body.classList.contains('labs') ? rtLive() : [])); logUse('wpt', 'export'); }
   else if (!w) return;
   else if (a === 'edit') wpEdit(w);
   else if (a === 'go') { WPT.go === w.id ? wpStop() : wpGoto(w); }
@@ -4991,6 +4998,8 @@ $('wpView').onclick = async e => {
 const RTI = '<svg class="rtIc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M7 18h6a3.5 3.5 0 0 0 0-7h-2a3.5 3.5 0 0 1 0-7h6"/></svg>';
 const rtLive = () => WPT ? WPT.routes.filter(r => !r.del) : [];
 const rtPts = r => r.pts.map(id => WPT.list.find(w => w.id === id && !w.del)).filter(Boolean);
+const rtNm = (w, i) => w.sym === 'rpt' ? `Point ${i + 1}` : w.name;
+const rtIcon = w => w.sym === 'rpt' ? '<svg class="wpSy" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#ff6a1a" stroke="#0b0f13" stroke-width="1.6"/></svg>' : wpSvg(wpSymK(w), wpCol(w), 20);
 function rtLen(r) { const P = rtPts(r); let nm = 0; for (let i = 1; i < P.length; i++) nm += wpDB([P[i - 1].lon, P[i - 1].lat], [P[i].lon, P[i].lat]).nm; return nm; }
 function rtNextName() { let n = 0; for (const r of rtLive()) { const m = /^Route (\d+)$/.exec(r.name); if (m) n = Math.max(n, +m[1]); } return 'Route ' + (n + 1); }
 function rtSet(r, f) { Object.assign(r, f, { t: Date.now(), dirty: 1 }); rtSave(); wpUI(); clearTimeout(WPT.st); WPT.st = setTimeout(wpSync, 1500); }
@@ -4999,12 +5008,12 @@ function rtSection() {
   return `<div class="rtL"><div class="rtHead"><b>Routes</b><button type="button" class="pill" data-a="rnew">${WPI.plus}New route</button></div>`
     + (L.length ? '<div class="plKinds wpRows">' + L.map(r => { const n = rtPts(r).length, on = WPT.rt && WPT.rt.id === r.id;
       return `<button type="button" class="rtRow" data-rid="${esc(r.id)}">${RTI}<span class="wN"><b>${esc(r.name)}${on ? '<i class="plTag n">Following</i>' : ''}</b><small>${n} waypoint${n === 1 ? '' : 's'} · ${wpNmT(rtLen(r))}</small></span>${PL_CHEV}</button>`; }).join('') + '</div>'
-      : '<p class="src" style="margin:2px 2px 0">A route is waypoints in order: tap New route, then add them.</p>') + '</div>';
+      : '<p class="src" style="margin:2px 2px 0">Tap New route, then tap the map where you want to turn.</p>') + '</div>';
 }
 function rtView() {
   const box = $('wpView'), r = rtLive().find(x => x.id === WPT.rview), P = rtPts(r), on = WPT.rt && WPT.rt.id === r.id;
   if (WPT.rpick) {                                        // choosing waypoints to add
-    const L = wpLive().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const L = wpVis().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     box.innerHTML = `<div class="plHead"><button type="button" class="plBack" data-a="rpkdone" aria-label="Back to the route">${PL_BACK}</button><b>Add to ${esc(r.name)}</b><button type="button" class="pill on" data-a="rpkdone">Done</button></div>`
       + '<p class="wfShow plShow">Tap waypoints in the order you want them. Each tap adds it to the end.</p>'
       + (L.length ? '<div class="plKinds wpRows">' + L.map(w => { const k = r.pts.filter(id => id === w.id).length;
@@ -5013,16 +5022,48 @@ function rtView() {
     return;
   }
   const legs = P.map((w, i) => { const d = i ? wpDB([P[i - 1].lon, P[i - 1].lat], [w.lon, w.lat]) : null, cur = on && WPT.rt.i === i;
-    return `<div class="rtLeg${cur ? ' cur' : ''}"><span class="rtN">${i + 1}</span>${wpSvg(wpSymK(w), wpCol(w), 20)}<span class="wN"><b>${esc(w.name)}</b><small>${d ? `${wpNmT(d.nm)} · ${d3(d.brg)}°` : 'Start'}</small></span>`
-      + `<button type="button" data-a="rup" data-i="${i}" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" data-a="rdn" data-i="${i}" aria-label="Move down"${i < P.length - 1 ? '' : ' disabled'}>↓</button><button type="button" data-a="rdel" data-i="${i}" aria-label="Remove from the route">✕</button></div>`; }).join('');
+    return `<div class="rtLeg${cur ? ' cur' : ''}"><span class="rtN">${i + 1}</span>${rtIcon(w)}<span class="wN"><b>${esc(rtNm(w, i))}</b><small>${d ? `${wpNmT(d.nm)} · ${d3(d.brg)}°` : 'Start'}</small></span>`
+      + (WPT.rlist ? `<button type="button" data-a="rup" data-i="${i}" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" data-a="rdn" data-i="${i}" aria-label="Move down"${i < P.length - 1 ? '' : ' disabled'}>↓</button><button type="button" data-a="rdel" data-i="${i}" aria-label="Remove from the route">✕</button>` : '') + '</div>'; }).join('');
   box.innerHTML = `<div class="plHead"><button type="button" class="plBack" data-a="rback" aria-label="Back to waypoints">${PL_BACK}</button>${RTI}<input class="rtName" maxlength="40" value="${esc(r.name)}" aria-label="Route name"></div>`
-    + `<div class="wpRd"><div class="wst"><span>Distance</span><b>${P.length > 1 ? wpNm(rtLen(r)) : '–'}</b></div><div class="wst"><span>Waypoints</span><b>${P.length}</b></div><div class="wst"><span>Legs</span><b>${Math.max(0, P.length - 1)}</b></div></div>`
-    + `<p class="wfShow plShow">${P.length > 1 ? `${esc(P[0].name)} to ${esc(P[P.length - 1].name)}${on ? ` · on leg ${WPT.rt.i + 1}` : ''}` : 'Add at least two waypoints.'}</p>`
+    + `<div class="wpRd"><div class="wst"><span>Distance</span><b>${P.length > 1 ? wpNm(rtLen(r)) : '–'}</b></div><div class="wst"><span>Points</span><b>${P.length}</b></div><div class="wst"><span>Legs</span><b>${Math.max(0, P.length - 1)}</b></div></div>`
+    + `<p class="wfShow plShow">${P.length > 1 ? `${esc(rtNm(P[0], 0))} to ${esc(rtNm(P[P.length - 1], P.length - 1))}${on ? ` · on leg ${WPT.rt.i + 1}` : ''}` : 'Add at least two points.'}</p>`
     + `<div class="wpBig"><button type="button" class="wpB1${on ? ' stop' : ''}" data-a="rgo"${P.length ? '' : ' disabled'}>${WPI.nav}${on ? 'Stop' : 'Start'}</button><button type="button" class="wpB2" data-a="rshow"${P.length ? '' : ' disabled'}>${WPI.pin}Show on map</button></div>`
     + (P.length ? `<div class="plKinds rtLegs">${legs}</div>` : '')
-    + `<button type="button" class="pill rtAdd" data-a="radd">${WPI.plus}Add waypoints</button>`
+    + `<div class="rtEd"><button type="button" class="pill on" data-a="redit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>Edit on map</button>`
+    + `<button type="button" class="rtLink" data-a="rlist">${WPT.rlist ? 'Done editing the list' : 'Edit as a list'}</button></div>`
+    + (WPT.rlist ? `<button type="button" class="pill rtAdd" data-a="radd">${WPI.plus}Add saved waypoints</button>` : '')
     + `<div class="plKinds wpMore"><button type="button" class="plKind" data-a="rrev"${P.length > 1 ? '' : ' disabled'}><b>Reverse</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></button>`
     + `<button type="button" class="plKind" data-a="rexp"${P.length ? '' : ' disabled'}><b>Share as GPX</b>${WPI.share}</button><button type="button" class="plKind rtRm" data-a="rrm"><b>Delete route</b></button></div>`;
+}
+// (1.144.0) drawing a route on the map: the measuring tool in the forecast card, in route mode. Tap the map to add turning
+// points (a tap on one of your waypoints uses it), drag one to move it, tap one to delete it; Undo, Cancel, Save.
+function rtDrawStart(r, first) {
+  if (MEAS.on) measSet(false);
+  measSet(true); MEAS.route = { id: r ? r.id : null };
+  MEAS.pts = r ? rtPts(r).map(w => [w.lon, w.lat]) : first ? [first.slice()] : []; MEAS.open = true;
+  if (WPP) WPP.remove(); if (PHONE.matches) sheet(false);
+  measMode(); measText(); draw(); logUse('route', r ? 'edit' : 'new');
+}
+function measMode() {                    // the card's title and buttons for measuring or for drawing a route
+  const rt = !!MEAS.route;
+  $('meas').classList.toggle('rtMode', rt);
+  $('meas').querySelector('.mTitle').lastChild.textContent = rt ? (MEAS.route.id ? 'Edit route' : 'New route') : 'Measure';
+  $('measClr').lastChild.textContent = rt ? 'Cancel' : 'Clear';
+  $('measDone').lastChild.textContent = rt ? 'Save' : 'Done';
+}
+function rtSaveDrawn() {
+  const P = MEAS.pts; if (P.length < 2) { toast('A route needs at least two points. Tap the map to add them.'); return false; }
+  let r = MEAS.route.id && rtLive().find(x => x.id === MEAS.route.id); const name = r ? r.name : rtNextName(), old = r ? r.pts.slice() : [];
+  const ids = P.map((q, k) => { const ex = wpLive().find(w => wpDB([w.lon, w.lat], q).m < 5); if (ex) return ex.id;
+    const w = { id: wpId(), name: `${name} · ${k + 1}`, note: '', lon: +q[0].toFixed(6), lat: +q[1].toFixed(6), color: 'o', sym: 'rpt', t: Date.now(), dirty: 1 };
+    WPT.list.push(w); return w.id; });
+  if (r) Object.assign(r, { pts: ids, t: Date.now(), dirty: 1 }); else { r = { id: wpId(), name, pts: ids, t: Date.now(), dirty: 1 }; WPT.routes.push(r); }
+  for (const id of old) { const w = WPT.list.find(x => x.id === id);          // turning points no route uses any more go
+    if (w && w.sym === 'rpt' && !w.del && !rtLive().some(x => x.pts.includes(id))) Object.assign(w, { del: 1, t: Date.now(), dirty: 1 }); }
+  rtSave(); WPT.rview = r.id; WPT.rpick = false; WPT.view = null; wpChanged();
+  document.querySelector('#tabs [data-t=pSaved]')?.click();
+  setTimeout(() => { svShow('svpWpts'); sheet(true); wpList(); }, 60);   // the route opens in the panel (the whole sheet on a phone)
+  toast(`Saved ${r.name}: ${ids.length} points, ${wpNmT(rtLen(r))}`); return true;
 }
 function rtStart(r) { const P = rtPts(r); if (!P.length) return;
   let i = 0; const b = wpNow();                            // start at the nearest waypoint if you're already past the first
@@ -5037,10 +5078,11 @@ function rtNextLeg(arrived) {
 }
 function rtDraw(fx) {
   if (!document.body.classList.contains('labs')) return;
-  for (const id of new Set([WPT.rt && WPT.rt.id, WPT.rview].filter(Boolean))) { const r = rtLive().find(x => x.id === id); if (!r) continue; const P = rtPts(r); if (P.length < 2) continue;
+  for (const id of new Set([WPT.rt && WPT.rt.id, WPT.rview].filter(x => x && !(MEAS.on && MEAS.route && MEAS.route.id === x)))) { const r = rtLive().find(x => x.id === id); if (!r) continue; const P = rtPts(r); if (P.length < 2) continue;
     const pp = P.map(w => map.project([w.lon, w.lat]));
     fx.lineJoin = 'round'; fx.lineCap = 'round'; fx.strokeStyle = 'rgba(11,15,19,.55)'; fx.lineWidth = 5; fx.beginPath(); pp.forEach((p, k) => k ? fx.lineTo(p.x, p.y) : fx.moveTo(p.x, p.y)); fx.stroke();
     fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 2.6; fx.stroke();
+    P.forEach((w, k) => { if (w.sym !== 'rpt') return; fx.beginPath(); fx.arc(pp[k].x, pp[k].y, 4.5, 0, 2 * Math.PI); fx.fillStyle = '#ff6a1a'; fx.fill(); fx.lineWidth = 1.6; fx.strokeStyle = '#0b0f13'; fx.stroke(); });
     fx.font = '700 11px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'middle';   // leg numbers, at the middle of each leg
     for (let k = 1; k < pp.length; k++) { const x = (pp[k - 1].x + pp[k].x) / 2, y = (pp[k - 1].y + pp[k].y) / 2; if (Math.hypot(pp[k].x - pp[k - 1].x, pp[k].y - pp[k - 1].y) < 40) continue;
       fx.beginPath(); fx.arc(x, y, 8, 0, 2 * Math.PI); fx.fillStyle = '#ff6a1a'; fx.fill(); fx.fillStyle = '#fff'; fx.fillText(String(k), x, y + .5); } }
@@ -5051,10 +5093,12 @@ $('wpView').addEventListener('click', e => {
   const r = WPT.rview && rtLive().find(x => x.id === WPT.rview);
   if (pk && r) { if (r.pts.length >= 200) return toast('A route can have 200 waypoints at most.'); rtSet(r, { pts: r.pts.concat(pk.dataset.id) }); return; }
   if (!bt) return; const a = bt.dataset.a, i = +bt.dataset.i;
-  if (a === 'rnew') { const nr = { id: wpId(), name: rtNextName(), pts: [], t: Date.now(), dirty: 1 }; WPT.routes.push(nr); rtSave(); WPT.rview = nr.id; WPT.rpick = true; logUse('route', 'new'); wpList(); plTop(); return; }
+  if (a === 'rnew') { rtDrawStart(null); return; }
   if (!r) return;
   if (a === 'rback') { WPT.rview = null; wpList(); draw(); }
   else if (a === 'radd') { WPT.rpick = true; wpList(); plTop(); }
+  else if (a === 'redit') rtDrawStart(r);
+  else if (a === 'rlist') { WPT.rlist = !WPT.rlist; wpList(); }
   else if (a === 'rpkdone') { WPT.rpick = false; wpList(); draw(); }
   else if (a === 'rup' || a === 'rdn') { const live = rtPts(r).map(w => w.id), j = a === 'rup' ? i - 1 : i + 1; if (j < 0 || j >= live.length) return; [live[i], live[j]] = [live[j], live[i]]; rtSet(r, { pts: live }); }
   else if (a === 'rdel') { const live = rtPts(r).map(w => w.id); live.splice(i, 1); rtSet(r, { pts: live }); }
@@ -5107,11 +5151,13 @@ $('wpDlg').addEventListener('click', e => { if (e.target === $('wpDlg') && Date.
 function wpHold(ll) {
   if (WPP) WPP.remove(); if (WPOP.pop) WPOP.pop.remove(); const b = wpNow(), d = b && wpDB(b, ll), isPin = WPT.go === 'pin' && WPT.pin && WPT.pin.lon === ll[0] && WPT.pin.lat === ll[1];
   const html = `<div class="ps" style="margin-top:0">${plDM(ll)}</div>` + (d ? `<div class="wr">From the boat<span>${wpNmT(d.nm)} · ${d3(d.brg)}°</span></div>` : '')
-    + `<div class="pb"><button type="button" class="btn" data-a="add">Add waypoint</button><button type="button" class="btn" data-a="go">${isPin ? 'Stop' : 'Go to'}</button></div>`;
+    + `<div class="pb"><button type="button" class="btn" data-a="add">Add waypoint</button><button type="button" class="btn" data-a="go">${isPin ? 'Stop' : 'Go to'}</button></div>`
+    + `<div class="pb rtL"><button type="button" class="btn" data-a="rt">Route from here</button></div>`;
   const pop = WPP = new maplibregl.Popup({ className: 'wpop plPop wpHold', maxWidth: '300px', focusAfterOpen: false, closeOnClick: false, offset: 10 }).setLngLat(ll).setHTML(html).addTo(map);
   pop.hold = true; pop.on('close', () => { if (WPP === pop) WPP = null; });   // closed by its × or the next tap on the map (not the end of the hold)
   const el = pop.getElement();
   el.querySelector('[data-a=add]').onclick = () => { pop.remove(); if (isPin) wpStop(true); wpEdit(null, ll); };
+  el.querySelector('[data-a=rt]').onclick = () => { pop.remove(); rtDrawStart(null, ll); };
   el.querySelector('[data-a=go]').onclick = () => { pop.remove(); isPin ? wpStop() : wpGoto({ id: 'pin', name: 'Dropped pin', note: '', lon: +ll[0].toFixed(6), lat: +ll[1].toFixed(6), color: 'o' }); };
 }
 // (1.140.1) press and hold on the map (about half a second, without moving) to add a waypoint there; right-click on a computer too
@@ -5160,7 +5206,7 @@ $('wpImp').onchange = async () => { const f = $('wpImp').files[0]; $('wpImp').va
 $('lWpt').onchange = () => { WPT.on = $('lWpt').checked; store('wpOn', WPT.on); draw(); };
 $('wbX').onclick = () => wpStop();
 $('wbN').onclick = () => rtNextLeg(false);
-{ WPT = { list: [], routes: [], on: store('wpOn') !== false, go: null, from: null, arr: false, busy: false, st: 0, view: null, rview: null, rpick: false, rt: null };
+{ WPT = { list: [], routes: [], on: store('wpOn') !== false, go: null, from: null, arr: false, busy: false, st: 0, view: null, rview: null, rpick: false, rlist: false, rt: null };
   $('lWpt').checked = WPT.on; wpLoad();
   const g = store('wpGo'); if (g && g.id && (g.id === 'pin' ? g.pin : wpLive().some(w => w.id === g.id))) { WPT.go = g.id; WPT.pin = g.pin || null; WPT.from = g.from || null; }
   const rg = store('rtGo'); if (rg && rg.id && WPT.go && rtLive().some(r => r.id === rg.id)) WPT.rt = rg;
