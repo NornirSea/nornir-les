@@ -942,6 +942,7 @@ body.labs .wpNoL{display:none}
 #wbX{width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:none;color:var(--mute);flex:none;cursor:pointer;padding:0}
 .wbS{font:500 12.5px var(--txt);color:var(--mute);margin-top:2px}.wbS b{color:var(--ink);font-weight:600}
 .wpBar.arr{border-color:#4fd08a}
+.wpHold .pb{display:flex;gap:6px}.wpHold .pb .btn{flex:1 1 auto;white-space:nowrap;padding-left:12px;padding-right:12px}
 .wpF{display:block;font:500 13px var(--txt);color:var(--mute);margin-top:10px}
 .wpCols{display:flex;gap:8px;margin-top:6px}.wpCols button{width:30px;height:30px;border-radius:9px;border:2px solid transparent;cursor:pointer;padding:0;display:grid;place-items:center;background:var(--bg)}
 .wpCols button i{width:14px;height:14px;transform:rotate(45deg);border-radius:2px}.wpCols button[aria-checked=true]{border-color:var(--ink)}
@@ -1502,7 +1503,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.140.1', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.140.2', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3064,7 +3065,8 @@ function makeMap() {
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; draw(); }, 150); });   // more of the map's water arrived: redraw (the forecast shading uses it too)
   map.on('click', e => { if (MENUTAP) { MENUTAP = false; sheet(false); return; }
     if (MEAS.on) { measClick(e); return; }      // (1.107.0) measuring: taps place, finish, delete or add points
-    if (WPT && Date.now() - (WPT.lp || 0) < 900) return;   // (1.140.1) the end of a press and hold (it opened the waypoint window)
+    if (WPT && Date.now() - (WPT.le || 0) < 450) return;   // (1.140.1) the click from lifting a press and hold (it opened the box)
+    if (WPP && WPP.hold) { WPP.remove(); return; }       // (1.140.2) a tap away closes the press-and-hold box
     if (wpTap(e)) return;                          // (1.140.0) a tap on a waypoint opens its box
     if (plTap(e)) return;                          // a tap on a mooring (Places) opens its box
     plDeselect(); if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }   // a tap anywhere else lets go of it   // a tap that closes a menu only closes it; tap again for the wind and current box
@@ -4716,6 +4718,7 @@ function wpAdd(ll, f = {}) {
   WPT.list.push(w); wpChanged(); return w;
 }
 function wpSet(w, f) { Object.assign(w, f, { t: Date.now(), dirty: 1 }); wpChanged(); }
+const wpTarget = () => !WPT || !WPT.go ? null : WPT.go === 'pin' ? WPT.pin : wpLive().find(w => w.id === WPT.go);   // (1.140.2) a saved waypoint, or a dropped pin
 function wpRemove(w) { if (WPT.go === w.id) wpStop(); wpSet(w, { del: 1 }); }
 function wpChanged() { wpSave(); wpUI(); clearTimeout(WPT.st); WPT.st = setTimeout(wpSync, 1500); }
 function wpUI() { if (!WPT) return; wpList(); wpBarUpd(); draw(); }
@@ -4739,7 +4742,7 @@ function wpAccount() {                    // signed in or out: that account's wa
   if (!WPT) return; const loc = store('wpts:local') || [];
   wpLoad();
   if (wpUid() && loc.length) { const ids = new Set(WPT.list.map(w => w.id)); for (const w of loc) if (!ids.has(w.id)) WPT.list.push(Object.assign(w, { dirty: 1 })); store('wpts:local', []); wpSave(); }
-  if (WPT.go && !wpLive().some(w => w.id === WPT.go)) wpStop(true);
+  if (WPT.go && !wpTarget()) wpStop(true);
   wpUI(); wpSync();
 }
 // ----- reading a typed position: degrees, or degrees and minutes, or degrees minutes seconds; N/S/E/W before or after, or signs
@@ -4760,8 +4763,8 @@ function wpParse(txt) {
 }
 // ----- the pins on the map, a tap on a pin, press and hold to add one
 function wpDraw() {
-  if (!WPT || !WPT.on || !map || !wpLabs()) return; const L = wpLive(); if (!L.length) return;
-  const fx = WX(), go = WPT.go && L.find(w => w.id === WPT.go), dark = darkMap(), b = map.getBounds(), lab = map.getZoom() >= 8;
+  if (!WPT || !WPT.on || !map || !wpLabs()) return; const go = wpTarget(), L = wpLive().concat(go && go.id === 'pin' ? [go] : []); if (!L.length) return;
+  const fx = WX(), dark = darkMap(), b = map.getBounds(), lab = map.getZoom() >= 8;
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (go && S.gps) { const a = map.project([S.gps.lon, S.gps.lat]), c = map.project([go.lon, go.lat]);
     fx.setLineDash([8, 5]); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 2.2; fx.beginPath(); fx.moveTo(a.x, a.y); fx.lineTo(c.x, c.y); fx.stroke(); fx.setLineDash([]); }
@@ -4776,8 +4779,9 @@ function wpDraw() {
 }
 function wpTap(e) {
   if (!WPT || !WPT.on || !wpLabs()) return false; let best = null, bd = 18;
-  for (const w of wpLive()) { const p = map.project([w.lon, w.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; best = w; } }
-  if (!best) return false; if (WPOP.pop) WPOP.pop.remove(); wpPop(best); return true;
+  const pin = WPT.pin && WPT.go === 'pin' ? [WPT.pin] : [];
+  for (const w of wpLive().concat(pin)) { const p = map.project([w.lon, w.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; best = w; } }
+  if (!best) return false; if (WPOP.pop) WPOP.pop.remove(); best.id === 'pin' ? wpHold([best.lon, best.lat]) : wpPop(best); return true;
 }
 let WPP = null;
 function wpPop(w) {
@@ -4792,15 +4796,15 @@ function wpPop(w) {
   el.querySelector('[data-a=edit]').onclick = () => { pop.remove(); wpEdit(w); };
 }
 // ----- go to
-function wpGoto(w) { WPT.go = w.id; WPT.from = wpNow(); WPT.arr = false; store('wpGo', { id: WPT.go, from: WPT.from }); logUse('wpt', 'goto'); wpUI();
+function wpGoto(w) { WPT.go = w.id; WPT.pin = w.id === 'pin' ? w : null; WPT.from = wpNow(); WPT.arr = false; store('wpGo', { id: WPT.go, from: WPT.from, pin: WPT.pin }); logUse('wpt', 'goto'); wpUI();
   if (!S.gps) toast('Turn on Track for the distance and bearing from the boat.'); }
-function wpStop(quiet) { WPT.go = null; WPT.from = null; store('wpGo', null); if (!quiet) wpUI(); }
+function wpStop(quiet) { WPT.go = null; WPT.pin = null; WPT.from = null; store('wpGo', null); if (!quiet) wpUI(); }
 function wpBarUpd() {
-  if (!WPT) return; const bar = $('wpBar'), w = WPT.go && wpLive().find(x => x.id === WPT.go);
+  if (!WPT) return; const bar = $('wpBar'), w = wpTarget();
   bar.hidden = !w || !wpLabs(); if (bar.hidden) return;
   $('wbName').textContent = w.name; const b = wpNow();
   if (!b) { $('wbD').innerHTML = ''; $('wbS').innerHTML = 'Turn on Track for the distance and bearing from the boat'; bar.classList.remove('arr'); $('wpBar').querySelector('.wbA').style.transform = ''; return; }
-  if (!WPT.from) { WPT.from = b; store('wpGo', { id: WPT.go, from: WPT.from }); }
+  if (!WPT.from) { WPT.from = b; store('wpGo', { id: WPT.go, from: WPT.from, pin: WPT.pin }); }
   const d = wpDB(b, [w.lon, w.lat]), g = S.gps, vmg = g.sog != null && g.cog != null ? g.sog * Math.cos((g.cog - d.brg) * deg) : null;
   let ttg = '';
   if (vmg != null && vmg > .3) { const mn = Math.round(d.nm / vmg * 60); ttg = ` · <b>${mn < 60 ? mn + ' min' : Math.floor(mn / 60) + ' h ' + String(mn % 60).padStart(2, '0')}</b>`; }
@@ -4858,14 +4862,28 @@ $('wpDel').onclick = () => { const b = $('wpDel'); if (!WPE || !WPE.w) return;
   wpRemove(WPE.w); $('wpDlg').close(); WPE = null; };
 $('wpX').onclick = () => { $('wpDlg').close(); WPE = null; };
 $('wpDlg').addEventListener('click', e => { if (e.target === $('wpDlg') && Date.now() - (WPT.lp || 0) > 900) { $('wpDlg').close(); WPE = null; } });   // not the click that ends the press and hold
+// (1.140.2) after a press and hold: a small box there with Add waypoint and Go to (go to the spot without saving it: a
+// dropped pin, shown on the map until you stop or arrive and stop)
+function wpHold(ll) {
+  if (WPP) WPP.remove(); if (WPOP.pop) WPOP.pop.remove(); const b = wpNow(), d = b && wpDB(b, ll), isPin = WPT.go === 'pin' && WPT.pin && WPT.pin.lon === ll[0] && WPT.pin.lat === ll[1];
+  const html = `<div class="ps" style="margin-top:0">${plDM(ll)}</div>` + (d ? `<div class="wr">From the boat<span>${wpNmT(d.nm)} · ${d3(d.brg)}°</span></div>` : '')
+    + `<div class="pb"><button type="button" class="btn" data-a="add">Add waypoint</button><button type="button" class="btn" data-a="go">${isPin ? 'Stop' : 'Go to'}</button></div>`;
+  const pop = WPP = new maplibregl.Popup({ className: 'wpop plPop wpHold', maxWidth: '300px', focusAfterOpen: false, closeOnClick: false, offset: 10 }).setLngLat(ll).setHTML(html).addTo(map);
+  pop.hold = true; pop.on('close', () => { if (WPP === pop) WPP = null; });   // closed by its × or the next tap on the map (not the end of the hold)
+  const el = pop.getElement();
+  el.querySelector('[data-a=add]').onclick = () => { pop.remove(); if (isPin) wpStop(true); wpEdit(null, ll); };
+  el.querySelector('[data-a=go]').onclick = () => { pop.remove(); isPin ? wpStop() : wpGoto({ id: 'pin', name: 'Dropped pin', note: '', lon: +ll[0].toFixed(6), lat: +ll[1].toFixed(6), color: 'o' }); };
+}
 // (1.140.1) press and hold on the map (about half a second, without moving) to add a waypoint there; right-click on a computer too
-(() => { const M = $('map'); let t = 0, x0 = 0, y0 = 0;
+(() => { const M = $('map'); let t = 0, x0 = 0, y0 = 0, held = false;
   const fire = () => { t = 0; if (!WPT || !wpLabs() || !map || MEAS.on) return; const r = M.getBoundingClientRect(), ll = map.unproject([x0 - r.left, y0 - r.top]);
-    WPT.lp = Date.now(); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} wpEdit(null, [ll.lng, ll.lat]); };
-  const start = (x, y) => { clearTimeout(t); x0 = x; y0 = y; t = setTimeout(fire, 550); }, cancel = () => { clearTimeout(t); t = 0; };
+    held = true; WPT.lp = Date.now(); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} wpHold([ll.lng, ll.lat]); };
+  const start = (x, y) => { clearTimeout(t); held = false; x0 = x; y0 = y; t = setTimeout(fire, 550); }, cancel = () => { clearTimeout(t); t = 0; };
+  const end = () => { cancel(); if (held) { held = false; WPT.le = Date.now(); } };   // the click that may follow the end of a hold is ignored
   M.addEventListener('touchstart', e => e.touches.length === 1 ? start(e.touches[0].clientX, e.touches[0].clientY) : cancel(), { passive: true });
   M.addEventListener('touchmove', e => { if (t && Math.hypot(e.touches[0].clientX - x0, e.touches[0].clientY - y0) > 10) cancel(); }, { passive: true });
-  for (const ev of ['touchend', 'touchcancel', 'mouseup', 'mouseleave', 'wheel']) M.addEventListener(ev, cancel, { passive: true });
+  for (const ev of ['touchend', 'touchcancel', 'mouseup']) M.addEventListener(ev, end, { passive: true });
+  for (const ev of ['mouseleave', 'wheel']) M.addEventListener(ev, cancel, { passive: true });
   M.addEventListener('mousedown', e => { if (e.button === 0) start(e.clientX, e.clientY); });
   M.addEventListener('mousemove', e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) cancel(); });
   M.addEventListener('contextmenu', e => { if (!WPT || !wpLabs() || !map || MEAS.on) return; e.preventDefault(); cancel(); x0 = e.clientX; y0 = e.clientY; fire(); });
@@ -4902,7 +4920,7 @@ $('lWpt').onchange = () => { WPT.on = $('lWpt').checked; store('wpOn', WPT.on); 
 $('wbX').onclick = () => wpStop();
 { WPT = { list: [], on: store('wpOn') !== false, go: null, from: null, arr: false, busy: false, st: 0 };
   $('lWpt').checked = WPT.on; wpLoad();
-  const g = store('wpGo'); if (g && g.id && wpLive().some(w => w.id === g.id)) { WPT.go = g.id; WPT.from = g.from || null; }
+  const g = store('wpGo'); if (g && g.id && (g.id === 'pin' ? g.pin : wpLive().some(w => w.id === g.id))) { WPT.go = g.id; WPT.pin = g.pin || null; WPT.from = g.from || null; }
   wpList(); wpBarUpd();
   if (typeof NA !== 'undefined') NA.onChange(() => wpAccount());
   setTimeout(wpSync, 4000);
