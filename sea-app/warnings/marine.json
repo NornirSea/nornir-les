@@ -1,22 +1,22 @@
 {
  "issued": {
-  "IDQ20085": "2026-12-26T13:18:59+00:00",
-  "IDT20100": "2026-12-26T11:00:00+00:00",
-  "IDW20100": "2026-12-26T11:01:04+00:00"
+  "IDQ20085": "2026-12-26T17:00:04+00:00",
+  "IDS20201": "2026-12-26T17:10:01+00:00",
+  "IDW20100": "2026-12-26T17:52:38+00:00"
  },
  "warnings": [
   {
    "state": "HS",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale warning 2 (Bureau of Meteorology high seas): Southwesterly quarter winds within 510 nm west of trough, contracting to within 180 nm west of trough by 261800 UTC. Westerly quarter winds within 120 nm east of trough, turning northwesterly quarter within 120 nm east of trough after 270000 UTC. Wind speeds 30/40 knots, decreasing to 25/35 knots by 262100 UTC, and easing below 34 knots throughout by 270600 UTC. Rough to very rough seas. Moderate to heavy swell.",
+   "headline": "Gale warning 2 (Bureau of Meteorology high seas): Westerly quarter winds within 240 nm west of trough, shifting northwesterly quarter within 240 nm east of trough. Winds contracting to within 120 nm of trough by 270000 UTC. Wind speeds 30/40 knots. Rough to very rough seas. Moderate to heavy swell.",
    "areas": "High seas: Southern And Western areas",
    "aac": [
     "HS_AU2_gale_0"
    ],
-   "effective": "2026-12-26T11:47:00+00:00",
-   "expires": "2026-12-26T20:00:00+00:00",
-   "sent": "2026-12-26T11:47:00+00:00",
+   "effective": "2026-12-26T17:40:00+00:00",
+   "expires": "2026-12-27T02:00:00+00:00",
+   "sent": "2026-12-26T17:40:00+00:00",
    "web": "https://www.bom.gov.au/marine/high-seas.shtml",
    "src": "Bureau of Meteorology",
    "product": "WWMIWS10",
@@ -29,11 +29,7 @@
       "coordinates": [
        [
         [
-         91.0,
-         -46.0
-        ],
-        [
-         98.0,
+         102.0,
          -43.0
         ],
         [
@@ -41,16 +37,20 @@
          -43.0
         ],
         [
-         121.0,
+         131.0,
+         -51.0
+        ],
+        [
+         130.0,
+         -54.0
+        ],
+        [
+         105.0,
          -48.0
         ],
         [
-         90.0,
-         -53.0
-        ],
-        [
-         91.0,
-         -46.0
+         102.0,
+         -43.0
         ]
        ]
       ]
@@ -59,8 +59,8 @@
       "aac": "HS_AU2_gale_0",
       "name": "Southern And Western areas",
       "lab": [
-       98.885,
-       -47.258
+       116.019,
+       -46.772
       ]
      }
     }
@@ -578,39 +578,79 @@
   },
   {
    "state": "QLD",
-   "level": "gale",
-   "rank": 2,
-   "headline": "Gale Force Wind Warning for coastal waters between Sharp Point and Cape Tribulation for 27 December",
+   "level": "storm",
+   "rank": 3,
+   "headline": "Storm Force Wind Warning for coastal waters between Sharp Point and Cape Tribulation for 27 December",
    "areas": "Queensland: Peninsula Coast and Cooktown Coast",
    "aac": [
     "QLD_MW004",
     "QLD_MW005"
    ],
-   "effective": "2026-12-26T14:00:00+00:00",
+   "effective": "2026-12-26T17:00:00+00:00",
    "expires": "2026-12-27T14:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-26T13:18:59+00:00",
+   "sent": "2026-12-26T17:00:04+00:00",
    "product": "IDQ20085"
   },
   {
-   "state": "WA",
+   "state": "QLD",
+   "level": "storm",
+   "rank": 3,
+   "headline": "Storm Force Wind Warning for coastal waters between Sharp Point and Cape Tribulation for 28 December",
+   "areas": "Queensland: Peninsula Coast and Cooktown Coast",
+   "aac": [
+    "QLD_MW004",
+    "QLD_MW005"
+   ],
+   "effective": "2026-12-27T14:00:00+00:00",
+   "expires": "2026-12-28T14:00:00+00:00",
+   "web": "https://www.bom.gov.au/australia/warnings",
+   "sent": "2026-12-26T17:00:04+00:00",
+   "product": "IDQ20085"
+  },
+  {
+   "state": "QLD",
+   "level": "gale",
+   "rank": 2,
+   "headline": "Gale Force Wind Warning for coastal waters between Cape Tribulation and Cardwell for 28 December",
+   "areas": "Queensland: Cairns Coast",
+   "aac": [
+    "QLD_MW006"
+   ],
+   "effective": "2026-12-27T14:00:00+00:00",
+   "expires": "2026-12-28T14:00:00+00:00",
+   "web": "https://www.bom.gov.au/australia/warnings",
+   "sent": "2026-12-26T17:00:04+00:00",
+   "product": "IDQ20085"
+  },
+  {
+   "state": "SA",
    "level": "strong",
    "rank": 1,
-   "headline": "Strong Wind Warning for coastal waters between North West Cape and Cape Naturaliste and for Perth Local Waters for 26 December",
-   "areas": "Western Australia: Perth Local Waters, Ningaloo Coast, Gascoyne Coast, Geraldton Coast, Lancelin Coast, Perth Coast and Bunbury Geographe Coast",
+   "headline": "Strong Wind Warning for coastal waters between WA-SA Border and Fowlers Bay for 28 December",
+   "areas": "South Australia: Far West Coast",
    "aac": [
-    "WA_MW005",
-    "WA_MW006",
-    "WA_MW007",
-    "WA_MW008",
-    "WA_MW009",
-    "WA_MW010",
-    "WA_MW015"
+    "SA_MW001"
    ],
-   "effective": "2026-12-26T11:00:00+00:00",
-   "expires": "2026-12-26T16:00:00+00:00",
+   "effective": "2026-12-27T13:30:00+00:00",
+   "expires": "2026-12-28T13:30:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-26T11:01:04+00:00",
+   "sent": "2026-12-26T17:10:01+00:00",
+   "product": "IDS20201"
+  },
+  {
+   "state": "WA",
+   "level": "gale",
+   "rank": 2,
+   "headline": "Gale Force Wind Warning for coastal waters between Israelite Bay and WA-SA Border for 28 December",
+   "areas": "Western Australia: Eucla Coast",
+   "aac": [
+    "WA_MW014"
+   ],
+   "effective": "2026-12-27T16:00:00+00:00",
+   "expires": "2026-12-28T16:00:00+00:00",
+   "web": "https://www.bom.gov.au/australia/warnings",
+   "sent": "2026-12-26T17:52:38+00:00",
    "product": "IDW20100"
   },
   {
@@ -627,14 +667,36 @@
     "WA_MW010",
     "WA_MW015"
    ],
-   "effective": "2026-12-26T16:00:00+00:00",
+   "effective": "2026-12-26T17:00:00+00:00",
    "expires": "2026-12-27T16:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2026-12-26T11:01:04+00:00",
+   "sent": "2026-12-26T17:52:38+00:00",
+   "product": "IDW20100"
+  },
+  {
+   "state": "WA",
+   "level": "strong",
+   "rank": 1,
+   "headline": "Strong Wind Warning for coastal waters between North West Cape and Cape Naturaliste and between Bremer Bay and Israelite Bay and for Perth Local Waters for 28 December",
+   "areas": "Western Australia: Perth Local Waters, Ningaloo Coast, Gascoyne Coast, Geraldton Coast, Lancelin Coast, Perth Coast, Bunbury Geographe Coast and Esperance Coast",
+   "aac": [
+    "WA_MW005",
+    "WA_MW006",
+    "WA_MW007",
+    "WA_MW008",
+    "WA_MW009",
+    "WA_MW010",
+    "WA_MW013",
+    "WA_MW015"
+   ],
+   "effective": "2026-12-27T16:00:00+00:00",
+   "expires": "2026-12-28T16:00:00+00:00",
+   "web": "https://www.bom.gov.au/australia/warnings",
+   "sent": "2026-12-26T17:52:38+00:00",
    "product": "IDW20100"
   }
  ],
  "source": "Bureau of Meteorology; high seas: Bureau of Meteorology and MetService via WMO WWMIWS",
  "licence": "Bureau: non-commercial, with attribution",
- "fetched": "2026-12-26T14:18:02Z"
+ "fetched": "2026-12-26T18:55:42Z"
 }
