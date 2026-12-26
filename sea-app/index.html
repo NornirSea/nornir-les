@@ -928,6 +928,23 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
 body:not(.labs) #d3Btn{display:none!important}
+body:not(.labs) .wpL{display:none!important}
+body.labs .wpNoL{display:none}
+/* (1.140.0) waypoints */
+.wpTools{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.wpTools .pill{height:28px;padding:0 10px;font-size:12.5px;color:var(--ink)}.wpTools input{display:none}
+.wpDot{display:inline-block;width:11px;height:11px;transform:rotate(45deg);border-radius:2px;flex:none;margin:0 3px}
+.wpItem .svTop{display:flex;align-items:center;gap:7px}.wpItem .svTop b{flex:1;min-width:0}
+.wpBar{position:absolute;left:64px;right:64px;top:10px;margin:0 auto;max-width:360px;background:rgba(11,15,19,.9);border:1px solid rgba(255,106,26,.55);border-radius:12px;padding:6px 8px 6px 10px;z-index:4;color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.inst:not([hidden])~.wpBar{top:64px}
+.wbT{display:flex;align-items:center;gap:7px}.wbT b{flex:1;min-width:0;font:600 15px var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wbT span{font:700 20px/1 var(--num);white-space:nowrap}.wbT span small{font-size:12px;color:var(--mute);margin-left:2px}
+.wbA{width:18px;height:18px;fill:var(--sig);flex:none}
+#wbX{width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:none;color:var(--mute);flex:none;cursor:pointer;padding:0}
+.wbS{font:500 12.5px var(--txt);color:var(--mute);margin-top:2px}.wbS b{color:var(--ink);font-weight:600}
+.wpBar.arr{border-color:#4fd08a}
+.wpF{display:block;font:500 13px var(--txt);color:var(--mute);margin-top:10px}
+.wpCols{display:flex;gap:8px;margin-top:6px}.wpCols button{width:30px;height:30px;border-radius:9px;border:2px solid transparent;cursor:pointer;padding:0;display:grid;place-items:center;background:var(--bg)}
+.wpCols button i{width:14px;height:14px;transform:rotate(45deg);border-radius:2px}.wpCols button[aria-checked=true]{border-color:var(--ink)}
 
 /* (1.135.0) model picker: the button shows the model's icon, name and a small line under it; the list is a frosted card of the same rows, the chosen one ticked in orange */
 .vpBtn{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 36px 6px 12px;font-family:var(--txt);letter-spacing:0}
@@ -1073,6 +1090,18 @@ body:not(.labs) #d3Btn{display:none!important}
   <button class="btn on nPost" id="nPost" type="button">Post public note</button>
   <p class="src" style="margin:8px 0 0">Seen by other Nornir sailors. Notes are sailors' own experience, not checked by Nornir: always check your charts and the conditions.</p>
 </dialog>
+<dialog id="wpDlg" class="acctDlg wpDlg" aria-labelledby="wpTitle">
+  <div class="acctHead"><h2 id="wpTitle">Waypoint</h2><button class="acctX" id="wpX" type="button" aria-label="Close">✕</button></div>
+  <div class="acct">
+    <label class="wpF">Name<input id="wpName" maxlength="40" autocomplete="off" autocapitalize="words"></label>
+    <label class="wpF">Position<input id="wpPos" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="42°53.120'S 147°20.450'E"></label>
+    <p class="src" id="wpPosNote" style="margin:4px 0 0">Degrees and minutes (42 53.12 S 147 20.45 E) or decimal degrees (-42.885, 147.341).</p>
+    <label class="wpF">Note<input id="wpNote" maxlength="200" autocomplete="off" placeholder="Optional"></label>
+    <div class="wpF">Colour<div class="wpCols" id="wpCols" role="radiogroup" aria-label="Colour"></div></div>
+    <p class="note bad" id="wpErr" role="alert" hidden></p>
+    <div class="row2" style="margin-top:12px"><button class="btn" id="wpDel" type="button">Delete</button><button class="btn on" id="wpOk" type="button">Save</button></div>
+  </div>
+</dialog>
 <dialog id="phDlg" class="phDlg" aria-label="Photo"><img id="phImg" alt="Photo from a sailor's note"><button id="phX" type="button" aria-label="Close">✕</button></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="fmMenu" id="fmMenu" role="listbox" aria-label="Forecast model" hidden></div>
@@ -1110,7 +1139,7 @@ body:not(.labs) #d3Btn{display:none!important}
         <div id="labsBox" hidden>
           <div class="lbl" style="margin-top:14px">Labs <span>staff only</span></div>
           <label class="tog">Show features in testing<input type="checkbox" id="labsOn"></label>
-          <p class="src" style="margin:2px 0 0">In testing now: 3D map. Beta users don't see these. Turn off to see the app as they do.</p>
+          <p class="src" style="margin:2px 0 0">In testing now: 3D map, waypoints. Beta users don't see these. Turn off to see the app as they do.</p>
         </div>
         <div id="useBox" hidden>
           <div class="lbl" style="margin-top:14px">Usage <span>staff only</span></div>
@@ -1298,7 +1327,9 @@ body:not(.labs) #d3Btn{display:none!important}
         <div class="lbl">Saved</div>
         <div class="seg" id="svTabs" role="tablist"><button type="button" data-s="svpTracks" aria-pressed="true">Tracks</button><button type="button" data-s="svpWpts" aria-pressed="false">Waypoints</button><button type="button" data-s="svpCharts" aria-pressed="false" aria-label="Offline charts">Charts</button></div>
         <div class="svPane" id="svpTracks"><div id="svTracks"><p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p></div></div>
-        <div class="svPane" id="svpWpts" hidden><p class="note" style="margin-top:0">Your saved waypoints will show here.</p></div>
+        <div class="svPane" id="svpWpts" hidden><p class="note wpNoL" style="margin-top:0">Your saved waypoints will show here.</p>
+          <div class="wpTools wpL"><button class="pill" type="button" id="wpAddPos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add by position</button><label class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Import GPX<input type="file" id="wpImp" accept=".gpx,application/gpx+xml,application/xml,text/xml"></label><button class="pill" type="button" id="wpExp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Export GPX</button></div>
+          <div class="wpL" id="wpList"></div></div>
         <div class="svPane" id="svpCharts" hidden><div class="svH">Offline charts</div><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div>
       </section>
       <section class="card show tp" id="pBoat">
@@ -1337,6 +1368,8 @@ body:not(.labs) #d3Btn{display:none!important}
       <div class="tile cur rel"><b id="iRelL">TIDE vs COG</b><span id="iRel">–</span></div>
       <div class="tile start" id="iStartT" role="button" tabindex="0" aria-label="Timer: tap for the timer controls" aria-expanded="false" aria-controls="swPop"><b>TIMER</b><span id="iStart">0:00</span><ol class="tLaps" id="iLaps" aria-label="Laps" hidden></ol></div>
     </div>
+    <!-- (1.140.0) going to a waypoint: where it is from the boat -->
+    <div class="wpBar wpL" id="wpBar" hidden role="status" aria-live="off"><div class="wbT"><svg class="wbA" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l6 16-6-4-6 4z"/></svg><b id="wbName"></b><span id="wbD"></span><button type="button" id="wbX" aria-label="Stop going to this waypoint">✕</button></div><div class="wbS" id="wbS"></div></div>
     <!-- the timer's controls: only here, opened from the timer tile -->
     <div class="swPop" id="swPop" hidden>
       <div class="swBig" id="swShow">0:00</div>
@@ -1347,6 +1380,7 @@ body:not(.labs) #d3Btn{display:none!important}
       <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
       <button id="measBtn" aria-label="Measure distance" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
+      <button id="wpMark" class="wpL" aria-label="Mark a waypoint at the boat" title="Mark a waypoint at the boat"><svg viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/><path d="M18 17v6M15 20h6"/></svg></button>
       <button id="locBtn" aria-label="Show my location"><svg viewBox="0 0 24 24"><path d="M21 3 3 10.5l7.5 3 3 7.5z"/></svg></button>
       <button id="d3Btn" aria-label="3D map" aria-pressed="false"><span class="d3t">3D</span></button>
       <button id="layersBtn" aria-label="Map style and layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg></button>
@@ -1363,6 +1397,7 @@ body:not(.labs) #d3Btn{display:none!important}
       <label class="tog">Contour lines<input type="checkbox" id="lCont"></label>
       <label class="tog">Place names<input type="checkbox" id="lNames" checked></label>
       <label class="tog">Sea marks<input type="checkbox" id="lSea" checked></label>
+      <label class="tog wpL">Waypoints<input type="checkbox" id="lWpt" checked></label>
       <input type="checkbox" id="lChart" checked hidden>   <!-- (1.131.3) NZ charts are always on: they only draw over NZ waters. Credit (LINZ, not for navigation) is in the map credits -->
     </div>
     <div class="lpop" id="wpop" hidden>
@@ -1467,7 +1502,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.139.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.140.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2582,7 +2617,7 @@ function draw() {
   fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
   fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = C[S.cur];
-  fwDraw(); glDraw(); wDraw(); plDraw(); measDraw();      // (1.125.0) places on the warnings canvas, over the warning zones                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
+  fwDraw(); glDraw(); wDraw(); plDraw(); wpDraw(); measDraw();      // (1.125.0) places on the warnings canvas, over the warning zones                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
   if (D && $('lArrows').checked) {
     const step = Math.max(2, Math.round(46 / sc)); fx.lineWidth = 1.6; fx.strokeStyle = darkMap() ? 'rgba(255,255,255,.85)' : 'rgba(20,33,43,.8)';
     for (let y = step >> 1; y < ny; y += step) for (let x = step >> 1; x < nx; x += step) { const g = y * nx + x; if (isNaN(c.rel[g])) continue;
@@ -3029,6 +3064,7 @@ function makeMap() {
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; draw(); }, 150); });   // more of the map's water arrived: redraw (the forecast shading uses it too)
   map.on('click', e => { if (MENUTAP) { MENUTAP = false; sheet(false); return; }
     if (MEAS.on) { measClick(e); return; }      // (1.107.0) measuring: taps place, finish, delete or add points
+    if (wpTap(e)) return;                          // (1.140.0) a tap on a waypoint opens its box
     if (plTap(e)) return;                          // a tap on a mooring (Places) opens its box
     plDeselect(); if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }   // a tap anywhere else lets go of it   // a tap that closes a menu only closes it; tap again for the wind and current box
     S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
@@ -3571,8 +3607,9 @@ function seaPop() {                            // wind, current, tide and waves 
   if (!WPOP.pop) {
     WPOP.pop = new maplibregl.Popup({ className: 'wpop', maxWidth: '250px', focusAfterOpen: false, offset: 8, closeOnClick: false });   // a tap elsewhere moves the box there; its × closes it
     WPOP.pop.on('close', () => { if (WPOP.quiet) return; WPOP.pop = null; S.pll = null; S.probe = null; draw(); updateReadouts(); });
-    WPOP.pop.setLngLat(S.pll).setHTML(html).addTo(map);
-  } else WPOP.pop.setLngLat(S.pll).setHTML(html);
+    WPOP.pop.setLngLat(S.pll).setHTML(html + wpPopBtn()).addTo(map);
+    WPOP.pop.getElement().addEventListener('click', ev => { if (ev.target.closest('[data-a=wpSave]') && S.pll) wpEdit(null, S.pll.slice()); });   // (1.140.0)
+  } else WPOP.pop.setLngLat(S.pll).setHTML(html + wpPopBtn());
   $('probe').hidden = true;                    // the pop-up shows it
 }
 // the tidal current against the direction you're sailing (course over ground from GPS): its push along your course
@@ -3965,7 +4002,7 @@ $('spdUp').onclick = () => measKn(Math.floor(MEAS.kn * 2 + 1e-9) / 2 + .5);
 $('spdSog').onclick = () => { if (S.gps?.sog) measKn(S.gps.sog); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && MEAS.on) measSet(false); });
 function updateReadouts() {
-  seaPop();
+  seaPop(); wpBarUpd();
   if (!D) {                                     // free app: forecast wind for Hobart, tidal current where you tap
     const ll = S.gps ? [S.gps.lon, S.gps.lat] : S.pll || [CAT.home.lon, CAT.home.lat], cur = currentLL(ll[0], ll[1], S.t), f = fcAt(S.sel);
     relTide(cur && cur.uv);
@@ -4647,6 +4684,219 @@ $('useBtn').onclick = () => { $('acctDlg').close(); $('useDlg').showModal(); use
 $('useX').onclick = () => $('useDlg').close();
 $('useDlg').addEventListener('click', e => { if (e.target === $('useDlg')) $('useDlg').close(); });
 for (const b of $('useDays').children) b.onclick = () => { USE_DAYS = +b.dataset.d; useLoad(); };
+
+// (1.140.0) Waypoints (in Labs until released). Kept on the device (works offline) and, when signed in, in the account
+// (supabase/waypoints.sql), so the same marks show on every device: changes are sent when there's a connection and the
+// newest change wins. Add one from the box when you tap the water, with Mark (at the boat), or by typing a position;
+// they show on the map (Layers > Waypoints) and under Saved > Waypoints. Go to: a line from the boat, and a bar with the
+// distance, bearing, time to get there at the speed you're making towards it, how far off the line you are, and an alert
+// on arrival. GPX in and out for chartplotters and other apps.
+var WPT = null;
+const WPCOL = { o: '#ff6a1a', y: '#f5d23a', g: '#4fd08a', b: '#57c2ff', p: '#c77dff', w: '#e8edf1' };
+const wpLabs = () => document.body.classList.contains('labs');
+const wpUid = () => (typeof NA !== 'undefined' && NA.user()) ? NA.user().id : null;
+const wpKey = () => 'wpts:' + (wpUid() || 'local');
+const wpLive = () => WPT ? WPT.list.filter(w => !w.del) : [];
+const wpCol = w => WPCOL[w.color] || WPCOL.o;
+const wpNow = () => S.gps ? [S.gps.lon, S.gps.lat] : null;
+const wpId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : r & 3 | 8).toString(16); }));
+function wpDB(a, b) {                                    // distance (nm) and bearing (degrees true) from a to b, [lon, lat]
+  const f1 = a[1] * deg, f2 = b[1] * deg, dl = (b[0] - a[0]) * deg, df = f2 - f1;
+  const h = Math.sin(df / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin(dl / 2) ** 2, d = 2 * RE * Math.asin(Math.min(1, Math.sqrt(h)));
+  const brg = (Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) / deg + 360) % 360;
+  return { nm: d / 1852, m: d, brg };
+}
+const wpNm = nm => nm < .2 ? `${Math.round(nm * 1852)}<small>m</small>` : `${nm < 10 ? nm.toFixed(2) : nm.toFixed(1)}<small>nm</small>`;
+const wpNmT = nm => wpNm(nm).replace(/<small>(.*?)<\/small>/, ' $1');
+function wpLoad() { WPT.list = store(wpKey()) || []; }
+function wpSave() { try { store(wpKey(), WPT.list); } catch (e) {} }
+function wpNext() { let n = 0; for (const w of wpLive()) { const m = /^WP (\d+)$/.exec(w.name); if (m) n = Math.max(n, +m[1]); } return 'WP ' + (n + 1); }
+function wpAdd(ll, f = {}) {
+  const w = { id: wpId(), name: (f.name || wpNext()).slice(0, 40), note: (f.note || '').slice(0, 200), lon: +ll[0].toFixed(6), lat: +ll[1].toFixed(6), color: f.color || 'o', t: Date.now(), dirty: 1 };
+  WPT.list.push(w); wpChanged(); return w;
+}
+function wpSet(w, f) { Object.assign(w, f, { t: Date.now(), dirty: 1 }); wpChanged(); }
+function wpRemove(w) { if (WPT.go === w.id) wpStop(); wpSet(w, { del: 1 }); }
+function wpChanged() { wpSave(); wpUI(); clearTimeout(WPT.st); WPT.st = setTimeout(wpSync, 1500); }
+function wpUI() { if (!WPT) return; wpList(); wpBarUpd(); draw(); }
+async function wpSync() {
+  if (!WPT || !wpUid() || WPT.busy || !navigator.onLine) return; WPT.busy = true;
+  try {
+    const sent = WPT.list.filter(w => w.dirty).map(w => [w, w.t]);
+    if (sent.length) await NA.db('waypoints?on_conflict=id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      body: sent.map(([w]) => ({ id: w.id, name: w.name, note: w.note || '', lat: w.lat, lon: w.lon, color: w.color || 'o', deleted: !!w.del, updated_at: new Date(w.t).toISOString() })) });
+    for (const [w, t] of sent) if (w.t === t) w.dirty = 0;        // changed again while sending: it goes next time
+    const rows = await NA.db('waypoints?select=id,name,note,lat,lon,color,deleted,updated_at&limit=5000') || [];
+    const by = new Map(WPT.list.map(w => [w.id, w]));
+    for (const r of rows) { const t = Date.parse(r.updated_at), l = by.get(r.id);
+      if (!l || (!l.dirty && t > l.t)) by.set(r.id, { id: r.id, name: r.name, note: r.note, lat: r.lat, lon: r.lon, color: r.color, del: r.deleted ? 1 : 0, t, dirty: 0 }); }
+    WPT.list = [...by.values()].filter(w => !(w.del && !w.dirty));   // deletions the account has: gone from the device
+    wpSave(); wpUI();
+  } catch (e) { console.warn('waypoints', e.message); }
+  finally { WPT.busy = false; }
+}
+function wpAccount() {                    // signed in or out: that account's waypoints (ones made signed out join the account)
+  if (!WPT) return; const loc = store('wpts:local') || [];
+  wpLoad();
+  if (wpUid() && loc.length) { const ids = new Set(WPT.list.map(w => w.id)); for (const w of loc) if (!ids.has(w.id)) WPT.list.push(Object.assign(w, { dirty: 1 })); store('wpts:local', []); wpSave(); }
+  if (WPT.go && !wpLive().some(w => w.id === WPT.go)) wpStop(true);
+  wpUI(); wpSync();
+}
+// ----- reading a typed position: degrees, or degrees and minutes, or degrees minutes seconds; N/S/E/W before or after, or signs
+function wpParse(txt) {
+  const T = String(txt).toUpperCase().replace(/[‘’′]/g, "'").match(/-?\d+(?:[.,]\d+)?|[NSEW]/g); if (!T) return null;
+  const tok = T.map(t => /[NSEW]/.test(t) ? t : parseFloat(t.replace(',', '.')));
+  let G = [];
+  if (tok.some(t => typeof t === 'string')) {
+    if (typeof tok[0] === 'string') { for (const t of tok) if (typeof t === 'string') G.push({ h: t, n: [] }); else if (G.length) G[G.length - 1].n.push(t); }
+    else { let c = { n: [] }; for (const t of tok) if (typeof t === 'string') { c.h = t; G.push(c); c = { n: [] }; } else c.n.push(t); }
+  } else { const n = tok.length; if (n % 2 || n > 6) return null; G = [{ n: tok.slice(0, n / 2) }, { n: tok.slice(n / 2) }]; }
+  if (G.length !== 2 || G.some(g => !g.n.length || g.n.length > 3)) return null;
+  const val = g => { const [d, m = 0, s2 = 0] = g.n; if (m >= 60 || s2 >= 60 || m < 0 || s2 < 0) return NaN; const v = Math.abs(d) + m / 60 + s2 / 3600;
+    return (d < 0 || g.h === 'S' || g.h === 'W') ? -v : v; };
+  let [a, b] = G; if (a.h === 'E' || a.h === 'W' || b.h === 'N' || b.h === 'S') [a, b] = [b, a];
+  const la = val(a), lo = val(b);
+  return isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? [lo, la] : null;
+}
+// ----- the box in the tap pop-up, the pins on the map, a tap on a pin
+function wpPopBtn() { return WPT && document.body.classList.contains('labs') ? '<div class="pb"><button type="button" class="btn" data-a="wpSave">Save as waypoint</button></div>' : ''; }   // a function: the tap box can be drawn before this part has run
+function wpDraw() {
+  if (!WPT || !WPT.on || !map || !wpLabs()) return; const L = wpLive(); if (!L.length) return;
+  const fx = WX(), go = WPT.go && L.find(w => w.id === WPT.go), dark = darkMap(), b = map.getBounds(), lab = map.getZoom() >= 8;
+  fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (go && S.gps) { const a = map.project([S.gps.lon, S.gps.lat]), c = map.project([go.lon, go.lat]);
+    fx.setLineDash([8, 5]); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 2.2; fx.beginPath(); fx.moveTo(a.x, a.y); fx.lineTo(c.x, c.y); fx.stroke(); fx.setLineDash([]); }
+  fx.font = '600 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; fx.lineJoin = 'round';
+  for (const w of L) { if (!b.contains([w.lon, w.lat])) continue; const p = map.project([w.lon, w.lat]), r = 7;
+    if (w === go) { fx.beginPath(); fx.arc(p.x, p.y, 13, 0, 2 * Math.PI); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 2.2; fx.stroke(); }
+    fx.beginPath(); fx.moveTo(p.x, p.y - r); fx.lineTo(p.x + r, p.y); fx.lineTo(p.x, p.y + r); fx.lineTo(p.x - r, p.y); fx.closePath();
+    fx.fillStyle = wpCol(w); fx.fill(); fx.lineWidth = 1.6; fx.strokeStyle = dark ? '#0b0f13' : '#ffffff'; fx.stroke();
+    fx.beginPath(); fx.arc(p.x, p.y, 1.8, 0, 2 * Math.PI); fx.fillStyle = dark ? '#0b0f13' : '#ffffff'; fx.fill();
+    if (lab) { fx.lineWidth = 2.8; fx.strokeStyle = dark ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)'; fx.strokeText(w.name, p.x + 11, p.y); fx.fillStyle = dark ? '#ffffff' : '#111111'; fx.fillText(w.name, p.x + 11, p.y); } }
+  fx.restore();
+}
+function wpTap(e) {
+  if (!WPT || !WPT.on || !wpLabs()) return false; let best = null, bd = 18;
+  for (const w of wpLive()) { const p = map.project([w.lon, w.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; best = w; } }
+  if (!best) return false; if (WPOP.pop) WPOP.pop.remove(); wpPop(best); return true;
+}
+let WPP = null;
+function wpPop(w) {
+  if (WPP) WPP.remove(); const b = wpNow(), d = b && wpDB(b, [w.lon, w.lat]);
+  const html = `<div class="pt"><i class="wpDot" style="background:${wpCol(w)}"></i>${esc(w.name)}</div><div class="ps">${plDM([w.lon, w.lat])}</div>`
+    + (w.note ? `<div class="pa">${esc(w.note)}</div>` : '') + (d ? `<div class="wr">From the boat<span>${wpNmT(d.nm)} · ${d3(d.brg)}°</span></div>` : '')
+    + `<div class="pb"><button type="button" class="btn" data-a="go">${WPT.go === w.id ? 'Stop' : 'Go to'}</button><button type="button" class="btn" data-a="edit">Edit</button></div>`;
+  const pop = WPP = new maplibregl.Popup({ className: 'wpop plPop', maxWidth: '260px', focusAfterOpen: false, closeOnClick: true, offset: 12 }).setLngLat([w.lon, w.lat]).setHTML(html).addTo(map);
+  pop.on('close', () => { if (WPP === pop) WPP = null; });
+  const el = pop.getElement();
+  el.querySelector('[data-a=go]').onclick = () => { WPT.go === w.id ? wpStop() : wpGoto(w); pop.remove(); };
+  el.querySelector('[data-a=edit]').onclick = () => { pop.remove(); wpEdit(w); };
+}
+// ----- go to
+function wpGoto(w) { WPT.go = w.id; WPT.from = wpNow(); WPT.arr = false; store('wpGo', { id: WPT.go, from: WPT.from }); logUse('wpt', 'goto'); wpUI();
+  if (!S.gps) toast('Turn on Track for the distance and bearing from the boat.'); }
+function wpStop(quiet) { WPT.go = null; WPT.from = null; store('wpGo', null); if (!quiet) wpUI(); }
+function wpBarUpd() {
+  if (!WPT) return; const bar = $('wpBar'), w = WPT.go && wpLive().find(x => x.id === WPT.go);
+  bar.hidden = !w || !wpLabs(); if (bar.hidden) return;
+  $('wbName').textContent = w.name; const b = wpNow();
+  if (!b) { $('wbD').innerHTML = ''; $('wbS').innerHTML = 'Turn on Track for the distance and bearing from the boat'; bar.classList.remove('arr'); $('wpBar').querySelector('.wbA').style.transform = ''; return; }
+  if (!WPT.from) { WPT.from = b; store('wpGo', { id: WPT.go, from: WPT.from }); }
+  const d = wpDB(b, [w.lon, w.lat]), g = S.gps, vmg = g.sog != null && g.cog != null ? g.sog * Math.cos((g.cog - d.brg) * deg) : null;
+  let ttg = '';
+  if (vmg != null && vmg > .3) { const mn = Math.round(d.nm / vmg * 60); ttg = ` · <b>${mn < 60 ? mn + ' min' : Math.floor(mn / 60) + ' h ' + String(mn % 60).padStart(2, '0')}</b>`; }
+  let xte = '';                                          // how far off the line from where you started to the waypoint
+  const s0 = wpDB(WPT.from, b), s1 = wpDB(WPT.from, [w.lon, w.lat]);
+  if (s1.m > 50 && s0.m > 20) { const x = Math.asin(Math.sin(s0.m / RE) * Math.sin((s0.brg - s1.brg) * deg)) * RE / 1852;
+    if (Math.abs(x) >= .01) xte = ` · ${wpNmT(Math.abs(x))} ${x > 0 ? 'right' : 'left'} of the line`; }
+  $('wbD').innerHTML = wpNm(d.nm);
+  $('wbS').innerHTML = `<b>${d3(d.brg)}°</b>${ttg}${xte}`;
+  $('wpBar').querySelector('.wbA').style.transform = `rotate(${Math.round(d.brg)}deg)`;
+  const arr = d.m < 90; bar.classList.toggle('arr', arr);
+  if (arr && !WPT.arr) { WPT.arr = true; toast(`Arrived at ${w.name}`); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+  else if (d.m > 180) WPT.arr = false;
+}
+// ----- Saved > Waypoints
+function wpList() {
+  const box = $('wpList'); if (!box) return; const L = wpLive().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })), b = wpNow();
+  if (!L.length) { box.innerHTML = '<p class="note" style="margin-top:0">No waypoints yet. Tap the water and choose Save as waypoint, use the flag button to mark one at the boat, or add one by position.</p>'; return; }
+  box.innerHTML = L.map(w => { const d = b && wpDB(b, [w.lon, w.lat]), go = WPT.go === w.id;
+    return `<div class="svItem wpItem${go ? ' on' : ''}" data-id="${esc(w.id)}"><div class="svTop"><i class="wpDot" style="background:${wpCol(w)}"></i><b>${esc(w.name)}</b>${go ? '<span class="plTag n">Going to</span>' : ''}</div>`
+      + `<div class="svSub">${plDM([w.lon, w.lat])}${d ? ` · ${wpNmT(d.nm)} ${d3(d.brg)}° from the boat` : ''}${w.note ? `<br>${esc(w.note)}` : ''}</div>`
+      + `<div class="svBtns"><button class="btn" data-a="show" type="button">Show</button><button class="btn${go ? ' on' : ''}" data-a="go" type="button">${go ? 'Stop' : 'Go to'}</button><button class="btn" data-a="edit" type="button">Edit</button><button class="btn" data-a="del" type="button">Delete</button></div></div>`; }).join('')
+    + `<p class="src" style="margin:8px 0 0">${wpUid() ? 'Saved to your Nornir account, so they show on your other devices too.' : 'Saved on this device. Sign in to keep them in your account and see them on your other devices.'}</p>`;
+}
+$('wpList').onclick = e => { const bt = e.target.closest('button[data-a]'), it = e.target.closest('.wpItem'); if (!bt || !it) return;
+  const w = wpLive().find(x => x.id === it.dataset.id); if (!w) return; const a = bt.dataset.a;
+  if (a === 'show') { if (!WPT.on) { WPT.on = true; store('wpOn', true); $('lWpt').checked = true; } if (PHONE.matches) sheet(false);
+    if (map) { if (watch != null) trkAway(); map.flyTo({ center: [w.lon, w.lat], zoom: Math.max(map.getZoom(), 13) }); } }
+  else if (a === 'go') { WPT.go === w.id ? wpStop() : wpGoto(w); }
+  else if (a === 'edit') wpEdit(w);
+  else if (a === 'del') { if (!bt.classList.contains('warn')) { bt.classList.add('warn'); bt.textContent = 'Delete?'; setTimeout(() => { if (bt.isConnected) { bt.classList.remove('warn'); bt.textContent = 'Delete'; } }, 4000); return; }
+    wpRemove(w); }
+};
+// ----- the waypoint window: name, position, note, colour (new ones too: from a tap, or typed)
+let WPE = null;
+function wpEdit(w, ll) {
+  WPE = { w, color: w ? w.color : 'o' };
+  $('wpTitle').textContent = w ? 'Edit waypoint' : 'New waypoint';
+  $('wpName').value = w ? w.name : wpNext(); $('wpPos').value = w ? plDM([w.lon, w.lat]) : ll ? plDM(ll) : ''; $('wpNote').value = w ? w.note || '' : '';
+  $('wpErr').hidden = true; $('wpDel').hidden = !w; $('wpDel').classList.remove('warn'); $('wpDel').textContent = 'Delete';
+  $('wpCols').innerHTML = Object.entries(WPCOL).map(([k, c]) => `<button type="button" role="radio" data-c="${k}" aria-checked="${k === WPE.color}" aria-label="${{ o: 'Orange', y: 'Yellow', g: 'Green', b: 'Blue', p: 'Purple', w: 'White' }[k]}"><i style="background:${c}"></i></button>`).join('');
+  if (WPOP.pop) WPOP.pop.remove();
+  $('wpDlg').showModal(); if (!w && !ll) setTimeout(() => $('wpPos').focus(), 50);
+}
+$('wpCols').onclick = e => { const b = e.target.closest('button[data-c]'); if (!b || !WPE) return; WPE.color = b.dataset.c; for (const x of $('wpCols').children) x.setAttribute('aria-checked', x === b); };
+$('wpOk').onclick = () => { if (!WPE) return;
+  const ll = wpParse($('wpPos').value), name = $('wpName').value.trim() || wpNext();
+  if (!ll) { $('wpErr').textContent = "That position can't be read. Try 42 53.12 S 147 20.45 E, or -42.885, 147.341."; $('wpErr').hidden = false; return; }
+  const f = { name: name.slice(0, 40), note: $('wpNote').value.trim().slice(0, 200), color: WPE.color };
+  if (WPE.w) wpSet(WPE.w, Object.assign(f, { lon: +ll[0].toFixed(6), lat: +ll[1].toFixed(6) }));
+  else { wpAdd(ll, f); logUse('wpt', 'add'); if (!WPT.on) { WPT.on = true; store('wpOn', true); $('lWpt').checked = true; } }
+  $('wpDlg').close(); WPE = null; };
+$('wpDel').onclick = () => { const b = $('wpDel'); if (!WPE || !WPE.w) return;
+  if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = 'Delete?'; return; }
+  wpRemove(WPE.w); $('wpDlg').close(); WPE = null; };
+$('wpX').onclick = () => { $('wpDlg').close(); WPE = null; };
+$('wpDlg').addEventListener('click', e => { if (e.target === $('wpDlg')) { $('wpDlg').close(); WPE = null; } });
+$('wpAddPos').onclick = () => wpEdit(null);
+// ----- Mark: a waypoint at the boat, straight away
+$('wpMark').onclick = () => {
+  const put = ll => { const w = wpAdd(ll); logUse('wpt', 'mark'); if (!WPT.on) { WPT.on = true; store('wpOn', true); $('lWpt').checked = true; } toast(`Marked ${w.name} at the boat. Rename it under Saved › Waypoints.`); };
+  const b = wpNow(); if (b) return put(b);
+  if (!navigator.geolocation) return toast('This browser has no GPS access.');
+  toast('Finding your position…');
+  navigator.geolocation.getCurrentPosition(p => put([p.coords.longitude, p.coords.latitude]),
+    () => toast('Marking needs your location. Allow location for Nornir Sea, or turn on Track.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+};
+// ----- GPX
+$('wpExp').onclick = () => { const L = wpLive(); if (!L.length) return toast('No waypoints to export yet.');
+  const x = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Nornir Sea" xmlns="http://www.topografix.com/GPX/1/1">\n`
+    + L.map(w => `<wpt lat="${w.lat}" lon="${w.lon}"><name>${esc(w.name)}</name>${w.note ? `<desc>${esc(w.note)}</desc>` : ''}<sym>Waypoint</sym></wpt>`).join('\n') + '\n</gpx>\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x], { type: 'application/gpx+xml' })); a.download = 'Nornir waypoints.gpx';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); logUse('wpt', 'export'); };
+$('wpImp').onchange = async () => { const f = $('wpImp').files[0]; $('wpImp').value = ''; if (!f) return;
+  let doc; try { doc = new DOMParser().parseFromString(await f.text(), 'application/xml'); } catch (e) {}
+  const pts = doc ? [...doc.getElementsByTagName('wpt'), ...doc.getElementsByTagName('rtept')] : [];
+  if (!pts.length) return toast("No waypoints found in that file.");
+  const kid = (el, n) => { const c = [...el.children].find(x => x.localName === n); return c ? c.textContent.trim() : ''; };
+  let n = 0, skip = 0;
+  for (const el of pts.slice(0, 1000)) { const la = parseFloat(el.getAttribute('lat')), lo = parseFloat(el.getAttribute('lon')); if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) continue;
+    const name = (kid(el, 'name') || wpNext()).slice(0, 40);
+    if (wpLive().some(w => w.name === name && wpDB([w.lon, w.lat], [lo, la]).m < 10)) { skip++; continue; }
+    WPT.list.push({ id: wpId(), name, note: (kid(el, 'desc') || kid(el, 'cmt')).slice(0, 200), lon: +lo.toFixed(6), lat: +la.toFixed(6), color: 'b', t: Date.now(), dirty: 1 }); n++; }
+  if (n) { if (!WPT.on) { WPT.on = true; store('wpOn', true); $('lWpt').checked = true; } wpChanged(); logUse('wpt', 'import'); }
+  toast(n ? `Added ${n} waypoint${n === 1 ? '' : 's'}${skip ? ` (${skip} already here)` : ''}.` : 'Those waypoints are already here.'); };
+$('lWpt').onchange = () => { WPT.on = $('lWpt').checked; store('wpOn', WPT.on); draw(); };
+$('wbX').onclick = () => wpStop();
+{ WPT = { list: [], on: store('wpOn') !== false, go: null, from: null, arr: false, busy: false, st: 0 };
+  $('lWpt').checked = WPT.on; wpLoad();
+  const g = store('wpGo'); if (g && g.id && wpLive().some(w => w.id === g.id)) { WPT.go = g.id; WPT.from = g.from || null; }
+  wpList(); wpBarUpd();
+  if (typeof NA !== 'undefined') NA.onChange(() => wpAccount());
+  setTimeout(wpSync, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wpSync(); });
+  addEventListener('online', () => wpSync()); }
 // night mode
 function setNight(on) {
   const changed = on !== NIGHT; NIGHT = on;
