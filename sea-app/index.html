@@ -954,6 +954,12 @@ body:not(.labs) #d3Btn{display:none!important}
 
 #pWind{container-type:inline-size}
 @container (max-width:330px){.wfRead{gap:10px!important}.wst b{font-size:24px}.wst:first-child b{font-size:36px}.wst.d b small{display:none}.wst.d b svg{width:16px;height:16px}}
+
+/* (1.136.3) the model list on phones: a card over the map, nearly full height, above the bottom tabs */
+.vlist.vSheet{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 70px);bottom:calc(var(--tb,10px) + 70px);max-height:none;z-index:70;padding:8px}
+.vlist.vSheet .vopt{min-height:52px}
+.vpShade{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.35)}
+.vpShade[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1116,6 +1122,7 @@ body:not(.labs) #d3Btn{display:none!important}
           <!-- the model picker: a list (not the phone's own picker) so venues you don't have can carry a Buy button -->
           <div class="vpick"><button class="pill vpBtn" id="venuePick" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="venueList"></button></div>
           <div class="vlist" id="venueList" role="listbox" aria-label="Select model" hidden></div>
+          <div class="vpShade" id="vpShade" hidden></div>
         </div>
         <p class="src" id="vpNote" role="status" style="margin:6px 0 0" hidden></p>
         <div class="pkey"><div>Wind, knots</div><div class="ramp" id="kramp"></div><div class="ticks" id="kticks"></div></div>
@@ -1371,7 +1378,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.136.2', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.136.3', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1944,8 +1951,16 @@ function vpRender() {
         + (buy ? `<button class="vbuy" type="button" data-buy="${o.value}">Buy</button>` : '') + '</div>'; } }
   $('venueList').innerHTML = h;
 }
-function vpOpen(open) { $('venueList').hidden = !open; $('venuePick').setAttribute('aria-expanded', open);
-  if (open) $('venueList').querySelector('.vrow.on')?.scrollIntoView({ block: 'nearest' }); }
+// (1.136.3) on phones the list opens as its own card over the map (most of the screen, above the bottom tabs), not as a short
+// drop-down inside the Wind panel; on wider screens it drops down under the button as before
+const VPHOME = { parent: null, next: null };
+document.body.appendChild($('vpShade'));                         // a sheet over the whole screen, not inside the panel
+function vpOpen(open) { const L = $('venueList'), sheet = open && matchMedia(SHEETQ).matches;
+  if (sheet && L.parentElement !== document.body) { VPHOME.parent = L.parentElement; VPHOME.next = L.nextSibling; document.body.appendChild(L); }
+  if (!sheet && L.parentElement === document.body && VPHOME.parent) VPHOME.parent.insertBefore(L, VPHOME.next);
+  L.classList.toggle('vSheet', sheet); $('vpShade').hidden = !sheet;
+  L.hidden = !open; $('venuePick').setAttribute('aria-expanded', open);
+  if (open) L.querySelector('.vrow.on')?.scrollIntoView({ block: 'nearest' }); }
 $('venuePick').onclick = () => vpOpen($('venueList').hidden);
 $('venueList').addEventListener('click', e => {
   const b = e.target.closest('.vbuy');
