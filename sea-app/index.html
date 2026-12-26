@@ -113,7 +113,7 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .skey{text-align:center;margin-top:0}
 .wkey.t i{border-top:2px solid var(--cur)}.wkey.wv i{border-top:2px solid var(--wave)}
 /* waves (Open-Meteo marine) under the wind reading, the hour cards and the graph */
-.cuHere{margin-top:8px;font:600 13px/1.35 var(--num);color:var(--mute)}.cuHere b{color:var(--cur);font-size:15px}.cuHere .src{font-size:11px}
+
 .chip.wave{color:var(--wave)}
 #colM.graph .hwrap,#colM.graph .hours{display:none!important}
 #colM.folded .sgraph{display:none}
@@ -275,7 +275,6 @@ body.measuring #map .maplibregl-canvas{cursor:crosshair}
 .tp .wcKey{text-align:center;font-size:10.5px;margin-top:-1px}
 .tp .btn{min-height:32px;font-size:13.5px;border-radius:8px}
 .tp .field{min-height:34px;font-size:13.5px}.tp .field input{padding:4px 8px}.tp .field .sel{min-height:28px;width:130px;font-size:13.5px}
-.tp .cuHere{margin-top:4px;font-size:12px}.tp .cuHere b{font-size:13.5px}
 /* the Wind panel's own parts */
 #pWind .fcCtl .lbl{margin-top:10px}
 #pWind .wfTop{flex-wrap:nowrap;margin-top:8px;gap:8px;align-items:center}
@@ -298,7 +297,7 @@ body.measuring #map .maplibregl-canvas{cursor:crosshair}
 .plGrpD[open]{padding-bottom:4px}.plGrpD .plItem{animation:svDrop .18s ease-out}
 .tp .plItem>summary{min-height:36px;padding:2px}.tp .plItem>summary b{font-size:14px}
 .tp .svItem{padding:7px 0 6px}.tp .svBtns .btn{min-height:28px;font-size:13px}
-#pTide .tdTop{justify-content:space-between;margin-top:2px}
+
 #wvCurve{display:block;width:100%;height:auto;margin-top:2px}.wkey.wv.g i{border-top:2px dashed var(--wave)}
 #wvFrom{font:600 13px var(--num)}#wvPer{text-align:right}
 .wvRows{margin:6px 0 8px;font:500 12px/1.3 var(--num)}.wvRows div{display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)}.wvRows div b{font-weight:600;color:var(--wave)}
@@ -928,16 +927,19 @@ body:not(.labs) #d3Btn{display:none!important}
 
 /* (1.136.0) Wind panel: wind, gusts and direction across the top; small outlined buttons (forecast model, time, Flow, Shade, model) as on the hour cards */
 #pWind .fcCtl{margin:0}
-#pWind .wfTop{display:flex;flex-wrap:nowrap;align-items:flex-end;justify-content:space-between;gap:10px;margin:2px 0 0}
-#pWind .wfRead{display:flex;align-items:flex-end;gap:16px;min-width:0}
+#pWind .wfTop,#pTide .wfTop{display:flex;flex-wrap:nowrap;align-items:flex-end;justify-content:space-between;gap:10px;margin:2px 0 0}
+#pWind .wfRead,#pTide .wfRead{display:flex;align-items:flex-end;gap:16px;min-width:0}
 .wst{display:flex;flex-direction:column;min-width:0}
 .wst>span{font:500 12px var(--txt);color:var(--mute);margin-bottom:1px}
 .wst b{display:flex;align-items:baseline;font:700 30px/0.95 var(--num);color:var(--ink);white-space:nowrap}
 .wst b small{font-size:13px;font-weight:600;color:var(--mute);margin-left:2px}
 .wst:first-child b{font-size:44px}.wst:first-child b small{font-size:16px}
-.wst.g b{color:#f5d23a}
+.wst.g b{color:#f5d23a}.wst.cu b{color:var(--cur)}.wst.wv b{color:var(--wave)}
+#pTide .wst b svg{width:20px;height:20px;flex:none;align-self:center;margin-right:4px}
+.tmPill select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.seaNow.back{color:var(--ink)}.tArr{width:22px!important;height:22px!important;margin:0!important;fill:var(--ink)}#cuHere[hidden],#wvLock[hidden],#cuLock[hidden]{display:none}#cuLock,#wvLock{margin:8px 0 0}
 .wst.d b svg{width:20px;height:20px;flex:none;align-self:center;margin-right:4px}
-#pWind .wfWhen{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+#pWind .wfWhen,#pTide .wfWhen{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
 .pill{position:relative;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:none;
   color:var(--mute);font:600 12px var(--txt);letter-spacing:0;white-space:nowrap;cursor:pointer;text-transform:none}
 .pill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -953,8 +955,8 @@ body:not(.labs) #d3Btn{display:none!important}
 .vpBtn.pill{display:inline-flex;width:auto;height:28px;max-width:100%;min-width:0;min-height:0;padding:0 10px;color:var(--ink);font-size:12.5px}
 .vpBtn.pill .vic{width:14px;height:14px}.vpBtn .vpT{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .wRow .vlist{grid-column:1/-1;left:0;right:0;top:calc(100% + 6px)}
-#pWind .pkey{margin-top:8px}
-#pWind .pkey>div:first-child{display:none}
+#pWind .pkey,#pTide .pkey{margin-top:8px}
+#pWind .pkey>div:first-child,#pTide .pkey>div:first-child{display:none}
 .mcHead{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;margin:12px 0 0;padding:6px 12px;border:0;border-radius:12px;background:var(--panel2);color:var(--ink);text-align:left;cursor:pointer}
 .mcHead .mcIc{width:20px;height:20px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .mcHead[aria-expanded=true] .mcIc{stroke:var(--sig)}
@@ -967,8 +969,8 @@ body:not(.labs) #d3Btn{display:none!important}
 .hRow{display:flex}.hRow button{flex:1}
 #modelInfo{margin-top:10px}
 
-#pWind{container-type:inline-size}
-@container (max-width:330px){.wfRead{gap:10px!important}.wst b{font-size:24px}.wst:first-child b{font-size:36px}.wst.d b small{display:none}.wst.d b svg{width:16px;height:16px}}
+#pWind,#pTide{container-type:inline-size}
+@container (max-width:330px){.wfRead{gap:10px!important}.wst b{font-size:24px}.wst:first-child b{font-size:36px}.wst.d b small,#tideNext small,.tmPill .vic{display:none}.tmPill{padding:0 8px!important}.wst.d b svg{width:16px;height:16px}}
 
 /* (1.136.3) the model list on phones: a card over the map, nearly full height, above the bottom tabs */
 .vlist.vSheet{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 70px);bottom:calc(var(--tb,10px) + 70px);max-height:none;z-index:70;padding:8px}
@@ -1182,20 +1184,28 @@ body:not(.labs) #d3Btn{display:none!important}
       </section>
       <section class="card show tp" id="pTide">
         <div class="seg seaTabs" id="seaTabs" role="tablist" aria-label="Sea"><button type="button" data-p="seaTide" aria-pressed="true">Tide</button><button type="button" data-p="seaWaves" aria-pressed="false">Waves</button><button type="button" data-p="seaCur" aria-pressed="false">Currents</button></div>
+        <!-- (1.138.0) the Sea panel in the Wind panel's style: readouts and the time across the top, a line saying what it shows, the graph, then Flow, Shade (and the tide model) -->
         <div class="seaPane" id="seaTide">
-        <div class="lbl">Tide model</div>
-        <select id="tModel" class="sel" aria-label="Tidal current model">
-          <option value="sb">Storm Bay · 150–450 m</option>
-          <option value="tas">TAS statewide · about 2 km</option>
-        </select>
-        <div class="lbl"><b style="font-weight:inherit">Tide<i id="tidePlace" style="font-style:normal"></i></b> <span id="tideWhen"></span></div>
-        <div class="src" id="tideWhere" hidden><span id="tideWhereT"></span></div>
-        <div class="row tdTop"><div class="big" id="tideH">–<small>m</small></div><div><div id="tideTrend"></div><div class="src" id="tideNext"></div></div></div>
+        <div class="wfTop">
+          <div class="wfRead">
+            <div class="wst cu"><span>Height</span><b id="tideH">–<small>m</small></b></div>
+            <div class="wst"><span id="tideTrendL">Tide</span><b id="tideTrend">–</b></div>
+            <div class="wst"><span id="tideNextL">Next</span><b id="tideNext">–</b></div>
+          </div>
+          <div class="wfWhen"><button class="pill seaNow" type="button" aria-label="Back to the current hour"><span class="snL">Now</span><span class="snH"></span></button></div>
+        </div>
+        <p class="wfShow" id="tideShow"></p>
         <svg id="tideCurve" viewBox="0 0 270 70" aria-label="Tide height, 12 hours either side of the selected time: drag the curve left or right to change the time"></svg>
         <div class="src wcKey">drag to change the time</div>
-        <div class="seg pills" id="tidePills"><button data-k="lTFlow">Flow</button><button data-k="lTShade">Shade</button></div>
+        <div class="wRow">
+          <div class="pills wPills" id="tidePills" aria-label="Show on map"><button class="pill" data-k="lTFlow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg>Flow</button><button class="pill" data-k="lTShade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 14l5-4 4 3 7-5"/></svg>Shade</button></div>
+          <div class="vpick"><label class="pill vpBtn tmPill"><svg class="vic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg><span class="vpT" id="tModelT">Storm Bay</span><svg class="pChev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg><select id="tModel" aria-label="Tidal current model">
+            <option value="sb">Storm Bay · 150–450 m</option>
+            <option value="tas">TAS statewide · about 2 km</option>
+          </select></label></div>
+        </div>
         <div class="pkey"><div>Current, knots</div><div class="ramp" id="ktramp"></div><div class="ticks" id="ktticks"></div></div>
-        <details class="info"><summary>Tide model info</summary>
+        <details class="info"><summary>About the tide model</summary>
         <p class="note">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the statewide model covers all of Tasmania and Bass Strait more coarsely.</p>
         <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
         <p class="note" style="font-size:11px">Storm Bay currents: CSIRO TASSE Storm Bay model, CC BY 4.0.</p>
@@ -1203,25 +1213,47 @@ body:not(.labs) #d3Btn{display:none!important}
         </details>
         </div>
         <div class="seaPane" id="seaWaves" hidden>
-        <div class="lbl"><b style="font-weight:inherit">Waves · <i id="wvPlace" style="font-style:normal">Hobart</i></b> <span id="wvWhen"></span></div>
+        <div class="wfTop">
+          <div class="wfRead">
+            <div class="wst wv"><span>Waves</span><b id="wvBig">–<small>m</small></b></div>
+            <div class="wst"><span>Period</span><b id="wvPer">–</b></div>
+            <div class="wst d"><span>From</span><b id="wvFrom">–</b></div>
+          </div>
+          <div class="wfWhen"><button class="pill seaNow" type="button" aria-label="Back to the current hour"><span class="snL">Now</span><span class="snH"></span></button></div>
+        </div>
+        <p class="wfShow" id="wvShow"></p>
         <div id="wvNone" class="src" hidden>No wave forecast for this spot and time.</div>
         <div id="wvNow">
-        <div class="row tdTop"><div class="big" id="wvBig">–<small>m</small></div><div><div id="wvFrom"></div><div class="src" id="wvPer"></div></div></div>
         <svg id="wvCurve" viewBox="0 0 270 94" aria-label="Wave height (solid) and swell height (dashed), 12 hours either side of the selected time, with the wave direction under it: drag left or right to change the time"></svg>
         <div class="src wcKey"><span class="wkey wv"><i></i>waves</span> <span class="wkey wv g"><i></i>swell</span> · drag to change the time</div>
-        <div class="wvRows" id="wvRows"></div>
         </div>
-        <div id="wvCtl"><div class="seg pills"><button data-k="lWFlow">Flow</button><button data-k="lWShade">Shade</button></div>
+        <div id="wvCtl"><div class="wRow"><div class="pills wPills" aria-label="Show on map"><button class="pill" data-k="lWFlow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg>Flow</button><button class="pill" data-k="lWShade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 14l5-4 4 3 7-5"/></svg>Shade</button></div></div>
         <div class="pkey"><div>Wave height, metres</div><div class="ramp" id="wramp"></div><div class="ticks" id="wticks"></div></div></div>
-        <p class="src" id="wvNote" style="margin:6px 0 0"></p>
-        <p class="src" style="margin:4px 0 0">Tap the water for the waves and swell there. The forecast graph and cards show them too (Open-Meteo).</p>
+        <p class="src" id="wvLock" hidden>Wave maps come with a region pack.</p>
+        <div class="wvRows" id="wvRows"></div>
+        <details class="info"><summary>About the wave forecast</summary>
+        <p class="note">Tap the water for the waves and swell there. The forecast graph and cards show them too. Waves: Open-Meteo marine forecast.</p>
+        <p class="note" id="wvNote"></p>
+        </details>
         </div>
         <div class="seaPane" id="seaCur" hidden>
-        <div class="lbl">Ocean currents</div>
-        <div class="cuHere" id="cuHere" hidden></div>
-        <div id="cuCtl"><div class="seg pills" style="margin-top:6px"><button data-k="lCFlow">Flow</button><button data-k="lCShade">Shade</button></div>
+        <div class="cuHere" id="cuHere" hidden>
+        <div class="wfTop">
+          <div class="wfRead">
+            <div class="wst cu"><span>Current</span><b id="cuKn">–<small>kn</small></b></div>
+            <div class="wst d"><span>Towards</span><b id="cuTo">–</b></div>
+          </div>
+          <div class="wfWhen"><button class="pill seaNow" type="button" aria-label="Back to the current hour"><span class="snL">Now</span><span class="snH"></span></button></div>
+        </div>
+        <p class="wfShow" id="cuShow"></p>
+        </div>
+        <div id="cuCtl"><div class="wRow"><div class="pills wPills" aria-label="Show on map"><button class="pill" data-k="lCFlow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg>Flow</button><button class="pill" data-k="lCShade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 14l5-4 4 3 7-5"/></svg>Shade</button></div></div>
         <div class="pkey"><div>Ocean current, knots</div><div class="ramp" id="curamp"></div><div class="ticks" id="cuticks"></div></div></div>
-        <p class="src" id="cuNote" style="margin:6px 0 0"></p>
+        <p class="src" id="cuLock" hidden>Ocean current maps come with a region pack.</p>
+        <details class="info"><summary>About ocean currents</summary>
+        <p class="note">Ocean currents (no tide) where the forecast is: your boat, where you are, the spot you tapped, or off Hobart. Tap the water to move it.</p>
+        <p class="note" id="cuNote"></p>
+        </details>
         </div>
       </section>
       <section class="card tp" id="pPlaces">
@@ -1402,7 +1434,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.137.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.138.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3372,12 +3404,12 @@ function glDraw() {
 function glUI() {                        // the Sea panel's waves and currents controls: locked, waiting for data, or the key and source
   for (const L of Object.values(GL)) {
     const wv = L === GL.waves, ok = featOk(L.feat), el = $(wv ? 'wvNote' : 'cuNote');
-    $(wv ? 'wvCtl' : 'cuCtl').hidden = !ok;
+    $(wv ? 'wvCtl' : 'cuCtl').hidden = !ok; $(wv ? 'wvLock' : 'cuLock').hidden = ok;
     const end = L.meta ? new Date(L.meta.base_ms + L.meta.steps[L.meta.steps.length - 1] * 3.6e6) : null;
     el.textContent = !ok ? `${wv ? 'Wave' : 'Ocean current'} maps come with a region pack.` : !L.meta ? (L.missing ? 'Not available right now. Try again later.' : 'Loading…')
       : (L.k < 0 ? `Beyond this ${wv ? 'wave' : 'current'} forecast (to ${fmtD(+end)}). ` : '')
         + (wv ? `ECMWF wave model, ${L.meta.run.slice(6, 8)}/${L.meta.run.slice(4, 6)} ${L.meta.run.slice(8)}:00 UTC run, every 3 h. Height of all the waves (significant height), with the way they travel. ${L.meta.credit}.`
-              : `NOAA RTOFS, ${L.meta.run.slice(6, 8)}/${L.meta.run.slice(4, 6)} run, every 6 h. Surface current from the ocean model, no tide (tidal currents are shown above). About 8 km detail around Australia and NZ. ${L.meta.credit}.`);
+              : `NOAA RTOFS, ${L.meta.run.slice(6, 8)}/${L.meta.run.slice(4, 6)} run, every 6 h. Surface current from the ocean model, no tide (tidal currents are in the Tide tab). About 8 km detail around Australia and NZ. ${L.meta.credit}.`);
   }
   $('wramp').style.background = 'linear-gradient(90deg,' + [0, .5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7].map(v => `${css(wcol(v))} ${(v / 7 * 100).toFixed(1)}%`).join(',') + ')';
   $('wticks').innerHTML = [0, 1, 2, 3, 4, 5, 6, '7+'].map(v => `<span>${v}</span>`).join('');
@@ -3388,11 +3420,13 @@ function seaCurrent() {                 // the ocean current where the forecast 
   const el = $('cuHere'); if (!el) return;
   const L = GL.currents, ll = FCP || (S.gps ? [S.gps.lon, S.gps.lat] : fcHome());
   if (!featOk(L.feat) || !L.meta) { el.hidden = true; return; }
-  const k = glStep(L, S.t), v = k >= 0 ? glAt(L, ll[0], ll[1], k, true) : null;
+  const k = glStep(L, S.t), v = k >= 0 ? glAt(L, ll[0], ll[1], k, true) : null, at = FCBOAT ? 'at the boat' : FCP ? (FCHERE ? 'where you are' : 'at the spot you tapped') : 'off Hobart';
   el.hidden = false;
-  if (!v) { el.innerHTML = k < 0 ? 'Ocean current: beyond the forecast' : 'Ocean current: none here (land, or close inshore)'; return; }
+  if (!v) { $('cuKn').innerHTML = '–<small>kn</small>'; $('cuTo').textContent = '–'; $('cuShow').textContent = k < 0 ? 'Beyond the ocean current forecast' : `No ocean current ${at} (land, or close inshore) · tap the water to move it`; return; }
   const kt = Math.hypot(v[0], v[1]) * 1.944, to = (Math.atan2(v[0], v[1]) / deg + 360) % 360;
-  el.innerHTML = `Ocean current <b>${kt.toFixed(1)} kn</b> toward ${d3(to)}° ${pt(to)} <span class="src">(${FCBOAT ? 'at the boat' : FCP ? (FCHERE ? 'where you are' : 'at the tapped spot') : 'off Hobart'}, no tide)</span>`;
+  $('cuKn').innerHTML = `${kt.toFixed(1)}<small>kn</small>`;
+  $('cuTo').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(to)}deg)"><path d="M12 3l6 16-6-4-6 4z" fill="${css(tcol(kt))}"/></svg>${pt(to)}<small>${d3(to)}°</small>`;
+  $('cuShow').textContent = `Ocean current ${at}, no tide · tap the water to move it`;
 }
 function fwNote() {
   const el = $('fwNote'); if (!el) return;
@@ -3926,8 +3960,6 @@ function updateReadouts() {
 // ---------- tide panel
 function setTideAt(ll) {                     // the tide panel follows the last spot tapped on the water (null: Sullivans Cove)
   S.tideAt = ll; const at = !!ll;
-  $('tidePlace').textContent = at ? ` · ${Math.abs(ll[1]).toFixed(3)}°S ${ll[0].toFixed(3)}°E` : '';   // (1.94.1) no place name for the default (it was SULLIVANS COVE / HOBART)
-  $('tideWhere').hidden = !(at || !TD); $('tideWhereT').textContent = at || !TD ? 'Tide here from the statewide model (CSIRO AUSTEn, about 2 km cells).' : '';
   tidePanel(); renderHours(); for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === S.sel);
 }
 function curveVW(svg, vh) {            // the graph's drawing width: 270 on phones; wider (same height) where the panel is wider, so text keeps its size
@@ -3940,18 +3972,23 @@ function tidePanel() {
   const VW = curveVW($('tideCurve'), 70);
   const h = etaAt(S.t), h2 = etaAt(S.t + 6e5);
   $('tideH').innerHTML = `${h >= 0 ? '+' : ''}${h.toFixed(2)}<small>m</small>`;
-  $('tideTrend').textContent = h2 > h ? 'Flooding ▲' : 'Ebbing ▼'; $('tideWhen').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`;
-  const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 145, ys = [];          // 12 h either side: the time line stays in the middle
+  $('tideTrendL').textContent = h2 > h ? 'Rising' : 'Falling'; $('tideTrend').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" class="tArr"${h2 > h ? '' : ' style="transform:rotate(180deg)"'}><path d="M12 5l8 13H4z"/></svg>`;
+  // (1.138.0) the line under the readouts: where the tide is for, and from which model (the statewide one away from the Storm Bay pack)
+  const ll = S.tideAt; $('tideShow').textContent = `Tide at ${ll ? `${Math.abs(ll[1]).toFixed(3)}°S ${ll[0].toFixed(3)}°E` : 'Hobart'} · ${ll || !TD ? 'statewide model, about 2 km' : 'Storm Bay model'}`;
+  const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 289, ys = [];   // 12 h either side, every 5 min (1.138.0: as the next high or low is found, so the two times agree)
   for (let i = 0; i < n; i++) ys.push(etaAt(t0 + span * i / (n - 1)));
   let ext = []; for (let i = 1; i < n - 1; i++) { if (ys[i] > ys[i-1] && ys[i] >= ys[i+1]) ext.push(['High', i]); if (ys[i] < ys[i-1] && ys[i] <= ys[i+1]) ext.push(['Low', i]); }
   // next high or low: looked for up to 26 h ahead (past the graph's right edge), every 5 minutes
   let nxt = null; { let a = etaAt(S.t), bq = etaAt(S.t + 3e5);
     for (let k = 2; k <= 312 && !nxt; k++) { const c = etaAt(S.t + k * 3e5);
       if (bq > a && bq >= c) nxt = ['High', S.t + (k - 1) * 3e5, bq]; else if (bq < a && bq <= c) nxt = ['Low', S.t + (k - 1) * 3e5, bq]; a = bq; bq = c; } }
-  $('tideNext').textContent = nxt ? `${nxt[0]} ${fmtH(nxt[1])} · ${nxt[2] >= 0 ? '+' : ''}${nxt[2].toFixed(2)} m` : '';
-  const mn = Math.min(...ys) - .05, mx = Math.max(...ys) + .05, X = i => i / (n - 1) * VW, Y = v => 62 - (v - mn) / (mx - mn) * 54;
+  $('tideNextL').textContent = nxt ? `Next ${nxt[0].toLowerCase()}` : 'Next';
+  $('tideNext').innerHTML = nxt ? `${fmtH(nxt[1])}<small>${nxt[2] >= 0 ? '+' : '−'}${Math.abs(nxt[2]).toFixed(2)} m</small>` : '–';
+  const mn = Math.min(...ys) - .05, mx = Math.max(...ys) + .05, X = i => i / (n - 1) * VW, Y = v => 55 - (v - mn) / (mx - mn) * 44;   // (1.138.0) room under the curve for the low-tide times
   const nowX = (S.t - t0) / span * VW;
-  $('tideCurve').innerHTML = `<path d="M0 ${Y(0)}H${VW}" style="stroke:var(--line)"/><path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" style="stroke:var(--cur)" stroke-width="2"/>`
+  const tl = ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');   // (1.138.0) a soft fill under the curve
+  $('tideCurve').innerHTML = `<defs><linearGradient id="tgF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--cur);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--cur);stop-opacity:0"/></linearGradient></defs>`
+    + `<path d="M0 ${Y(0)}H${VW}" style="stroke:var(--line)" stroke-dasharray="2 3"/><path d="${tl}L${VW} 66L0 66Z" fill="url(#tgF)"/><path d="${tl}" fill="none" style="stroke:var(--cur)" stroke-width="2.2"/>`
     + ext.map(([k, i]) => `<text x="${X(i)}" y="${k === 'High' ? Y(ys[i]) - 3 : Y(ys[i]) + 11}" style="fill:var(--mute)" font-size="9" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))}</text>`).join('')
     + `<path d="M${nowX} 2V66" style="stroke:var(--sig)" stroke-width="2"/><circle cx="${nowX}" cy="${Y(h)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>`;
 }
@@ -4009,12 +4046,13 @@ function seaWaves() {
   const hs = FC.all || FC.hours; let best = null, bd = Infinity;
   for (const h of hs) { const d = Math.abs(h.ms - S.t); if (h.wv && d < bd) { bd = d; best = h; } }
   const w = featOk('waves') && best && bd <= 2 * 3.6e6 ? best.wv : null, H = w ? wvField(S.t, x => x.h) : null;
-  $('wvPlace').textContent = $('fcPlace').textContent.replace(/^([A-Z])([A-Z ]+)$/, (m, a, b) => a + b.toLowerCase());   // (1.129.0) sentence case in the panel $('wvWhen').textContent = `${fmtD(S.t)} ${fmtH(S.t)}`;
-  $('wvNone').hidden = !!(w && H != null); $('wvNow').hidden = !$('wvNone').hidden; if (!$('wvNone').hidden) return;
+  $('wvShow').textContent = 'Wave forecast · ' + $('fcPlace').textContent.replace(/^([A-Z])([A-Z ]+)$/, (m, a, b) => a + b.toLowerCase());   // (1.129.0) sentence case in the panel
+  $('wvNone').hidden = !!(w && H != null); $('wvNow').hidden = !$('wvNone').hidden;
+  if (!$('wvNone').hidden) { $('wvBig').innerHTML = '–<small>m</small>'; $('wvPer').textContent = $('wvFrom').textContent = '–'; $('wvRows').innerHTML = ''; return; }
   const dir = d => `${d3(Math.round(d))}° ${pt(d)}`, part = q => q && q[0] != null && q[0] >= .05;
   $('wvBig').innerHTML = `${H.toFixed(1)}<small>m</small>`;
-  $('wvFrom').textContent = w.d != null ? `from ${dir(w.d)}` : '';
-  $('wvPer').textContent = w.p != null ? `period ${Math.round(w.p)} s` : '';
+  $('wvFrom').innerHTML = w.d != null ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(w.d + 180)}deg)"><path d="M12 3l6 16-6-4-6 4z" fill="${css(wcol(H))}"/></svg>${pt(w.d)}<small>${d3(Math.round(w.d))}°</small>` : '–';
+  $('wvPer').innerHTML = w.p != null ? `${Math.round(w.p)}<small>s</small>` : '–';
   const row = (k, q) => `<div><span>${k}</span><b>${q[0].toFixed(1)} m${q[2] != null ? ` · ${Math.round(q[2])} s` : ''}${q[1] != null ? ` · ${dir(q[1])}` : ''}</b></div>`;
   $('wvRows').innerHTML = (part(w.sw) ? row('Swell', w.sw) : '') + (part(w.s2) ? row('2nd swell', w.s2) : '') + (part(w.ww) ? row('Wind waves', w.ww) : '');
   // the graph: wave height solid, swell dashed, their own scale; direction arrows under it, pointing where the waves go
@@ -4287,7 +4325,9 @@ $('nowBtn').onclick = () => selectHour(nowIdx(), true);
 let WFNOFC = '';
 function selShow(ms) { const same = fmtD(ms) === fmtD(Date.now());
   $('selHour').textContent = FC.hours.length ? ` · ${same ? '' : fmtD(ms) + ' '}${fmtH(ms)}` : ''; const n = FC.hours[nowIdx()];
-  const isNow = !!n && Math.abs(ms - n.ms) < 31 * 60e3; $('nowLbl').textContent = isNow ? 'Now' : '↺'; $('nowBtn').classList.toggle('back', !isNow); }
+  const isNow = !!n && Math.abs(ms - n.ms) < 31 * 60e3; $('nowLbl').textContent = isNow ? 'Now' : '↺'; $('nowBtn').classList.toggle('back', !isNow);
+  for (const b of document.querySelectorAll('.seaNow')) { b.querySelector('.snL').textContent = $('nowLbl').textContent; b.querySelector('.snH').textContent = $('selHour').textContent; b.classList.toggle('back', !isNow); } }   // (1.138.0) the same time button in the Sea panel
+for (const b of document.querySelectorAll('.seaNow')) b.onclick = () => selectHour(nowIdx(), true);
 // the line under the readouts, and the Model controls' summary and directions
 function wfShowUpd() { try {
   const fc = store('venue') === 'forecast' || !D;
@@ -4418,12 +4458,12 @@ function tModelLock() {                          // the Storm Bay model comes wi
   const o = $('tModel').querySelector('option[value=sb]'), ok = !!TD;
   o.disabled = !ok; o.textContent = ok ? 'Storm Bay · 150–450 m' : 'Storm Bay · 150–450 m · sign in';
   if (!ok && TMODEL === 'sb') TMODEL = 'tas';
-  $('tModel').value = TMODEL; driftNote();
+  $('tModel').value = TMODEL; driftNote(); $('tModelT').textContent = TMODEL === 'sb' ? 'Storm Bay' : 'Statewide';
   if (!TD) setTideAt(S.tideAt || null);
 }
 $('tModel').value = TMODEL;
 const driftNote = () => {};                  // (1.95.0) wind drift is gone from the tide, and its note with it
-$('tModel').onchange = () => { TMODEL = $('tModel').value; store('tModel', TMODEL); driftNote(); draw(); updateReadouts(); };
+$('tModel').onchange = () => { TMODEL = $('tModel').value; store('tModel', TMODEL); $('tModelT').textContent = TMODEL === 'sb' ? 'Storm Bay' : 'Statewide'; driftNote(); draw(); updateReadouts(); tidePanel(); };
 driftNote(); updLegend();
 // ---------- map buttons
 $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut();
