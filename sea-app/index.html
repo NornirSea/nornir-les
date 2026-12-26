@@ -1535,7 +1535,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.141.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.141.1', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2126,7 +2126,8 @@ $('venueList').addEventListener('click', e => {
     if (typeof NA !== 'undefined' && NA.user()) { $('vpNote').textContent = 'Buying tuned venues opens soon.'; $('vpNote').hidden = false; setTimeout(() => { $('vpNote').hidden = true; }, 6000); } else openAcct();
     return; }
   const o = e.target.closest('.vopt'); if (!o || o.disabled) return;
-  vpOpen(false); if (o.dataset.v !== $('venueSel').value) { $('venueSel').value = o.dataset.v; vpRender(); switchVenue(o.dataset.v); logUse('model', /^wf:/.test(o.dataset.v) ? 'windfield' : o.dataset.v); } });
+  vpOpen(false); if (o.dataset.v !== 'forecast') mcShow(true);   // (1.141.1) picking a custom wind model opens its Model controls
+  if (o.dataset.v !== $('venueSel').value) { $('venueSel').value = o.dataset.v; vpRender(); switchVenue(o.dataset.v); logUse('model', /^wf:/.test(o.dataset.v) ? 'windfield' : o.dataset.v); } });
 document.addEventListener('pointerdown', e => { if (!$('venueList').hidden && !e.target.closest('.vpick, #venueList')) vpOpen(false); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('venueList').hidden) { vpOpen(false); $('venuePick').focus(); } });
 function venueMenu() {                      // the Venue dropdown
@@ -4442,7 +4443,8 @@ function wfShowUpd() { try {
     $('mcSub').textContent = `${S.follow ? 'Following the forecast' : 'Set by hand'} · ${HT()} m · ${cs.length} direction${cs.length === 1 ? '' : 's'}`;
     $('mcDirs').innerHTML = `<b>${cs.length} direction${cs.length === 1 ? '' : 's'} in this model</b> <span>(dots on the dial)</span><br>${cs.map(c => caseLabel(c.name)).join(' · ')}`; }
 } catch (e) {} }
-$('mcHead').onclick = () => { const open = $('mcBody').hidden; $('mcBody').hidden = !open; $('mcHead').setAttribute('aria-expanded', open); store('mcOpen', open); };
+function mcShow(open) { $('mcBody').hidden = !open; $('mcHead').setAttribute('aria-expanded', open); store('mcOpen', open); }
+$('mcHead').onclick = () => mcShow($('mcBody').hidden);
 if (store('mcOpen')) { $('mcBody').hidden = false; $('mcHead').setAttribute('aria-expanded', 'true'); }
 let FCVIEW = store('fcView2') === 'cards' ? 'cards' : 'graph';    // the graph unless cards were picked ('fcView2': everyone starts on the graph once)
 function setFcView(v, user) {
