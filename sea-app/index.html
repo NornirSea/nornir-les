@@ -129,7 +129,7 @@ html.night .fcNow.away{color:#0a0101}
 /* map */
 .mapwrap{position:relative;border-radius:var(--r);overflow:hidden;background:#1d252c;border:1px solid var(--line);min-height:0}
 .mapwrap canvas.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#map{position:absolute;inset:0}
+#map{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:absolute;inset:0}
 .maplibregl-ctrl-attrib{font:11px var(--txt)}
 .maplibregl-ctrl-bottom-right{bottom:10px}
 .maplibregl-ctrl-bottom-right{display:flex;flex-direction:column-reverse;align-items:flex-end;gap:1px;pointer-events:none;right:10px}
@@ -1502,7 +1502,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.140.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.140.1', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3064,6 +3064,7 @@ function makeMap() {
     clearTimeout(wmT); wmT = setTimeout(() => { WMgen++; draw(); }, 150); });   // more of the map's water arrived: redraw (the forecast shading uses it too)
   map.on('click', e => { if (MENUTAP) { MENUTAP = false; sheet(false); return; }
     if (MEAS.on) { measClick(e); return; }      // (1.107.0) measuring: taps place, finish, delete or add points
+    if (WPT && Date.now() - (WPT.lp || 0) < 900) return;   // (1.140.1) the end of a press and hold (it opened the waypoint window)
     if (wpTap(e)) return;                          // (1.140.0) a tap on a waypoint opens its box
     if (plTap(e)) return;                          // a tap on a mooring (Places) opens its box
     plDeselect(); if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }   // a tap anywhere else lets go of it   // a tap that closes a menu only closes it; tap again for the wind and current box
@@ -3607,9 +3608,8 @@ function seaPop() {                            // wind, current, tide and waves 
   if (!WPOP.pop) {
     WPOP.pop = new maplibregl.Popup({ className: 'wpop', maxWidth: '250px', focusAfterOpen: false, offset: 8, closeOnClick: false });   // a tap elsewhere moves the box there; its × closes it
     WPOP.pop.on('close', () => { if (WPOP.quiet) return; WPOP.pop = null; S.pll = null; S.probe = null; draw(); updateReadouts(); });
-    WPOP.pop.setLngLat(S.pll).setHTML(html + wpPopBtn()).addTo(map);
-    WPOP.pop.getElement().addEventListener('click', ev => { if (ev.target.closest('[data-a=wpSave]') && S.pll) wpEdit(null, S.pll.slice()); });   // (1.140.0)
-  } else WPOP.pop.setLngLat(S.pll).setHTML(html + wpPopBtn());
+    WPOP.pop.setLngLat(S.pll).setHTML(html).addTo(map);
+  } else WPOP.pop.setLngLat(S.pll).setHTML(html);
   $('probe').hidden = true;                    // the pop-up shows it
 }
 // the tidal current against the direction you're sailing (course over ground from GPS): its push along your course
@@ -4758,8 +4758,7 @@ function wpParse(txt) {
   const la = val(a), lo = val(b);
   return isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? [lo, la] : null;
 }
-// ----- the box in the tap pop-up, the pins on the map, a tap on a pin
-function wpPopBtn() { return WPT && document.body.classList.contains('labs') ? '<div class="pb"><button type="button" class="btn" data-a="wpSave">Save as waypoint</button></div>' : ''; }   // a function: the tap box can be drawn before this part has run
+// ----- the pins on the map, a tap on a pin, press and hold to add one
 function wpDraw() {
   if (!WPT || !WPT.on || !map || !wpLabs()) return; const L = wpLive(); if (!L.length) return;
   const fx = WX(), go = WPT.go && L.find(w => w.id === WPT.go), dark = darkMap(), b = map.getBounds(), lab = map.getZoom() >= 8;
@@ -4819,7 +4818,7 @@ function wpBarUpd() {
 // ----- Saved > Waypoints
 function wpList() {
   const box = $('wpList'); if (!box) return; const L = wpLive().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })), b = wpNow();
-  if (!L.length) { box.innerHTML = '<p class="note" style="margin-top:0">No waypoints yet. Tap the water and choose Save as waypoint, use the flag button to mark one at the boat, or add one by position.</p>'; return; }
+  if (!L.length) { box.innerHTML = '<p class="note" style="margin-top:0">No waypoints yet. Press and hold on the map to add one there, use the flag button to mark where the boat is, or add one by position.</p>'; return; }
   box.innerHTML = L.map(w => { const d = b && wpDB(b, [w.lon, w.lat]), go = WPT.go === w.id;
     return `<div class="svItem wpItem${go ? ' on' : ''}" data-id="${esc(w.id)}"><div class="svTop"><i class="wpDot" style="background:${wpCol(w)}"></i><b>${esc(w.name)}</b>${go ? '<span class="plTag n">Going to</span>' : ''}</div>`
       + `<div class="svSub">${plDM([w.lon, w.lat])}${d ? ` · ${wpNmT(d.nm)} ${d3(d.brg)}° from the boat` : ''}${w.note ? `<br>${esc(w.note)}` : ''}</div>`
@@ -4858,7 +4857,19 @@ $('wpDel').onclick = () => { const b = $('wpDel'); if (!WPE || !WPE.w) return;
   if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = 'Delete?'; return; }
   wpRemove(WPE.w); $('wpDlg').close(); WPE = null; };
 $('wpX').onclick = () => { $('wpDlg').close(); WPE = null; };
-$('wpDlg').addEventListener('click', e => { if (e.target === $('wpDlg')) { $('wpDlg').close(); WPE = null; } });
+$('wpDlg').addEventListener('click', e => { if (e.target === $('wpDlg') && Date.now() - (WPT.lp || 0) > 900) { $('wpDlg').close(); WPE = null; } });   // not the click that ends the press and hold
+// (1.140.1) press and hold on the map (about half a second, without moving) to add a waypoint there; right-click on a computer too
+(() => { const M = $('map'); let t = 0, x0 = 0, y0 = 0;
+  const fire = () => { t = 0; if (!WPT || !wpLabs() || !map || MEAS.on) return; const r = M.getBoundingClientRect(), ll = map.unproject([x0 - r.left, y0 - r.top]);
+    WPT.lp = Date.now(); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} wpEdit(null, [ll.lng, ll.lat]); };
+  const start = (x, y) => { clearTimeout(t); x0 = x; y0 = y; t = setTimeout(fire, 550); }, cancel = () => { clearTimeout(t); t = 0; };
+  M.addEventListener('touchstart', e => e.touches.length === 1 ? start(e.touches[0].clientX, e.touches[0].clientY) : cancel(), { passive: true });
+  M.addEventListener('touchmove', e => { if (t && Math.hypot(e.touches[0].clientX - x0, e.touches[0].clientY - y0) > 10) cancel(); }, { passive: true });
+  for (const ev of ['touchend', 'touchcancel', 'mouseup', 'mouseleave', 'wheel']) M.addEventListener(ev, cancel, { passive: true });
+  M.addEventListener('mousedown', e => { if (e.button === 0) start(e.clientX, e.clientY); });
+  M.addEventListener('mousemove', e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) cancel(); });
+  M.addEventListener('contextmenu', e => { if (!WPT || !wpLabs() || !map || MEAS.on) return; e.preventDefault(); cancel(); x0 = e.clientX; y0 = e.clientY; fire(); });
+})();
 $('wpAddPos').onclick = () => wpEdit(null);
 // ----- Mark: a waypoint at the boat, straight away
 $('wpMark').onclick = () => {
