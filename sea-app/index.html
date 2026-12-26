@@ -239,7 +239,7 @@ body.measuring #map .maplibregl-canvas{cursor:crosshair}
 .dirDial .dRing{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.28);stroke-width:1.5}
 .dirDial .dTick{stroke:rgba(255,255,255,.35);stroke-width:1.2}.dirDial .dTick.m{stroke:rgba(255,255,255,.7);stroke-width:1.6}
 .dirDial .dTxt{fill:var(--ink);font:600 10px/1 var(--num);text-anchor:middle;dominant-baseline:central}
-.dirDial .dCase{fill:rgba(255,255,255,.55)}.dirDial .dCase.on{fill:var(--sig)}
+.dirDial .dCase{fill:#fff;stroke:var(--panel);stroke-width:1.2}.dirDial .dCase.on{fill:var(--sig)}
 .dirDial .dArr{stroke:var(--sig);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .dirDial .dKnob{fill:var(--sig);stroke:#0b0f13;stroke-width:2}
 .wkeyL{display:flex;flex-direction:column;gap:5px;margin-top:6px}
@@ -1371,7 +1371,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.136.1', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.136.2', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1809,9 +1809,11 @@ function dialDraw(d) {
       g += `<line class="dTick${m ? ' m' : ''}" x1="${(Math.sin(a) * r0).toFixed(1)}" y1="${(-Math.cos(a) * r0).toFixed(1)}" x2="${(Math.sin(a) * 42).toFixed(1)}" y2="${(-Math.cos(a) * 42).toFixed(1)}"/>`; }
     ['N', 'E', 'S', 'W'].forEach((t, i) => { const a = i * 90 * DG; g += `<text class="dTxt" x="${(Math.sin(a) * 51).toFixed(1)}" y="${(-Math.cos(a) * 51).toFixed(1)}">${t}</text>`; });
     $('dTicks').innerHTML = g; }
-  const cs = Object.keys(C || {}).filter(k => C[k] && C[k].dir_from != null && !C[k].mix);
-  $('dCases').innerHTML = cs.map(k => { const a = C[k].dir_from * DG;
-    return `<circle class="dCase${k === S.cur ? ' on' : ''}" cx="${(Math.sin(a) * 42).toFixed(1)}" cy="${(-Math.cos(a) * 42).toFixed(1)}" r="2.6"/>`; }).join('');
+  // (1.136.1) a dot for every direction the model has (from its list of runs, loaded or not), the one in use in orange
+  const cs = (D && D.cases ? D.cases.filter(c => c.dir_from != null && !/^MIX/.test(c.name)).map(c => [c.name, c.dir_from])
+    : Object.keys(C || {}).filter(k => C[k] && C[k].dir_from != null && !C[k].mix).map(k => [k, C[k].dir_from]));
+  $('dCases').innerHTML = cs.map(([k, df]) => { const a = df * DG;
+    return `<circle class="dCase${k === S.cur ? ' on' : ''}" cx="${(Math.sin(a) * 42).toFixed(1)}" cy="${(-Math.cos(a) * 42).toFixed(1)}" r="3.4"/>`; }).join('');
   $('dHand').setAttribute('transform', `rotate(${(+d || 0).toFixed(1)})`);
   el.setAttribute('aria-valuenow', Math.round(d) % 360); el.setAttribute('aria-valuetext', `${d3(d)} degrees, ${pt(d)}`);
 }
