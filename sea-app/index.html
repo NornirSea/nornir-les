@@ -708,7 +708,41 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plMore{margin:8px 0 0;border-top:1px solid var(--line);padding-top:6px}.plMore>summary{cursor:pointer;font:600 12.5px var(--num);letter-spacing:.04em;color:var(--ink);list-style:none;display:flex;align-items:center;gap:6px}
 .plMore>summary::-webkit-details-marker{display:none}.plMore>summary::after{content:'›';margin-left:auto;color:var(--mute);transition:transform .15s}.plMore[open]>summary::after{transform:rotate(90deg)}
 .plMore .lead{font-weight:400;color:var(--mute);font-size:12.5px;letter-spacing:0}
-.plInfo{margin:8px 0 0}.plInfo>summary{cursor:pointer;font:500 12px var(--num);color:var(--mute);list-style:none}.plInfo>summary::-webkit-details-marker{display:none}
+.plInfo{margin:8px 0 0}
+/* (1.139.0) Places in the Wind and Sea style */
+#pPlaces .plShow{margin:2px 2px 8px}
+.plKinds{background:var(--panel2);border-radius:14px;padding:0 12px}
+.plKind{display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid var(--line);cursor:pointer}.plKind:first-child{border-top:0}
+.plKind b{flex:1;font:600 15px var(--txt);min-width:0}.plKind.soon{opacity:.5;cursor:default}.plKind .vtag{margin-left:0}
+.plIc{width:30px;height:30px;border-radius:9px;background:var(--bg);display:grid;place-items:center;flex:none}.plIc img{width:15px;height:19px}
+.plCnt{font:600 12px var(--txt);color:var(--mute);background:var(--bg);border-radius:8px;padding:2px 7px}
+.plPin{width:34px;height:28px;padding:0;justify-content:center;flex:none}.plPin.wide{width:auto;padding:0 10px;font-size:12.5px;height:28px}
+.plPin[aria-pressed=true]{border-color:rgba(255,106,26,.55);background:rgba(255,106,26,.12);color:var(--sig)}
+.plChev{width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;flex:none}
+.plHead{display:flex;align-items:center;gap:8px;margin:2px 0 6px}.plHead b{flex:1;min-width:0;font:600 18px var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plHead img{width:15px;height:19px;flex:none}
+.plBack{width:30px;height:30px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:none;display:grid;place-items:center;flex:none;cursor:pointer;color:var(--ink);padding:0}
+.plBack svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.plBack:hover,.plBack:focus-visible{border-color:var(--sig)}
+.plRow{display:flex;align-items:center;gap:9px;width:100%;min-height:46px;padding:6px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}
+.plRow img{width:15px;height:19px;flex:none}.plRow b{flex:1;min-width:0;font:600 15px/1.2 var(--txt);overflow-wrap:anywhere}
+.plTags{display:flex;gap:4px;flex:none}.plTag{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:7px;background:var(--panel2);color:var(--mute);font:600 11.5px var(--txt);white-space:nowrap}
+.plTag svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2}.plTag.n{color:var(--sig)}.plTag.w{background:rgba(245,210,58,.14);color:#f5d23a}
+.tp #plList .plReg{margin:14px 2px 2px}
+.plDetail .plSub{font:400 12.5px var(--txt);letter-spacing:0;color:var(--mute);margin:0 2px 8px}
+.plDetail .plTiles{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 18px;margin:4px 2px 8px}
+.plDetail .plTile{background:none;border:0;padding:0;overflow:visible}
+.plDetail .plTile b{font:500 12px var(--txt);color:var(--mute);margin-bottom:2px}
+.plDetail .plTile>span{font:700 30px/0.92 var(--num);color:var(--ink)}.plDetail .plTile>span small{font-size:13px;margin-left:2px}
+.plDetail .plTile:first-child>span{font-size:44px;color:var(--cur)}.plDetail .plTile:first-child>span small{font-size:16px}
+.plDetail .plTile em{font-size:11px;margin-top:3px}.plDetail .plTile.warn>span{color:var(--sig)}
+.plDetail .plGauge{background:var(--panel2);border:0;border-radius:14px;padding:8px 10px 6px}.plDetail .plGauge.over{box-shadow:inset 0 0 0 1px rgba(255,106,26,.6)}
+.plDetail .plGauge .gh{font:600 12px var(--txt);letter-spacing:0;gap:8px}.plDetail .plGauge .gh span{white-space:nowrap}.plDetail .plGauge.over .gh span:last-child{color:var(--sig)}
+.plWg{display:block;width:100%;height:auto;margin:4px 0 2px}.plWg text{font:500 10px var(--txt);fill:var(--mute)}.plWg .plWn{fill:var(--sig)}.plWg .plWr{fill:var(--sig);font-weight:600}
+.plDetail .plChip{border:0;border-radius:7px;padding:3px 8px 3px 6px;font:600 12px var(--txt)}.plDetail .plChip.bad{background:rgba(255,106,26,.14)}
+.plDetail .plActs{gap:6px}
+.plDetail .plAct{flex:none;flex-direction:row;gap:5px;height:28px;padding:0 10px;border-radius:10px;background:none;border:1px solid rgba(255,255,255,.18);font:600 12.5px var(--txt);letter-spacing:0;text-transform:none}
+.plDetail .plAct svg{width:14px;height:14px;stroke-width:2}
+.plDetail .plAct[data-a=map]{border-color:rgba(255,106,26,.55);background:rgba(255,106,26,.12);color:var(--sig)}
+.plDetail .plNotes .svH{font:600 15px var(--txt);color:var(--ink);margin:14px 0 6px}.plInfo>summary{cursor:pointer;font:500 12px var(--num);color:var(--mute);list-style:none}.plInfo>summary::-webkit-details-marker{display:none}
 .plPos{font:500 12px var(--num);color:var(--mute);margin:2px 0 0;font-variant-numeric:tabular-nums}
 .plRowChips{margin-left:auto;display:flex;gap:4px;align-items:center;flex:none}
 .plRowChips span{font:600 11px var(--num);letter-spacing:.03em;color:var(--mute);background:var(--panel2);border-radius:10px;padding:2px 7px;white-space:nowrap}
@@ -1257,9 +1291,8 @@ body:not(.labs) #d3Btn{display:none!important}
         </div>
       </section>
       <section class="card tp" id="pPlaces">
-        <div class="lbl">Places</div>
         <div id="plList"></div>
-        <p class="note" id="plFoot">Mooring details are from Marine and Safety Tasmania (MAST). Notes come from other sailors and are not checked by Nornir or MAST: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p>
+        <details class="info" id="plFoot"><summary>About places</summary><p class="note">Mooring details are from Marine and Safety Tasmania (MAST). Notes come from other sailors and are not checked by Nornir or MAST: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p></details>
       </section>
       <section class="card tp" id="pSaved">
         <div class="lbl">Saved</div>
@@ -1434,7 +1467,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.138.1', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.139.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5011,7 +5044,7 @@ const LAYERS = [                    // (1.102.1) the kinds, in the order listed:
   { group: 'Clubs', items: [{ id: 'club', name: 'Yacht and sailing clubs', icon: 'icons/yacht-club.svg' }] },
 ];
 const LAYER = Object.fromEntries(LAYERS.flatMap(g => g.items).map(l => [l.id, l.icon ? Object.assign(l, { icon: l.icon + '?v=' + APP_VERSION }) : l]));   // (1.103.3) versioned, so a redrawn icon reaches devices
-const PL = { on: new Set(store('plLayers') || ['moor']), exp: new Set(), open: null, notes: new Map(), me: undefined, fc: new Map() };
+const PL = { on: new Set(store('plLayers') || ['moor']), kind: null, show: null, open: null, notes: new Map(), me: undefined, fc: new Map() };
 const plAll = () => PLACES.filter(p => PL.on.has(p.layer));
 const plFind = id => PLACES.find(p => p.id === id);
 const fmtNoteDay = ms => new Intl.DateTimeFormat('en-AU', { timeZone: HOB, day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
@@ -5021,45 +5054,67 @@ function plLenMsg(p) {
   const max = b.multi ? p.multi : p.len;
   return b.len > max ? `Your boat (${b.len} m) is longer than this mooring allows (${max} m ${b.multi ? 'multihull' : 'monohull'}).` : null;
 }
+// (1.139.0) Places in three steps, like the Wind and Sea panels: the kinds (each with how many and a pin button that
+// shows them on the map) -> one kind, its places by area -> one place (big readouts, the wind there, Map, Forecast, notes).
+// The back arrow goes up a step. Opening a place (from the list or the map) puts its kind on the map and highlights it.
+const PL_SUB = { moor: n => `${n} MAST public moorings · boat length and wind rating on each`, bar: n => `${n} bar entrances · tide, wind and MAST's advice for each`,
+  club: n => `${n} clubs · visitor details and contacts` };
+const PL_PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 0 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+const PL_CHEV = '<svg class="plChev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const PL_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
+function plTop() {                       // a new step starts at the top of the panel
+  for (let e = $('plList').parentElement; e && e !== document.body; e = e.parentElement) { const o = getComputedStyle(e).overflowY;
+    if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight) { e.scrollTop = 0; return; } } }
+function plGo(kind, id) {
+  PL.kind = kind || null; PL.show = id || null; PL.open = PL.show; plSel(); plRender(); plTop(); }
 function plRender() {
-  // (1.96.1) each kind of place (MAST moorings, yacht clubs...) is folded under its own heading with how many there are:
-  // tap it to open the list (by area inside). Kinds you open stay open while the app is open, and the kind holding an
-  // opened place (a tap on its pin) opens by itself
-  // (1.102.0) no layer menu: every kind is always listed, folded, with a tick box in its heading that shows it on the map
-  // (or hides it); the list inside opens whether or not it is on the map, and opening a place puts its kind on the map
-  let html = '';
-  // (1.102.2) every kind is listed in order; one with no places loaded yet is greyed out, with SOON, and doesn't open.
-  // Places is a region-pack feature (everyone has it during the beta)
-  if (!featOk('places')) { $('plList').innerHTML = '<p class="note">Places is part of the region pack: moorings, anchorages, barways, marinas, jetties and ramps, bunkering and clubs, with notes from other sailors.</p>'; plMap(); return; }
-  const groups = Object.values(LAYER).map(l => ({ lay: l.id,
-    ps: l.soon ? [] : PLACES.filter(p => p.layer === l.id).sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name)) }));
-  const soon = [];
-  for (const g of groups) {
-    if (!g.ps.length) { soon.push(LAYER[g.lay].name); continue; }   // (1.129.0) kinds not ready yet: one 'Coming soon' line at the end
-    const open = PL.exp.has(g.lay) || g.ps.some(p => p.id === PL.open); let reg = '';
-    html += `<details class="plGrpD" data-g="${esc(g.lay)}"${open ? ' open' : ''}><summary class="plLay"><input type="checkbox" class="plTick" data-l="${esc(g.lay)}" aria-label="Show ${esc(LAYER[g.lay].name)} on the map"${PL.on.has(g.lay) ? ' checked' : ''}><img src="${LAYER[g.lay].icon}" alt="">${esc(LAYER[g.lay].name)}<span class="plCnt">${g.ps.length}</span></summary>`;
-    for (const p of g.ps) { const warn = plLenMsg(p);
-      if (p.region !== reg) { reg = p.region; html += `<div class="plReg">${esc(reg)}</div>`; }
-      const nc = PL.counts && PL.counts[p.id], chips = (p.layer === 'moor' ? `<span>${p.len} m</span><span>${p.wind} kn</span>` : '') + (nc ? `<span class="n">${IC.note}${nc}</span>` : '');
-      html += `<details class="plItem" data-id="${p.id}"${PL.open === p.id ? ' open' : ''}><summary><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(plNm(p))}</b>${warn ? '<span class="plWarn" title="Your boat is too long for this mooring">⚠ too long</span>' : ''}<span class="plRowChips">${chips}</span></summary><div class="plBody"></div></details>`; }
-    html += '</details>';
+  const el = $('plList');
+  if (!featOk('places')) { el.innerHTML = '<p class="note">Places is part of the region pack: moorings, anchorages, barways, marinas, jetties and ramps, bunkering and clubs, with notes from other sailors.</p>'; $('plFoot').hidden = true; plMap(); return; }
+  const P = PL.show && plFind(PL.show);
+  if (PL.show && !P) PL.show = null;
+  if (P) PL.kind = P.layer;
+  if (PL.kind && (!LAYER[PL.kind] || LAYER[PL.kind].soon)) PL.kind = null;
+  $('plFoot').hidden = !!(P || PL.kind);
+  const pin = l => `<button type="button" class="pill plPin" data-l="${esc(l)}" aria-pressed="${PL.on.has(l)}" aria-label="Show ${esc(LAYER[l].name.toLowerCase())} on the map" title="Show on the map">${PL_PIN}</button>`;
+  if (P) {                                                 // one place
+    el.innerHTML = `<div class="plHead"><button type="button" class="plBack" aria-label="Back to ${esc(LAYER[P.layer].name.toLowerCase())}">${PL_BACK}</button><img src="${LAYER[P.layer].icon}" alt=""><b>${esc(plNm(P))}</b></div>`
+      + `<div class="plDetail" data-id="${esc(P.id)}"><div class="plBody"></div></div>`;
+    el.querySelector('.plBack').onclick = () => plGo(P.layer);
+    plBody(el.querySelector('.plDetail'));
+  } else if (PL.kind) {                                    // one kind, by area
+    const ps = PLACES.filter(p => p.layer === PL.kind).sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name));
+    let h = `<div class="plHead"><button type="button" class="plBack" aria-label="Back to all places">${PL_BACK}</button><b>${esc(LAYER[PL.kind].name)}</b>`
+      + `<button type="button" class="pill plPin wide" data-l="${esc(PL.kind)}" aria-pressed="${PL.on.has(PL.kind)}">${PL_PIN}On map</button></div>`
+      + `<p class="wfShow plShow">${esc((PL_SUB[PL.kind] || (n => n + ' places'))(ps.length))}</p>`, reg = '';
+    for (const p of ps) {
+      if (p.region !== reg) { reg = p.region; h += `<div class="plReg">${esc(reg)}</div>`; }
+      const nc = PL.counts && PL.counts[p.id];
+      const tags = (p.layer === 'moor' ? `<span class="plTag">${p.len} m</span><span class="plTag">${p.wind} kn</span>` : '') + (nc ? `<span class="plTag n">${IC.note}${nc}</span>` : '')
+        + (plLenMsg(p) ? '<span class="plTag w" title="Your boat is too long for this mooring">⚠ too long</span>' : '') + (p.warn ? '<span class="plTag w">⚠ wind</span>' : '');
+      h += `<button type="button" class="plRow" data-id="${esc(p.id)}"><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(plNm(p))}</b><span class="plTags">${tags}</span>${PL_CHEV}</button>`;
+    }
+    el.innerHTML = h;
+    el.querySelector('.plBack').onclick = () => plGo(null);
+    for (const r of el.querySelectorAll('.plRow')) r.onclick = () => { logUse('place', r.dataset.id); plShow(r.dataset.id); };
+  } else {                                                 // the kinds
+    let h = '<p class="wfShow plShow">Tap a kind to see them by area. The pin button shows them on the map.</p><div class="plKinds">';
+    const LS = LAYERS.flatMap(g => g.items), ready = l => !l.soon && PLACES.some(p => p.layer === l.id);
+    for (const l of [...LS.filter(ready), ...LS.filter(l => !ready(l))]) {   // the kinds there are first, the ones still to come after
+      const n = l.soon ? 0 : PLACES.filter(p => p.layer === l.id).length;
+      h += !n ? `<div class="plKind soon"><span class="plIc">${l.icon ? `<img src="${l.icon}" alt="">` : ''}</span><b>${esc(l.name)}</b><i class="vtag">Soon</i></div>`
+        : `<div class="plKind" role="button" tabindex="0" data-k="${esc(l.id)}"><span class="plIc"><img src="${l.icon}" alt=""></span><b>${esc(l.name)}</b><span class="plCnt">${n}</span>${pin(l.id)}${PL_CHEV}</div>`;
+    }
+    el.innerHTML = h + '</div>';
+    for (const k of el.querySelectorAll('.plKind[data-k]')) { k.onclick = () => plGo(k.dataset.k); k.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); plGo(k.dataset.k); } }; }
   }
-  if (soon.length) html += `<div class="plSoon"><b>Coming soon</b><span>${esc(soon.map((x, i) => i ? x.toLowerCase() : x).join(', '))}</span></div>`;
-  $('plList').innerHTML = html; plCounts();
-  for (const c of $('plList').querySelectorAll('.plTick')) {
-    c.addEventListener('click', e => e.stopPropagation());          // the tick box doesn't open or close the list
-    c.addEventListener('change', () => { c.checked ? PL.on.add(c.dataset.l) : PL.on.delete(c.dataset.l); store('plLayers', [...PL.on]); plSel(); plMap(); });
-  }
-  for (const d of $('plList').querySelectorAll('.plGrpD')) d.addEventListener('toggle', () => { d.open ? PL.exp.add(d.dataset.g) : PL.exp.delete(d.dataset.g); });
-  for (const d of $('plList').querySelectorAll('.plItem')) {
-    d.addEventListener('toggle', () => { if (d.open) { PL.open = d.dataset.id; for (const o of $('plList').querySelectorAll('.plItem[open]')) if (o !== d) o.open = false;
-        const lay = plFind(d.dataset.id)?.layer;                    // a place opened from the list: its kind goes on the map
-        if (lay && !PL.on.has(lay)) { PL.on.add(lay); store('plLayers', [...PL.on]); const t = $('plList').querySelector(`.plTick[data-l="${lay}"]`); if (t) t.checked = true; plMap(); }
-        plBody(d); plSel(); }
-      else if (PL.open === d.dataset.id) { PL.open = null; plSel(); } });
-    if (d.open) plBody(d);
-  }
-  plMap();
+  for (const b of el.querySelectorAll('.plPin')) b.onclick = e => { e.stopPropagation(); const l = b.dataset.l;
+    PL.on.has(l) ? PL.on.delete(l) : PL.on.add(l); store('plLayers', [...PL.on]); b.setAttribute('aria-pressed', PL.on.has(l)); plSel(); plMap(); };
+  plCounts(); plMap();
+}
+function plShow(id) {                    // open one place in the panel: its kind goes on the map
+  const p = plFind(id); if (!p) return;
+  if (!PL.on.has(p.layer)) { PL.on.add(p.layer); store('plLayers', [...PL.on]); }
+  plGo(p.layer, id);
 }
 const plTel = n => 'tel:' + n.replace(/[^0-9+]/g, '').replace(/^0/, '+61');
 // (1.114.0) small line icons for places (stroke drawn, coloured by the text colour)
@@ -5085,8 +5140,8 @@ const IC = {
 const plNm = p => p.layer === 'moor' ? p.name.replace(/^MAST Mooring /, 'MAST ') : p.name;
 const plTile = (k, v, em, cls) => `<div class="plTile${cls ? ' ' + cls : ''}"><b>${k}</b><span>${v}</span>${em ? `<em>${em}</em>` : ''}</div>`;
 const plChip = (ic, t, bad) => `<span class="plChip${bad ? ' bad' : ''}">${IC[ic] || ''}${t}</span>`;
-const plActs = (p, extra) => `<div class="plActs">${extra || ''}<button type="button" class="plAct" data-a="map">${IC.map}Map</button><button type="button" class="plAct" data-a="fc">${IC.fc}Forecast</button><button type="button" class="plAct" data-a="note">${IC.pen}Note</button></div>`;
-const plInfo = html => `<details class="plInfo"><summary>ⓘ Sources and limits</summary><p class="plSrc">${html}</p></details>`;
+const plActs = (p, extra) => `<div class="plActs">${extra || ''}<button type="button" class="plAct" data-a="map">${IC.map}Map</button><button type="button" class="plAct" data-a="fc">${IC.fc}Forecast</button><button type="button" class="plAct" data-a="note">${IC.pen}Add a note</button></div>`;
+const plInfo = html => `<details class="info plInfo"><summary>Sources and limits</summary><p class="plSrc">${html}</p></details>`;
 const plNotesBox = () => `<div class="plNotes"><div class="svH">Notes from sailors</div><div class="plNList"></div></div>`;
 function plClubBody(p, body) {
   const ph = (p.phone || [])[0];
@@ -5117,12 +5172,12 @@ function plMoorBody(d) {
   let fit = '';
   if (b.len != null) { const max = b.multi ? p.multi : p.len, bn = ($('bName')?.value || '').trim(), who = bn ? ($('bKind')?.value === 'motor' ? 'MV ' : 'SV ') + esc(bn) : `your ${b.len} m boat`;
     fit = b.len > max ? `<span class="plFit no">✕ Too long: ${who} is ${b.len} m, the limit is ${max} m</span>` : `<span class="plFit ok">✓ Fits ${who}</span>`; }
-  body.innerHTML = fit
-    + `<div class="plTiles">${plTile('Boats', `${p.len}<small>m</small>`, p.len === p.multi ? 'mono or multi' : `${p.multi} m multihull`)}`
+  body.innerHTML = `<p class="plSub">MAST public mooring · ${esc(p.region)}</p>` + fit
+    + `<div class="plTiles">${plTile('Boats up to', `${p.len}<small>m</small>`, p.len === p.multi ? 'mono or multi' : `${p.multi} m multihull`)}`
     + plTile('Rated', `${p.wind}<small>kn</small>`, 'with gusts')
     + plTile('Stay', `4<small>h</small>`, 'or overnight')
     + (p.depth ? plTile('Depth', `${p.depth.toFixed(1)}<small>m</small>`, 'at low tide') : '') + `</div>`
-    + `<div class="plGauge" id="plFc"><div class="gh"><span>Next 24 hours</span><span>checking the forecast…</span></div><div class="gb"></div></div>`
+    + `<div class="plGauge" id="plFc"><div class="gh"><span>Next 24 hours here</span><span>checking the forecast…</span></div></div>`
     + `<div class="plChips">${p.shallow ? plChip('draft', 'Shallow draft only', true) : ''}${plChip('nobook', "Can't be booked")}${plChip('moon', 'Overnight to 9 am')}${plChip('noraft', 'No rafting')}${plChip('rope', 'Protect the head rope')}${plChip('warn', 'Own risk')}</div>`
     + plActs(p)
     + plInfo(`From MAST's list of public cruising moorings: check <a href="${MAST_URL}" target="_blank" rel="noopener">their page</a> for the latest. Yellow or orange buoy; up to 4 hours in the day, or pick it up after 1 pm and stay until 9 am. Keep a close watch on the boat in bad weather. Report a fault to MAST on 1300 135 513 or admin@mast.tas.gov.au.`)
@@ -5183,7 +5238,7 @@ async function plBarFc(p, body) {
     t.push(plTile('Wind', `${plArrow(top[M].d)}${Math.round(top[M].w)}<small>kn</small>`, `${top[M].d != null ? PTS[Math.round(top[M].d / 22.5) % 16] + ' · ' : ''}gusts ${Math.round(g)} · ${fmtH(top.ms)} · ${fmName(M)}`));
     if (featOk('waves')) { const wv = hrs.filter(h => h.wv && h.wv.h != null);
       if (wv.length) { const m = wv.reduce((x, h) => h.wv.h > x.wv.h ? h : x);
-        t.push(plTile('WAVES', `${m.wv.h.toFixed(1)}<small>m</small>`, `${m.wv.d != null ? PTS[Math.round(m.wv.d / 22.5) % 16] + ' · ' : ''}${m.wv.p ? Math.round(m.wv.p) + ' s · ' : ''}offshore`)); } }
+        t.push(plTile('Waves', `${m.wv.h.toFixed(1)}<small>m</small>`, `${m.wv.d != null ? PTS[Math.round(m.wv.d / 22.5) % 16] + ' · ' : ''}${m.wv.p ? Math.round(m.wv.p) + ' s · ' : ''}offshore`)); } }
     if (p.warn) { const [a, b] = p.warn.from, inW = d => d != null && d >= a && d <= b, ws = hrs.filter(h => inW(h[M].d) && h[M].w >= 12);
       if (ws.length) { const m = ws.reduce((x, h) => h[M].w > x[M].w ? h : x);
         msg.hidden = false; msg.className = 'plMsg' + (m[M].w >= 18 ? ' bad' : '');
@@ -5226,12 +5281,25 @@ async function plFcCheck(p, el) {
   if (!el.isConnected) return;
   el._p = p; const now = Date.now(), M = plModel(F, now), hrs = (F.all || F.hours).filter(h => h.ms >= now - 3.6e6 && h.ms <= now + 24 * 3.6e6 && h[M] && h[M].w != null);
   if (!hrs.length) { el.querySelector('.gh span:last-child').textContent = 'no forecast here'; return; }
-  const w = Math.max(...hrs.map(h => h[M].w)), g = Math.max(...hrs.map(h => h[M].g ?? h[M].w)), top = Math.max(p.wind, g) * 1.15;
-  const st = g > p.wind ? 'over' : g > p.wind * .75 ? 'near' : 'ok', pc = v => Math.min(100, v / top * 100).toFixed(1) + '%';
+  // (1.139.0) the next 24 hours as a graph drawn like the Wind panel's: the wind coloured by speed with a soft fill, gusts
+  // dashed, direction arrows under it, and the mooring's wind rating as a line (gusts count: the rating is the most it is built for)
+  const w = Math.max(...hrs.map(h => h[M].w)), g = Math.max(...hrs.map(h => h[M].g ?? h[M].w));
+  const st = g > p.wind ? 'over' : g > p.wind * .75 ? 'near' : 'ok', n = hrs.length, VW = 300, top = Math.max(p.wind, g, 10) * 1.12;
+  const X = i => n > 1 ? i / (n - 1) * VW : 0, Y = v => 64 - v / top * 58, gs = h => h[M].g ?? h[M].w;
+  const stops = op => hrs.map((h, i) => `<stop offset="${n > 1 ? (i / (n - 1)).toFixed(3) : 0}" stop-color="${css(col(h[M].w))}"${op ? ` stop-opacity="${op}"` : ''}/>`).join('');
+  const wl = hrs.map((h, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(h[M].w).toFixed(1)).join(''), gl = hrs.map((h, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(gs(h)).toFixed(1)).join('');
+  const step = Math.max(1, Math.round(n / 8)), arr = hrs.map((h, i) => i % step || h[M].d == null ? '' : `<path d="M0 -6L4 5L0 2.5L-4 5Z" transform="translate(${Math.min(VW - 6, Math.max(6, X(i))).toFixed(1)} 88) rotate(${Math.round(h[M].d + 180)})" fill="${css(col(h[M].w))}"/>`).join('');
+  const labs = hrs.map((h, i) => { const hr = +fmtH(h.ms).slice(0, 2); return i && hr % 6 === 0 && hrs[i - 1] && +fmtH(hrs[i - 1].ms).slice(0, 2) % 6 !== 0 ? `<text x="${Math.min(VW - 14, X(i)).toFixed(1)}" y="76">${fmtH(h.ms)}</text>` : ''; }).join('');
   el.className = 'plGauge ' + st;
-  el.innerHTML = `<div class="gh"><span>Next 24 hours</span><span>${st === 'over' ? '⚠ above the rating' : st === 'near' ? 'close to the rating' : 'well inside the rating'}</span></div>`
-    + `<div class="gb"><div class="gw" style="width:${pc(w)}"></div><div class="gg" style="left:${pc(g)}" title="gusts"></div><div class="gr" style="left:${pc(p.wind)}" title="rating"></div></div>`
-    + `<div class="gt"><span>wind ${Math.round(w)} kn · gusts ${Math.round(g)} kn</span><span>rated ${p.wind} kn · ${fmName(M)}</span></div>`;
+  el.innerHTML = `<div class="gh"><span>Next 24 hours here</span><span>${st === 'over' ? '⚠ gusts above the rating' : st === 'near' ? 'close to the rating' : 'well inside the rating'}</span></div>`
+    + `<svg class="plWg" viewBox="0 0 ${VW} 96" aria-label="Wind and gusts here for the next 24 hours against the mooring's wind rating">`
+    + `<defs><linearGradient id="plWl">${stops()}</linearGradient><linearGradient id="plWf">${stops(.28)}</linearGradient></defs>`
+    + `<path d="${wl}L${VW} 64L0 64Z" fill="url(#plWf)"/><path d="${wl}" fill="none" stroke="url(#plWl)" stroke-width="2.4"/>`
+    + `<path d="${gl}" fill="none" stroke="#f5d23a" stroke-width="1.6" stroke-dasharray="4 3"/>`
+    + `<line x1="0" x2="${VW}" y1="${Y(p.wind).toFixed(1)}" y2="${Y(p.wind).toFixed(1)}" stroke="var(--sig)" stroke-width="1.4" stroke-dasharray="6 4"/>`
+    + `<text x="${VW - 2}" y="${(Y(p.wind) - 3).toFixed(1)}" text-anchor="end" class="plWr">rated ${p.wind} kn</text>`
+    + `<line x1="0.8" x2="0.8" y1="2" y2="64" stroke="var(--sig)" stroke-width="1.6"/><text x="2" y="76" class="plWn">Now</text>${labs}${arr}</svg>`
+    + `<div class="gt"><span>wind up to ${Math.round(w)} kn · gusts ${Math.round(g)} kn</span><span>${fmName(M)}</span></div>`;
 }
 // (1.114.0) how many notes each place has (one small request when the list is drawn), for the chips in the list
 async function plCounts() {
@@ -5336,7 +5404,7 @@ $('nPost').onclick = async () => {
     try { await NA.db('places_notes', { method: 'POST', body: ph ? { place: p.id, body: t, photo: ph } : { place: p.id, body: t }, prefer: 'return=minimal' }); }
     catch (e) { if (ph) NA.remove('places-photos/' + ph).catch(() => {}); throw e; }
     $('noteDlg').close(); if (PL.counts) PL.counts[p.id] = (PL.counts[p.id] || 0) + 1;
-    if (NOTE.done) NOTE.done(); else if (PL.open === p.id) plRender();
+    if (NOTE.done) NOTE.done(); else if (PL.show === p.id) plRender();
     toast('Note posted for ' + plNm(p));
   } catch (e) { nSay(e.message); btn.disabled = false; btn.textContent = 'Post public note'; }
 };
@@ -5460,8 +5528,7 @@ function plPop(id) {
   el.querySelector('[data-a=note]').onclick = () => plNoteDlg(p);      // (1.113.0) straight to the note window
 }
 function plDeselect() {                      // nothing selected: no highlight on the map, no mooring open in the list
-  if (!PL.open) return; PL.open = null;
-  for (const o of $('plList').querySelectorAll('.plItem[open]')) o.open = false;
+  if (!PL.open || PL.open === PL.show) return; PL.open = null;      // (1.139.0) a place open in the panel stays highlighted
   plSel();
 }
 function plOpen(id, note) { logUse('place', id);
@@ -5469,10 +5536,9 @@ function plOpen(id, note) { logUse('place', id);
   const tab = [...$('tabs').querySelectorAll('button[data-t]')].find(b => b.dataset.t === 'pPlaces');
   if (TABBED.matches && tab && tab.getAttribute('aria-pressed') !== 'true') tab.click(); else sheet(true);
   if (PHONE.matches) sheet(true);
-  PL.open = id; plRender();
-  const d = $('plList').querySelector(`.plItem[data-id="${CSS.escape(id)}"]`); if (d && !note) setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+  plShow(id);
 }
-if (typeof NA !== 'undefined') NA.onChange(() => { PL.me = undefined; if (PL.open) plRender(); });
+if (typeof NA !== 'undefined') NA.onChange(() => { PL.me = undefined; if (PL.show) plRender(); });
 plRender();
 let GPSPREV = null; const GPSNOTE = $('gpsNote').textContent;
 // ---------- timer: a stopwatch with laps; kept on this device, so it keeps running if the app is closed and reopened
