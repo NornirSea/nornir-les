@@ -928,8 +928,6 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
 body:not(.labs) #d3Btn{display:none!important}
-body:not(.labs) .wpL{display:none!important}
-body.labs .wpNoL{display:none}
 /* (1.140.0) waypoints */
 .wpTools{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.wpTools .pill{height:28px;padding:0 10px;font-size:12.5px;color:var(--ink)}.wpTools input{display:none}
 .wpDot{display:inline-block;width:11px;height:11px;transform:rotate(45deg);border-radius:2px;flex:none;margin:0 3px}
@@ -1173,7 +1171,7 @@ body.labs .wpNoL{display:none}
         <div id="labsBox" hidden>
           <div class="lbl" style="margin-top:14px">Labs <span>staff only</span></div>
           <label class="tog">Show features in testing<input type="checkbox" id="labsOn"></label>
-          <p class="src" style="margin:2px 0 0">In testing now: 3D map, waypoints. Beta users don't see these. Turn off to see the app as they do.</p>
+          <p class="src" style="margin:2px 0 0">In testing now: 3D map. Beta users don't see it. Turn off to see the app as they do.</p>
         </div>
         <div id="useBox" hidden>
           <div class="lbl" style="margin-top:14px">Usage <span>staff only</span></div>
@@ -1361,7 +1359,7 @@ body.labs .wpNoL{display:none}
         <div class="lbl">Saved</div>
         <div class="seg" id="svTabs" role="tablist"><button type="button" data-s="svpTracks" aria-pressed="true">Tracks</button><button type="button" data-s="svpWpts" aria-pressed="false">Waypoints</button><button type="button" data-s="svpCharts" aria-pressed="false" aria-label="Offline charts">Charts</button></div>
         <div class="svPane" id="svpTracks"><div id="svTracks"><p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p></div></div>
-        <div class="svPane" id="svpWpts" hidden><p class="note wpNoL" style="margin-top:0">Your saved waypoints will show here.</p>
+        <div class="svPane" id="svpWpts" hidden>
           <div class="wpL" id="wpView"></div><input type="file" id="wpImp" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></div>
         <div class="svPane" id="svpCharts" hidden><div class="svH">Offline charts</div><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div>
       </section>
@@ -1535,7 +1533,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.141.2', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.142.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4768,7 +4766,7 @@ function wpSymDraw(fx, sym, col, x, y, sz, edge) {                     // on the
     else { fx.fillStyle = col === WPCOL.k ? '#ffffff' : '#0b0f13'; fx.fill(P); } }
   fx.restore();
 }
-const wpLabs = () => document.body.classList.contains('labs');
+const wpLabs = () => true;   // (1.142.0) released to everyone (was Labs only)
 const wpUid = () => (typeof NA !== 'undefined' && NA.user()) ? NA.user().id : null;
 const wpKey = () => 'wpts:' + (wpUid() || 'local');
 const wpLive = () => WPT ? WPT.list.filter(w => !w.del) : [];
