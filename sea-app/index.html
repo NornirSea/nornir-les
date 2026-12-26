@@ -937,7 +937,7 @@ body:not(.labs) #d3Btn{display:none!important}
 .wst.g b{color:#f5d23a}.wst.cu b{color:var(--cur)}.wst.wv b{color:var(--wave)}
 #pTide .wst b svg{width:20px;height:20px;flex:none;align-self:center;margin-right:4px}
 .tmPill select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
-.seaNow.back{color:var(--ink)}.tArr{width:22px!important;height:22px!important;margin:0!important;fill:var(--ink)}#cuHere[hidden],#wvLock[hidden],#cuLock[hidden]{display:none}#cuLock,#wvLock{margin:8px 0 0}
+.seaNow.back{color:var(--ink)}.wst>span{white-space:nowrap}@container (max-width:290px){.seaNow .snH{display:none}}.tArr{width:22px!important;height:22px!important;margin:0!important;fill:var(--ink)}#cuHere[hidden],#wvLock[hidden],#cuLock[hidden]{display:none}#cuLock,#wvLock{margin:8px 0 0}
 .wst.d b svg{width:20px;height:20px;flex:none;align-self:center;margin-right:4px}
 #pWind .wfWhen,#pTide .wfWhen{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
 .pill{position:relative;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:none;
@@ -1434,7 +1434,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.138.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.138.1', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4051,7 +4051,7 @@ function seaWaves() {
   if (!$('wvNone').hidden) { $('wvBig').innerHTML = '–<small>m</small>'; $('wvPer').textContent = $('wvFrom').textContent = '–'; $('wvRows').innerHTML = ''; return; }
   const dir = d => `${d3(Math.round(d))}° ${pt(d)}`, part = q => q && q[0] != null && q[0] >= .05;
   $('wvBig').innerHTML = `${H.toFixed(1)}<small>m</small>`;
-  $('wvFrom').innerHTML = w.d != null ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(w.d + 180)}deg)"><path d="M12 3l6 16-6-4-6 4z" fill="${css(wcol(H))}"/></svg>${pt(w.d)}<small>${d3(Math.round(w.d))}°</small>` : '–';
+  $('wvFrom').innerHTML = w.d != null ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(w.d + 180)}deg)"><path d="M12 3l6 16-6-4-6 4z" style="fill:var(--wave)"/></svg>${pt(w.d)}<small>${d3(Math.round(w.d))}°</small>` : '–';
   $('wvPer').innerHTML = w.p != null ? `${Math.round(w.p)}<small>s</small>` : '–';
   const row = (k, q) => `<div><span>${k}</span><b>${q[0].toFixed(1)} m${q[2] != null ? ` · ${Math.round(q[2])} s` : ''}${q[1] != null ? ` · ${dir(q[1])}` : ''}</b></div>`;
   $('wvRows').innerHTML = (part(w.sw) ? row('Swell', w.sw) : '') + (part(w.s2) ? row('2nd swell', w.s2) : '') + (part(w.ww) ? row('Wind waves', w.ww) : '');
