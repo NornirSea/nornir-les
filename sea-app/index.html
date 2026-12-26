@@ -910,6 +910,47 @@ body:not(.labs) #d3Btn{display:none!important}
 .plTile b{letter-spacing:0;font-family:var(--txt);font-weight:500}
 .wwarn .wnear,.wchip{letter-spacing:0}
 .mTitle{letter-spacing:0;font-family:var(--txt);font-size:13px}
+
+/* (1.136.0) Wind panel: wind, gusts and direction across the top; small outlined buttons (forecast model, time, Flow, Shade, model) as on the hour cards */
+#pWind .fcCtl{margin:0}
+#pWind .wfTop{display:flex;flex-wrap:nowrap;align-items:flex-end;justify-content:space-between;gap:10px;margin:2px 0 0}
+#pWind .wfRead{display:flex;align-items:flex-end;gap:16px;min-width:0}
+.wst{display:flex;flex-direction:column;min-width:0}
+.wst>span{font:500 12px var(--txt);color:var(--mute);margin-bottom:1px}
+.wst b{display:flex;align-items:baseline;font:700 30px/0.95 var(--num);color:var(--ink);white-space:nowrap}
+.wst b small{font-size:13px;font-weight:600;color:var(--mute);margin-left:2px}
+.wst:first-child b{font-size:44px}.wst:first-child b small{font-size:16px}
+.wst.g b{color:#f5d23a}
+.wst.d b svg{width:20px;height:20px;flex:none;align-self:center;margin-right:4px}
+#pWind .wfWhen{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.pill{position:relative;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:none;
+  color:var(--mute);font:600 12px var(--txt);letter-spacing:0;white-space:nowrap;cursor:pointer;text-transform:none}
+.pill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pill .pChev{width:9px;height:6px;stroke-width:1.8}
+.fcPill select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+#nowBtn #selHour small{display:none}#fcSeg{display:none!important}#nowBtn.back{color:var(--ink)}
+.wfShow{margin:6px 0 8px;font:400 12.5px/1.3 var(--txt);color:var(--mute)}
+.wRow{position:relative;display:flex;align-items:center;gap:6px;margin:6px 0 2px}
+.wPills{display:flex;gap:6px;background:none;padding:0}
+.wPills .pill{height:28px;padding:0 10px;font-size:12.5px;flex:none;box-shadow:none}
+.wPills .pill[aria-pressed=true]{color:var(--sig);border-color:rgba(255,106,26,.55);background:rgba(255,106,26,.12);box-shadow:none}
+.wRow .vpick{margin-left:auto;min-width:0;position:static}
+.vpBtn.pill{height:28px;max-width:100%;min-height:0;padding:0 10px;color:var(--ink);font-size:12.5px}
+.vpBtn.pill .vic{width:14px;height:14px}.vpBtn .vpT{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.wRow .vlist{left:0;right:0;top:calc(100% + 6px)}
+#pWind .pkey{margin-top:8px}
+#pWind .pkey>div:first-child{display:none}
+.mcHead{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;margin:12px 0 0;padding:6px 12px;border:0;border-radius:12px;background:var(--panel2);color:var(--ink);text-align:left;cursor:pointer}
+.mcHead .mcIc{width:20px;height:20px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mcHead[aria-expanded=true] .mcIc{stroke:var(--sig)}
+.mcHead .vtx b{font-weight:500}
+.mcHead .pChev{width:12px;height:8px;flex:none;margin-left:auto;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;transition:transform .2s}
+.mcHead[aria-expanded=true] .pChev{transform:rotate(180deg)}
+.mcBody{padding:4px 2px 0}
+.mcDirs{margin:8px 0 6px;font:400 12.5px/1.4 var(--txt);color:var(--mute)}.mcDirs b{font-weight:600;color:var(--ink)}
+#pWind .mcGrid{margin-top:6px}
+.hRow{display:flex}.hRow button{flex:1}
+#modelInfo{margin-top:10px}
 </style>
 </head>
 <body>
@@ -1042,42 +1083,54 @@ body:not(.labs) #d3Btn{display:none!important}
     <div class="panels">
       <button class="grab" type="button" aria-label="Close"><i></i></button>
       <section class="card show tp" id="pWind">
-        <div class="lbl">Model</div>
         <select id="venueSel" class="sel" aria-label="Select model" hidden></select>
-        <!-- the model picker: a list (not the phone's own picker) so venues you don't have can carry a Buy button -->
-        <div class="vpick"><button class="sel vpBtn" id="venuePick" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="venueList"></button>
-          <div class="vlist" id="venueList" role="listbox" aria-label="Select model" hidden></div></div>
-        <p class="src" id="vpNote" role="status" style="margin:6px 0 0" hidden></p>
+        <!-- (1.136.0) the Wind panel: the wind at the selected time, the day's graph, then Flow, Shade and the model, then the model's own controls (custom models only) -->
         <div class="fcCtl">
-          <div class="lbl">Forecast<i id="fcPlace2" hidden></i></div>
-          <select id="fcModel" class="sel" aria-label="Select forecast" style="display:none"></select><div class="seg fcSeg" id="fcSeg" role="group" aria-label="Forecast"><button type="button" data-m="ecmwf">ECMWF</button><button type="button" data-m="gfs">GFS</button><button type="button" data-m="gem">GEM</button></div>
+          <i id="fcPlace2" hidden></i>
+          <div class="seg fcSeg" id="fcSeg" role="group" aria-label="Forecast" hidden><button type="button" data-m="ecmwf">ECMWF</button><button type="button" data-m="gfs">GFS</button><button type="button" data-m="gem">GEM</button></div>
+          <div class="wfTop">
+            <div class="wfRead" id="wfRead">
+              <div class="wst"><span>Wind</span><b id="wfKn">–<small>kn</small></b></div>
+              <div class="wst g"><span>Gusts</span><b id="wfGust">–</b></div>
+              <div class="wst d"><span>From</span><b id="wfDir">–</b></div>
+            </div>
+            <div class="wfWhen">
+              <label class="pill fcPill"><span id="fcPillT">ECMWF</span><svg class="pChev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg><select id="fcModel" aria-label="Forecast model"></select></label>
+              <button class="pill" id="nowBtn" type="button" aria-label="Back to the current hour"><span id="nowLbl">Now</span><span id="selHour"></span></button>
+            </div>
+          </div>
+          <p class="wfShow" id="wfShow"></p>
           <div class="src" id="fcSrc" style="margin:4px 0 0" hidden></div>   <!-- only when offline, old or unavailable -->
           <div class="src" id="fcWhere" hidden><span id="fcWhereT" hidden></span><button class="lnk" id="fcHome" type="button">Follow my boat</button></div>
-          <!-- the wind at the selected time beside the time itself, then the graph straight under them -->
-          <div class="wfTop">
-            <div class="wfRead" id="wfRead"><b id="wfKn">–<small>kn</small></b><span class="wfSub"><span id="wfGust"></span><span id="wfDir"></span></span></div>
-            <div class="wfWhen"><div id="selHour"></div><button class="fcNow" id="nowBtn" type="button" aria-label="Back to the current hour">Now</button></div>
-          </div>
         </div>
         <div id="windFree" hidden><span id="wfWhen" hidden></span>
           <svg id="windCurve" viewBox="0 0 270 94" aria-label="Wind speed and gusts, 12 hours either side of the selected time: drag the graph left or right to change the time"></svg>
           <div class="src wcKey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> · drag to change the time</div>
         </div>
         <div class="venueLock" id="venueLock" hidden><p class="note" id="venueLockT"></p><button class="btn on" id="venueLockB" type="button">Sign in</button></div>
-        <div class="seg pills" id="windPills" aria-label="Show on map"><button data-k="lFlow">Flow</button><button data-k="lColour">Shade</button></div>
+        <div class="wRow">
+          <div class="pills wPills" id="windPills" aria-label="Show on map"><button class="pill" data-k="lFlow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg>Flow</button><button class="pill" data-k="lColour"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 14l5-4 4 3 7-5"/></svg>Shade</button></div>
+          <!-- the model picker: a list (not the phone's own picker) so venues you don't have can carry a Buy button -->
+          <div class="vpick"><button class="pill vpBtn" id="venuePick" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="venueList"></button></div>
+          <div class="vlist" id="venueList" role="listbox" aria-label="Select model" hidden></div>
+        </div>
+        <p class="src" id="vpNote" role="status" style="margin:6px 0 0" hidden></p>
         <div class="pkey"><div>Wind, knots</div><div class="ramp" id="kramp"></div><div class="ticks" id="kticks"></div></div>
         <p class="src" id="fwNote" style="margin:6px 0 0" hidden></p>
         <div id="windVenue">
+        <button class="mcHead" id="mcHead" type="button" aria-expanded="false" aria-controls="mcBody"><svg class="mcIc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12 16 8"/><circle cx="12" cy="12" r="1.5"/></svg><span class="vtx"><b>Model controls</b><small id="mcSub"></small></span><svg class="pChev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button>
+        <div class="mcBody" id="mcBody" hidden>
+        <label class="tog">Follow the forecast<input type="checkbox" id="follow"></label>
+        <p class="mcDirs" id="mcDirs"></p>
         <div class="mcGrid">
-          <div class="mcL"><div class="lbl">Wind height</div>
-            <div class="seg pills hVert" id="hts"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
+          <div class="mcL"><div class="lbl">Height</div>
+            <div class="seg hRow" id="hts"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
             <div class="src">above the water or ground</div></div>
           <div class="mcR"><div class="lbl">Wind direction</div>
             <div class="dirDial" id="dirDial" role="slider" tabindex="0" aria-label="Wind direction in degrees (where the wind comes from): drag round the circle or use the arrow keys" aria-valuemin="0" aria-valuemax="359"><svg viewBox="-56 -56 112 112" aria-hidden="true"><circle class="dRing" r="42"/><g id="dTicks"></g><g id="dCases"></g><g id="dHand"><line class="dArr" x1="0" y1="-42" x2="0" y2="-26"/><path class="dArr" d="M-5 -32 0 -26 5 -32"/><circle class="dKnob" cy="-42" r="7"/></g></svg><div class="dirVal" id="dirv">–</div></div><input type="range" id="mdir" min="0" max="359" step="1" value="292" hidden aria-hidden="true" tabindex="-1">
             <div class="src" id="caseNote"></div></div>
         </div>
         <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
-        <label class="tog">Model follows forecast<input type="checkbox" id="follow"></label>
         <div id="followSrc" hidden><div class="lbl">Follow the forecast at</div><div class="seg pills" id="fSrc"><button type="button" data-s="boat" aria-pressed="false">My boat</button><button type="button" data-s="home" aria-pressed="false">Hobart</button><button type="button" data-s="obs" aria-pressed="false" hidden>Station</button></div>
         <p class="src" id="fSrcNote" style="margin:4px 0 0"></p></div>
         <div class="lbl" id="refLbl">Wind speed <span>inflow wind, 10 m</span></div>
@@ -1088,7 +1141,8 @@ body:not(.labs) #d3Btn{display:none!important}
         <p class="note" id="windNote"></p>
         <div class="seg" id="cases" hidden></div>
         </div>
-        <details class="info" id="modelInfo"><summary>Model info</summary>
+        </div>
+        <details class="info" id="modelInfo"><summary>About this model</summary>
 <p class="note" id="brandSub" style="color:var(--ink)">Sailing wind</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
         </details>
       </section>
@@ -1314,7 +1368,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.135.0', APP_DATE = '26 Dec 2026';
+const APP_VERSION = '1.136.0', APP_DATE = '26 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1653,7 +1707,7 @@ async function lesHeight(h) {               // the Hobart reach models at anothe
   for (const c of D.cases) out[c.name] = lesCase(c, part(c.name + '_sp', Uint8Array), part(c.name + '_dr', Uint8Array));
   return out;
 }
-async function setHeight(h, user) {
+async function setHeight(h, user) { setTimeout(wfShowUpd, 0);
   if (user) { S.h = h; store('height', h); }
   if (!D) { htUI(); return; }
   const eh = heightsHere().includes(S.h) ? S.h : 10, d0 = D;
@@ -1771,7 +1825,7 @@ function dialDraw(d) {
 S.dirFollow = S.follow;
 // "Model follows forecast": one switch for both the wind direction (which model) and the speed. Moving either slider by
 // hand turns it off.
-function followOff() { S.follow = S.dirFollow = false; store('vfollow', false); $('follow').checked = false; LOCALKN = null; localNote(); fSrcUI(); }
+function followOff() { S.follow = S.dirFollow = false; store('vfollow', false); $('follow').checked = false; LOCALKN = null; localNote(); fSrcUI(); wfShowUpd(); }
 // (1.109.0) "Model follows forecast" follows one fixed place, picked under the switch: your boat (while tracking), the
 // model's home forecast spot (Hobart), or a weather station (when a live feed is connected). Tapping round the map then only
 // reads the wind, waves and current there (and the forecast cards follow the tap as before); it no longer resets the model.
@@ -1867,10 +1921,13 @@ function vpRender() {
   const ICON = { forecast: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
     wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/>', soon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
   const parts = o => { const t = o.textContent.split(' · '), soon = o.value.startsWith('soon'), sub = t.slice(1).filter(x => x !== 'coming soon').join(' · ');
-    return { title: t[0], sub: sub ? sub[0].toUpperCase() + sub.slice(1) : '', soon, kind: o.value === 'forecast' ? 'forecast' : soon ? 'soon' : 'wind' }; };
+    const kind = o.value === 'forecast' ? 'forecast' : soon ? 'soon' : 'wind';
+    return { title: t[0], sub: kind === 'wind' ? '' : sub ? sub[0].toUpperCase() + sub.slice(1) : '', soon, kind }; };   // (1.136.0) no "8 directions" under wind models (it's in Model controls)
   const ic = k => `<svg class="vic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
   const o0 = sel.selectedOptions[0];
-  if (o0) { const q = parts(o0); $('venuePick').innerHTML = `${ic(q.kind)}<span class="vtx"><b>${esc(q.title)}</b>${q.sub ? `<small>${esc(q.sub)}</small>` : ''}</span>`; }
+  const CH8 = '<svg class="pChev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
+  if (o0) { const q = parts(o0); $('venuePick').innerHTML = q.kind === 'forecast' ? `${ic('wind')}<span class="vpT">Custom model</span>${CH8}` : `${ic(q.kind)}<span class="vpT">${esc(q.title)}</span>${CH8}`;   // (1.136.0) a small button under the graph
+    $('venuePick').setAttribute('aria-label', q.kind === 'forecast' ? 'Pick a custom wind model' : `Wind model: ${q.title}. Change model`); }
   else $('venuePick').textContent = 'Select model';
   let h = '';
   for (const g of sel.querySelectorAll('optgroup')) { h += `<div class="vgrp">${esc(g.label)}</div>`;
@@ -1893,7 +1950,7 @@ $('venueList').addEventListener('click', e => {
     return; }
   const o = e.target.closest('.vopt'); if (!o || o.disabled) return;
   vpOpen(false); if (o.dataset.v !== $('venueSel').value) { $('venueSel').value = o.dataset.v; vpRender(); switchVenue(o.dataset.v); } });
-document.addEventListener('pointerdown', e => { if (!$('venueList').hidden && !e.target.closest('.vpick')) vpOpen(false); }, true);
+document.addEventListener('pointerdown', e => { if (!$('venueList').hidden && !e.target.closest('.vpick, #venueList')) vpOpen(false); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('venueList').hidden) { vpOpen(false); $('venuePick').focus(); } });
 function venueMenu() {                      // the Venue dropdown
   let cur = store('venue') || defaultVenue(); if (cur === 'hobart') cur = defaultVenue(); const signed = typeof NA !== 'undefined' && NA.user();
@@ -3976,7 +4033,7 @@ function tideLine(t0, span, n, X) {
 let TDRAG = null;
 for (const [svg, needTide] of [[$('tideCurve'), true], [$('windCurve'), false], [$('stripCurve'), false], [$('wvCurve'), false]]) {      // the wind graph slides the same way, over the same days
   let raf = 0, want = 0;
-  const go = () => { raf = 0; if (S.t === want) return; S.t = want; $('selHour').innerHTML = selLabel(S.t); fwUpdate(); tidePanel(); windCurve(); draw(); updateReadouts(); };
+  const go = () => { raf = 0; if (S.t === want) return; S.t = want; selShow(S.t); fwUpdate(); tidePanel(); windCurve(); draw(); updateReadouts(); };
   const move = e => { if (!TDRAG) return; e.preventDefault();
     const dt = -(e.clientX - TDRAG.x) / Math.max(1, svg.getBoundingClientRect().width) * 24 * 3.6e6;
     want = Math.round(Math.max(TDRAG.lo, Math.min(TDRAG.hi, TDRAG.t + dt)) / 6e4) * 6e4; if (!raf) raf = requestAnimationFrame(go); };
@@ -3989,7 +4046,7 @@ for (const [svg, needTide] of [[$('tideCurve'), true], [$('windCurve'), false], 
     const t = S.t; let best = -1, bd = Infinity; FC.hours.forEach((h, i) => { const d = Math.abs(h.ms - t); if (d < bd) { bd = d; best = i; } });
     if (best >= 0 && best !== S.sel) { selectHour(best, true); S.t = t; }      // the wind shown is always the nearest card's
     else if (best >= 0) { for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === best); }
-    $('selHour').innerHTML = selLabel(S.t); fwUpdate(); tidePanel(); windCurve(); draw(); updateReadouts(); };
+    selShow(S.t); fwUpdate(); tidePanel(); windCurve(); draw(); updateReadouts(); };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 }
 // ---------- forecast: Open-Meteo at the forecast point (the venue until you tap the map; anywhere in Australia and NZ).
@@ -4159,7 +4216,7 @@ function selectHour(i, scroll) {
   }
   localNote();
   obsApply();                               // a followed weather station overrides the forecast for the current hour
-  $('selHour').innerHTML = selLabel(h.ms); $('fcDay').textContent = fmtDay(h.ms);
+  selShow(h.ms); $('fcDay').textContent = fmtDay(h.ms);
   for (const b of $('hours').querySelectorAll('.hr')) b.setAttribute('aria-current', +b.dataset.i === i);
   $('fcNow').classList.toggle('away', i !== nowIdx());
   const dial = DIALQ.matches;      // phones: the selected card always sits in the middle of the strip
@@ -4172,13 +4229,32 @@ function wavePanel(h) {                    // (1.91.0) the Wind panel is wind on
 function windFree(h, f) {                   // the Wind panel: the forecast for the hour, and the wind graph around it
   wavePanel(h);
   $('wfWhen').textContent = `${fmtD(h.ms)} ${fmtH(h.ms)}`;
+  // (1.136.0) wind, gusts and direction side by side; the direction arrow points the way the wind blows, in its speed colour
   $('wfKn').innerHTML = f.w != null ? `${Math.round(f.w)}<small>kn</small>` : '–<small>kn</small>';
-  $('wfDir').innerHTML = f.d != null ? `${d3(f.d)}° ${pt(f.d)}` : '';
-  $('wfGust').textContent = f.g != null ? `gusts ${Math.round(f.g)} kn` : f.w != null ? '' : `${fmName(S.model)}: no forecast for this hour`;
+  $('wfGust').innerHTML = f.g != null ? `${Math.round(f.g)}<small>kn</small>` : '–';
+  $('wfDir').innerHTML = f.d != null ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(f.d + 180)}deg)"><path d="M12 3l6 16-6-4-6 4z" fill="${f.w != null ? css(col(f.w)) : 'currentColor'}"/></svg>${pt(f.d)}<small>${d3(f.d)}°</small>` : '–';
+  WFNOFC = f.w == null ? `${fmName(S.model)}: no forecast for this hour` : '';
+  selShow(h.ms); wfShowUpd();
   windCurve();
 }
 
 $('nowBtn').onclick = () => selectHour(nowIdx(), true);
+// (1.136.0) the time button: "Now · 2:00 pm" at the current hour, "↺ Sat 4:00 pm" otherwise (tap to go back to now)
+let WFNOFC = '';
+function selShow(ms) { $('selHour').innerHTML = (FC.hours.length ? ' · ' : '') + selLabel(ms); const n = FC.hours[nowIdx()];
+  const isNow = !!n && Math.abs(ms - n.ms) < 31 * 60e3; $('nowLbl').textContent = isNow ? 'Now' : '↺'; $('nowBtn').classList.toggle('back', !isNow); }
+// the line under the readouts, and the Model controls' summary and directions
+function wfShowUpd() { try {
+  const fc = store('venue') === 'forecast' || !D;
+  $('modelInfo').querySelector('summary').textContent = fc ? 'About the forecast' : 'About this model';
+  $('wfShow').textContent = WFNOFC || (fc ? `Worldwide forecast · ${fmName(S.model)} · 10 m above the water`
+    : `Showing the ${S.cur && C[S.cur] ? caseLabel(S.cur) : ''} run${PMSWAP_ON === S.cur ? ' · sea breeze' : ''} · ${HT()} m above the ${CH && CH.water === false ? 'ground' : 'water'}`);
+  if (D) { const cs = (D.cases || []).filter(c => !/^MIX/.test(c.name)).slice().sort((a, b) => a.dir_from - b.dir_from);
+    $('mcSub').textContent = `${S.follow ? 'Following the forecast' : 'Set by hand'} · ${HT()} m · ${cs.length} direction${cs.length === 1 ? '' : 's'}`;
+    $('mcDirs').innerHTML = `<b>${cs.length} direction${cs.length === 1 ? '' : 's'} in this model</b> <span>(dots on the dial)</span><br>${cs.map(c => caseLabel(c.name)).join(' · ')}`; }
+} catch (e) {} }
+$('mcHead').onclick = () => { const open = $('mcBody').hidden; $('mcBody').hidden = !open; $('mcHead').setAttribute('aria-expanded', open); store('mcOpen', open); };
+if (store('mcOpen')) { $('mcBody').hidden = false; $('mcHead').setAttribute('aria-expanded', 'true'); }
 let FCVIEW = store('fcView2') === 'cards' ? 'cards' : 'graph';    // the graph unless cards were picked ('fcView2': everyone starts on the graph once)
 function setFcView(v, user) {
   FCVIEW = v; if (user) store('fcView2', v); const g = v === 'graph';
@@ -4223,7 +4299,7 @@ function dialFx() {                          // card width (five across), and ea
     if (best && r.width && +best.dataset.i !== S.sel) selectHour(+best.dataset.i, true); }, 160); }, {passive: true}); }
 $('fcModel').innerHTML = FMODELS.map(m => `<option value="${m[0]}">${m[2]}</option>`).join('');
 // (1.129.0) the forecast picker is three buttons; the hidden select stays the one source of the choice
-const fcSegSync = () => { for (const b of $('fcSeg').children) b.setAttribute('aria-pressed', b.dataset.m === $('fcModel').value); };
+const fcSegSync = () => { for (const b of $('fcSeg').children) b.setAttribute('aria-pressed', b.dataset.m === $('fcModel').value); $('fcPillT').textContent = fmName($('fcModel').value); wfShowUpd(); };
 for (const b of $('fcSeg').children) b.onclick = () => { if ($('fcModel').value !== b.dataset.m) { $('fcModel').value = b.dataset.m; $('fcModel').onchange(); } };
 $('fcModel').onchange = () => { fcSegSync(); S.model = $('fcModel').value; store('model', S.model); renderHours();
   let i = Math.max(0, S.sel); if ((FC.hours[i]?.[S.model] || {}).w == null) i = Math.max(0, FC.hours.findIndex(h => (h[S.model] || {}).w != null));
@@ -4248,7 +4324,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('fmMenu
 addEventListener('resize', () => { if (!$('fmMenu').hidden) fmClose(); });
 $('fcHome').onclick = () => { if (watch == null) return; FCBOAT = true; BOATFC = null; fcLabel(); if (S.gps) boatForecast(S.gps.lon, S.gps.lat); };
 // ---------- wind controls
-function setCase(name, user, keepFlow) { if (!D) return;
+function setCase(name, user, keepFlow) { if (!D) return; setTimeout(wfShowUpd, 0);   // (1.136.0) the line under the readouts names the run
   if (!C[name]) { if (D.wf && D.wfRuns.some(x => 'WF' + Math.round(x.r.direction) === name)) wfLater(name, user, keepFlow); return; }
   WFWANT = null; S.cur = name; if (!/^MIX/.test(name)) store('cur', name);
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
@@ -4262,7 +4338,7 @@ function localNote() {
 }
 function setKn(v, repaint = true) { S.kn = v; store('kn', v); $('ref').value = v; $('refv').innerHTML = `${v}<small>kn</small>`; if (repaint) { paintField(); updateReadouts(); } }
 $('ref').addEventListener('input', () => { if (S.follow) followOff(); LOCALKN = null; localNote(); setKn(+$('ref').value); });
-$('follow').checked = S.follow; $('follow').onchange = () => { S.follow = S.dirFollow = $('follow').checked; store('vfollow', S.follow); fSrcUI(); obsApply();
+$('follow').checked = S.follow; $('follow').onchange = () => { S.follow = S.dirFollow = $('follow').checked; store('vfollow', S.follow); fSrcUI(); obsApply(); wfShowUpd();
   if (S.follow) selectHour(Math.max(0, S.sel), false); else { LOCALKN = null; localNote(); S.mdir = +$('mdir').value; store('mdir', S.mdir); driveDir(null, null, true); } };
 $('lColour').onchange = () => { paintField(); updLegend(); clearP(); };
 $('lArrows').onchange = draw; $('lTide').onchange = draw;
