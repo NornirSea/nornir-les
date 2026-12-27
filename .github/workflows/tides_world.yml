@@ -20,7 +20,7 @@ jobs:
         run: |
           pip install -q netCDF4 numpy
           mkdir -p /tmp/eot && cd /tmp/eot
-          curl -sSL --retry 3 -o eot20.zip https://www.seanoe.org/data/00683/79489/data/85762.zip
+          curl -4 -sSL --retry 2 --connect-timeout 60 -o eot20.zip https://www.seanoe.org/data/00683/79489/data/85762.zip || curl -6 -sSL --connect-timeout 60 -o eot20.zip https://www.seanoe.org/data/00683/79489/data/85762.zip
           ls -la eot20.zip
           unzip -q eot20.zip
           find . -name '*.nc' | head -60
