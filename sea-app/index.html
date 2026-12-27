@@ -1129,6 +1129,20 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 .mcHead .pChev{width:12px;height:8px;flex:none;margin-left:auto;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;transition:transform .2s}
 .mcHead[aria-expanded=true] .pChev{transform:rotate(180deg)}
 .mcBody{padding:4px 2px 0}
+/* (1.150.0) manual wind: Forecast | Manual, two dials of one size (direction, speed), height; the dials grey out on Forecast */
+.mcMode{margin:4px 0 8px}#followSrc{margin:0 0 8px}#followSrc .seg{margin:0}
+.mcDials{display:flex;justify-content:space-around;align-items:flex-start;gap:10px;margin:2px 0 0;transition:opacity .2s}
+.mcD{display:flex;flex-direction:column;align-items:center;gap:2px}.mcDL{font:500 12px var(--txt);color:var(--mute)}
+.mcDials .dirDial,.knDial{flex:none;width:132px;height:132px}
+.knDial{position:relative;touch-action:none;cursor:grab;border-radius:50%;outline:none}.knDial:focus-visible{box-shadow:0 0 0 2px var(--sig)}
+.knDial svg{width:100%;height:100%;overflow:visible}
+.knDial .kBg{fill:none;stroke:rgba(255,255,255,.14);stroke-width:5;stroke-linecap:round}
+.knDial .kTk{stroke:rgba(255,255,255,.45);stroke-width:1.2}.knDial .kTxt{fill:var(--ink);font:600 9.5px/1 var(--num);text-anchor:middle;dominant-baseline:central}
+.knDial .dKnob{fill:var(--sig);stroke:#0b0f13;stroke-width:2}
+.mcDials .dirVal{font-size:22px;gap:1px}.mcDials .dirVal small{font-size:11.5px;margin:0!important}
+#mcBody.fcMode .mcDials{opacity:.35;pointer-events:none;filter:grayscale(.7)}
+.mcCase{text-align:center;margin:2px 0 0}.mcCase:empty{display:none}
+#mcBody #hts{margin-top:10px}#refLbl[hidden],#windNote[hidden],#mcDirs[hidden]{display:none!important}.knDial .kTxt{font-size:9px}
 .mcDirs{margin:8px 0 6px;font:400 12.5px/1.4 var(--txt);color:var(--mute)}.mcDirs b{font-weight:600;color:var(--ink)}
 #pWind .mcGrid{margin-top:6px}
 .hRow{display:flex}.hRow button{flex:1}
@@ -1338,25 +1352,27 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         <div id="windVenue">
         <button class="mcHead" id="mcHead" type="button" aria-expanded="false" aria-controls="mcBody"><svg class="mcIc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12 16 8"/><circle cx="12" cy="12" r="1.5"/></svg><span class="vtx"><b>Model controls</b><small id="mcSub"></small></span><svg class="pChev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button>
         <div class="mcBody" id="mcBody" hidden>
-        <label class="tog">Follow the forecast<input type="checkbox" id="follow"></label>
-        <p class="mcDirs" id="mcDirs"></p>
-        <div class="mcGrid">
-          <div class="mcL"><div class="lbl">Height</div>
-            <div class="seg hRow" id="hts"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
-            <div class="src">above the water or ground</div></div>
-          <div class="mcR"><div class="lbl">Wind direction</div>
-            <div class="dirDial" id="dirDial" role="slider" tabindex="0" aria-label="Wind direction in degrees (where the wind comes from): drag round the circle or use the arrow keys" aria-valuemin="0" aria-valuemax="359"><svg viewBox="-56 -56 112 112" aria-hidden="true"><circle class="dRing" r="42"/><g id="dTicks"></g><g id="dCases"></g><g id="dHand"><line class="dArr" x1="0" y1="-42" x2="0" y2="-26"/><path class="dArr" d="M-5 -32 0 -26 5 -32"/><circle class="dKnob" cy="-42" r="7"/></g></svg><div class="dirVal" id="dirv">–</div></div><input type="range" id="mdir" min="0" max="359" step="1" value="292" hidden aria-hidden="true" tabindex="-1">
-            <div class="src" id="caseNote"></div></div>
-        </div>
-        <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
-        <div id="followSrc" hidden><div class="lbl">Follow the forecast at</div><div class="seg pills" id="fSrc"><button type="button" data-s="boat" aria-pressed="false">My boat</button><button type="button" data-s="home" aria-pressed="false">Hobart</button><button type="button" data-s="obs" aria-pressed="false" hidden>Station</button></div>
+        <!-- (1.150.0) Forecast or Manual, then two matching dials (direction, speed), then height. The follow switch stays (hidden) as the setting -->
+        <input type="checkbox" id="follow" hidden>
+        <div class="seg mcMode" id="mcMode" role="group" aria-label="Wind for the model"><button type="button" data-m="fc" aria-pressed="false">Forecast</button><button type="button" data-m="man" aria-pressed="false">Manual</button></div>
+        <div id="followSrc" hidden><div class="seg pills" id="fSrc"><button type="button" data-s="boat" aria-pressed="false">My boat</button><button type="button" data-s="home" aria-pressed="false">Hobart</button><button type="button" data-s="obs" aria-pressed="false" hidden>Station</button></div>
         <p class="src" id="fSrcNote" style="margin:4px 0 0"></p></div>
-        <div class="lbl" id="refLbl">Wind speed <span>inflow wind, 10 m</span></div>
-        <div class="row"><div class="big" id="refv">15<small>kn</small></div><input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Inflow wind in knots"></div>
+        <p class="mcDirs" id="mcDirs" hidden></p>
+        <div class="mcDials" id="mcDials">
+          <div class="mcD"><div class="mcDL">Wind from</div>
+            <div class="dirDial" id="dirDial" role="slider" tabindex="0" aria-label="Wind direction in degrees (where the wind comes from): drag round the circle or use the arrow keys" aria-valuemin="0" aria-valuemax="359"><svg viewBox="-56 -56 112 112" aria-hidden="true"><circle class="dRing" r="42"/><g id="dTicks"></g><g id="dCases"></g><g id="dHand"><line class="dArr" x1="0" y1="-42" x2="0" y2="-26"/><path class="dArr" d="M-5 -32 0 -26 5 -32"/><circle class="dKnob" cy="-42" r="7"/></g></svg><div class="dirVal" id="dirv">–</div></div><input type="range" id="mdir" min="0" max="359" step="1" value="292" hidden aria-hidden="true" tabindex="-1"></div>
+          <div class="mcD"><div class="mcDL">Wind speed</div>
+            <div class="knDial" id="knDial" role="slider" tabindex="0" aria-label="Wind speed in knots: drag round the dial or use the arrow keys" aria-valuemin="4" aria-valuemax="30"><svg viewBox="-56 -56 112 112" aria-hidden="true"><g id="kArc"></g><g id="kTicks"></g><circle class="dKnob" id="kKnob" r="7"/></svg><div class="dirVal" id="refv">–</div></div>
+            <input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Inflow wind in knots" hidden></div>
+        </div>
+        <div class="src mcCase" id="caseNote"></div>
+        <div class="seg hRow" id="hts" role="group" aria-label="Height above the water"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
+        <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
+        <div class="lbl" id="refLbl" hidden>Wind speed <span>inflow wind, 10 m</span></div>
         <p class="note" id="localNote" hidden></p>
         <div id="obsBox" hidden><label class="tog">Follow a weather station<select id="obsSel" aria-label="Weather station to follow"><option value="">Off</option></select></label>
         <p class="note" id="obsNote"></p></div>
-        <p class="note" id="windNote"></p>
+        <p class="note" id="windNote" hidden></p>
         <div class="seg" id="cases" hidden></div>
         </div>
         </div>
@@ -1639,7 +1655,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.149.7', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.150.0', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2057,7 +2073,7 @@ function driveDir(v, ms, user) {
   if (k && k !== S.cur) setCase(k, user, user);
   else if ((was == null) !== (NORUN == null)) { px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); try { if (NORUN == null) seed(); paintField(); updateReadouts(); } catch (e) {} }
   if (NORUN != null) $('caseNote').textContent = `no ${pt(d)} run yet`;
-  else if (was != null && k === S.cur && C[k]) $('caseNote').textContent = C[k].mix ? 'blend of two models' : PMSWAP_ON === k ? `${caseLabel(k)} model · sea breeze on a light ENE afternoon` : `${caseLabel(k)} model`;   // (1.118.2) back on a run it has
+  else if (was != null && k === S.cur && C[k]) $('caseNote').textContent = C[k].mix ? 'blend of two models' : PMSWAP_ON === k ? `${caseLabel(k)} model · sea breeze on a light ENE afternoon` : '';   // (1.118.2) back on a run it has
   $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}°<small>${pt(d)}</small>`; dialDraw(d);   // (1.106.1) shown in the middle of the dial
   const what = k ? (C[k]?.mix ? `a blend of the ${caseLabel(C[k].mix[0])} and ${caseLabel(C[k].mix[1])} models` : `the ${caseLabel(k)} model`) : '';
   $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: forecast at ${drvName()}` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HT()} m.`
@@ -2120,6 +2136,7 @@ function drvAt(ms) {                           // the forecast the model follows
 const homeName = () => D?.wf?.anchor?.label || 'Hobart';
 const drvName = () => drvBoat() ? 'your boat' : homeName();
 function fSrcUI() {
+  if (typeof mcModeUI === 'function') mcModeUI();
   const box = $('followSrc'); if (!box) return; box.hidden = !(D && S.follow);
   const ob = $('fSrc').querySelector('[data-s=obs]'); ob.hidden = !(OBS.feed && D?.wf);
   $('fSrc').querySelector('[data-s=home]').textContent = homeName();
@@ -4664,7 +4681,7 @@ function setCase(name, user, keepFlow) { if (!D) return; setTimeout(wfShowUpd, 0
   if (!C[name]) { if (D.wf && D.wfRuns.some(x => 'WF' + Math.round(x.r.direction) === name)) wfLater(name, user, keepFlow); return; }
   WFWANT = null; S.cur = name; if (!/^MIX/.test(name)) store('cur', name);
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
-  $('caseNote').textContent = C[name].mix ? 'blend of two models' : PMSWAP_ON === name ? `${caseLabel(name)} model · sea breeze on a light ENE afternoon` : `${caseLabel(name)} model`; if (!keepFlow) seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
+  $('caseNote').textContent = C[name].mix ? 'blend of two models' : PMSWAP_ON === name ? `${caseLabel(name)} model · sea breeze on a light ENE afternoon` : ''; if (!keepFlow) seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
   if (user) { paintField(); updateReadouts(); } }
 let LOCALKN = null;                       // the forecast speed the map is set to at the boat / tapped spot (Hobart region model)
 function localNote() {
@@ -4672,7 +4689,31 @@ function localNote() {
   el.hidden = LOCALKN == null;
   if (LOCALKN != null) el.textContent = `Set from the forecast at your boat: ${LOCALKN} kn there at 10 m.`;
 }
-function setKn(v, repaint = true) { S.kn = v; store('kn', v); $('ref').value = v; $('refv').innerHTML = `${v}<small>kn</small>`; if (repaint) { paintField(); updateReadouts(); } }
+// (1.150.0) the wind speed dial: 4-30 kn round 270 degrees (gap at the bottom), filled in the map's wind colours; drag, tap or arrow keys
+var KN0 = 4, KN1 = 30, KA = b => [Math.sin(b * Math.PI / 180) * 42, -Math.cos(b * Math.PI / 180) * 42], KB = v => 225 + (v - KN0) / (KN1 - KN0) * 270;
+function knDraw(v) { if (typeof KB !== 'function') return;
+  const el = $('knDial'); if (!el) return; v = Math.max(KN0, Math.min(KN1, +v || KN0));
+  if (!el.dataset.t) { el.dataset.t = 1; const [x0, y0] = KA(225), [x1, y1] = KA(135); let t = `<path class="kBg" d="M${x0.toFixed(1)} ${y0.toFixed(1)}A42 42 0 1 1 ${x1.toFixed(1)} ${y1.toFixed(1)}"/>`;
+    for (const k of [4, 10, 15, 20, 25, 30]) { const b = KB(k) * Math.PI / 180, s = Math.sin(b), c = -Math.cos(b);
+      t += `<text class="kTxt" x="${(s * 54).toFixed(1)}" y="${(c * 54).toFixed(1)}">${k}</text>`; }
+    $('kTicks').innerHTML = t; }
+  let g = ''; for (let k = KN0; k < v; k += .5) { const [a1, b1] = KA(KB(k)), [a2, b2] = KA(KB(Math.min(v, k + .5)));
+    g += `<path d="M${a1.toFixed(2)} ${b1.toFixed(2)}A42 42 0 0 1 ${a2.toFixed(2)} ${b2.toFixed(2)}" stroke="${css(col(k + .25))}" stroke-width="5" fill="none" stroke-linecap="round"/>`; }
+  $('kArc').innerHTML = g; const [kx, ky] = KA(KB(v)); $('kKnob').setAttribute('cx', kx.toFixed(1)); $('kKnob').setAttribute('cy', ky.toFixed(1));
+  el.setAttribute('aria-valuenow', Math.round(v)); el.setAttribute('aria-valuetext', `${Math.round(v)} knots`);
+}
+{ const el = $('knDial'), set = v => { v = Math.max(KN0, Math.min(KN1, Math.round(v))); if (v === +$('ref').value) return; $('ref').value = v; $('ref').dispatchEvent(new Event('input')); };
+  const at = e => { const b = el.getBoundingClientRect(), a = (Math.atan2(e.clientX - b.left - b.width / 2, -(e.clientY - b.top - b.height / 2)) * 180 / Math.PI + 360) % 360;
+    let r = (a - 225 + 360) % 360; if (r > 270) r = r > 315 ? 0 : 270; return KN0 + r / 270 * (KN1 - KN0); };
+  let drag = false;
+  el.addEventListener('pointerdown', e => { drag = true; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; set(at(e)); e.preventDefault(); });
+  el.addEventListener('pointermove', e => { if (!drag) return; const v = at(e); if (Math.abs(v - +$('ref').value) < 13) set(v); });   // no jump across the gap at the bottom
+  const up = () => { drag = false; el.style.cursor = ''; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('keydown', e => { const st = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key]; if (st) { set(+$('ref').value + st); e.preventDefault(); } });
+  knDraw(+$('ref').value); }
+function mcModeUI() { const fc = !!S.follow; for (const b of $('mcMode').children) b.setAttribute('aria-pressed', (b.dataset.m === 'fc') === fc); $('mcBody').classList.toggle('fcMode', fc); }
+for (const b of $('mcMode').children) b.onclick = () => { const fc = b.dataset.m === 'fc'; if (fc === !!S.follow) return; $('follow').checked = fc; $('follow').onchange(); };
+function setKn(v, repaint = true) { S.kn = v; store('kn', v); $('ref').value = v; $('refv').innerHTML = `${Math.round(v)}<small>kn</small>`; knDraw(v); if (repaint) { paintField(); updateReadouts(); } }
 $('ref').addEventListener('input', () => { if (S.follow) followOff(); LOCALKN = null; localNote(); setKn(+$('ref').value); });
 $('follow').checked = S.follow; $('follow').onchange = () => { S.follow = S.dirFollow = $('follow').checked; store('vfollow', S.follow); fSrcUI(); obsApply(); wfShowUpd();
   if (S.follow) selectHour(Math.max(0, S.sel), false); else { LOCALKN = null; localNote(); S.mdir = +$('mdir').value; store('mdir', S.mdir); driveDir(null, null, true); } };
