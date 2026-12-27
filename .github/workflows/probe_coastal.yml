@@ -1,0 +1,12 @@
+name: Probe coastal model servers (CSIRO CEM THREDDS, Sydney Harbour) - prints only
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/probe_coastal.py
