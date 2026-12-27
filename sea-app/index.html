@@ -1416,6 +1416,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         <p class="note">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the statewide model covers all of Tasmania and Bass Strait more coarsely.</p>
         <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
         <p class="note" style="font-size:11px">Storm Bay currents: CSIRO TASSE Storm Bay model, CC BY 4.0.</p>
+        <p class="note" style="font-size:11px" id="wtCredit">Tide heights elsewhere in the world: EOT20 global ocean tide model (Hart-Davis et al. 2021, DGFI-TUM), CC BY 4.0. Heights above mean sea level, not chart datum. Not for navigation.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
         </details>
         </div>
@@ -1665,7 +1666,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.151.6', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.152.0', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2472,7 +2473,7 @@ function drawTideGL(key) {               // -> canvas with the opaque speed colo
 // ---------- tide maths: u = c0 + sum(a cos wt + b sin wt), t in hours since the atlas epoch
 function harm(c, off, th) { let v = c[off]; for (let i = 0; i < TD.w.length; i++) { const x = TD.w[i] * th; v += c[off + 1 + 2*i] * Math.cos(x) + c[off + 2 + 2*i] * Math.sin(x); } return v; }
 const etaStation = ms => TD ? harm(TD.eta, 0, (ms - TD.epochMs) / 3.6e6) : 0;
-const etaAt = ms => (S.tideAt && tasEta(S.tideAt[0], S.tideAt[1], ms)) ?? (TD ? etaStation(ms) : tasEta(CAT.home.lon, CAT.home.lat, ms) ?? 0);   // without the Storm Bay pack: the statewide model at Hobart
+const etaAt = ms => (S.tideAt && tideEta(S.tideAt[0], S.tideAt[1], ms)) ?? (TD ? etaStation(ms) : tasEta(CAT.home.lon, CAT.home.lat, ms) ?? 0);   // without the Storm Bay pack: the statewide model at Hobart
 function refWindUV() {               // reference wind (m/s), toward east/north, for the wind-driven current
   const fd = fcAt(S.sel)?.d, to = ((D ? C[S.cur].dir_from : fd ?? 0) + 180) * Math.PI / 180, s = S.kn * (D ? C[S.cur].r10 || 1 : 1) * 0.5144;   // the wind mid-river (inflow x r10), as before 1.70.0
   return [Math.sin(to) * s, Math.cos(to) * s];
@@ -2513,6 +2514,9 @@ async function loadTas() {
 }
 function tasArgs(ms) {                 // [V+u in radians, f] per constituent at time ms
   if (TT.cache.ms === ms) return TT.cache.a;
+  const A = harmA(ms), a = TT.names.map(n => [A[n][0] * deg, A[n][1]]); TT.cache = { ms, a }; return a;
+}
+function harmA(ms) {                   // (1.152.0) V+u (degrees) and f for each constituent at ms; shared by the statewide model and the worldwide tiles
   const D2 = ms / 864e5 - 10957.5, s = 218.3165 + 13.17639648 * D2, h = 280.4661 + 0.98564736 * D2, p = 83.3532 + 0.11140353 * D2,
     Nn = (125.0445 - 0.05295377 * D2) * deg, T = 180 + 360 * ((((ms / 864e5) % 1) + 1) % 1);
   const c = Math.cos(Nn), c2 = Math.cos(2 * Nn), c3 = Math.cos(3 * Nn), sn = Math.sin(Nn), s2 = Math.sin(2 * Nn), s3 = Math.sin(3 * Nn);
@@ -2522,7 +2526,7 @@ function tasArgs(ms) {                 // [V+u in radians, f] per constituent at
     N2: [2*T - 3*s + 2*h + p, M2], M2: [2*T - 2*s + 2*h, M2], S2: [2*T, one], K2: [2*T + 2*h, K2] }, A = {};
   for (const k in V) A[k] = [V[k][0] + V[k][1][1], V[k][1][0]];
   A.M4 = [2 * A.M2[0], A.M2[1] ** 2]; A.MS4 = [A.M2[0] + A.S2[0], A.M2[1]]; A.M6 = [3 * A.M2[0], A.M2[1] ** 3]; A['2MS6'] = [2 * A.M2[0] + A.S2[0], A.M2[1] ** 2];
-  const a = TT.names.map(n => [A[n][0] * deg, A[n][1]]); TT.cache = { ms, a }; return a;
+  return A;
 }
 // which statewide triangles touch each square of a ~0.04 degree grid, so a point's triangle is found quickly
 function triGrid(lon, lat, tri, B) {
@@ -2567,6 +2571,52 @@ function tasEta(lon, lat, ms) {
     e += w[k + 3] * v; }
   return e / 1000;
 }
+// ---------- (1.152.0) worldwide tide heights (Labs): EOT20 (DGFI-TUM, CC BY 4.0), 1/8 degree, in 10 x 10 degree tiles fetched
+// as needed (sea-app/tides, made by tides_world.yml). Used wherever the Tasmanian models don't reach. Heights above mean sea level.
+var WT = { idx: null, have: null, tiles: {}, busy: {}, cache: { ms: null } };
+const wtOn = () => document.body.classList.contains('labs');
+function wtIndex() {
+  if (WT.idx || WT.busy.idx) return; WT.busy.idx = 1;
+  fetch('tides/index.json?v=' + APP_VERSION).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; WT.idx = j; WT.have = new Set(j.tiles.map(t => t[0] + '_' + t[1])); wtRefresh(); }).catch(() => {});
+}
+const wetAt = ll => { if (!map) return false; const q = map.project(ll); return q.x >= 0 && q.y >= 0 && q.x < W && q.y < H && isWater(q.x, q.y); };
+function wtRefresh() { try {                     // a tile came in: the Sea panel takes up a tapped spot on the water, and the tap box redraws
+  if (S.pll && !S.tideAt && tasEta(S.pll[0], S.pll[1], S.t) == null && wetAt(S.pll) && wtEta(S.pll[0], S.pll[1], S.t) != null) setTideAt(S.pll);
+  updateReadouts(); if (S.pll) seaPop(); } catch (e) {} }
+function wtTile(la0, lo0) {                      // the tile, or null while it loads (then everything that shows a tide is redrawn)
+  const k = la0 + '_' + lo0; if (WT.tiles[k] !== undefined) return WT.tiles[k];
+  if (!WT.have?.has(k)) return (WT.tiles[k] = false);
+  if (!WT.busy[k]) { WT.busy[k] = 1;
+    fetch(`tides/${k}.bin?v=${WT.idx.tiles.length}`).then(r => r.ok ? r.arrayBuffer() : null).then(b => {
+      if (!b) { WT.tiles[k] = false; return; }
+      const dv = new DataView(b), nk = dv.getUint8(4), n = dv.getUint8(5), sc = new Float32Array(b.slice(6, 6 + nk * 8)), q = new Int8Array(b, 6 + nk * 8);
+      WT.tiles[k] = { nk, n, sc, q }; wtRefresh(); }).catch(() => { WT.tiles[k] = false; }); }
+  return null;
+}
+function wtArgs(ms) {                            // [V+u radians, f] for the tile constituents at ms (the statewide model's astronomy)
+  if (WT.cache.ms === ms) return WT.cache.a;
+  const A = harmA(ms), a = WT.idx.names.map(n => [A[n][0] * deg, A[n][1]]); WT.cache = { ms, a }; return a;
+}
+function wtEta(lon, lat, ms) {                   // m above mean sea level, or null (no tile yet, land, or nothing within ~25 km)
+  if (!wtOn()) return null; if (!WT.idx) { wtIndex(); return null; }
+  const st = WT.idx.step, L = ((lon + 180) % 360 + 360) % 360 - 180, la0 = Math.floor(lat / 10) * 10, lo0 = Math.floor(L / 10) * 10;
+  const T = wtTile(la0, lo0); if (!T) return null;
+  const n = T.n, nk = T.nk, fx = (L - lo0) / st, fy = (la0 + 10 - lat) / st, x0 = Math.min(n - 2, Math.floor(fx)), y0 = Math.min(n - 2, Math.floor(fy));
+  const wet = (x, y) => T.q[(y * n + x)] !== -128;                       // constituent 0, part a: -128 where there's no ocean
+  let pts = [];
+  for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const x = x0 + dx, y = y0 + dy; if (wet(x, y)) pts.push([x, y, (1 - Math.abs(fx - x)) * (1 - Math.abs(fy - y))]); }
+  if (!pts.length) {                             // in a harbour or up a river: the nearest open-water point within 2 cells (~25 km)
+    let best = null, bd = 9; for (let y = Math.max(0, y0 - 2); y <= Math.min(n - 1, y0 + 3); y++) for (let x = Math.max(0, x0 - 2); x <= Math.min(n - 1, x0 + 3); x++) {
+      if (!wet(x, y)) continue; const d = (x - fx) ** 2 + (y - fy) ** 2; if (d < bd) { bd = d; best = [x, y, 1]; } }
+    if (!best) return null; pts = [best]; }
+  const ws = pts.reduce((t, p) => t + p[2], 0) || 1, a = wtArgs(ms), nn = n * n; let e = 0;
+  for (const [x, y, w] of pts) { const c = y * n + x; let v = 0;
+    for (let i = 0; i < nk; i++) { const [V, f] = a[i], ca = T.q[(2 * i) * nn + c], cb = T.q[(2 * i + 1) * nn + c];
+      v += f * (ca * T.sc[2 * i] * Math.cos(V) + cb * T.sc[2 * i + 1] * Math.sin(V)); }
+    e += w / ws * v; }
+  return e;
+}
+const tideEta = (lon, lat, ms) => tasEta(lon, lat, ms) ?? wtEta(lon, lat, ms);   // the Tasmanian models first, then worldwide
 // statewide current at a point, blended smoothly across the model's triangle that contains it (null outside the mesh)
 function tasTri(lon, lat, uvOf) {
   const g = TT.tg, gx = Math.floor((lon - g.W) / g.d), gy = Math.floor((g.N - lat) / g.d);
@@ -3240,7 +3290,7 @@ function makeMap() {
     const wet = isWater(e.point.x, e.point.y);
     if (wet) {        // the tide panel follows taps on the water: the Sullivans Cove gauge within 3 km of it, else the statewide model
       const nearGauge = Math.hypot((e.lngLat.lng - 147.3353) * Math.cos(42.886 * deg), e.lngLat.lat + 42.8858) * 111.2 < 3;
-      if (nearGauge) setTideAt(null); else if (tasEta(e.lngLat.lng, e.lngLat.lat, S.t) != null) setTideAt(S.pll); }
+      if (nearGauge) setTideAt(null); else if (tideEta(e.lngLat.lng, e.lngLat.lat, S.t) != null) setTideAt(S.pll); }
     FCBOAT = false; setForecastAt(S.pll, false, wet);
     if (typeof sheet === 'function') sheet(false);
     draw(); updateReadouts(); });
@@ -3759,7 +3809,8 @@ const TPI = { Current: ['var(--cur)', '<path d="M3 9h13l-3-3M21 15H8l3 3"/>'], T
 function seaPop() {                            // wind, current, tide and waves at the tapped spot; follows the time, wind speed and model
   if (!S.pll || !map) { if (WPOP.pop) { WPOP.quiet = true; WPOP.pop.remove(); WPOP.quiet = false; WPOP.pop = null; } $('probe').hidden = false; return; }
   const q = D && S.probe ? sample(S.probe[0] + .5, S.probe[1] + .5) : null, cur = q ? (q.cur ? { uv: q.cur, src: q.curSrc } : null) : currentLL(S.pll[0], S.pll[1], S.t);
-  const eta = tasEta(S.pll[0], S.pll[1], S.t), up = eta != null && tasEta(S.pll[0], S.pll[1], S.t + 6e5) > eta, f = fcAt(S.sel);
+  const tE = t => tasEta(S.pll[0], S.pll[1], t) ?? (wetAt(S.pll) ? wtEta(S.pll[0], S.pll[1], t) : null);   // the worldwide tide only on the water
+  const eta = tE(S.t), up = eta != null && tE(S.t + 6e5) > eta, f = fcAt(S.sel);
   const row = (k, v) => { const i = TPI[k]; return `<div class="wr">${i ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:${i[0]}">${i[1]}</svg>` : ''}${k}<span>${v}</span></div>`; };
   const dir3 = d => d3(Math.round(d)), h = FC.hours[S.sel];
   const stat = (w, g, d) => `<div class="tpR"><div class="wst"><span>Wind</span><b>${w != null ? Math.round(w) : '–'}<small>kn</small></b></div>`
@@ -4504,9 +4555,10 @@ let FCT = 0, FCTIDE = true;                     // FCTIDE (1.91.4): the forecast
 function tideSpot(ll, wet) {
   if (wet === undefined && map) { const q = map.project(ll); if (q.x >= 0 && q.y >= 0 && q.x < W && q.y < H) wet = isWater(q.x, q.y); }
   if (wet === false) return false;                                   // a pin on land: no tide
+  if (wtOn() && wtEta(ll[0], ll[1], S.t) != null) return true;     // (1.152.0) worldwide tides
   return TT ? tasEta(ll[0], ll[1], S.t) != null : ll[1] < -39 && ll[0] > 143 && ll[0] < 149.5;   // no statewide model: Tasmania
 }
-const fcTideOK = () => !!(TD || TT) && (!FCP || FCTIDE);
+const fcTideOK = () => !!(TD || TT || wtOn()) && (!FCP || FCTIDE);
 async function setForecastAt(ll, here, wet) {          // the forecast follows taps anywhere in the world (and the boat, see FCBOAT; here = your location on opening); null = the venue
   const keep = FC.hours[S.sel]?.ms, my = ++FCT;
   if (!here) FCTAP = true;
@@ -6184,8 +6236,8 @@ async function plBarFc(p, body) {
   tiles.innerHTML = t.join('');
 }
 function plTideNext(ll, now) {          // the next 26 hours of tide here (statewide model): the curve, falling or rising now, the turns
-  if (typeof tasEta !== 'function' || !TT?.h) return null;
-  const st = 10 * 6e4, e = []; for (let t = now; t <= now + 26 * 3.6e6; t += st) { const v = tasEta(ll[0], ll[1], t); if (v == null) return null; e.push([t, v]); }
+  if (typeof tasEta !== 'function' || (!TT?.h && !wtOn())) return null;
+  const st = 10 * 6e4, e = []; for (let t = now; t <= now + 26 * 3.6e6; t += st) { const v = tideEta(ll[0], ll[1], t); if (v == null) return null; e.push([t, v]); }
   const turns = []; for (let i = 1; i < e.length - 1; i++) if ((e[i][1] - e[i - 1][1]) * (e[i + 1][1] - e[i][1]) <= 0 && e[i][1] !== e[i - 1][1]) turns.push({ t: e[i][0], hi: e[i][1] > e[i - 1][1], v: e[i][1] });
   if (!turns.length) return null;
   return { e, turns, fall: e[1][1] < e[0][1] };
