@@ -3,8 +3,9 @@
 
 usage: python3 austen_au_tiles.py CSIRO_tidal_const_v12.nc OUTDIR
 
-Only cells 6 km or less from their neighbour are kept (finer than the worldwide model; elsewhere the app falls back
-to it). The kept cells are triangulated once for the whole country (sinusoidal projection about 132E), long
+Every model cell is kept, with its distance to the nearest other cell: the app takes tidal currents from all of
+them (the worldwide model has none) but tide heights only where the cells are 6 km or less apart (finer than the
+worldwide model; elsewhere it falls back to that). The cells are triangulated once for the whole country (sinusoidal projection about 132E), long
 triangles that span land are dropped as in the Tasmania pack, and each triangle goes to the 5 x 5 degree tile that
 holds its centre. A tile holds its triangles and every cell they use, each cell with a country-wide id, so the app
 joins tiles without seams or doubled cells.
@@ -20,7 +21,7 @@ import numpy as np
 from scipy.spatial import cKDTree, Delaunay
 
 KEEP = ['M2', 'S2', 'N2', 'K2', 'K1', 'O1', 'P1', 'Q1', 'M4', 'MS4']
-TILE, MAXKM, LON0 = 5, 6.0, 132.0
+TILE, LON0 = 5, 132.0
 
 
 def ellipse_to_uv(maj, mn, inc, pha):
@@ -56,8 +57,8 @@ def clean(lon, lat, V):
     xyz = np.c_[np.cos(np.radians(la)) * np.cos(np.radians(lo)), np.cos(np.radians(la)) * np.sin(np.radians(lo)), np.sin(np.radians(la))] * 6371
     xyz[~ok] = 1e6 * (1 + np.arange((~ok).sum()))[:, None]     # far away: never anyone's neighbour
     sp = cKDTree(xyz).query(xyz, k=2)[0][:, 1]
-    fine = ok & (sp <= MAXKM)
-    print(f'{ok.sum()} of {lon.size} cells usable; {fine.sum()} are {MAXKM:g} km or less from their neighbour (kept)')
+    fine = ok
+    print(f'{ok.sum()} of {lon.size} cells usable (kept); {(ok & (sp <= 6)).sum()} are 6 km or less from their neighbour')
     gid = np.flatnonzero(fine)
     return gid, lon[fine], lat[fine], {k: v[fine] for k, v in V.items()}, sp[fine]
 
