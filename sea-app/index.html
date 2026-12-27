@@ -1127,6 +1127,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 .mcHead[aria-expanded=true] .mcIc{stroke:var(--sig)}
 .mcHead .vtx b{font-weight:500}
 .mcHead .pChev{width:12px;height:8px;flex:none;margin-left:auto;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;transition:transform .2s}
+#mcHead{min-height:0;margin:14px 0 2px;padding:0;background:none;cursor:default;pointer-events:none}#mcHead .pChev,#mcHead small{display:none}#mcHead .mcIc{stroke:var(--sig)}#mcHead .vtx b{font:600 15px var(--txt);color:var(--ink)}
 .mcHead[aria-expanded=true] .pChev{transform:rotate(180deg)}
 .mcBody{padding:4px 2px 0}
 /* (1.150.0) manual wind: Forecast | Manual, two dials of one size (direction, speed), height; the dials grey out on Forecast */
@@ -1655,7 +1656,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.150.0', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.150.1', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4605,9 +4606,10 @@ function wfShowUpd() { try {
     $('mcSub').textContent = `${S.follow ? 'Following the forecast' : 'Set by hand'} · ${HT()} m · ${cs.length} direction${cs.length === 1 ? '' : 's'}`;
     $('mcDirs').innerHTML = `<b>${cs.length} direction${cs.length === 1 ? '' : 's'} in this model</b> <span>(dots on the dial)</span><br>${cs.map(c => caseLabel(c.name)).join(' · ')}`; }
 } catch (e) {} }
-function mcShow(open) { $('mcBody').hidden = !open; $('mcHead').setAttribute('aria-expanded', open); store('mcOpen', open); }
-$('mcHead').onclick = () => mcShow($('mcBody').hidden);
-if (store('mcOpen')) { $('mcBody').hidden = false; $('mcHead').setAttribute('aria-expanded', 'true'); }
+// (1.150.1) the controls are always open (they only show for a custom wind model); 'Model controls' is just their heading now
+function mcShow() { $('mcBody').hidden = false; }
+{ const h = $('mcHead'); h.removeAttribute('aria-expanded'); h.removeAttribute('aria-controls'); h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '3'); h.tabIndex = -1; mcShow(); }
+// (1.150.1) always open
 let FCVIEW = store('fcView2') === 'cards' ? 'cards' : 'graph';    // the graph unless cards were picked ('fcView2': everyone starts on the graph once)
 function setFcView(v, user) {
   FCVIEW = v; if (user) store('fcView2', v); const g = v === 'graph';
