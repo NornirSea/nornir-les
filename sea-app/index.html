@@ -1357,7 +1357,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         <!-- (1.150.0) Forecast or Manual, then two matching dials (direction, speed), then height. The follow switch stays (hidden) as the setting -->
         <input type="checkbox" id="follow" hidden>
         <div class="seg mcMode" id="mcMode" role="group" aria-label="Wind for the model"><button type="button" data-m="fc" aria-pressed="false">Forecast</button><button type="button" data-m="man" aria-pressed="false">Manual</button></div>
-        <div id="followSrc" hidden><div class="fsL">Use the forecast for</div><div class="seg" id="fSrc" role="group" aria-label="Use the forecast for"><button type="button" data-s="home" aria-pressed="false">Hobart</button><button type="button" data-s="boat" aria-pressed="false">My boat</button><button type="button" data-s="obs" aria-pressed="false" hidden>Station</button></div>
+        <div id="followSrc" hidden><div class="fsL">Use the forecast for</div><div class="seg" id="fSrc" role="group" aria-label="Use the forecast for"><button type="button" data-s="home" aria-pressed="false">Hobart</button><button type="button" data-s="boat" aria-pressed="false">My location</button><button type="button" data-s="obs" aria-pressed="false" hidden>Station</button></div>
         <p class="src" id="fSrcNote" style="margin:4px 0 0"></p></div>
         <p class="mcDirs" id="mcDirs" hidden></p>
         <div class="mcDials" id="mcDials">
@@ -1659,7 +1659,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.151.3', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.151.4', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2138,7 +2138,7 @@ function drvAt(ms) {                           // the forecast the model follows
   return h && h[S.model] && h[S.model].w != null ? h[S.model] : (h?.ecmwf || {});
 }
 const homeName = () => D?.wf?.anchor?.label || 'Hobart';
-const drvName = () => drvBoat() ? 'your boat' : homeName();
+const drvName = () => drvBoat() ? 'your location' : homeName();
 function fSrcUI() {
   if (typeof mcModeUI === 'function') mcModeUI();
   const box = $('followSrc'); if (!box) return; box.hidden = !(D && S.follow);
@@ -2146,8 +2146,8 @@ function fSrcUI() {
   $('fSrc').querySelector('[data-s=home]').textContent = homeName();
   for (const b of $('fSrc').children) b.setAttribute('aria-pressed', b.dataset.s === S.fsrc);
   const fm = fmName(S.model);                    // (1.151.3) say plainly whose forecast sets the wind
-  $('fSrcNote').textContent = S.fsrc === 'boat' ? (watch == null ? `Waiting for your boat's position: using the ${fm} forecast for ${homeName()} until then.`
-      : !DRV.F ? `Getting the ${fm} forecast for where your boat is…` : `Wind set by the ${fm} forecast where your boat is, updated every 5 km you move.`)
+  $('fSrcNote').textContent = S.fsrc === 'boat' ? (watch == null ? `Waiting for your location: using the ${fm} forecast for ${homeName()} until then.`
+      : !DRV.F ? `Getting the ${fm} forecast for your location…` : `Wind set by the ${fm} forecast at your location, updated every 5 km you move.`)
     : S.fsrc === 'obs' ? `Wind set by the station's live reading now, and the ${fm} forecast for ${homeName()} for later hours.`
     : `Wind set by the ${fm} forecast for ${homeName()}, hour by hour.`;
 }
