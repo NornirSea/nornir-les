@@ -1,0 +1,40 @@
+name: Australia-wide tides (CSIRO AUSTEn tiles)
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: build (print the tiles) or commit (build and commit them)
+        default: build
+permissions:
+  contents: write
+concurrency: { group: tides-aus, cancel-in-progress: false }
+jobs:
+  tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Cached download
+        uses: actions/cache@v4
+        with: { path: /tmp/au/const.nc, key: austen-const-v12 }
+      - name: Get CSIRO_tidal_const_v12.nc (CC BY-SA 4.0) from the CSIRO Data Access Portal
+        run: |
+          pip install -q numpy scipy xarray netcdf4
+          mkdir -p /tmp/au && cd /tmp/au
+          if [ ! -s const.nc ]; then
+            curl -fsSL -H "Accept: application/json" https://data.csiro.au/dap/ws/v2/collections/45584v3/data -o files.json
+            url=$(python -c "import json;d=json.load(open('files.json'));f=[x for x in d['file'] if x['filename']=='CSIRO_tidal_const_v12.nc'][0];print(f.get('presignedLink',{}).get('href') or f['link']['href'])")
+            curl -fsSL --retry 5 -o const.nc "$url"
+          fi
+          ls -l const.nc
+      - name: Build tiles
+        run: python3 tools/austen_au_tiles.py /tmp/au/const.nc sea-app/tides-au
+      - name: Commit tiles
+        if: inputs.action == 'commit'
+        run: |
+          git config user.name "nornir-bot"; git config user.email "bot@getnornir.com"
+          git add sea-app/tides-au
+          git commit -qm "Australia-wide tide tiles from CSIRO AUSTEn (CC BY-SA 4.0)" || echo "nothing to commit"
+          git pull -q --rebase && git push -q
