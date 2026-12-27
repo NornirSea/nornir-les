@@ -937,17 +937,31 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 body:not(.labs) #d3Btn{display:none!important}
 body:not(.labs) .rtL{display:none!important}
 body:not(.labs) .ancL{display:none!important}
-/* (1.148.0) anchor alarm: its panel takes the place of the hour cards like Measure; a chip on the map while it's hidden; a full-width alarm */
+/* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
 body.anchoring #colM .card.fc > :not(#anc){display:none}
 body.anchoring #colM .card.fc{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
-.anc .mBtns button svg{width:15px;height:15px}.anc .mBtns button[hidden]{display:none}.anc .ancSt>span{font-size:20px}.anc .ancTiles{grid-template-columns:1.4fr 1fr 1fr .9fr}.anc .mTip{white-space:normal;overflow:visible;text-overflow:clip}.anc .mTile em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@container (min-width:560px){.anc .ancSt>span{font-size:30px}}@container (min-width:480px){.anc .mTip{display:block}}.anc .mTitle svg{stroke:var(--sig)}
-.ancSt.ok span{color:var(--good)}.ancSt.bad span{color:#ff4d3d}.ancSt.bad{border-color:#ff4d3d}
+.ancP{display:flex;flex-direction:column;gap:8px;padding:2px 2px 0}.ancP[hidden]{display:none}
+.apHead{display:flex;align-items:center;gap:10px;min-width:0}
+.apIc{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(255,106,26,.14)}
+.apIc svg{width:18px;height:18px;fill:none;stroke:var(--sig);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.apHead .vtx{flex:1;display:flex;flex-direction:column;min-width:0}.apHead .vtx b{font:600 15px var(--txt);color:var(--ink)}.apHead .vtx small{font:400 12.5px var(--txt);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apX{flex:none;width:30px;height:30px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:none;display:grid;place-items:center;cursor:pointer}
+.apX svg{width:14px;height:14px;stroke:var(--mute);stroke-width:2.2;fill:none;stroke-linecap:round}
+.apRead{display:flex;align-items:flex-end;gap:18px;min-width:0}
+.apRead .wst b{font-size:26px}.apRead .wst b small{font-size:12px}.apRead .wst:first-child b{font-size:26px}
+.ancSt.ok b{color:var(--good)}.ancSt.bad b{color:#ff4d3d}.ancSt.idle b{color:var(--mute)}
+.apG{margin-left:auto}.apG b{font-size:20px!important;color:var(--mute)}
+.apTip{margin:0;font:400 12.5px/1.35 var(--txt);color:var(--mute)}
+.apBtns{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.apBtns .pill{height:34px;padding:0 12px;font-size:13px;border-radius:11px;color:var(--ink)}
+.apBtns .pill[hidden]{display:none}.apSp{flex:1}
+.apBtns .apGo{color:var(--sig);border-color:rgba(255,106,26,.6);background:rgba(255,106,26,.14)}
+#ancLift.warn{color:#ff4d3d;border-color:rgba(255,77,61,.6)}
+body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 .ancChip{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid rgba(255,255,255,.14);border-radius:17px;background:rgba(19,26,33,.88);color:var(--ink);font:600 13px var(--txt);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
 .ancChip svg{width:16px;height:16px;fill:none;stroke:var(--good);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ancChip.bad{background:#b3261e;border-color:#ff6a5a}.ancChip.bad svg{stroke:#fff}.ancChip.off svg{stroke:var(--mute)}
 .ancChip[hidden],.ancAlarm[hidden]{display:none}
 .ancAlarm{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:90;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px;border-radius:16px;background:#b3261e;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:ancP 1s ease-in-out infinite alternate}
-.ancAlarm b{font:700 24px var(--txt)}.ancAlarm span{font:500 15px var(--txt)}
+.ancAlarm b{font:700 24px var(--txt)}.ancAlarm span{font:500 15px var(--txt);text-align:center}
 .ancAlarm button{margin-top:4px;min-width:160px;height:44px;border:0;border-radius:12px;background:#fff;color:#b3261e;font:700 16px var(--txt);cursor:pointer}
 @keyframes ancP{from{background:#b3261e}to{background:#e0362a}}
 @media (prefers-reduced-motion:reduce){.ancAlarm{animation:none}}
@@ -1466,10 +1480,12 @@ body.anchoring #colM .card.fc{display:flex;flex-direction:column;justify-content
         <div class="src skey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> <span class="wkey t"><i></i>tide</span><span class="wkey wv" id="wvKey" hidden> <i></i>waves</span></div></div>
       <div class="meas" id="meas" hidden><div class="mHead"><span class="mTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>Measure</span><span class="mHint" id="measHint"></span><span class="mSpd" role="group" aria-label="Boat speed for the times"><span class="mSpdL">Boat speed</span><button type="button" id="spdDn" aria-label="Slower">−</button><span id="spdV">6.0<small>kn</small></span><button type="button" id="spdUp" aria-label="Faster">+</button><button type="button" id="spdSog" hidden>SOG</button></span></div><div class="mTiles" aria-live="polite"><div class="mTile mTot"><b>Total</b><span id="mTot">–</span><em id="mTotK">&nbsp;</em></div><div class="mTile mLegT"><b>Legs</b><div class="lgList" id="mLegList"><span class="lgNone">–</span></div></div><div class="mTile"><b>Bearing</b><span id="mBrg">–</span><em id="mBrgP">&nbsp;</em></div><div class="mTile"><b>Time</b><span id="mTime">–</span><em id="mTimeA">&nbsp;</em></div></div><div class="mTip" id="mTip"></div><div class="mBtns"><button type="button" id="measUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button><button type="button" id="measClr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Clear</button><button type="button" id="measDone" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg>Done</button></div></div>   <!-- (1.107.1) the distance readout takes the place of the hour cards while measuring -->
       <!-- (1.148.0) the anchor alarm, in the tool panel -->
-      <div class="meas anc" id="anc" hidden><div class="mHead"><span class="mTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4.5 14.5A7.5 7.5 0 0 0 12 21a7.5 7.5 0 0 0 7.5-6.5"/></svg>Anchor alarm</span><span class="mHint" id="ancHint"></span><span class="mSpd" role="group" aria-label="Alarm radius"><span class="mSpdL">Radius</span><button type="button" id="ancDn" aria-label="Smaller circle">−</button><span id="ancRv">40<small>m</small></span><button type="button" id="ancUp" aria-label="Bigger circle">+</button></span></div>
-        <div class="mTiles ancTiles" aria-live="polite"><div class="mTile ancSt"><b>Status</b><span id="ancSt">–</span><em id="ancStK">&nbsp;</em></div><div class="mTile"><b>From anchor</b><span id="ancD">–</span><em id="ancDK">&nbsp;</em></div><div class="mTile"><b>Bearing</b><span id="ancB">–</span><em>from anchor</em></div><div class="mTile"><b>GPS</b><span id="ancG">–</span><em id="ancGK">&nbsp;</em></div></div>
-        <div class="mTip" id="ancTip"></div>
-        <div class="mBtns"><button type="button" id="ancDrop" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4.5 14.5A7.5 7.5 0 0 0 12 21a7.5 7.5 0 0 0 7.5-6.5"/></svg><span id="ancDropT">Drop anchor</span></button><button type="button" id="ancHide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Hide</button><button type="button" id="ancStop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span id="ancStopT">Close</span></button></div></div>
+      <div class="ancP" id="anc" hidden>
+        <div class="apHead"><span class="apIc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4.5 14.5A7.5 7.5 0 0 0 12 21a7.5 7.5 0 0 0 7.5-6.5"/></svg></span><span class="vtx"><b>Anchor alarm</b><small id="ancSub"></small></span><button type="button" class="apX" id="ancX" aria-label="Close the anchor alarm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <div class="apRead" aria-live="polite"><div class="wst ancSt"><span>Status</span><b id="ancSt">–</b></div><div class="wst"><span>From anchor</span><b id="ancD">–</b></div><div class="wst"><span id="ancLimL">Limit</span><b id="ancLim">–</b></div><div class="wst apG"><span>GPS</span><b id="ancG">–</b></div></div>
+        <p class="apTip" id="ancTip"></p>
+        <div class="apBtns"><button type="button" class="pill" id="ancBoat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7.5 3 3 7.5z"/></svg>At the boat</button><button type="button" class="pill" id="ancEdit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button><button type="button" class="pill" id="ancHide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Hide</button><span class="apSp"></span><button type="button" class="pill" id="ancCancel">Cancel</button><button type="button" class="pill" id="ancLift"><span id="ancLiftT">Lift anchor</span></button><button type="button" class="pill apGo" id="ancSet">Set alarm</button></div>
+      </div>
     </div>
   </div>
   <div class="mapwrap" id="fig">
@@ -1618,7 +1634,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.148.0', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.149.0', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5397,124 +5413,179 @@ $('trkStop').onclick = () => { $('trkDlg').close(); const saved = TRK.pts.length
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && watch != null) trkSave(); });
 addEventListener('pagehide', () => { if (watch != null) trkSave(); });
 
-// ---------- (1.148.0) Anchor alarm (Labs; base account). Drop the anchor at the boat (or tap the map where it went down), set the
-// swing radius, and the app watches the GPS: the boat's swing is drawn inside the circle, and if it goes outside the circle for
-// three fixes running an alarm sounds and the screen goes red until silenced (2 min snooze; it sounds again if still outside).
-// It keeps its own GPS watch (no track is recorded) and the screen on. A web app can't sound with the screen locked or the app
-// in the background, which the panel says. The anchor, radius and swing are kept, so a reload offers to carry on.
-var ANC = { on: false, set: null, r: 40, trk: [], watch: null, fix: null, out: 0, alarm: false, snooze: 0, ac: null, beep: 0, lift: 0, tick: 0 };
+// ---------- (1.149.0) Anchor alarm (Labs; base account), set like Savvy Navvy's: open it and tap the map where the anchor is (or
+// "At the boat"), and a circle appears with handles: the anchor (drag to move), the outer edge, the inner edge, and the two ends of
+// the big part. Pull the inner handle in for a smaller circle on one side (the upwind side to start with, from the forecast wind):
+// after a wind shift the boat swings into the small part, and if the anchor hasn't reset the alarm goes. Set alarm, and the app
+// watches the GPS: the swing is drawn, and outside the limit for the boat's bearing three fixes running sounds the alarm and turns
+// the screen red until silenced (2 min snooze). Its own GPS watch (no track recorded), screen kept on; kept over a reload. A web
+// app can't sound with the screen locked or in the background, which the panel says.
+var ANC = { on: false, edit: false, g: null, armed: false, bak: null, trk: [], watch: null, fix: null, out: 0, alarm: false, snooze: 0, ac: null, beep: 0, lift: 0, tick: 0, drag: null, dEnd: 0 };
 const ancM = (a, b) => { const dx = (b[0] - a[0]) * 111320 * Math.cos(a[1] * deg), dy = (b[1] - a[1]) * 110540; return [Math.hypot(dx, dy), (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360]; };
-function ancSave() { try { store('anc', ANC.set ? { set: ANC.set, r: ANC.r, trk: ANC.trk.slice(-600) } : null); } catch (e) {} }
-function ancShow(open) {                       // the panel in the tool panel (the alarm keeps watching while it's hidden)
+const ancOff = (g, r, b) => [g.lon + r * Math.sin(b * deg) / (111320 * Math.cos(g.lat * deg)), g.lat + r * Math.cos(b * deg) / 110540];   // the point r m from the anchor on bearing b
+const ancIn = (g, b) => ((b - g.a1 + 360) % 360) <= ((g.a2 - g.a1 + 360) % 360);                     // on the big part's side?
+const ancLim = (g, b) => ancIn(g, b) ? g.ro : g.ri;                                                 // the alarm distance on that bearing
+const ancMid = (x, y) => (x + ((y - x + 360) % 360) / 2) % 360;
+function ancNew(ll) {                           // a circle at ll: the small part (when pulled in) starts on the upwind side
+  const wd = (fcAt(S.sel) || {}).d, up = wd != null ? wd : 0, ro = store('ancRo') || 30;
+  return { lon: +ll[0].toFixed(6), lat: +ll[1].toFixed(6), ro, ri: ro, a1: (up + 60) % 360, a2: (up + 300) % 360, t: Date.now() };
+}
+function ancSave() { try { store('anc', ANC.armed && ANC.g ? { g: ANC.g, trk: ANC.trk.slice(-600) } : null); } catch (e) {} }
+function ancShow(open) {                       // the panel in the tool panel (an armed alarm keeps watching while it's hidden)
   if (open && MEAS.on) measSet(false);
   ANC.on = open; const card = document.querySelector('#colM .card.fc');
   if (card) card.style.minHeight = open ? card.offsetHeight + 'px' : '';
   $('anc').hidden = !open; document.body.classList.toggle('anchoring', open);
-  $('ancBtn').setAttribute('aria-pressed', open || !!ANC.set);
-  if (open) { if (WPOP.pop) WPOP.pop.remove(); if (!ANC.watch) ancGps(true); }
+  if (open) { if (WPOP.pop) WPOP.pop.remove(); if (!ANC.armed) ANC.edit = true; if (!ANC.watch) ancGps(true); }
+  else if (!ANC.armed) { ANC.edit = false; ANC.g = null; ancGps(false); }
+  else if (ANC.edit) ancEditEnd(false);
   ancUI(); if (map && W) draw();
 }
 function ancGps(on) {
   if (on && !ANC.watch) {
-    if (!navigator.geolocation) { toast('This browser has no GPS access.'); return; }
+    if (!navigator.geolocation) return;
     ANC.watch = navigator.geolocation.watchPosition(p => {
       ANC.fix = { lon: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy, t: Date.now() }; ancFix(); },
       err => { if (err.code === 1) { toast('The anchor alarm needs location. Allow location for Nornir Sea in your browser settings.'); ancGps(false); ancUI(); } },
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 });
-    clearInterval(ANC.tick); ANC.tick = setInterval(ancUI, 5000);        // the GPS age keeps counting between fixes
+    clearInterval(ANC.tick); ANC.tick = setInterval(ancUI, 5000);
   } else if (!on && ANC.watch != null) { navigator.geolocation.clearWatch(ANC.watch); ANC.watch = null; clearInterval(ANC.tick); }
   if (on) wakeOn(); else if (watch == null) wakeOff();
 }
+const ancBoat = () => { const f = ANC.fix && Date.now() - ANC.fix.t < 60e3 ? ANC.fix : watch != null && S.gps ? S.gps : null; return f ? [f.lon, f.lat] : null; };
 function ancFix() {
-  const f = ANC.fix;
-  if (ANC.set) {
+  const f = ANC.fix, g = ANC.g;
+  if (ANC.armed && g) {
     const ll = [f.lon, f.lat], last = ANC.trk[ANC.trk.length - 1];
     if (!last || ancM(last, ll)[0] >= 2) { ANC.trk.push([+f.lon.toFixed(6), +f.lat.toFixed(6)]); if (ANC.trk.length > 3000) ANC.trk.splice(0, 1000); ancSave(); }
-    const d = ancM([ANC.set.lon, ANC.set.lat], ll)[0];
-    if (d > ANC.r) { ANC.out++; if (ANC.out >= 3 && !ANC.alarm && Date.now() > ANC.snooze) ancAlarm(true, d); }
-    else { ANC.out = 0; }
-    if (ANC.alarm) $('ancAlarmT').textContent = `${Math.round(d)} m from the anchor · circle ${ANC.r} m`;
+    const [d, b] = ancM([g.lon, g.lat], ll), lim = ancLim(g, b);
+    if (d > lim) { ANC.out++; if (ANC.out >= 3 && !ANC.alarm && Date.now() > ANC.snooze) ancAlarm(true); } else ANC.out = 0;
+    if (ANC.alarm) $('ancAlarmT').textContent = `${Math.round(d)} m from the anchor · alarm at ${Math.round(lim)} m on this side`;
   }
   ancUI(); if (map && W) draw();
 }
 function ancBeep() {                            // two tones, over and over, as loud as the phone allows
   const ac = ANC.ac; if (!ac) return; if (ac.state === 'suspended') ac.resume().catch(() => {});
   const t = ac.currentTime;
-  for (const [k, hz] of [[0, 1040], [.28, 780]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = hz;
-    g.gain.setValueAtTime(.0001, t + k); g.gain.exponentialRampToValueAtTime(.9, t + k + .02); g.gain.exponentialRampToValueAtTime(.0001, t + k + .25);
-    o.connect(g).connect(ac.destination); o.start(t + k); o.stop(t + k + .27); }
+  for (const [k, hz] of [[0, 1040], [.28, 780]]) { const o = ac.createOscillator(), gn = ac.createGain(); o.type = 'square'; o.frequency.value = hz;
+    gn.gain.setValueAtTime(.0001, t + k); gn.gain.exponentialRampToValueAtTime(.9, t + k + .02); gn.gain.exponentialRampToValueAtTime(.0001, t + k + .25);
+    o.connect(gn).connect(ac.destination); o.start(t + k); o.stop(t + k + .27); }
   try { navigator.vibrate && navigator.vibrate([400, 150, 400]); } catch (e) {}
 }
-function ancAlarm(on, d) {
+function ancAlarm(on) {
   ANC.alarm = on; $('ancAlarm').hidden = !on; clearInterval(ANC.beep);
-  if (on) { $('ancAlarmT').textContent = `${Math.round(d)} m from the anchor · circle ${ANC.r} m`; ancBeep(); ANC.beep = setInterval(ancBeep, 800); logUse('anchor', 'alarm'); }
+  if (on) { ancBeep(); ANC.beep = setInterval(ancBeep, 800); logUse('anchor', 'alarm'); ancFix(); }
   ancUI();
 }
-$('ancSil').onclick = () => { ANC.snooze = Date.now() + 2 * 60e3; ANC.out = 0; ancAlarm(false); toast('Alarm silenced for 2 minutes. It sounds again if the boat is still outside the circle.'); };
-function ancArm() {                             // the sound needs a tap to be allowed: made here, from the button
+$('ancSil').onclick = () => { ANC.snooze = Date.now() + 2 * 60e3; ANC.out = 0; ancAlarm(false); toast('Alarm silenced for 2 minutes. It sounds again if the boat is still outside.'); };
+function ancArm() {                             // the sound needs a tap to be allowed: made here, from a button
   try { if (!ANC.ac) ANC.ac = new (window.AudioContext || window.webkitAudioContext)(); if (ANC.ac.state === 'suspended') ANC.ac.resume();
-    const o = ANC.ac.createOscillator(), g = ANC.ac.createGain(); g.gain.value = .0001; o.connect(g).connect(ANC.ac.destination); o.start(); o.stop(ANC.ac.currentTime + .05); } catch (e) {}
+    const o = ANC.ac.createOscillator(), gn = ANC.ac.createGain(); gn.gain.value = .0001; o.connect(gn).connect(ANC.ac.destination); o.start(); o.stop(ANC.ac.currentTime + .05); } catch (e) {}
 }
-function ancDrop(ll) {
-  ancArm(); ANC.set = { lon: +ll[0].toFixed(6), lat: +ll[1].toFixed(6), t: Date.now() }; ANC.trk = []; ANC.out = 0; ANC.snooze = 0;
-  if (!ANC.watch) ancGps(true); ancSave(); logUse('anchor', 'drop'); ancUI(); if (map && W) draw();
-  toast(`Anchor set. The alarm sounds if the boat goes more than ${ANC.r} m from it.`);
+function ancEditEnd(keep) {                     // leave editing: keep the new shape, or put the old one back
+  if (!keep && ANC.bak) ANC.g = ANC.bak; ANC.bak = null; ANC.edit = false; if (ANC.g) store('ancRo', Math.round(ANC.g.ro)); ancSave();
 }
-function ancLift() { ancAlarm(false); ANC.set = null; ANC.trk = []; ANC.out = 0; ancSave(); ancGps(false); ancShow(false); $('ancChip').hidden = true; }
 $('ancBtn').onclick = e => { e.stopPropagation(); ancShow(true); sheet(false); logUse('anchor'); };
+$('ancX').onclick = () => ancShow(false);
 $('ancHide').onclick = () => ancShow(false);
-$('ancChip').onclick = () => { if (!ANC.watch && ANC.set) { ancArm(); ancGps(true); } ancShow(true); };
-$('ancDrop').onclick = () => {
-  if (ANC.set) return;
-  const f = ANC.fix && Date.now() - ANC.fix.t < 30e3 ? ANC.fix : watch != null && S.gps ? S.gps : null;   // tracking's fix will do until the alarm's own comes in
-  if (!f) { toast('Waiting for GPS. Or tap the map where the anchor went down.'); if (!ANC.watch) ancGps(true); return; }
-  ancDrop([f.lon, f.lat]); };
-$('ancStop').onclick = () => {
-  if (!ANC.set) { ancGps(false); ancShow(false); return; }
-  if (Date.now() - ANC.lift < 3000) { ancLift(); toast('Anchor alarm off.'); return; }
-  ANC.lift = Date.now(); $('ancStopT').textContent = 'Tap again'; setTimeout(ancUI, 3100); };
-const ancStep = r => r < 30 ? 5 : r < 100 ? 10 : 25;
-$('ancDn').onclick = () => { ANC.r = Math.max(10, ANC.r - ancStep(ANC.r - 1)); store('ancR', ANC.r); ancSave(); ancUI(); if (map && W) draw(); };
-$('ancUp').onclick = () => { ANC.r = Math.min(500, ANC.r + ancStep(ANC.r)); store('ancR', ANC.r); ancSave(); ancUI(); if (map && W) draw(); };
-function ancMapTap(e) { if (!ANC.on || ANC.set) return false; ancDrop([e.lngLat.lng, e.lngLat.lat]); return true; }   // not set yet: a tap on the map puts the anchor there
-function ancUI() {
-  const f = ANC.fix, age = f ? (Date.now() - f.t) / 1000 : null, set = ANC.set;
-  $('ancRv').innerHTML = `${ANC.r}<small>m</small>`;
-  $('ancDrop').hidden = !!set; $('ancStopT').textContent = set ? (Date.now() - ANC.lift < 3000 ? 'Tap again' : 'Lift anchor') : 'Close';
-  $('ancG').innerHTML = f ? `±${Math.round(f.acc)}<small>m</small>` : '–'; $('ancGK').textContent = !ANC.watch ? 'off' : !f ? 'waiting…' : age > 60 ? `no fix for ${Math.round(age / 60)} min` : `${Math.round(age)} s ago`;
-  const st = $('ancSt').parentElement; st.classList.remove('ok', 'bad');
-  if (!set) { $('ancSt').textContent = 'Not set'; $('ancStK').innerHTML = '&nbsp;'; $('ancD').textContent = '–'; $('ancDK').innerHTML = '&nbsp;'; $('ancB').textContent = '–';
-    $('ancHint').textContent = 'Drop the anchor at the boat, or tap the map where it went down';
-    $('ancTip').textContent = 'Keep Nornir Sea open with the screen on: the alarm can\u2019t sound if the screen locks or you switch apps. Plug the phone in.'; }
-  else {
-    const [d, b] = f ? ancM([set.lon, set.lat], [f.lon, f.lat]) : [null, null], out = d != null && d > ANC.r;
-    $('ancSt').textContent = ANC.alarm ? 'Dragging' : out ? 'Outside' : 'Holding'; st.classList.add(ANC.alarm || out ? 'bad' : 'ok');
-    $('ancStK').textContent = `since ${fmtH(set.t)}`;
-    $('ancD').innerHTML = d != null ? `${Math.round(d)}<small>m</small>` : '–'; $('ancDK').textContent = d != null ? `of ${ANC.r} m` : '';
-    $('ancB').innerHTML = b != null && d >= 3 ? `${d3(Math.round(b))}°` : '–';
-    $('ancHint').textContent = 'Alarm if the boat goes outside the circle';
-    $('ancTip').textContent = 'Keep the screen on and the app open. Set the radius to your rode out plus the boat\u2019s length, with a little to spare for GPS drift.'; }
-  const chip = $('ancChip'); chip.hidden = !set || ANC.on; chip.classList.toggle('bad', !!ANC.alarm); chip.classList.toggle('off', !ANC.watch);
-  if (set) { const d = f ? ancM([set.lon, set.lat], [f.lon, f.lat])[0] : null; $('ancChipT').textContent = !ANC.watch ? 'Anchor alarm paused · tap to carry on' : ANC.alarm ? `Dragging · ${Math.round(d)} m` : `Anchor watch · ${d != null ? Math.round(d) + ' m' : 'waiting for GPS'}`; }
-  $('ancBtn').setAttribute('aria-pressed', ANC.on || !!set);
+$('ancChip').onclick = () => { if (!ANC.watch && ANC.armed) { ancArm(); ancGps(true); } ancShow(true); };
+$('ancBoat').onclick = () => { const ll = ancBoat(); if (!ll) { toast('Waiting for GPS. Or tap the map where the anchor is.'); if (!ANC.watch) ancGps(true); return; }
+  ANC.g = ANC.g ? Object.assign(ANC.g, { lon: +ll[0].toFixed(6), lat: +ll[1].toFixed(6) }) : ancNew(ll); ancUI(); draw(); };
+$('ancEdit').onclick = () => { ANC.bak = { ...ANC.g }; ANC.edit = true; ancUI(); draw(); };
+$('ancCancel').onclick = () => { if (ANC.armed) { ancEditEnd(false); ancUI(); draw(); } else ancShow(false); };
+$('ancSet').onclick = () => {
+  if (!ANC.g) { toast('Tap the map where the anchor is first.'); return; }
+  ancArm(); const was = ANC.armed; ancEditEnd(true);
+  if (!was) { ANC.armed = true; ANC.trk = []; ANC.out = 0; ANC.snooze = 0; ANC.g.t = Date.now(); logUse('anchor', 'set'); }
+  if (!ANC.watch) ancGps(true); ancSave(); ancUI(); draw();
+  toast(was ? 'Anchor alarm updated.' : 'Anchor alarm on. Keep the app open with the screen on.'); };
+$('ancLift').onclick = () => {
+  if (Date.now() - ANC.lift < 3000) { ancAlarm(false); ANC.armed = false; ANC.edit = false; ANC.g = null; ANC.trk = []; ancSave(); ancShow(false); toast('Anchor alarm off.'); return; }
+  ANC.lift = Date.now(); ancUI(); setTimeout(ancUI, 3100); };
+// ---- the circle's handles: drag them on the map (the map stays still while a handle moves)
+function ancHandles() {
+  const g = ANC.g; if (!g || !map) return [];
+  const big = ancMid(g.a1, g.a2), small = ancMid(g.a2, g.a1), P = ll => map.project(ll);
+  return [['c', P([g.lon, g.lat])], ['o', P(ancOff(g, g.ro, big))], ['i', P(ancOff(g, g.ri, small))], ['a1', P(ancOff(g, g.ro, g.a1))], ['a2', P(ancOff(g, g.ro, g.a2))]].map(([k, p]) => ({ k, x: p.x, y: p.y }));
 }
-function ancDraw() {                            // the circle, the anchor, the boat's swing and where it is now
-  if (!ANC.set || !map) return; const fx = WX(), a = ANC.set, c = map.project([a.lon, a.lat]), e = map.project([a.lon, a.lat + ANC.r / 110540]), R = Math.abs(c.y - e.y);
-  const bad = ANC.alarm || (ANC.fix && ancM([a.lon, a.lat], [ANC.fix.lon, ANC.fix.lat])[0] > ANC.r), col = bad ? '255,77,61' : '155,227,109';
-  fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  fx.beginPath(); fx.arc(c.x, c.y, R, 0, 2 * Math.PI); fx.fillStyle = `rgba(${col},.10)`; fx.fill(); fx.setLineDash([7, 5]); fx.strokeStyle = `rgba(${col},.95)`; fx.lineWidth = 2; fx.stroke(); fx.setLineDash([]);
-  if (ANC.trk.length > 1) { fx.beginPath(); ANC.trk.forEach((q, i) => { const p = map.project(q); i ? fx.lineTo(p.x, p.y) : fx.moveTo(p.x, p.y); });
-    fx.strokeStyle = 'rgba(255,255,255,.75)'; fx.lineWidth = 1.4; fx.lineJoin = 'round'; fx.stroke(); }
-  fx.translate(c.x, c.y); fx.strokeStyle = '#fff'; fx.lineWidth = 2; fx.lineCap = 'round';   // the anchor
-  fx.beginPath(); fx.arc(0, -7, 2.2, 0, 2 * Math.PI); fx.moveTo(0, -4.8); fx.lineTo(0, 8); fx.moveTo(-4, -2); fx.lineTo(4, -2); fx.moveTo(-7, 3); fx.quadraticCurveTo(-6, 8.5, 0, 8.5); fx.quadraticCurveTo(6, 8.5, 7, 3);
-  fx.shadowColor = 'rgba(0,0,0,.6)'; fx.shadowBlur = 4; fx.stroke(); fx.shadowBlur = 0; fx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (ANC.fix && watch == null) { const p = map.project([ANC.fix.lon, ANC.fix.lat]);   // the boat (the tracking marker shows it when tracking is on)
-    fx.beginPath(); fx.arc(p.x, p.y, 6, 0, 2 * Math.PI); fx.fillStyle = bad ? '#ff4d3d' : '#ff6a1a'; fx.fill(); fx.strokeStyle = '#fff'; fx.lineWidth = 2; fx.stroke(); }
+function ancHit(x, y) { let best = null, bd = 26; for (const h of ancHandles()) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } } return best; }
+{ const M = $('map'), xy = e => { const r = M.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const busy = () => ANC.on && ANC.edit && ANC.g;
+  M.addEventListener('pointerdown', e => { if (!busy()) return; const h = ancHit(...xy(e)); if (!h) return;
+    e.stopPropagation(); e.preventDefault(); ANC.drag = { k: h.k, id: e.pointerId }; try { M.setPointerCapture(e.pointerId); } catch (er) {} }, true);
+  for (const ev of ['mousedown', 'touchstart']) M.addEventListener(ev, e => { if (ANC.drag) { e.stopPropagation(); if (ev === 'touchstart') e.preventDefault(); } }, { capture: true, passive: false });
+  M.addEventListener('touchmove', e => { if (ANC.drag) { e.stopPropagation(); e.preventDefault(); } }, { capture: true, passive: false });
+  M.addEventListener('pointermove', e => { const D0 = ANC.drag; if (!D0 || e.pointerId !== D0.id) return; e.stopPropagation();
+    const [x, y] = xy(e), q = map.unproject([x, y]), g = ANC.g, [d, b] = ancM([g.lon, g.lat], [q.lng, q.lat]);
+    if (D0.k === 'c') { g.lon = +q.lng.toFixed(6); g.lat = +q.lat.toFixed(6); }
+    else if (D0.k === 'o') { const lin = Math.abs(g.ri - g.ro) < .5; g.ro = Math.max(10, Math.min(500, Math.round(d))); g.ri = lin ? g.ro : Math.min(g.ri, g.ro); }
+    else if (D0.k === 'i') g.ri = Math.max(5, Math.min(g.ro, Math.round(d)));
+    else { g[D0.k] = Math.round(b); if (((g.a2 - g.a1 + 360) % 360) < 30) g[D0.k] = D0.k === 'a1' ? (g.a2 + 330) % 360 : (g.a1 + 30) % 360; }   // the big part keeps at least 30°
+    ancUI(); draw(); }, true);
+  const up = e => { if (!ANC.drag || (e.pointerId != null && e.pointerId !== ANC.drag.id)) return; ANC.drag = null; ANC.dEnd = Date.now(); e.stopPropagation(); };
+  M.addEventListener('pointerup', up, true); M.addEventListener('pointercancel', up, true); }
+function ancMapTap(e) {                         // editing: a tap puts the circle there (or moves it); taps never open the tap box meanwhile
+  if (!ANC.on || !ANC.edit) return false; if (Date.now() - ANC.dEnd < 400) return true;
+  const ll = [e.lngLat.lng, e.lngLat.lat];
+  ANC.g = ANC.g ? Object.assign(ANC.g, { lon: +ll[0].toFixed(6), lat: +ll[1].toFixed(6) }) : ancNew(ll); ancUI(); draw(); return true;
+}
+function ancUI() {
+  const f = ANC.fix, age = f ? (Date.now() - f.t) / 1000 : null, g = ANC.g, ed = ANC.edit, armed = ANC.armed;
+  document.body.classList.toggle('ancEdit', ANC.on && ed);
+  const lifting = Date.now() - ANC.lift < 3000;
+  $('ancBoat').hidden = !ed; $('ancCancel').hidden = !ed; $('ancSet').hidden = !ed; $('ancSet').textContent = armed ? 'Save' : 'Set alarm';
+  $('ancEdit').hidden = ed || !armed; $('ancHide').hidden = ed || !armed; $('ancLift').hidden = ed || !armed;
+  $('ancLiftT').textContent = lifting ? 'Tap again to lift' : 'Lift anchor'; $('ancLift').classList.toggle('warn', lifting);
+  $('ancG').innerHTML = f ? `±${Math.round(f.acc)}<small>m</small>` : '–';
+  const st = $('ancSt').parentElement; st.classList.remove('ok', 'bad', 'idle');
+  const [d, b] = g && f ? ancM([g.lon, g.lat], [f.lon, f.lat]) : [null, null], lim = g ? (b != null ? ancLim(g, b) : g.ro) : null;
+  $('ancD').innerHTML = d != null ? `${Math.round(d)}<small>m</small>` : '–';
+  $('ancLim').innerHTML = g ? (Math.abs(g.ri - g.ro) < .5 ? `${Math.round(g.ro)}<small>m</small>` : `${Math.round(g.ri)}–${Math.round(g.ro)}<small>m</small>`) : '–';
+  $('ancLimL').textContent = g && Math.abs(g.ri - g.ro) >= .5 ? 'Circles' : 'Circle';
+  if (!armed) { $('ancSt').textContent = g ? 'Ready' : 'Not set'; st.classList.add('idle');
+    $('ancSub').textContent = g ? 'Drag the handles, then Set alarm' : 'Tap the map where the anchor is';
+    $('ancTip').textContent = g ? 'Pull the inner handle in for a smaller circle on the upwind side: if the wind shifts and the anchor doesn\u2019t reset, the alarm goes. The side handles turn it.'
+      : 'Or use At the boat. Keep the app open with the screen on while the alarm is set: it can\u2019t sound if the screen locks or you switch apps.'; }
+  else { const out = d != null && d > lim;
+    $('ancSt').textContent = ANC.alarm ? 'Dragging' : out ? 'Outside' : 'Holding'; st.classList.add(ANC.alarm || out ? 'bad' : 'ok');
+    $('ancSub').textContent = ed ? 'Drag the handles, then Save' : `Set at ${fmtH(g.t)} · GPS ${!ANC.watch ? 'off' : !f ? 'waiting' : age > 60 ? `no fix for ${Math.round(age / 60)} min` : 'live'}`;
+    $('ancTip').textContent = ed ? 'The alarm keeps watching while you edit.' : 'Keep the app open with the screen on, and the phone plugged in.'; }
+  const chip = $('ancChip'); chip.hidden = !armed || ANC.on; chip.classList.toggle('bad', !!ANC.alarm); chip.classList.toggle('off', !ANC.watch);
+  if (armed) $('ancChipT').textContent = !ANC.watch ? 'Anchor alarm paused · tap to carry on' : ANC.alarm ? `Dragging · ${Math.round(d)} m` : `Anchor watch · ${d != null ? Math.round(d) + ' m' : 'waiting for GPS'}`;
+  $('ancBtn').setAttribute('aria-pressed', ANC.on || armed);
+}
+function ancDraw() {                            // the shape, the swing, the boat, the handles and their distances
+  const g = ANC.g; if (!g || !map) return; const fx = WX(), ed = ANC.on && ANC.edit, P = ll => map.project(ll);
+  const f = ANC.fix, bp = f ? ancM([g.lon, g.lat], [f.lon, f.lat]) : null, bad = ANC.armed && (ANC.alarm || (bp && bp[0] > ancLim(g, bp[1])));
+  const col = ed ? '255,106,26' : bad ? '255,77,61' : '155,227,109';
+  fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.lineJoin = 'round';
+  const span = (g.a2 - g.a1 + 360) % 360, pts = [];                // the outline: the big part's arc, then the small part's, by points so it turns and tilts with the map
+  for (let k = 0; k <= span; k += 3) pts.push(P(ancOff(g, g.ro, g.a1 + k))); pts.push(P(ancOff(g, g.ro, g.a2)));
+  for (let k = 0; k <= 360 - span; k += 3) pts.push(P(ancOff(g, g.ri, g.a2 + k))); pts.push(P(ancOff(g, g.ri, g.a1)));
+  fx.beginPath(); pts.forEach((p, i) => i ? fx.lineTo(p.x, p.y) : fx.moveTo(p.x, p.y)); fx.closePath();
+  fx.fillStyle = `rgba(${col},.13)`; fx.fill(); fx.strokeStyle = `rgba(${col},.95)`; fx.lineWidth = 2; fx.stroke();
+  if (ANC.trk.length > 1) { fx.beginPath(); ANC.trk.forEach((q, i) => { const p = P(q); i ? fx.lineTo(p.x, p.y) : fx.moveTo(p.x, p.y); });
+    fx.strokeStyle = 'rgba(255,255,255,.8)'; fx.lineWidth = 1.4; fx.stroke(); }
+  const c = P([g.lon, g.lat]);
+  const tag = (p, txt) => {                       // a distance along a dashed line from the anchor, kept upright
+    let a = Math.atan2(p.y - c.y, p.x - c.x); if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI;
+    fx.save(); fx.translate((c.x + p.x) / 2, (c.y + p.y) / 2); fx.rotate(a); fx.font = '600 13px Barlow, sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'bottom';
+    fx.lineWidth = 3.5; fx.strokeStyle = 'rgba(0,0,0,.7)'; fx.strokeText(txt, 0, -3); fx.fillStyle = '#fff'; fx.fillText(txt, 0, -3); fx.restore(); };
+  const dash = (p, txt) => { fx.setLineDash([5, 4]); fx.strokeStyle = 'rgba(255,255,255,.75)'; fx.lineWidth = 1.6; fx.beginPath(); fx.moveTo(c.x, c.y); fx.lineTo(p.x, p.y); fx.stroke(); fx.setLineDash([]); if (Math.hypot(p.x - c.x, p.y - c.y) > 48) tag(p, txt); };
+  const H = ed ? ancHandles() : [];
+  if (ed) { const ho = H.find(h => h.k === 'o'), hi = H.find(h => h.k === 'i'); dash(ho, `${Math.round(g.ro)} m`); if (Math.abs(g.ri - g.ro) >= .5) dash(hi, `${Math.round(g.ri)} m`); }
+  if (f) { const p = P([f.lon, f.lat]); if (bp[0] >= 3 && (ed || ANC.armed)) dash(p, `${Math.round(bp[0])} m`);
+    if (watch == null) { fx.beginPath(); fx.arc(p.x, p.y, 6.5, 0, 2 * Math.PI); fx.fillStyle = bad ? '#ff4d3d' : '#ff6a1a'; fx.fill(); fx.strokeStyle = '#fff'; fx.lineWidth = 2; fx.stroke(); } }
+  fx.beginPath(); fx.arc(c.x, c.y, 15, 0, 2 * Math.PI); fx.fillStyle = '#fff'; fx.shadowColor = 'rgba(0,0,0,.45)'; fx.shadowBlur = 6; fx.fill(); fx.shadowBlur = 0;   // the anchor
+  fx.strokeStyle = ed ? '#ff6a1a' : '#0b0f13'; fx.lineWidth = 1.8; fx.lineCap = 'round'; fx.translate(c.x, c.y); fx.scale(.85, .85);
+  fx.beginPath(); fx.arc(0, -7, 2.2, 0, 2 * Math.PI); fx.moveTo(0, -4.8); fx.lineTo(0, 8.5); fx.moveTo(-4, -2); fx.lineTo(4, -2); fx.moveTo(-7, 3); fx.quadraticCurveTo(-6, 8.5, 0, 8.5); fx.quadraticCurveTo(6, 8.5, 7, 3); fx.stroke();
+  fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const h of H) { if (h.k === 'c') continue; fx.beginPath(); fx.arc(h.x, h.y, 9, 0, 2 * Math.PI); fx.fillStyle = '#fff'; fx.shadowColor = 'rgba(0,0,0,.4)'; fx.shadowBlur = 4; fx.fill(); fx.shadowBlur = 0;
+    fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.stroke(); }
   fx.restore();
 }
 { const k = store('anc');                       // an anchor watch from before a reload: offer to carry on (a tap re-arms the sound)
-  if (k && k.set) { ANC.set = k.set; ANC.r = k.r || 40; ANC.trk = k.trk || []; setTimeout(ancUI, 0); }
-  else ANC.r = store('ancR') || 40; }
+  if (k && k.g) { ANC.g = k.g; ANC.armed = true; ANC.trk = k.trk || []; setTimeout(ancUI, 0); } }
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 3500); }
 // Saved: Tracks, Waypoints and Offline charts as tabs along the top; tapping one drops its list down below (one at a
