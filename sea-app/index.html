@@ -1131,7 +1131,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 .mcHead[aria-expanded=true] .pChev{transform:rotate(180deg)}
 .mcBody{padding:4px 2px 0}
 /* (1.150.0) manual wind: Forecast | Manual, two dials of one size (direction, speed), height; the dials grey out on Forecast */
-.mcMode{margin:4px 0 8px}#followSrc{margin:0 0 8px}#followSrc .seg{margin:0}
+.mcMode{margin:4px 0 8px}#followSrc{margin:0 0 8px}.fsL{font:500 12px var(--txt);color:var(--mute);margin:0 0 4px}#followSrc .seg{margin:0}
 .mcDials{display:flex;justify-content:space-around;align-items:flex-start;gap:10px;margin:2px 0 0;transition:opacity .2s}
 .mcD{display:flex;flex-direction:column;align-items:center;gap:2px}.mcDL{font:500 12px var(--txt);color:var(--mute)}
 .mcDials .dirDial,.knDial{flex:none;width:132px;height:132px}
@@ -1357,7 +1357,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         <!-- (1.150.0) Forecast or Manual, then two matching dials (direction, speed), then height. The follow switch stays (hidden) as the setting -->
         <input type="checkbox" id="follow" hidden>
         <div class="seg mcMode" id="mcMode" role="group" aria-label="Wind for the model"><button type="button" data-m="fc" aria-pressed="false">Forecast</button><button type="button" data-m="man" aria-pressed="false">Manual</button></div>
-        <div id="followSrc" hidden><div class="seg pills" id="fSrc"><button type="button" data-s="boat" aria-pressed="false">My boat</button><button type="button" data-s="home" aria-pressed="false">Hobart</button><button type="button" data-s="obs" aria-pressed="false" hidden>Station</button></div>
+        <div id="followSrc" hidden><div class="fsL">Use the forecast for</div><div class="seg" id="fSrc" role="group" aria-label="Use the forecast for"><button type="button" data-s="home" aria-pressed="false">Hobart</button><button type="button" data-s="boat" aria-pressed="false">My boat</button><button type="button" data-s="obs" aria-pressed="false" hidden>Station</button></div>
         <p class="src" id="fSrcNote" style="margin:4px 0 0"></p></div>
         <p class="mcDirs" id="mcDirs" hidden></p>
         <div class="mcDials" id="mcDials">
@@ -1659,7 +1659,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.151.2', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.151.3', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2145,10 +2145,11 @@ function fSrcUI() {
   const ob = $('fSrc').querySelector('[data-s=obs]'); ob.hidden = !(OBS.feed && D?.wf);
   $('fSrc').querySelector('[data-s=home]').textContent = homeName();
   for (const b of $('fSrc').children) b.setAttribute('aria-pressed', b.dataset.s === S.fsrc);
-  $('fSrcNote').textContent = S.fsrc === 'boat' ? (watch == null ? `Not tracking: the model follows ${homeName()} until you track your boat.`
-      : !DRV.F ? 'Getting the forecast at your boat…' : 'The model follows the forecast at your boat, updated each time you move 5 km. Tap anywhere to read the wind there.')
-    : S.fsrc === 'obs' ? 'The model follows the station for the current hour, and the forecast at ' + homeName() + ' for other hours.'
-    : `The model follows the forecast at ${homeName()}. Tap anywhere to read the wind there.`;
+  const fm = fmName(S.model);                    // (1.151.3) say plainly whose forecast sets the wind
+  $('fSrcNote').textContent = S.fsrc === 'boat' ? (watch == null ? `Waiting for your boat's position: using the ${fm} forecast for ${homeName()} until then.`
+      : !DRV.F ? `Getting the ${fm} forecast for where your boat is…` : `Wind set by the ${fm} forecast where your boat is, updated every 5 km you move.`)
+    : S.fsrc === 'obs' ? `Wind set by the station's live reading now, and the ${fm} forecast for ${homeName()} for later hours.`
+    : `Wind set by the ${fm} forecast for ${homeName()}, hour by hour.`;
 }
 for (const b of $('fSrc').children) b.onclick = () => {
   S.fsrc = b.dataset.s; store('fsrc', S.fsrc);
