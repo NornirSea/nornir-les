@@ -1363,7 +1363,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
           <div class="mcD"><div class="mcDL">Wind from</div>
             <div class="dirDial" id="dirDial" role="slider" tabindex="0" aria-label="Wind direction in degrees (where the wind comes from): drag round the circle or use the arrow keys" aria-valuemin="0" aria-valuemax="359"><svg viewBox="-56 -56 112 112" aria-hidden="true"><circle class="dRing" r="42"/><g id="dTicks"></g><g id="dCases"></g><g id="dHand"><line class="dArr" x1="0" y1="-42" x2="0" y2="-26"/><path class="dArr" d="M-5 -32 0 -26 5 -32"/><circle class="dKnob" cy="-42" r="7"/></g></svg><div class="dirVal" id="dirv">–</div></div><input type="range" id="mdir" min="0" max="359" step="1" value="292" hidden aria-hidden="true" tabindex="-1"></div>
           <div class="mcD"><div class="mcDL">Wind speed</div>
-            <div class="knDial" id="knDial" role="slider" tabindex="0" aria-label="Wind speed in knots: drag round the dial or use the arrow keys" aria-valuemin="4" aria-valuemax="30"><svg viewBox="-56 -56 112 112" aria-hidden="true"><g id="kArc"></g><g id="kTicks"></g><circle class="dKnob" id="kKnob" r="7"/></svg><div class="dirVal" id="refv">–</div></div>
+            <div class="knDial" id="knDial" role="slider" tabindex="0" aria-label="Wind speed in knots: drag round the dial or use the arrow keys" aria-valuemin="4" aria-valuemax="30"><svg viewBox="-56 -56 112 112" aria-hidden="true"><g id="kBand"></g><g id="kArc"></g><g id="kTicks"></g><circle class="dKnob" id="kKnob" r="7"/></svg><div class="dirVal" id="refv">–</div></div>
             <input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Inflow wind in knots" hidden></div>
         </div>
         <div class="src mcCase" id="caseNote"></div>
@@ -1656,7 +1656,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.150.2', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.151.0', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4681,7 +4681,7 @@ $('fcHome').onclick = () => { if (watch == null) return; FCBOAT = true; BOATFC =
 // ---------- wind controls
 function setCase(name, user, keepFlow) { if (!D) return; setTimeout(wfShowUpd, 0);   // (1.136.0) the line under the readouts names the run
   if (!C[name]) { if (D.wf && D.wfRuns.some(x => 'WF' + Math.round(x.r.direction) === name)) wfLater(name, user, keepFlow); return; }
-  WFWANT = null; S.cur = name; if (!/^MIX/.test(name)) store('cur', name);
+  WFWANT = null; S.cur = name; if (!/^MIX/.test(name)) store('cur', name); setTimeout(() => knDraw(S.kn), 0);   // (1.151.0) its best wind range on the speed dial
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.c === name);
   $('caseNote').textContent = C[name].mix ? 'blend of two models' : PMSWAP_ON === name ? `${caseLabel(name)} model · sea breeze on a light ENE afternoon` : ''; if (!keepFlow) seed(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H);
   if (user) { paintField(); updateReadouts(); } }
@@ -4692,17 +4692,30 @@ function localNote() {
   if (LOCALKN != null) el.textContent = `Set from the forecast at your boat: ${LOCALKN} kn there at 10 m.`;
 }
 // (1.150.0) the wind speed dial: 4-30 kn round 270 degrees (gap at the bottom), filled in the map's wind colours; drag, tap or arrow keys
+// (1.151.0) the wind range a model works best in: its own "kn" [low, high] if the order has one; else light-air runs (with sun
+// heating / night cooling) 4-12 kn, as above that the gradient wind swamps the sea breeze and drainage they model; else 8-30 kn,
+// as below about 8 kn heating and cooling (which those runs leave out) start to matter more than the terrain
+function knRange() {
+  if (Array.isArray(D?.wf?.kn) && D.wf.kn.length === 2) return D.wf.kn.map(Number);
+  const run = D?.wfRuns?.find(x => 'WF' + Math.round(x.r.direction) === S.cur) || D?.wfRuns?.find(x => x.d);
+  if (run?.d?.thermal) return [4, 12];
+  return [8, 30];
+}
 var KN0 = 4, KN1 = 30, KA = b => [Math.sin(b * Math.PI / 180) * 42, -Math.cos(b * Math.PI / 180) * 42], KB = v => 225 + (v - KN0) / (KN1 - KN0) * 270;
 function knDraw(v) { if (typeof KB !== 'function') return;
   const el = $('knDial'); if (!el) return; v = Math.max(KN0, Math.min(KN1, +v || KN0));
   if (!el.dataset.t) { el.dataset.t = 1; const [x0, y0] = KA(225), [x1, y1] = KA(135); let t = `<path class="kBg" d="M${x0.toFixed(1)} ${y0.toFixed(1)}A42 42 0 1 1 ${x1.toFixed(1)} ${y1.toFixed(1)}"/>`;
     for (const k of [4, 10, 15, 20, 25, 30]) { const b = KB(k) * Math.PI / 180, s = Math.sin(b), c = -Math.cos(b);
-      t += `<text class="kTxt" x="${(s * 54).toFixed(1)}" y="${(c * 54).toFixed(1)}">${k}</text>`; }
+      t += `<text class="kTxt" x="${(s * 57).toFixed(1)}" y="${(c * 57).toFixed(1)}">${k}</text>`; }
     $('kTicks').innerHTML = t; }
   let g = ''; for (let k = KN0; k < v; k += .5) { const [a1, b1] = KA(KB(k)), [a2, b2] = KA(KB(Math.min(v, k + .5)));
     g += `<path d="M${a1.toFixed(2)} ${b1.toFixed(2)}A42 42 0 0 1 ${a2.toFixed(2)} ${b2.toFixed(2)}" stroke="${css(col(k + .25))}" stroke-width="5" fill="none" stroke-linecap="round"/>`; }
+  const R = knRange(), OB = b => [Math.sin(b * Math.PI / 180) * 48.5, -Math.cos(b * Math.PI / 180) * 48.5];   // (1.151.0) the model's best wind range: a band just outside the track
+  const [r0x, r0y] = OB(KB(R[0])), [r1x, r1y] = OB(KB(R[1])), big = KB(R[1]) - KB(R[0]) > 180 ? 1 : 0;
+  $('kBand').innerHTML = `<path d="M${r0x.toFixed(1)} ${r0y.toFixed(1)}A48.5 48.5 0 ${big} 1 ${r1x.toFixed(1)} ${r1y.toFixed(1)}" fill="none" stroke="rgba(155,227,109,.55)" stroke-width="4" stroke-linecap="round"/>`;
+  el.title = `Best for ${R[0]}–${R[1]} kn`;
   $('kArc').innerHTML = g; const [kx, ky] = KA(KB(v)); $('kKnob').setAttribute('cx', kx.toFixed(1)); $('kKnob').setAttribute('cy', ky.toFixed(1));
-  el.setAttribute('aria-valuenow', Math.round(v)); el.setAttribute('aria-valuetext', `${Math.round(v)} knots`);
+  el.setAttribute('aria-valuenow', Math.round(v)); el.setAttribute('aria-valuetext', `${Math.round(v)} knots (this model is best for ${R[0]} to ${R[1]} knots)`);
 }
 { const el = $('knDial'), set = v => { v = Math.max(KN0, Math.min(KN1, Math.round(v))); if (v === +$('ref').value) return; $('ref').value = v; $('ref').dispatchEvent(new Event('input')); };
   const at = e => { const b = el.getBoundingClientRect(), a = (Math.atan2(e.clientX - b.left - b.width / 2, -(e.clientY - b.top - b.height / 2)) * 180 / Math.PI + 360) % 360;
