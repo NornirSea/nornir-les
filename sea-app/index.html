@@ -109,7 +109,7 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
   border:1px solid rgba(255,255,255,.18);border-radius:10px;min-height:20px;padding:1px 8px;cursor:pointer;line-height:1}
 .fcView svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .fcView[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
-.sgraph svg{display:block;width:100%;height:122px;margin-top:4px}
+.sgraph svg{display:block;width:100%;height:134px;margin-top:4px}
 .skey{text-align:center;margin-top:0}
 .wkey.t i{border-top:2px solid var(--cur)}.wkey.wv i{border-top:2px solid var(--wave)}
 /* waves (Open-Meteo marine) under the wind reading, the hour cards and the graph */
@@ -638,7 +638,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 @media (min-width:601px) and (max-width:900px) and (orientation:landscape) and (min-height:501px), (min-width:1280px) and (orientation:portrait){.fcMod,.fcDay{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
 @media (min-width:601px) and (max-width:1100px) and (orientation:portrait){
   /* tablets held upright: graphs keep a set height (wider drawing, not bigger), the sliding panel covers at most 62% of the screen */
-  #windCurve,#wvCurve{height:129px!important}#tideCurve{height:96px!important}
+  #windCurve{height:142px!important}#wvCurve{height:129px!important}#tideCurve{height:96px!important}
   .panels{max-height:min(62dvh,calc(100dvh - 190px - env(safe-area-inset-bottom) - env(safe-area-inset-top)))}
 }
 /* phones held sideways: little height, so an open panel reaches up to just under the top buttons; and it stays a normal
@@ -1285,7 +1285,7 @@ body:not(.labs) .rtL{display:none!important}
           <div class="src" id="fcWhere" hidden><span id="fcWhereT" hidden></span><button class="lnk" id="fcHome" type="button">Follow my boat</button></div>
         </div>
         <div id="windFree" hidden><span id="wfWhen" hidden></span>
-          <svg id="windCurve" viewBox="0 0 270 94" aria-label="Wind speed and gusts, 12 hours either side of the selected time: drag the graph left or right to change the time"></svg>
+          <svg id="windCurve" viewBox="0 0 270 104" aria-label="Wind speed and gusts, 12 hours either side of the selected time: drag the graph left or right to change the time"></svg>
           <div class="src wcKey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> · drag to change the time</div>
         </div>
         <div class="venueLock" id="venueLock" hidden><p class="note" id="venueLockT"></p><button class="btn on" id="venueLockB" type="button">Sign in</button></div>
@@ -1431,7 +1431,7 @@ body:not(.labs) .rtL{display:none!important}
         <span class="fcDay" id="fcDay"></span><span class="fcR"><button class="fcNow" id="fcNow" type="button" aria-label="Back to the current hour">Now</button><button class="fcMod" id="fcMod" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="fmMenu"></button></span>
       </div>
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
-      <div class="sgraph" id="sgraph" hidden><svg id="stripCurve" viewBox="0 0 270 94" aria-label="Wind, gusts and tide, 12 hours either side of the selected time: drag left or right to change the time"></svg>
+      <div class="sgraph" id="sgraph" hidden><svg id="stripCurve" viewBox="0 0 270 104" aria-label="Wind, gusts and tide, 12 hours either side of the selected time: drag left or right to change the time"></svg>
         <div class="src skey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> <span class="wkey t"><i></i>tide</span><span class="wkey wv" id="wvKey" hidden> <i></i>waves</span></div></div>
       <div class="meas" id="meas" hidden><div class="mHead"><span class="mTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>Measure</span><span class="mHint" id="measHint"></span><span class="mSpd" role="group" aria-label="Boat speed for the times"><span class="mSpdL">Boat speed</span><button type="button" id="spdDn" aria-label="Slower">−</button><span id="spdV">6.0<small>kn</small></span><button type="button" id="spdUp" aria-label="Faster">+</button><button type="button" id="spdSog" hidden>SOG</button></span></div><div class="mTiles" aria-live="polite"><div class="mTile mTot"><b>Total</b><span id="mTot">–</span><em id="mTotK">&nbsp;</em></div><div class="mTile mLegT"><b>Legs</b><div class="lgList" id="mLegList"><span class="lgNone">–</span></div></div><div class="mTile"><b>Bearing</b><span id="mBrg">–</span><em id="mBrgP">&nbsp;</em></div><div class="mTile"><b>Time</b><span id="mTime">–</span><em id="mTimeA">&nbsp;</em></div></div><div class="mTip" id="mTip"></div><div class="mBtns"><button type="button" id="measUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button><button type="button" id="measClr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Clear</button><button type="button" id="measDone" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg>Done</button></div></div>   <!-- (1.107.1) the distance readout takes the place of the hour cards while measuring -->
     </div>
@@ -1580,7 +1580,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.145.1', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.146.0', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4176,7 +4176,7 @@ function windCurve() {                      // the Wind panel's graph, and the h
   if (FCVIEW === 'graph' && !$('colM').classList.contains('folded')) windGraph($('stripCurve'), 'sc', true);
 }
 function windGraph(svg, id, withTide) {
-  if (!svg) return; const VW = curveVW(svg, 94);                   // 72: the graph's base line; below it, a row of wind direction arrows
+  if (!svg) return; const VW = curveVW(svg, 104);                  // 72: the graph's base line; below it, a row of wind direction arrows, then the hours (1.146.0)
   const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 97, W = [], G = [];
   for (let i = 0; i < n; i++) { const t = t0 + span * i / (n - 1); W.push(fcLerp(t, 'w')); G.push(fcLerp(t, 'g') ?? W[i]); }
   const top = Math.max(10, ...G.filter(v => v != null)) * 1.12, X = i => i / (n - 1) * VW, Y = v => 72 - v / top * 66;
@@ -4196,7 +4196,12 @@ function windGraph(svg, id, withTide) {
     if (Math.round(hourIn(h.ms, TZ)) % step) continue;
     const x = (h.ms - t0) / span * VW; if (x < 5 || x > VW - 5) continue;
     arrows.push(`<g transform="translate(${x.toFixed(1)} 84) rotate(${(f.d + 180).toFixed(0)}) scale(.7)"><path d="M0 -8L5 6L0 3L-5 6Z" fill="${css(col(f.w))}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></g>`); }
-  svg.innerHTML = `<defs>${grad('W', W)}${grad('G', G)}</defs>` + grid.join('') + days.join('') + `<path d="M0 72H${VW}" style="stroke:var(--line)"/>` + arrows.join('')
+  // (1.146.0) the hours along the bottom, every 1-6 hours by the graph's width, with a tick on the base line; the day's name at midnight
+  const hstep = [1, 2, 3, 6].find(k => VW / 24 * k >= 32) || 6, hrs = [];   // labels at least 32 units apart: every 3 h on a phone, every hour on a wide screen
+  for (let t = Math.ceil(t0 / 3.6e6) * 3.6e6; t <= t0 + span; t += 3.6e6) { const hr = Math.round(hourIn(t, TZ)) % 24; if (hr % hstep) continue;
+    const x = (t - t0) / span * VW; if (x < 12 || x > VW - 12) continue;
+    hrs.push(`<path d="M${x.toFixed(1)} 72V75" style="stroke:var(--mute)"/><text x="${x.toFixed(1)}" y="101" text-anchor="middle" style="fill:${hr ? 'var(--mute)' : 'var(--ink)'}" font-size="8.5" font-family="Barlow Condensed">${hr ? fmtH(t) : fmtD(t).split(' ')[0]}</text>`); }
+  svg.innerHTML = `<defs>${grad('W', W)}${grad('G', G)}</defs>` + grid.join('') + days.join('') + `<path d="M0 72H${VW}" style="stroke:var(--line)"/>` + arrows.join('') + hrs.join('')
     + (fillW ? `<path d="${fillW}" fill="url(#${id}W)" opacity=".16"/>` : '')
     + `<path d="${path(G)}" fill="none" stroke="url(#${id}G)" stroke-width="1.6" stroke-dasharray="4 3"/>`
     + `<path d="${path(W)}" fill="none" stroke="url(#${id}W)" stroke-width="2.4"/>`
