@@ -2,7 +2,7 @@
 // Keeps the app, its packs, the last live forecast and the map tiles you have looked at, so the app still works
 // when the signal drops. Esri satellite imagery is never stored (its terms don't allow offline copies).
 // Mapbox maps (getnornir.com) are kept on this device only, for at most 30 days, as Mapbox's terms allow.
-const VERSION = '1.153.0';                    // keep in step with APP_VERSION in index.html
+const VERSION = '1.154.0';                    // keep in step with APP_VERSION in index.html
 const APP = 'wf-app-' + VERSION;            // the app itself: replaced with each version
 const DATA = 'wf-data';                     // packs and forecasts: kept across versions (pack URLs carry ?v=)
 const MAP = 'wf-map';                       // basemap, sea marks and terrain tiles you have viewed
@@ -11,6 +11,8 @@ const WIND = 'wf-wind';                     // worldwide wind forecast tiles you
 const WIND_MAX = 600;
 const CHART = 'wf-chart';                   // NZ chart bundles you have viewed
 const CHART_MAX = 400;
+const TIDES = 'wf-tides';                   // (1.154.0) tide tiles (Australia-wide and worldwide) for every area you have looked at
+const TIDES_MAX = 900;
 
 const SHELL = ['./', 'index.html', 'maplibre-gl.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'favicon.svg', 'splash.jpg', 'icons/map-light.jpg', 'icons/map-dark.jpg', 'icons/map-satellite.jpg', 'nornir-auth.js', 'mapbox.js',
   'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js'];
@@ -108,6 +110,7 @@ self.addEventListener('fetch', e => {
     if (/\/windfield\/orders\/[^/]+\/\d+\.json$/.test(u.pathname) && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, DATA)); return; }
     if (/\/packs\/.+\.json$/.test(u.pathname) && !/catalog\.json$/.test(u.pathname) && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, DATA)); return; }
     if (/\/(wind|wind-gfs|wind-gem|waves|currents)\/\d{10}[a-z]*\/.+\.bin$/.test(u.pathname)) { e.respondWith(cacheFirst(req, WIND, WIND_MAX)); return; }   // world wind, wave and current tiles: one run never changes
+    if (/\/tides(-au)?\/[^/]+\.bin$/.test(u.pathname) && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, TIDES, TIDES_MAX)); return; }   // kept for offline use (?v= changes with new data)
     if (/\.json$/.test(u.pathname)) { e.respondWith(netFirst(req, DATA, false)); return; }   // catalogue, logins, saved forecast
     e.respondWith(netFirst(req, APP, false).catch(async err => {         // the page itself: newest when online
       if (req.mode !== 'navigate') throw err;                            // offline: the saved page, whatever follows the ?
