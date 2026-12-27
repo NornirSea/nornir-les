@@ -1142,6 +1142,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 .knDial .dKnob{fill:var(--sig);stroke:#0b0f13;stroke-width:2}
 .mcDials .dirVal{font-size:22px;gap:1px}.mcDials .dirVal small{font-size:11.5px;margin:0!important}
 #mcBody.fcMode .mcDials{opacity:.35;pointer-events:none;filter:grayscale(.7)}
+.kKey{display:flex;align-items:center;justify-content:center;gap:7px;margin:4px 0 0;font:500 12px var(--txt);color:var(--mute)}.kKey i{flex:none;width:18px;height:4px;border-radius:2px;background:rgba(155,227,109,.55)}
 .mcCase{text-align:center;margin:2px 0 0}.mcCase:empty{display:none}
 #mcBody #hts{margin-top:10px}#refLbl[hidden],#windNote[hidden],#mcDirs[hidden]{display:none!important}.knDial .kTxt{font-size:9px}
 .mcDirs{margin:8px 0 6px;font:400 12.5px/1.4 var(--txt);color:var(--mute)}.mcDirs b{font-weight:600;color:var(--ink)}
@@ -1366,6 +1367,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
             <div class="knDial" id="knDial" role="slider" tabindex="0" aria-label="Wind speed in knots: drag round the dial or use the arrow keys" aria-valuemin="4" aria-valuemax="30"><svg viewBox="-56 -56 112 112" aria-hidden="true"><g id="kBand"></g><g id="kArc"></g><g id="kTicks"></g><circle class="dKnob" id="kKnob" r="7"/></svg><div class="dirVal" id="refv">–</div></div>
             <input type="range" id="ref" min="4" max="30" step="1" value="15" aria-label="Inflow wind in knots" hidden></div>
         </div>
+        <div class="kKey" id="kKey"><i></i><span id="kKeyT">Best wind range for this model</span></div>
         <div class="src mcCase" id="caseNote"></div>
         <div class="seg hRow" id="hts" role="group" aria-label="Height above the water"><button data-h="10" type="button">10 m</button><button data-h="30" type="button">30 m</button><button data-h="50" type="button">50 m</button></div>
         <p class="src" id="htNote" style="margin:4px 0 0" hidden></p>
@@ -1656,7 +1658,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.151.0', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.151.1', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4713,7 +4715,7 @@ function knDraw(v) { if (typeof KB !== 'function') return;
   const R = knRange(), OB = b => [Math.sin(b * Math.PI / 180) * 48.5, -Math.cos(b * Math.PI / 180) * 48.5];   // (1.151.0) the model's best wind range: a band just outside the track
   const [r0x, r0y] = OB(KB(R[0])), [r1x, r1y] = OB(KB(R[1])), big = KB(R[1]) - KB(R[0]) > 180 ? 1 : 0;
   $('kBand').innerHTML = `<path d="M${r0x.toFixed(1)} ${r0y.toFixed(1)}A48.5 48.5 0 ${big} 1 ${r1x.toFixed(1)} ${r1y.toFixed(1)}" fill="none" stroke="rgba(155,227,109,.55)" stroke-width="4" stroke-linecap="round"/>`;
-  el.title = `Best for ${R[0]}–${R[1]} kn`;
+  el.title = `Best for ${R[0]}–${R[1]} kn`; if ($('kKeyT')) $('kKeyT').textContent = `Best wind range for this model: ${R[0]}–${R[1]} kn`;   // (1.151.1) the key under the dials
   $('kArc').innerHTML = g; const [kx, ky] = KA(KB(v)); $('kKnob').setAttribute('cx', kx.toFixed(1)); $('kKnob').setAttribute('cy', ky.toFixed(1));
   el.setAttribute('aria-valuenow', Math.round(v)); el.setAttribute('aria-valuetext', `${Math.round(v)} knots (this model is best for ${R[0]} to ${R[1]} knots)`);
 }
