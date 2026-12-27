@@ -1131,7 +1131,12 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 .mcHead[aria-expanded=true] .pChev{transform:rotate(180deg)}
 .mcBody{padding:4px 2px 0}
 /* (1.150.0) manual wind: Forecast | Manual, two dials of one size (direction, speed), height; the dials grey out on Forecast */
-.mcMode{margin:4px 0 8px}#followSrc{margin:0 0 8px}.fsL{font:500 12px var(--txt);color:var(--mute);margin:0 0 4px}#followSrc .seg{margin:0}
+.mcMode{margin:4px 0 8px}#followSrc{margin:0 0 8px}.fsL{font:500 12px var(--txt);color:var(--mute);margin:0 0 4px}
+/* (1.151.5) the model controls' buttons look like Flow and Shade: separate outlined pills, orange when on */
+#mcBody .seg{display:flex;flex-wrap:wrap;gap:6px;background:none;padding:0;border-radius:0}
+#mcBody .seg button{flex:none;height:28px;min-height:0;padding:0 11px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:none;color:var(--mute);font:600 12.5px var(--txt);letter-spacing:0;box-shadow:none}
+#mcBody .seg button[aria-pressed=true],#mcBody .seg button.on{color:var(--sig);border-color:rgba(255,106,26,.55);background:rgba(255,106,26,.12);box-shadow:none}
+#mcBody .seg button[hidden],#mcBody .seg[hidden]{display:none!important}#followSrc .seg{margin:0}
 .mcDials{display:flex;justify-content:space-around;align-items:flex-start;gap:10px;margin:2px 0 0;transition:opacity .2s}
 .mcD{display:flex;flex-direction:column;align-items:center;gap:2px}.mcDL{font:500 12px var(--txt);color:var(--mute)}
 .mcDials .dirDial,.knDial{flex:none;width:132px;height:132px}
@@ -1659,7 +1664,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.151.4', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.151.5', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
