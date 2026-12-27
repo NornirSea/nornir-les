@@ -38,6 +38,8 @@ def load(dirn, name):
         a = np.ma.filled(V[kr][:].astype(float), np.nan) * s; b = -np.ma.filled(V[ki][:].astype(float), np.nan) * s   # x + iy = A e^{-ig}
     if a.shape != (lat.size, lon.size): a, b = a.T, b.T
     if lat[0] > lat[-1]: lat, a, b = lat[::-1], a[::-1], b[::-1]
+    if lon[-1] - lon[0] >= 360 - 1e-6: lon, a, b = lon[:-1], a[:, :-1], b[:, :-1]     # 0 and 360 both given: keep one
+    a[~np.isfinite(a) | (np.abs(a) > 100)] = np.nan; b[~np.isfinite(b) | (np.abs(b) > 100)] = np.nan   # fill values -> no ocean
     lon = (lon + 360) % 360; o = np.argsort(lon); lon, a, b = lon[o], a[:, o], b[:, o]
     return lat, lon, a, b
 
