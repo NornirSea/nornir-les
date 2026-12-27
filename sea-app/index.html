@@ -1416,7 +1416,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         <p class="note">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the statewide model covers all of Tasmania and Bass Strait more coarsely.</p>
         <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
         <p class="note" style="font-size:11px">Storm Bay currents: CSIRO TASSE Storm Bay model, CC BY 4.0.</p>
-        <p class="note" style="font-size:11px" id="wtCredit">Tide heights elsewhere in the world: EOT20 global ocean tide model (Hart-Davis et al. 2021, DGFI-TUM), CC BY 4.0. Heights above mean sea level, not chart datum. Not for navigation.</p>
+        <p class="note" style="font-size:11px" id="wtCredit">Tide heights around the rest of Australia: the same CSIRO national tidal model (AUSTEn), where its cells are 6 km or less apart. Elsewhere in the world: EOT20 global ocean tide model (Hart-Davis et al. 2021, DGFI-TUM), CC BY 4.0. Heights above mean sea level, not chart datum. Not for navigation.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
         </details>
         </div>
@@ -1666,7 +1666,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.152.1', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.153.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2542,11 +2542,10 @@ function triGrid(lon, lat, tri, B) {
   return { d, nx, ny, W: B.W, N: B.N, start: cnt, list };
 }
 // the statewide triangle holding a point and the point's weights on its three corners: [a, b, c, wa, wb, wc], or null
-function tasW(lon, lat) {
-  if (!TT?.tg) return null;
-  const g = TT.tg, gx = Math.floor((lon - g.W) / g.d), gy = Math.floor((g.N - lat) / g.d);
+function meshW(M, lon, lat) {                   // (1.153.0) the triangle a point is in, as weights, for any tide mesh
+  const g = M.tg, gx = Math.floor((lon - g.W) / g.d), gy = Math.floor((g.N - lat) / g.d);
   if (gx < 0 || gy < 0 || gx >= g.nx || gy >= g.ny) return null;
-  const q = gy * g.nx + gx, X = TT.lon, Y = TT.lat, T = TT.tri;
+  const q = gy * g.nx + gx, X = M.lon, Y = M.lat, T = M.tri;
   for (let k = g.start[q]; k < g.start[q + 1]; k++) { const t = g.list[k], a = T[3*t], b = T[3*t+1], c = T[3*t+2];
     const det = (Y[b] - Y[c]) * (X[a] - X[c]) + (X[c] - X[b]) * (Y[a] - Y[c]); if (!det) continue;
     const l1 = ((Y[b] - Y[c]) * (lon - X[c]) + (X[c] - X[b]) * (lat - Y[c])) / det, l2 = ((Y[c] - Y[a]) * (lon - X[c]) + (X[a] - X[c]) * (lat - Y[c])) / det, l3 = 1 - l1 - l2;
@@ -2555,14 +2554,16 @@ function tasW(lon, lat) {
   return null;
 }
 // tide height above mean sea level (m) at a point, from the statewide model (CSIRO AUSTEn), blended across its triangle
-function tasNear(lon, lat, km) {               // nearest statewide model point within km, as weights [c, c, c, 1, 0, 0]
-  const g = TT.tg, gx = Math.floor((lon - g.W) / g.d), gy = Math.floor((g.N - lat) / g.d), r = Math.ceil(km / (g.d * 80)), kx = Math.cos(lat * deg);
+function meshNear(M, lon, lat, km) {               // nearest statewide model point within km, as weights [c, c, c, 1, 0, 0]
+  const g = M.tg, gx = Math.floor((lon - g.W) / g.d), gy = Math.floor((g.N - lat) / g.d), r = Math.ceil(km / (g.d * 80)), kx = Math.cos(lat * deg);
   let best = -1, bd = (km / 111.2) ** 2;
   for (let y = Math.max(0, gy - r); y <= Math.min(g.ny - 1, gy + r); y++) for (let x = Math.max(0, gx - r); x <= Math.min(g.nx - 1, gx + r); x++) {
-    const q = y * g.nx + x; for (let k = g.start[q]; k < g.start[q + 1]; k++) for (let v = 0; v < 3; v++) { const c = TT.tri[3 * g.list[k] + v];
-      const d = ((TT.lon[c] - lon) * kx) ** 2 + (TT.lat[c] - lat) ** 2; if (d < bd) { bd = d; best = c; } } }
+    const q = y * g.nx + x; for (let k = g.start[q]; k < g.start[q + 1]; k++) for (let v = 0; v < 3; v++) { const c = M.tri[3 * g.list[k] + v];
+      const d = ((M.lon[c] - lon) * kx) ** 2 + (M.lat[c] - lat) ** 2; if (d < bd) { bd = d; best = c; } } }
   return best < 0 ? null : [best, best, best, 1, 0, 0];
 }
+const tasW = (lon, lat) => TT?.tg ? meshW(TT, lon, lat) : null;
+const tasNear = (lon, lat, km) => TT?.tg ? meshNear(TT, lon, lat, km) : null;
 function tasEta(lon, lat, ms) {
   if (!TT?.h) return null; const w = tasW(lon, lat) || tasNear(lon, lat, 5); if (!w) return null;     // nearest point within 5 km near the coast
   const a = tasArgs(ms), nk = a.length, H = TT.h; let e = 0;
@@ -2581,7 +2582,7 @@ function wtIndex() {
 }
 const wetAt = ll => { if (!map) return false; const q = map.project(ll); return q.x >= 0 && q.y >= 0 && q.x < W && q.y < H && isWater(q.x, q.y); };
 function wtRefresh() { try {                     // a tile came in: the Sea panel takes up a tapped spot on the water, and the tap box redraws
-  if (S.pll && !S.tideAt && tideDetail(S.pll[0], S.pll[1], S.t) == null && wetAt(S.pll) && wtEta(S.pll[0], S.pll[1], S.t) != null) setTideAt(S.pll);
+  if (S.pll && !S.tideAt && tideDetail(S.pll[0], S.pll[1], S.t) == null && wetAt(S.pll) && tideEta(S.pll[0], S.pll[1], S.t) != null) setTideAt(S.pll);
   updateReadouts(); if (S.pll) seaPop(); } catch (e) {} }
 function wtTile(la0, lo0) {                      // the tile, or null while it loads (then everything that shows a tide is redrawn)
   const k = la0 + '_' + lo0; if (WT.tiles[k] !== undefined) return WT.tiles[k];
@@ -2616,10 +2617,50 @@ function wtEta(lon, lat, ms) {                   // m above mean sea level, or n
     e += w / ws * v; }
   return e;
 }
+// ---------- (1.153.0) Australia-wide tide heights (Labs, base account): the same CSIRO AUSTEn model as the statewide pack, for the
+// rest of Australia's shelf, in 5 x 5 degree tiles (sea-app/tides-au, made by tides_aus.yml) fetched as needed. Only where the
+// model cells are 6 km or less apart (finer than the worldwide model); elsewhere the worldwide model is used.
+var AU = { idx: null, have: null, tiles: {}, busy: {}, cache: { ms: null } };
+function auIndex() {
+  if (AU.idx || AU.busy.idx) return; AU.busy.idx = 1;
+  fetch('tides-au/index.json?v=' + APP_VERSION).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; AU.idx = j; AU.have = new Set(j.tiles); wtRefresh(); }).catch(() => {});
+}
+function auTile(k) {                              // the tile's mesh, or null while it loads (false: no tile there)
+  if (AU.tiles[k] !== undefined) return AU.tiles[k];
+  if (!AU.have.has(k)) return (AU.tiles[k] = false);
+  if (!AU.busy[k]) { AU.busy[k] = 1;
+    fetch(`tides-au/${k}.bin?v=${AU.idx.tiles.length}`).then(r => r.ok ? r.arrayBuffer() : null)
+      .then(b => b && new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+      .then(b => { if (!b) { AU.tiles[k] = false; return; }
+        const dv = new DataView(b), nc = dv.getUint32(4, true), nt = dv.getUint32(8, true), nk = dv.getUint8(12);
+        const W = dv.getFloat32(16, true), E = dv.getFloat32(20, true), S0 = dv.getFloat32(24, true), N = dv.getFloat32(28, true);
+        let o = 32; const qx = new Uint16Array(b, o, nc); o += 2 * nc; const qy = new Uint16Array(b, o, nc); o += 2 * nc;
+        const h = new Int16Array(b, o, nc * 2 * nk); o += 4 * nc * nk; const tri = new Uint32Array(b, o, nt * 3);
+        const lon = new Float64Array(nc), lat = new Float64Array(nc);
+        for (let j = 0; j < nc; j++) { lon[j] = W + qx[j] / 65535 * (E - W); lat[j] = N - qy[j] / 65535 * (N - S0); }
+        AU.tiles[k] = { lon, lat, tri, h, nk, tg: triGrid(lon, lat, tri, { W, E, S: S0, N }) }; wtRefresh(); })
+      .catch(() => { AU.tiles[k] = false; }); }
+  return null;
+}
+function auArgs(ms) {
+  if (AU.cache.ms === ms) return AU.cache.a;
+  const A = harmA(ms), a = AU.idx.names.map(n => [A[n][0] * deg, A[n][1]]); AU.cache = { ms, a }; return a;
+}
+function auEta(lon, lat, ms) {                    // m above mean sea level, or null (outside the fine part of the model, or loading)
+  if (!wtOn()) return null; if (!AU.idx) { auIndex(); return null; }
+  const M = auTile(Math.floor(lat / 5) * 5 + '_' + Math.floor(lon / 5) * 5); if (!M) return null;
+  const w = meshW(M, lon, lat) || meshNear(M, lon, lat, 5); if (!w) return null;     // as the statewide model: nearest cell within 5 km near the coast
+  const a = auArgs(ms), nk = a.length, H = M.h; let e = 0;
+  for (let k = 0; k < 3; k++) { if (!w[k + 3]) continue; const o = w[k] * nk * 2; let v = 0;
+    for (let i = 0; i < nk; i++) { const [V, f] = a[i]; v += f * (H[o + 2*i] * Math.cos(V) + H[o + 2*i + 1] * Math.sin(V)); }
+    e += w[k + 3] * v; }
+  return e / 1000;
+}
 // (1.152.1) tide sources, most detailed first. The worldwide model is always last: it is used only where no finer model covers.
 // A new, more detailed tide model goes ABOVE the worldwide entry here, and every tide readout picks it up.
 const TIDE_SRC = [
   { name: 'statewide model, about 2 km', eta: (lo, la, ms) => tasEta(lo, la, ms) },
+  { name: 'Australian model, about 2 km', eta: (lo, la, ms) => auEta(lo, la, ms) },   // (1.153.0) CSIRO AUSTEn, rest of Australia
   { name: 'worldwide model, about 14 km', eta: (lo, la, ms) => wtEta(lo, la, ms), world: true },
 ];
 function tideSrc(lon, lat, ms, detailOnly) {      // the first source with a tide here: { v, src }, or null
