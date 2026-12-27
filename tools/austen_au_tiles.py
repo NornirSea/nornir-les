@@ -4,7 +4,7 @@ usage: python3 austen_au_tiles.py CSIRO_tidal_const_v12.nc OUTDIR
 
 The model cells are cut into 5 x 5 degree tiles (with a 0.3 degree overlap so triangles near a tile edge are
 whole in the tile the app opens). Each tile holds the cell centres, the tide height constituents as
-a*cos + b*sin in mm (Greenwich phase lags, as published) and the triangles between cell centres, exactly as
+a*cos + b*sin in mm (Greenwich phase lags, as published; only cells 6 km or less apart, where the model is finer than the worldwide one) and the triangles between cell centres, exactly as
 the statewide Tasmania pack (make_tide_tas.py) does, so the app blends across a triangle the same way.
 
 Tile file (gzip of): b'NAU1', u32 ncell, u32 ntri, u8 nk, 3 pad bytes, f32 W E S N,
@@ -16,7 +16,7 @@ import numpy as np
 from scipy.spatial import cKDTree, Delaunay
 
 KEEP = ['M2', 'S2', 'N2', 'K2', 'K1', 'O1', 'P1', 'Q1', 'M4', 'MS4']
-TILE, PAD = 5, 0.3
+TILE, PAD, MAXKM = 5, 0.3, 6.0
 
 
 def load(src):
@@ -33,7 +33,13 @@ def load(src):
     ok = np.isfinite(lon) & np.isfinite(lat) & np.isfinite(amp).all(1) & np.isfinite(pha).all(1) & (amp < 20).all(1)
     print(f'{ok.sum()} of {lon.size} cells usable; lon {lon[ok].min():.2f}..{lon[ok].max():.2f}, lat {lat[ok].min():.2f}..{lat[ok].max():.2f}; '
           f'largest M2 amplitude {amp[ok, 0].max():.2f} m')
-    return keep, lon[ok], lat[ok], amp[ok], pha[ok]
+    lon, lat, amp, pha = lon[ok], lat[ok], amp[ok], pha[ok]
+    # only where the model is finer than the worldwide model (cells MAXKM apart or closer); elsewhere the app falls back to it
+    xyz = np.c_[np.cos(np.radians(lat)) * np.cos(np.radians(lon)), np.cos(np.radians(lat)) * np.sin(np.radians(lon)), np.sin(np.radians(lat))] * 6371
+    sp = cKDTree(xyz).query(xyz, k=2)[0][:, 1]
+    fine = sp <= MAXKM
+    print(f'{fine.sum()} of {lon.size} cells are {MAXKM:g} km or less from their neighbour (kept)')
+    return keep, lon[fine], lat[fine], amp[fine], pha[fine]
 
 
 def tiles(keep, lon, lat, amp, pha, out):
