@@ -29,11 +29,11 @@ jobs:
         run: python3 tools/eot20_tiles.py --inspect /tmp/eot
       - name: Build tiles
         if: inputs.action == 'build'
-        run: python3 tools/eot20_tiles.py /tmp/eot sea-app-data/tides-world
+        run: python3 tools/eot20_tiles.py /tmp/eot sea-app/tides
       - name: Commit tiles
         if: inputs.action == 'build'
         run: |
           git config user.name "nornir-bot"; git config user.email "bot@getnornir.com"
-          git add sea-app-data/tides-world
+          git add sea-app/tides
           git commit -qm "Worldwide tide tiles from EOT20" || echo "nothing to commit"
           git pull -q --rebase && git push -q
