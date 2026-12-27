@@ -32,25 +32,9 @@
    "about": "Surface currents from a year of the CSIRO Storm Bay model (TASSE) over its whole area: the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays and out to the Tasman Peninsula. Cells 150 m in the rivers to 450 m offshore, plus the Hobart tide. Comes with the Hobart reach venue.",
    "credit": "Currents: CSIRO TASSE Storm Bay model (CC BY 4.0).",
    "region": "hobart-reach"
-  },
-  {
-   "id": "tasmania",
-   "name": "Tasmania & Bass Strait tides",
-   "level": "free",
-   "kind": "tides-state",
-   "file": "packs/tasmania/tides.json",
-   "bytes": 1476716,
-   "bbox": [
-    142.5,
-    -44.6,
-    150.5,
-    -38.3
-   ],
-   "about": "Tidal currents and tide heights from the CSIRO national tidal model (AUSTEn), cells about 2 km across.",
-   "credit": "Tides: CSIRO AUSTEn national tidal model (Griffin, Herzfeld & Hemer), CC BY-SA 4.0."
   }
  ],
- "retired_note": "19 Dec 2026: the Hobart reach venue (hobart-reach, the 50 m Derwent model) was taken out of the app: one SE Tasmania 100 m model across the whole area. Its pack files are kept on the site.",
+ "retired_note": "19 Dec 2026: the Hobart reach venue (hobart-reach, the 50 m Derwent model) was taken out of the app: one SE Tasmania 100 m model across the whole area. Its pack files are kept on the site. 28 Dec 2026: the Tasmania & Bass Strait tide pack (packs/tasmania/tides.json) was replaced by the Australia-wide tide tiles (tides-au/); the file is kept on the site for older app versions.",
  "features_note": "Worldwide extras and the plan level that includes them (region pack = 'venue'); every account gets them during the beta",
  "features": {
   "waves": {

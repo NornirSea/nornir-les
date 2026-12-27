@@ -940,7 +940,6 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
 body:not(.labs) #d3Btn{display:none!important}
 body:not(.labs) .rtL{display:none!important}
-body:not(.labs) .ancL{display:none!important}
 /* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
 body.anchoring #colM .card.fc > :not(#anc){display:none}
 body.anchoring #colM .card.fc{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
@@ -1408,13 +1407,13 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
           <div class="pills wPills" id="tidePills" aria-label="Show on map"><button class="pill" data-k="lTFlow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg>Flow</button><button class="pill" data-k="lTShade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 14l5-4 4 3 7-5"/></svg>Shade</button></div>
           <div class="vpick"><label class="pill vpBtn tmPill"><svg class="vic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg><span class="vpT" id="tModelT">Storm Bay</span><svg class="pChev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg><select id="tModel" aria-label="Tidal current model">
             <option value="sb">Storm Bay · 150–450 m</option>
-            <option value="tas">TAS statewide · about 2 km</option>
+            <option value="tas">Australia · about 2 km</option>
           </select></label></div>
         </div>
         <div class="pkey"><div>Current, knots</div><div class="ramp" id="ktramp"></div><div class="ticks" id="ktticks"></div></div>
         <details class="info"><summary>About the tide model</summary>
-        <p class="note">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the statewide model covers all of Tasmania and Bass Strait more coarsely.</p>
-        <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Tasmania and Bass Strait: tide only, averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across, so it misses narrow channels, river mouths and eddies. Times follow the forecast hour you select. Not for navigation.</p>
+        <p class="note">One model at a time. The Storm Bay model covers south-east Tasmania in detail; the Australian model covers all of Australia's coast more coarsely.</p>
+        <p class="note">South-east Tasmania (the Derwent, the Channel, Storm Bay, Frederick Henry and Norfolk Bays, out to the Tasman Peninsula): currents averaged over the top 2 m, from a year of the CSIRO Storm Bay model (TASSE), cells 150 m in the rivers to 450 m offshore. Rest of Australia: tidal currents and tide heights only (no wind or ocean currents), averaged over the full depth, from the CSIRO national tidal model (AUSTEn), cells about 2 km across in most places with strong tides, so it misses narrow channels, gaps, river mouths and eddies, where the water can run much faster than shown. Times follow the forecast hour you select. Not for navigation.</p>
         <p class="note" style="font-size:11px">Storm Bay currents: CSIRO TASSE Storm Bay model, CC BY 4.0.</p>
         <p class="note" style="font-size:11px" id="wtCredit">Tide heights and currents around the rest of Australia: the same CSIRO national tidal model (AUSTEn), where its cells are 6 km or less apart. Elsewhere in the world: EOT20 global ocean tide model (Hart-Davis et al. 2021, DGFI-TUM), CC BY 4.0. Heights above mean sea level, not chart datum. Not for navigation.</p>
         <p class="note" style="font-size:11px">AUSTEn: CSIRO barotropic tidal model (Griffin, Herzfeld &amp; Hemer), CC BY-SA 4.0, from the CSIRO Data Access Portal. The AUStralian Tidal Energy (AUSTEn) project was funded by the Australian Renewable Energy Agency (ARENA) under agreement G00902 and led by the Australian Maritime College (University of Tasmania) in partnership with CSIRO and the University of Queensland.</p>
@@ -1666,7 +1665,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.154.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.155.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2578,7 +2577,7 @@ function tasEta(lon, lat, ms) {
 // ---------- (1.152.0) worldwide tide heights (Labs): EOT20 (DGFI-TUM, CC BY 4.0), 1/8 degree, in 10 x 10 degree tiles fetched
 // as needed (sea-app/tides, made by tides_world.yml). Used wherever the Tasmanian models don't reach. Heights above mean sea level.
 var WT = { idx: null, have: null, tiles: {}, busy: {}, cache: { ms: null } };
-const wtOn = () => document.body.classList.contains('labs');
+const wtOn = () => true;                          // (1.155.0) released to everyone: worldwide and Australia-wide tides
 function wtIndex() {
   if (WT.idx || WT.busy.idx) return; WT.busy.idx = 1;
   fetch('tides/index.json?v=' + APP_VERSION).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; WT.idx = j; WT.have = new Set(j.tiles.map(t => t[0] + '_' + t[1])); wtRefresh(); }).catch(() => {});
@@ -4387,7 +4386,7 @@ function updateReadouts() {
   $('iCog').innerHTML = S.gps && S.gps.cog != null ? `${d3(S.gps.cog)}<small>°</small>` : '–';
   if (S.probe) { const q = sample(S.probe[0] + .5, S.probe[1] + .5);
     if (q) { const where = q.water ? `on the water, ${HT()} m` : D.wf ? `over land, ${HT()} m above ground` : `over land ${Math.round(q.elev)} m up, ${D.landHigh ? Math.max(50, HT()) : HT()} m above ground`;
-      const cur = q.cur ? ` · ${q.curSrc === 'tas' ? 'tidal current (statewide model)' : 'current'} ${(Math.hypot(...q.cur) * 1.944).toFixed(2)} kn to ${d3((Math.atan2(q.cur[0], q.cur[1]) * 180 / Math.PI + 360) % 360)}°` : '';
+      const cur = q.cur ? ` · ${q.curSrc === 'tas' ? 'tidal current (Australian model)' : 'current'} ${(Math.hypot(...q.cur) * 1.944).toFixed(2)} kn to ${d3((Math.atan2(q.cur[0], q.cur[1]) * 180 / Math.PI + 360) % 360)}°` : '';
       $('probe').innerHTML = q.kn != null ? `<b>${q.kn.toFixed(1)} kn</b> from ${d3(q.dir)}° ${pt(q.dir)} · ${Math.round(q.rel * 100)}% of ${D.wf?.anchor ? 'the wind on ' + D.wf.anchor.label : 'the inflow wind'}<br><span style="color:var(--mute)">${where}${cur}</span>`
         : `Outside the ${C[S.cur].name} wind model${cur}`; } else $('probe').textContent = 'No wind or current data here'; }
 }
@@ -7068,7 +7067,7 @@ load().then(async () => {
   if (!window.maplibregl) throw new Error('the map library did not load');
   if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
   makeMap(); new ResizeObserver(resize).observe(fig); new ResizeObserver(() => mapPad()).observe($('colM')); resize(); fitView(); if (!GATE && !TERMSGATE) startHere(); paintField(); tidePanel(); updateReadouts(); updLegend(); requestAnimationFrame(step);
-  tModelLock(); loadTas().then(() => { if (!TD) setTideAt(S.tideAt || null); }); fwMeta(); glMeta(); await getForecast(); selectHour(nowIdx(), false); keepOffline();
+  tModelLock(); auIndex(); auView(); if (!TD) setTideAt(S.tideAt || null);   // (1.155.0) the Australia-wide tide tiles replace the Tasmania pack fwMeta(); glMeta(); await getForecast(); selectHour(nowIdx(), false); keepOffline();
   setTimeout(wfPrefetch, 500);
   setTimeout(offPrompt, 4000);
   checkDetails();
