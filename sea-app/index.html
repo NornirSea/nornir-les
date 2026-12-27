@@ -822,10 +822,10 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
     border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:1px 4px 1px 7px;cursor:pointer;display:inline-flex;align-items:center;gap:2px}
   .fcMod svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2}.fcMod[aria-expanded=true]{color:var(--ink);border-color:var(--sig)}
   #colM .hours{margin-top:4px;padding-top:6px;padding-bottom:6px}
-  #colM.folded{left:50%;right:auto;width:max-content;transform:translateX(-50%);max-width:calc(100% - 16px)}
+  #colM.folded{left:50%;right:auto;width:max-content;transform:translateX(-50%);max-width:calc(100% - 44px)}   /* (1.149.4) never wider than the bottom menu (22 px in from each side) */
   #colM.folded .card.fc{padding:4px 12px;border-radius:14px}
   #colM.folded .hwrap{display:none}
-  body.measuring #colM.folded,body.anchoring #colM.folded{width:min(600px,calc(100% - 16px))}   /* (1.128.1) folded cards shrink to their contents; the measure panel needs the width back */
+  body.measuring #colM.folded,body.anchoring #colM.folded{width:min(600px,calc(100% - 44px))}   /* (1.128.1) folded cards shrink to their contents; the measure panel needs the width back */
 }
 /* tablets held sideways: no zoom buttons (pinch), the controls slide out from a tab on the left; the hour cards along the bottom
    move over beside them, re-centring on the selected hour as they go */
@@ -1484,7 +1484,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         <div class="apHead"><span class="apIc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4.5 14.5A7.5 7.5 0 0 0 12 21a7.5 7.5 0 0 0 7.5-6.5"/></svg></span><span class="vtx"><b>Anchor alarm</b><small id="ancSub"></small></span><button type="button" class="apX" id="ancX" aria-label="Close the anchor alarm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
         <div class="apRead" aria-live="polite"><div class="wst ancSt"><span>Status</span><b id="ancSt">–</b></div><div class="wst"><span>From anchor</span><b id="ancD">–</b></div><div class="wst"><span id="ancLimL">Limit</span><b id="ancLim">–</b></div><div class="wst apG"><span>GPS</span><b id="ancG">–</b></div></div>
         <p class="apTip" id="ancTip"></p>
-        <div class="apBtns"><button type="button" class="pill" id="ancEdit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button><span class="apSp"></span><button type="button" class="pill" id="ancCancel">Cancel</button><button type="button" class="pill" id="ancLift"><span id="ancLiftT">Lift anchor</span></button><button type="button" class="pill apGo" id="ancSet">Set alarm</button></div>
+        <div class="apBtns"><button type="button" class="pill" id="ancEdit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button><span class="apSp"></span><button type="button" class="pill" id="ancCancel">Cancel</button><button type="button" class="pill" id="ancLift"><span id="ancLiftT">Disarm</span></button><button type="button" class="pill apGo" id="ancSet">Set alarm</button></div>
       </div>
     </div>
   </div>
@@ -1634,7 +1634,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.149.3', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.149.4', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5533,7 +5533,7 @@ function ancUI() {
   const lifting = Date.now() - ANC.lift < 3000;
   $('ancCancel').hidden = !ed; $('ancSet').hidden = !ed; $('ancSet').textContent = armed ? 'Save' : 'Set alarm';
   $('ancEdit').hidden = ed || !armed; $('ancLift').hidden = ed || !armed;
-  $('ancLiftT').textContent = lifting ? 'Tap again to lift' : 'Lift anchor'; $('ancLift').classList.toggle('warn', lifting);
+  $('ancLiftT').textContent = lifting ? 'Tap again to disarm' : 'Disarm'; $('ancLift').classList.toggle('warn', lifting);
   $('ancG').innerHTML = f ? `±${Math.round(f.acc)}<small>m</small>` : '–';
   const st = $('ancSt').parentElement; st.classList.remove('ok', 'bad', 'idle');
   const [d, b] = g && f ? ancM([g.lon, g.lat], [f.lon, f.lat]) : [null, null], lim = g ? (b != null ? ancLim(g, b) : g.ro) : null;
