@@ -1,0 +1,39 @@
+name: Worldwide tides (EOT20 tiles)
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: inspect (print what's in the files) or build (make the tiles and commit them)
+        default: inspect
+permissions:
+  contents: write
+concurrency: { group: tides-world, cancel-in-progress: false }
+jobs:
+  tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Get EOT20 (DGFI-TUM, CC BY 4.0) from SEANOE
+        run: |
+          pip install -q netCDF4 numpy
+          mkdir -p /tmp/eot && cd /tmp/eot
+          curl -sSL --retry 3 -o eot20.zip https://www.seanoe.org/data/00683/79489/data/85762.zip
+          ls -la eot20.zip
+          unzip -q eot20.zip
+          find . -name '*.nc' | head -60
+      - name: Inspect
+        if: inputs.action == 'inspect'
+        run: python3 tools/eot20_tiles.py --inspect /tmp/eot
+      - name: Build tiles
+        if: inputs.action == 'build'
+        run: python3 tools/eot20_tiles.py /tmp/eot sea-app-data/tides-world
+      - name: Commit tiles
+        if: inputs.action == 'build'
+        run: |
+          git config user.name "nornir-bot"; git config user.email "bot@getnornir.com"
+          git add sea-app-data/tides-world
+          git commit -qm "Worldwide tide tiles from EOT20" || echo "nothing to commit"
+          git pull -q --rebase && git push -q
