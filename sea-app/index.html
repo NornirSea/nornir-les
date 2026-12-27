@@ -1665,7 +1665,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.155.2', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.156.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1786,6 +1786,8 @@ async function loadWF(o, want) {
   const first = runs.reduce((b, x) => angd(want ?? 0, x.r.direction) < angd(want ?? 0, b.r.direction) ? x : b);
   await wfFetch(first);
   C = wfCases(10);
+  // (1.156.0) no wind speed set yet (first time, no forecast): a light-air model starts at the middle of its best range
+  if (KNFB) { const R = knRange(); if (R[0] !== 8 || R[1] !== 30) setKn(Math.round((R[0] + R[1]) / 2), false); }
   if (!C[S.cur]) S.cur = 'WF' + Math.round(first.r.direction);
   paths = { minor: new Path2D(), index: new Path2D() }; labels = [];
 }
@@ -4900,7 +4902,8 @@ function knDraw(v) { if (typeof KB !== 'function') return;
   knDraw(+$('ref').value); }
 function mcModeUI() { const fc = !!S.follow; for (const b of $('mcMode').children) b.setAttribute('aria-pressed', (b.dataset.m === 'fc') === fc); $('mcBody').classList.toggle('fcMode', fc); }
 for (const b of $('mcMode').children) b.onclick = () => { const fc = b.dataset.m === 'fc'; if (fc === !!S.follow) return; $('follow').checked = fc; $('follow').onchange(); };
-function setKn(v, repaint = true) { S.kn = v; store('kn', v); $('ref').value = v; $('refv').innerHTML = `${Math.round(v)}<small>kn</small>`; knDraw(v); if (repaint) { paintField(); updateReadouts(); } }
+var KNFB = store('kn') == null;                // (1.156.0) true until a wind speed has been set (by the forecast or by hand)
+function setKn(v, repaint = true, init) { if (!init) KNFB = false; S.kn = v; store('kn', v); $('ref').value = v; $('refv').innerHTML = `${Math.round(v)}<small>kn</small>`; knDraw(v); if (repaint) { paintField(); updateReadouts(); } }
 $('ref').addEventListener('input', () => { if (S.follow) followOff(); LOCALKN = null; localNote(); setKn(+$('ref').value); });
 $('follow').checked = S.follow; $('follow').onchange = () => { S.follow = S.dirFollow = $('follow').checked; store('vfollow', S.follow); fSrcUI(); obsApply(); wfShowUpd();
   if (S.follow) selectHour(Math.max(0, S.sel), false); else { LOCALKN = null; localNote(); S.mdir = +$('mdir').value; store('mdir', S.mdir); driveDir(null, null, true); } };
@@ -7062,7 +7065,7 @@ load().then(async () => {
     return `${p.name}: ${allowed(p) ? (g?.until ? 'included until ' + fmtUntil(g.until) : 'included') : g?.until ? 'access ended ' + fmtUntil(g.until) : NA.user() || PROFILE ? 'not in this plan' : 'free with an account during the beta'}`; }).join('<br>')
     + (ACC.offline ? '<br><span style="opacity:.75">Offline: using the access this device last saw.</span>' : '');
   $('fcModel').value = S.model; fcSegSync();
-  tabsInit(); setCase(S.cur, false); setKn(S.kn, false);
+  tabsInit(); setCase(S.cur, false); setKn(S.kn, false, true);
   for (const b of $('styles').children) { b.setAttribute('aria-pressed', b.dataset.s === styleName); b.onclick = () => setStyle(b.dataset.s); }
   if (!window.maplibregl) throw new Error('the map library did not load');
   if (D && !$('lColour').checked && !$('lFlow').checked && !$('lArrows').checked) windLayersOn();   // a model with every layer off would show nothing
