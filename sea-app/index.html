@@ -1666,7 +1666,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.152.0', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.152.1', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2581,7 +2581,7 @@ function wtIndex() {
 }
 const wetAt = ll => { if (!map) return false; const q = map.project(ll); return q.x >= 0 && q.y >= 0 && q.x < W && q.y < H && isWater(q.x, q.y); };
 function wtRefresh() { try {                     // a tile came in: the Sea panel takes up a tapped spot on the water, and the tap box redraws
-  if (S.pll && !S.tideAt && tasEta(S.pll[0], S.pll[1], S.t) == null && wetAt(S.pll) && wtEta(S.pll[0], S.pll[1], S.t) != null) setTideAt(S.pll);
+  if (S.pll && !S.tideAt && tideDetail(S.pll[0], S.pll[1], S.t) == null && wetAt(S.pll) && wtEta(S.pll[0], S.pll[1], S.t) != null) setTideAt(S.pll);
   updateReadouts(); if (S.pll) seaPop(); } catch (e) {} }
 function wtTile(la0, lo0) {                      // the tile, or null while it loads (then everything that shows a tide is redrawn)
   const k = la0 + '_' + lo0; if (WT.tiles[k] !== undefined) return WT.tiles[k];
@@ -2616,7 +2616,18 @@ function wtEta(lon, lat, ms) {                   // m above mean sea level, or n
     e += w / ws * v; }
   return e;
 }
-const tideEta = (lon, lat, ms) => tasEta(lon, lat, ms) ?? wtEta(lon, lat, ms);   // the Tasmanian models first, then worldwide
+// (1.152.1) tide sources, most detailed first. The worldwide model is always last: it is used only where no finer model covers.
+// A new, more detailed tide model goes ABOVE the worldwide entry here, and every tide readout picks it up.
+const TIDE_SRC = [
+  { name: 'statewide model, about 2 km', eta: (lo, la, ms) => tasEta(lo, la, ms) },
+  { name: 'worldwide model, about 14 km', eta: (lo, la, ms) => wtEta(lo, la, ms), world: true },
+];
+function tideSrc(lon, lat, ms, detailOnly) {      // the first source with a tide here: { v, src }, or null
+  for (const src of TIDE_SRC) { if (detailOnly && src.world) continue; const v = src.eta(lon, lat, ms); if (v != null) return { v, src }; }
+  return null;
+}
+const tideEta = (lon, lat, ms) => tideSrc(lon, lat, ms)?.v ?? null;
+const tideDetail = (lon, lat, ms) => tideSrc(lon, lat, ms, true)?.v ?? null;   // the finer models only
 // statewide current at a point, blended smoothly across the model's triangle that contains it (null outside the mesh)
 function tasTri(lon, lat, uvOf) {
   const g = TT.tg, gx = Math.floor((lon - g.W) / g.d), gy = Math.floor((g.N - lat) / g.d);
@@ -3809,7 +3820,7 @@ const TPI = { Current: ['var(--cur)', '<path d="M3 9h13l-3-3M21 15H8l3 3"/>'], T
 function seaPop() {                            // wind, current, tide and waves at the tapped spot; follows the time, wind speed and model
   if (!S.pll || !map) { if (WPOP.pop) { WPOP.quiet = true; WPOP.pop.remove(); WPOP.quiet = false; WPOP.pop = null; } $('probe').hidden = false; return; }
   const q = D && S.probe ? sample(S.probe[0] + .5, S.probe[1] + .5) : null, cur = q ? (q.cur ? { uv: q.cur, src: q.curSrc } : null) : currentLL(S.pll[0], S.pll[1], S.t);
-  const tE = t => tasEta(S.pll[0], S.pll[1], t) ?? (wetAt(S.pll) ? wtEta(S.pll[0], S.pll[1], t) : null);   // the worldwide tide only on the water
+  const tE = t => tideDetail(S.pll[0], S.pll[1], t) ?? (wetAt(S.pll) ? tideEta(S.pll[0], S.pll[1], t) : null);   // the worldwide tide only on the water
   const eta = tE(S.t), up = eta != null && tE(S.t + 6e5) > eta, f = fcAt(S.sel);
   const row = (k, v) => { const i = TPI[k]; return `<div class="wr">${i ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:${i[0]}">${i[1]}</svg>` : ''}${k}<span>${v}</span></div>`; };
   const dir3 = d => d3(Math.round(d)), h = FC.hours[S.sel];
@@ -4298,7 +4309,8 @@ function tidePanel() {
   $('tideH').innerHTML = `${h >= 0 ? '+' : ''}${h.toFixed(2)}<small>m</small>`;
   $('tideTrendL').textContent = h2 > h ? 'Rising' : 'Falling'; $('tideTrend').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" class="tArr"${h2 > h ? '' : ' style="transform:rotate(180deg)"'}><path d="M12 5l8 13H4z"/></svg>`;
   // (1.138.0) the line under the readouts: where the tide is for, and from which model (the statewide one away from the Storm Bay pack)
-  const ll = S.tideAt; $('tideShow').textContent = `Tide at ${ll ? `${Math.abs(ll[1]).toFixed(3)}°S ${ll[0].toFixed(3)}°E` : 'Hobart'} · ${ll || !TD ? 'statewide model, about 2 km' : 'Storm Bay model'}`;
+  const ll = S.tideAt, hit = ll && tideSrc(ll[0], ll[1], S.t);   // (1.152.1) names the model actually used; N/S and E/W for anywhere in the world
+  $('tideShow').textContent = `Tide at ${ll ? `${Math.abs(ll[1]).toFixed(3)}°${ll[1] < 0 ? 'S' : 'N'} ${Math.abs(ll[0]).toFixed(3)}°${ll[0] < 0 ? 'W' : 'E'}` : 'Hobart'} · ${hit ? hit.src.name : ll || !TD ? 'statewide model, about 2 km' : 'Storm Bay model'}`;
   const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 289, ys = [];   // 12 h either side, every 5 min (1.138.0: as the next high or low is found, so the two times agree)
   for (let i = 0; i < n; i++) ys.push(etaAt(t0 + span * i / (n - 1)));
   let ext = []; for (let i = 1; i < n - 1; i++) { if (ys[i] > ys[i-1] && ys[i] >= ys[i+1]) ext.push(['High', i]); if (ys[i] < ys[i-1] && ys[i] <= ys[i+1]) ext.push(['Low', i]); }
@@ -4555,8 +4567,8 @@ let FCT = 0, FCTIDE = true;                     // FCTIDE (1.91.4): the forecast
 function tideSpot(ll, wet) {
   if (wet === undefined && map) { const q = map.project(ll); if (q.x >= 0 && q.y >= 0 && q.x < W && q.y < H) wet = isWater(q.x, q.y); }
   if (wet === false) return false;                                   // a pin on land: no tide
-  if (wtOn() && wtEta(ll[0], ll[1], S.t) != null) return true;     // (1.152.0) worldwide tides
-  return TT ? tasEta(ll[0], ll[1], S.t) != null : ll[1] < -39 && ll[0] > 143 && ll[0] < 149.5;   // no statewide model: Tasmania
+  if (tideEta(ll[0], ll[1], S.t) != null) return true;           // (1.152.1) any tide source, finest first
+  return TT ? false : ll[1] < -39 && ll[0] > 143 && ll[0] < 149.5;   // no statewide model: Tasmania
 }
 const fcTideOK = () => !!(TD || TT || wtOn()) && (!FCP || FCTIDE);
 async function setForecastAt(ll, here, wet) {          // the forecast follows taps anywhere in the world (and the boat, see FCBOAT; here = your location on opening); null = the venue
