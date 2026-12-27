@@ -1022,6 +1022,20 @@ body:not(.labs) .rtL{display:none!important}
 #colM .hr .dy{text-transform:none;letter-spacing:0}
 #colM .fchead .lbl{text-transform:none;letter-spacing:0;font-family:var(--txt);font-weight:600}
 .wpop .wr{letter-spacing:0;font-family:var(--txt)}
+/* (1.145.0) the tap box, like the Wind panel and a size smaller */
+.tapPop .maplibregl-popup-content{background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;backdrop-filter:none}
+.tapPop .maplibregl-popup-tip{border-top-color:var(--panel)!important;border-bottom-color:var(--panel)!important}
+.tapPop.maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:var(--panel)!important}.tapPop.maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--panel)!important}
+.tapPop .maplibregl-popup-close-button{width:20px;height:20px;right:8px;top:6px;border:1px solid rgba(255,255,255,.14);border-radius:7px;font-size:15px;line-height:17px}
+.tapPop .tpH{font:500 11px var(--txt);color:var(--mute);margin:0 26px 5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:20px;margin-top:-2px}
+.tapPop .tpW{margin:0 0 5px}.tapPop .tpNo{font:500 12px var(--txt);color:var(--mute)}
+.tapPop .tpR{display:flex;align-items:flex-end;gap:11px}
+.tapPop .wst>span{font-size:11px;margin-bottom:1px}.tapPop .wst b,.tapPop .wst:first-child b{font-size:22px}.tapPop .wst b small,.tapPop .wst:first-child b small{font-size:11px}
+.tapPop .wst.d b svg{width:1.1em;height:1.1em;margin:-.15em 2px -.15em -2px}
+.tapPop .tpRows{margin-top:7px;border-top:1px solid rgba(255,255,255,.07);padding-top:3px}
+.tapPop .wr{align-items:center;gap:6px;padding:2px 0;font:500 12px var(--txt);color:var(--mute)}.tapPop .wr span{margin-left:auto}
+.tapPop .wr svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tapPop .tpB{display:flex;gap:5px;margin-top:6px}.tapPop .tpB .pill{height:22px;padding:0 7px;font-size:11px;border-radius:8px;gap:4px}.tapPop .tpB .pill svg{width:12px;height:12px}
 .wvRows div span{letter-spacing:0;font-family:var(--txt);font-weight:500;font-size:12px}
 .plSub,.plGauge .gh,.plCurve .gh,.fmMenu .fmH{letter-spacing:0;font-family:var(--txt)}
 .plTile b{letter-spacing:0;font-family:var(--txt);font-weight:500}
@@ -1566,7 +1580,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.144.3', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.145.0', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3639,7 +3653,7 @@ function popWaves(row, dir3, wet) {
   const ll = S.pll;
   if (wet === undefined) { const q = map.project(ll); if (q.x >= 0 && q.y >= 0 && q.x < W && q.y < H) wet = isWater(q.x, q.y); }
   if (wet === false) return '';
-  const fmt = (h, p, d) => `${h.toFixed(1)} m${p != null ? ` · ${Math.round(p)} s` : ''}${d != null ? ` · ${dir3(d)}° ${pt(d)}` : ''}`;
+  const fmt = (h, p, d) => `${h.toFixed(1)} m${p != null ? ` · ${Math.round(p)} s` : ''}${d != null ? ` · ${pt(d)}` : ''}`;   // (1.145.0) compass point only
   const here = FCP && Math.abs(FCP[0] - ll[0]) < 1e-7 && Math.abs(FCP[1] - ll[1]) < 1e-7, w = here && FC.hours[S.sel]?.wv;
   if (w && w.h != null) {
     let out = row('Waves', fmt(w.h, w.p, w.d));
@@ -3649,32 +3663,50 @@ function popWaves(row, dir3, wet) {
   const L = GL.waves, k = L.meta ? glStep(L, S.t) : -1, v = k >= 0 ? glAt(L, ll[0], ll[1], k, true) : null;
   return v ? row('Waves', fmt(v[0], v[2], v[1])) : '';
 }
+// (1.145.0) the tap box, restyled like the Wind panel: the time and model on top, wind / gusts / from across, then current,
+// tide and waves as rows with coloured icons, and Waypoint / Go to buttons for the tapped spot
+const TPI = { Current: ['var(--cur)', '<path d="M3 9h13l-3-3M21 15H8l3 3"/>'], Tide: ['var(--cur)', '<path d="M12 20V5M7 10l5-5 5 5M5 21h14"/>'],
+  Waves: ['var(--wave)', '<path d="M2 10c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1M2 16c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2 5-1"/>'],
+  Swell: ['var(--wave)', '<path d="M2 15c3-5 7-5 10 0s7 5 10 0"/>'] };
 function seaPop() {                            // wind, current, tide and waves at the tapped spot; follows the time, wind speed and model
   if (!S.pll || !map) { if (WPOP.pop) { WPOP.quiet = true; WPOP.pop.remove(); WPOP.quiet = false; WPOP.pop = null; } $('probe').hidden = false; return; }
   const q = D && S.probe ? sample(S.probe[0] + .5, S.probe[1] + .5) : null, cur = q ? (q.cur ? { uv: q.cur, src: q.curSrc } : null) : currentLL(S.pll[0], S.pll[1], S.t);
   const eta = tasEta(S.pll[0], S.pll[1], S.t), up = eta != null && tasEta(S.pll[0], S.pll[1], S.t + 6e5) > eta, f = fcAt(S.sel);
-  const row = (k, v) => `<div class="wr">${k}<span>${v}</span></div>`, dir3 = d => d3(Math.round(d));
-  let html = '';
-  if (q && q.kn != null) html = `<div class="wk">${q.kn.toFixed(1)}<small>kn</small></div><div class="wd">from ${dir3(q.dir)}° ${pt(q.dir)}</div>`;   // (1.124.0) no 'of inflow wind' line
-  else {   // (1.97.3) outside the wind model too (it used to say "Outside the Windfield model"): the forecast wind there
-    // the tapped spot's own wind: from the hour cards when they're for this spot (tapping moves them here); when the cards follow
-    // the boat instead, from the worldwide map wind (ECMWF) at the spot
+  const row = (k, v) => { const i = TPI[k]; return `<div class="wr">${i ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:${i[0]}">${i[1]}</svg>` : ''}${k}<span>${v}</span></div>`; };
+  const dir3 = d => d3(Math.round(d)), h = FC.hours[S.sel];
+  const stat = (w, g, d) => `<div class="tpR"><div class="wst"><span>Wind</span><b>${w != null ? Math.round(w) : '–'}<small>kn</small></b></div>`
+    + `<div class="wst g"><span>Gusts</span><b>${g != null ? Math.round(g) : '–'}</b></div>`
+    + `<div class="wst d"><span>From</span><b>${d != null ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(d + 180)}deg)"><path d="M12 3l6 16-6-4-6 4z" fill="${w != null ? css(col(w)) : 'currentColor'}"/></svg>${pt(d)}` : '–'}</b></div></div>`;
+  let top = '', src = '';
+  if (q && q.kn != null) {   // inside the wind model: its wind here; gusts by the forecast's gust ratio for the hour
+    const gr = f && f.w > 0 && f.g != null ? Math.max(1, f.g / f.w) : null;
+    top = stat(q.kn, gr ? q.kn * gr : null, q.dir); src = D.wf ? D.wf.name : 'Hobart reach';
+  } else {   // (1.97.3) outside the wind model: the forecast wind there (the hour cards' when they're for this spot, else the map's ECMWF)
     const m = FCBOAT && fwAt(S.pll[0], S.pll[1]), w = m ? { w: Math.hypot(m[0], m[1]) * 1.944, d: (Math.atan2(-m[0], -m[1]) * 180 / Math.PI + 360) % 360, g: m[2] * 1.944 } : f;
-    if (w && w.w != null) html = `<div class="wk">${Math.round(w.w)}<small>kn</small></div><div class="wd">from ${dir3(w.d)}° ${pt(w.d)}</div>`
-      + (w.g != null ? row('Gusts', `${Math.round(w.g)} kn`) : '') + row('Forecast', m ? 'ECMWF (map)' : fmName(S.model));
+    if (w && w.w != null) { top = stat(w.w, w.g, w.d); src = m ? 'ECMWF (map)' : fmName(S.model); }
   }
+  let rows = '';
   if (cur) { const kt = Math.hypot(...cur.uv) * 1.944, set = (Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360;
-    html += row('Current', `${kt.toFixed(2)} kn to ${dir3(set)}°`); }
-  if (eta != null) html += row('Tide', `${eta >= 0 ? '+' : ''}${eta.toFixed(2)} m ${up ? '▲' : '▼'}`);
-  if (featOk('waves')) html += popWaves(row, dir3, q ? q.water : undefined);
-  if (D && q && q.kn != null) html += row('Model', D.wf ? D.wf.name : 'Hobart reach');   // (1.124.0) just the model's name   // only inside the model
-  if (!html) html = '<div class="wd" style="margin:0">No wind or current data here</div>';
-  { const wc = wPop();                         // (1.123.0) a Bureau warning for this spot: a tag at the right of the direction line
-    if (wc) html = /<div class="wd">/.test(html) ? html.replace(/<div class="wd">(.*?)<\/div>/, (m, t) => `<div class="wd"><span>${t}</span>${wc}</div>`) : wc + html; }
+    rows += row('Current', `${kt.toFixed(1)} kn to ${pt(set)}`); }
+  if (eta != null) rows += row('Tide', `${eta >= 0 ? '+' : ''}${eta.toFixed(2)} m ${up ? 'rising' : 'falling'}`);
+  if (featOk('waves')) rows += popWaves(row, dir3, q ? q.water : undefined);
+  const wc = wPop();                           // (1.123.0) a Bureau warning for this spot: a tag above the readings
+  const isPin = WPT && WPT.go === 'pin' && WPT.pin && WPT.pin.lon === +S.pll[0].toFixed(6) && WPT.pin.lat === +S.pll[1].toFixed(6);
+  let html = `<div class="tpH">${h ? `${fmtD(h.ms)} ${fmtH(h.ms)}` : 'Here'}${src ? ` · ${esc(src)}` : ''}</div>` + (wc ? `<div class="tpW">${wc}</div>` : '')
+    + (top || (rows ? '' : '<div class="tpNo">No wind or current data here</div>')) + (rows ? `<div class="tpRows">${rows}</div>` : '')
+    + (WPT ? `<div class="tpB"><button class="pill" type="button" data-a="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5M18 15v6M15 18h6"/></svg>Waypoint</button>`
+      + `<button class="pill" type="button" data-a="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>${isPin ? 'Stop' : 'Go to'}</button></div>` : '');
   if (!WPOP.pop) {
-    WPOP.pop = new maplibregl.Popup({ className: 'wpop', maxWidth: '250px', focusAfterOpen: false, offset: 8, closeOnClick: false });   // a tap elsewhere moves the box there; its × closes it
+    WPOP.pop = new maplibregl.Popup({ className: 'wpop tapPop', maxWidth: '214px', focusAfterOpen: false, offset: 8, closeOnClick: false });   // a tap elsewhere moves the box there; its × closes it
     WPOP.pop.on('close', () => { if (WPOP.quiet) return; WPOP.pop = null; S.pll = null; S.probe = null; draw(); updateReadouts(); });
     WPOP.pop.setLngLat(S.pll).setHTML(html).addTo(map);
+    WPOP.pop.getElement().addEventListener('click', e => {   // the buttons are redrawn as the time moves, so one listener on the box
+      const a = e.target.closest('[data-a]')?.dataset.a; if (!a || !S.pll) return;
+      const ll = [+S.pll[0].toFixed(6), +S.pll[1].toFixed(6)], pin = WPT.go === 'pin' && WPT.pin && WPT.pin.lon === ll[0] && WPT.pin.lat === ll[1];
+      WPOP.pop.remove();
+      if (a === 'add') { if (pin) wpStop(true); wpEdit(null, ll); }
+      else pin ? wpStop() : wpGoto({ id: 'pin', name: 'Dropped pin', note: '', lon: ll[0], lat: ll[1], color: 'o' });
+    });
   } else WPOP.pop.setLngLat(S.pll).setHTML(html);
   $('probe').hidden = true;                    // the pop-up shows it
 }
