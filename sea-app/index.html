@@ -1042,6 +1042,7 @@ body:not(.labs) .rtL{display:none!important}
 .tmPill select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .seaNow.back{color:var(--ink)}.wst>span{white-space:nowrap}@container (max-width:290px){.seaNow .snH{display:none}}.tArr{width:22px!important;height:22px!important;margin:0!important;fill:var(--ink)}#cuHere[hidden],#wvLock[hidden],#cuLock[hidden]{display:none}#cuLock,#wvLock{margin:8px 0 0}
 .wst.d b svg{width:20px;height:20px;flex:none;align-self:center;margin-right:4px}
+#pWind .wst.d b svg{width:1.3em;height:1.3em;margin:-.2em 1px -.2em -3px}   /* (1.144.3) the arrow as tall as the direction letters (follows the text size) */
 #pWind .wfWhen,#pTide .wfWhen{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
 .pill{position:relative;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:none;
   color:var(--mute);font:600 12px var(--txt);letter-spacing:0;white-space:nowrap;cursor:pointer;text-transform:none}
@@ -1565,7 +1566,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.144.2', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.144.3', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
