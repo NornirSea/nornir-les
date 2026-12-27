@@ -16,20 +16,28 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - name: Cached EOT20 download
+        id: cache
+        uses: actions/cache@v4
+        with: { path: /tmp/eot/eot20.zip, key: eot20-zip-v1 }
       - name: Get EOT20 (DGFI-TUM, CC BY 4.0) from SEANOE
         run: |
           pip install -q netCDF4 numpy
           mkdir -p /tmp/eot && cd /tmp/eot
-          curl -4 -sSL --retry 2 --connect-timeout 60 -o eot20.zip https://www.seanoe.org/data/00683/79489/data/85762.zip || curl -6 -sSL --connect-timeout 60 -o eot20.zip https://www.seanoe.org/data/00683/79489/data/85762.zip
+          if [ ! -s eot20.zip ]; then
+            curl -4 -sSL --retry 2 --connect-timeout 60 -o eot20.zip https://www.seanoe.org/data/00683/79489/data/85762.zip || curl -6 -sSL --connect-timeout 60 -o eot20.zip https://www.seanoe.org/data/00683/79489/data/85762.zip
+          fi
           ls -la eot20.zip
-          unzip -q eot20.zip
-          find . -name '*.nc' | head -60
+          unzip -l eot20.zip | head -40
+          unzip -q -o eot20.zip -d x
+          for z in $(find x -name '*.zip'); do echo "inner $z"; unzip -q -o "$z" -d "${z%.zip}"; done
+          find x -name '*.nc' | head -60
       - name: Inspect
         if: inputs.action == 'inspect'
-        run: python3 tools/eot20_tiles.py --inspect /tmp/eot
+        run: python3 tools/eot20_tiles.py --inspect /tmp/eot/x
       - name: Build tiles
         if: inputs.action == 'build'
-        run: python3 tools/eot20_tiles.py /tmp/eot sea-app/tides
+        run: python3 tools/eot20_tiles.py /tmp/eot/x sea-app/tides
       - name: Commit tiles
         if: inputs.action == 'build'
         run: |
