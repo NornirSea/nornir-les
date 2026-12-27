@@ -1484,7 +1484,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         <div class="apHead"><span class="apIc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4.5 14.5A7.5 7.5 0 0 0 12 21a7.5 7.5 0 0 0 7.5-6.5"/></svg></span><span class="vtx"><b>Anchor alarm</b><small id="ancSub"></small></span><button type="button" class="apX" id="ancX" aria-label="Close the anchor alarm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
         <div class="apRead" aria-live="polite"><div class="wst ancSt"><span>Status</span><b id="ancSt">–</b></div><div class="wst"><span>From anchor</span><b id="ancD">–</b></div><div class="wst"><span id="ancLimL">Limit</span><b id="ancLim">–</b></div><div class="wst apG"><span>GPS</span><b id="ancG">–</b></div></div>
         <p class="apTip" id="ancTip"></p>
-        <div class="apBtns"><button type="button" class="pill" id="ancBoat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7.5 3 3 7.5z"/></svg>At the boat</button><button type="button" class="pill" id="ancEdit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button><button type="button" class="pill" id="ancHide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Hide</button><span class="apSp"></span><button type="button" class="pill" id="ancCancel">Cancel</button><button type="button" class="pill" id="ancLift"><span id="ancLiftT">Lift anchor</span></button><button type="button" class="pill apGo" id="ancSet">Set alarm</button></div>
+        <div class="apBtns"><button type="button" class="pill" id="ancEdit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button><span class="apSp"></span><button type="button" class="pill" id="ancCancel">Cancel</button><button type="button" class="pill" id="ancLift"><span id="ancLiftT">Lift anchor</span></button><button type="button" class="pill apGo" id="ancSet">Set alarm</button></div>
       </div>
     </div>
   </div>
@@ -1634,7 +1634,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.149.2', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.149.3', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5452,7 +5452,6 @@ function ancGps(on) {
   } else if (!on && ANC.watch != null) { navigator.geolocation.clearWatch(ANC.watch); ANC.watch = null; clearInterval(ANC.tick); }
   if (on) wakeOn(); else if (watch == null) wakeOff();
 }
-const ancBoat = () => { const f = ANC.fix && Date.now() - ANC.fix.t < 60e3 ? ANC.fix : watch != null && S.gps ? S.gps : null; return f ? [f.lon, f.lat] : null; };
 function ancFix() {
   const f = ANC.fix, g = ANC.g;
   if (ANC.armed && g) {
@@ -5487,10 +5486,7 @@ function ancEditEnd(keep) {                     // leave editing: keep the new s
 }
 $('ancBtn').onclick = e => { e.stopPropagation(); ancShow(true); sheet(false); logUse('anchor'); };
 $('ancX').onclick = () => ancShow(false);
-$('ancHide').onclick = () => ancShow(false);
 $('ancChip').onclick = () => { if (!ANC.watch && ANC.armed) { ancArm(); ancGps(true); } ancShow(true); };
-$('ancBoat').onclick = () => { const ll = ancBoat(); if (!ll) { toast('Waiting for GPS. Or tap the map where the anchor is.'); if (!ANC.watch) ancGps(true); return; }
-  ANC.g = ANC.g ? Object.assign(ANC.g, { lon: +ll[0].toFixed(6), lat: +ll[1].toFixed(6) }) : ancNew(ll); ancUI(); draw(); };
 $('ancEdit').onclick = () => { ANC.bak = { ...ANC.g }; ANC.edit = true; ancUI(); draw(); };
 $('ancCancel').onclick = () => { if (ANC.armed) { ancEditEnd(false); ancUI(); draw(); } else ancShow(false); };
 $('ancSet').onclick = () => {
@@ -5535,8 +5531,8 @@ function ancUI() {
   const f = ANC.fix, age = f ? (Date.now() - f.t) / 1000 : null, g = ANC.g, ed = ANC.edit, armed = ANC.armed;
   document.body.classList.toggle('ancEdit', ANC.on && ed);
   const lifting = Date.now() - ANC.lift < 3000;
-  $('ancBoat').hidden = !ed; $('ancCancel').hidden = !ed; $('ancSet').hidden = !ed; $('ancSet').textContent = armed ? 'Save' : 'Set alarm';
-  $('ancEdit').hidden = ed || !armed; $('ancHide').hidden = ed || !armed; $('ancLift').hidden = ed || !armed;
+  $('ancCancel').hidden = !ed; $('ancSet').hidden = !ed; $('ancSet').textContent = armed ? 'Save' : 'Set alarm';
+  $('ancEdit').hidden = ed || !armed; $('ancLift').hidden = ed || !armed;
   $('ancLiftT').textContent = lifting ? 'Tap again to lift' : 'Lift anchor'; $('ancLift').classList.toggle('warn', lifting);
   $('ancG').innerHTML = f ? `±${Math.round(f.acc)}<small>m</small>` : '–';
   const st = $('ancSt').parentElement; st.classList.remove('ok', 'bad', 'idle');
@@ -5547,7 +5543,7 @@ function ancUI() {
   if (!armed) { $('ancSt').textContent = g ? 'Ready' : 'Not set'; st.classList.add('idle');
     $('ancSub').textContent = g ? 'Drag the handles, then Set alarm' : 'Tap the map where the anchor is';
     $('ancTip').textContent = g ? 'Pull the inner handle in for a smaller circle on the upwind side: if the wind shifts and the anchor doesn\u2019t reset, the alarm goes. The side handles turn it.'
-      : 'Or use At the boat. Keep the app open with the screen on while the alarm is set: it can\u2019t sound if the screen locks or you switch apps.'; }
+      : 'Keep the app open with the screen on while the alarm is set: it can\u2019t sound if the screen locks or you switch apps.'; }
   else { const out = d != null && d > lim;
     $('ancSt').textContent = ANC.alarm ? 'Dragging' : out ? 'Outside' : 'Holding'; st.classList.add(ANC.alarm || out ? 'bad' : 'ok');
     $('ancSub').textContent = ed ? 'Drag the handles, then Save' : `Set at ${fmtH(g.t)} · GPS ${!ANC.watch ? 'off' : !f ? 'waiting' : age > 60 ? `no fix for ${Math.round(age / 60)} min` : 'live'}`;
