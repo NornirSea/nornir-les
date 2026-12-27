@@ -1634,7 +1634,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.149.1', APP_DATE = '27 Dec 2026';
+const APP_VERSION = '1.149.2', APP_DATE = '27 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5525,6 +5525,8 @@ function ancHit(x, y) { let best = null, bd = 26; for (const h of ancHandles()) 
   const up = e => { if (!ANC.drag || (e.pointerId != null && e.pointerId !== ANC.drag.id)) return; ANC.drag = null; ANC.dEnd = Date.now(); e.stopPropagation(); };
   M.addEventListener('pointerup', up, true); M.addEventListener('pointercancel', up, true); }
 function ancMapTap(e) {                         // editing: a tap puts the circle there (or moves it); taps never open the tap box meanwhile
+  if (ANC.armed && !ANC.on && ANC.g) {            // (1.149.2) set and hidden: a tap inside the alarm area opens its controls
+    const [d, b] = ancM([ANC.g.lon, ANC.g.lat], [e.lngLat.lng, e.lngLat.lat]); if (d <= ancLim(ANC.g, b) + 3) { ancShow(true); sheet(false); return true; } }
   if (!ANC.on || !ANC.edit) return false; if (Date.now() - ANC.dEnd < 400) return true;
   const ll = [e.lngLat.lng, e.lngLat.lat];
   ANC.g = ANC.g ? Object.assign(ANC.g, { lon: +ll[0].toFixed(6), lat: +ll[1].toFixed(6) }) : ancNew(ll); ancUI(); draw(); return true;
@@ -5571,10 +5573,13 @@ function ancDraw() {                            // the shape, the swing, the boa
     let a = Math.atan2(p.y - c.y, p.x - c.x); if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI;
     fx.save(); fx.translate((c.x + p.x) / 2, (c.y + p.y) / 2); fx.rotate(a); fx.font = '600 13px Barlow, sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'bottom';
     fx.lineWidth = 3.5; fx.strokeStyle = 'rgba(0,0,0,.7)'; fx.strokeText(txt, 0, -3); fx.fillStyle = '#fff'; fx.fillText(txt, 0, -3); fx.restore(); };
-  const dash = (p, txt) => { fx.setLineDash([5, 4]); fx.strokeStyle = 'rgba(255,255,255,.75)'; fx.lineWidth = 1.6; fx.beginPath(); fx.moveTo(c.x, c.y); fx.lineTo(p.x, p.y); fx.stroke(); fx.setLineDash([]); if (Math.hypot(p.x - c.x, p.y - c.y) > 48) tag(p, txt); };
-  const H = ed ? ancHandles() : [];
-  if (ed) { const ho = H.find(h => h.k === 'o'), hi = H.find(h => h.k === 'i'); dash(ho, `${Math.round(g.ro)} m`); if (Math.abs(g.ri - g.ro) >= .5) dash(hi, `${Math.round(g.ri)} m`); }
-  if (f) { const p = P([f.lon, f.lat]); if (bp[0] >= 3 && (ed || ANC.armed)) dash(p, `${Math.round(bp[0])} m`);
+  const dash = (p, txt) => { fx.setLineDash([5, 4]); fx.strokeStyle = 'rgba(255,255,255,.75)'; fx.lineWidth = 1.6; fx.beginPath(); fx.moveTo(c.x, c.y); fx.lineTo(p.x, p.y); fx.stroke(); fx.setLineDash([]); if (txt && Math.hypot(p.x - c.x, p.y - c.y) > 48) tag(p, txt); };
+  const HP = ancHandles(), H = ed ? HP : [];      // (1.149.2) the circle sizes stay on the map once the alarm is set
+  { const ho = HP.find(h => h.k === 'o'), hi = HP.find(h => h.k === 'i'); dash(ho, `${Math.round(g.ro)} m`); if (Math.abs(g.ri - g.ro) >= .5) dash(hi, `${Math.round(g.ri)} m`); }
+  if (f) { const p = P([f.lon, f.lat]);
+    if (bp[0] >= 3 && (ed || ANC.armed)) { dash(p, '');                  // the boat's own distance sits beside the boat, clear of the circle labels
+      fx.font = '700 14px Barlow, sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; const tx = `${Math.round(bp[0])} m`, lx = p.x + 12, ly = p.y - 14;
+      fx.lineWidth = 3.5; fx.strokeStyle = 'rgba(0,0,0,.75)'; fx.strokeText(tx, lx, ly); fx.fillStyle = bad ? '#ff8a7a' : '#fff'; fx.fillText(tx, lx, ly); }
     if (watch == null) { fx.beginPath(); fx.arc(p.x, p.y, 6.5, 0, 2 * Math.PI); fx.fillStyle = bad ? '#ff4d3d' : '#ff6a1a'; fx.fill(); fx.strokeStyle = '#fff'; fx.lineWidth = 2; fx.stroke(); } }
   fx.beginPath(); fx.arc(c.x, c.y, 15, 0, 2 * Math.PI); fx.fillStyle = '#fff'; fx.shadowColor = 'rgba(0,0,0,.45)'; fx.shadowBlur = 6; fx.fill(); fx.shadowBlur = 0;   // the anchor
   fx.strokeStyle = ed ? '#ff6a1a' : '#0b0f13'; fx.lineWidth = 1.8; fx.lineCap = 'round'; fx.translate(c.x, c.y); fx.scale(.85, .85);
