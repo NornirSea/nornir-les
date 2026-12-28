@@ -656,6 +656,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 .plPop .pw{color:var(--sig);font:600 12.5px var(--num);margin-top:6px}
 .plPop .pb{display:flex;gap:6px;margin-top:9px}.plPop .pb button{flex:1;min-height:34px;font-size:13.5px;padding:0 8px;white-space:nowrap}
 .plReg{font:600 12px var(--num);letter-spacing:.06em;color:var(--mute);margin:12px 0 4px}
+.plSt{font:700 14px var(--txt);color:var(--txt);margin:18px 2px 0;padding-top:8px;border-top:1px solid var(--line)}   /* (1.163.0) the state, above its areas */
+.plSt:first-of-type{border-top:0;padding-top:0}
 .plItem{border-top:1px solid var(--line)}
 .plItem>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;padding:4px 2px}
 .plItem>summary::-webkit-details-marker{display:none}
@@ -1461,7 +1463,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
       </section>
       <section class="card tp" id="pPlaces">
         <div id="plList"></div>
-        <details class="info" id="plFoot"><summary>About places</summary><p class="note">Mooring details are from Marine and Safety Tasmania (MAST). Notes come from other sailors and are not checked by Nornir or MAST: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p></details>
+        <details class="info" id="plFoot"><summary>About places</summary><p class="note">Moorings and barways come from each state's maritime agency (Marine and Safety Tasmania, Transport for NSW); clubs from their own websites or OpenStreetMap. Notes come from other sailors and are not checked by Nornir or those agencies: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p></details>
       </section>
       <section class="card tp" id="pSaved">
         <div class="lbl">Saved</div>
@@ -1683,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.162.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.163.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6118,7 +6120,9 @@ const CLUBS = [
 // mouths are left out (not boating entrances). note: Nornir's own general note (what makes the bar dangerous, no steering);
 // mast: MAST's advice in our words, with at most one short exact quote (q) and links (src). warn: a wind MAST itself warns
 // about, checked against the forecast. tmr: Tas Maritime Radio covers this coast (MAST's VHF network page).
-const BAR_SRC = { barways: ['MAST: Crossing barways', 'https://mast.tas.gov.au/recreational-boating/vessel-handling-operation/crossing-barways/'],
+const BAR_SRC = { nswbars: ['Transport for NSW: Navigating coastal bars', 'https://www.nsw.gov.au/driving-boating-and-transport/boating-and-marine/using-waterways-boating-and-transport-information/waterways-and-designated-areas/navigate-coastal-bars-locations-webcams-boating-safety-advice'],
+  nswdata: ['Transport for NSW open data: coastal bars', 'https://opendata.transport.nsw.gov.au/dataset/maritime-coastal-bar'],
+  barways: ['MAST: Crossing barways', 'https://mast.tas.gov.au/recreational-boating/vessel-handling-operation/crossing-barways/'],
   handbook: ['MAST: Tasmanian Safe Boating Handbook (2024)', 'https://media.mast.tas.gov.au/uploads/2024/06/240234-MAST-Safe-Boating-Handbook.pdf'],
   cruising: ['MAST: Cruising Tasmania', 'https://mast.tas.gov.au/safe-navigation/cruising-tasmania'],
   georges: ['MAST: Georges Bay boating map (2013)', 'https://mast.tas.gov.au/wp-content/uploads/2014/07/Georges-Bay-2013-Version-Latest.pdf'],
@@ -6213,7 +6217,298 @@ const BARS = [
     q: 'Crossing the bar unadvisable in NE conditions', qSrc: 'south',
     src: ['south', 'barways'], warn: { dir: 'north-easterly', from: [11, 79], why: 'MAST: crossing the bar unadvisable in NE conditions' } }],
 ].map(([name, region, ll, x]) => ({ id: 'bar:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'bar', name, region, ll, ...x }));
-const PLACES = [...MOOR, ...CLUBS, ...BARS];
+// (1.163.0) Places beyond Tasmania: NSW courtesy moorings and coastal bars (Transport for NSW open data, CC BY 4.0, read
+// December 2026) and clubs in Victoria, NSW and Queensland. Every place has a state (st); Tasmania's are filled in below.
+const MOOR_NSW = [   // name, region, centroid [lon, lat], buoys [[lon, lat]], first buoy's TfNSW id (the place id), { sail2: buoys for sailing boats for 2 hours only, len: max length m }
+  ['Terranora Inlet (Tweed)', 'Far North Coast', [153.54714, -28.18633], [[153.55139, -28.18615], [153.55122, -28.18652], [153.54218, -28.18572], [153.54376, -28.18695]], 'NTR200'],
+  ['Richmond River (Ballina)', 'Far North Coast', [153.54708, -28.87054], [[153.5467, -28.87057], [153.54746, -28.8705]], 'NRR200'],
+  ['Coffs Harbour', 'Mid North Coast', [153.14316, -30.30595], [[153.14291, -30.30553], [153.14301, -30.30665], [153.14356, -30.30568]], 'NCH019'],
+  ['Nambucca Heads', 'Mid North Coast', [153.0035, -30.64672], [[153.0035, -30.64672]], 'NNR051'],
+  ['Macksville (Nambucca River)', 'Mid North Coast', [152.9217, -30.70625], [[152.9217, -30.70625]], 'NNR052'],
+  ['Macleay River', 'Mid North Coast', [153.0152, -30.89758], [[153.01529, -30.89737], [153.01512, -30.8978]], 'NMC201'],
+  ['Port Macquarie (Hastings River)', 'Mid North Coast', [152.90758, -31.42563], [[152.90795, -31.42591], [152.90757, -31.42567], [152.90722, -31.42532]], 'NHS116'],
+  ['Laurieton (Camden Haven)', 'Mid North Coast', [152.80183, -31.65038], [[152.80182, -31.65059], [152.80185, -31.65017]], 'NCM069'],
+  ['Tuncurry (John Wright Park)', 'Mid North Coast', [152.50636, -32.17884], [[152.50631, -32.17863], [152.5064, -32.17905]], 'NWS182'],
+  ['Wallis Lake (Pacific Palms)', 'Mid North Coast', [152.52526, -32.33054], [[152.5263, -32.33016], [152.52511, -32.33056], [152.52437, -32.33091]], 'NWS184'],
+  ['Kataway Bay', 'Myall Lakes', [152.41701, -32.44422], [[152.41719, -32.44384], [152.417, -32.44449], [152.41664, -32.4451], [152.4172, -32.44344]], 'NML481'],
+  ['Long Point Bay', 'Myall Lakes', [152.38732, -32.44498], [[152.38677, -32.44494], [152.38855, -32.44497], [152.38729, -32.44495], [152.38792, -32.44494], [152.38609, -32.4451]], 'NML475'],
+  ['Violet Hill Passage', 'Myall Lakes', [152.33008, -32.47133], [[152.32904, -32.47114], [152.32954, -32.4713], [152.33004, -32.47099], [152.3306, -32.4713], [152.331, -32.47169], [152.33029, -32.47155]], 'NML469'],
+  ['Professors Cove', 'Myall Lakes', [152.29125, -32.4794], [[152.29092, -32.47902], [152.29124, -32.47922], [152.2916, -32.4794], [152.29154, -32.47974], [152.29094, -32.4796]], 'NML464'],
+  ['Nosworthys', 'Myall Lakes', [152.28269, -32.48256], [[152.28259, -32.48234], [152.28279, -32.48277]], 'NML492'],
+  ['Bombah Point', 'Myall Lakes', [152.30171, -32.50527], [[152.30092, -32.50555], [152.30189, -32.50532], [152.30232, -32.50494]], 'NML468'],
+  ['Nerong', 'Myall Lakes', [152.21619, -32.51334], [[152.21619, -32.51334]], 'NML463'],
+  ['Broughton Island', 'Port Stephens', [152.31362, -32.61277], [[152.31362, -32.61277]], 'NPS160'],
+  ['Karuah', 'Port Stephens', [151.9683, -32.65604], [[151.9683, -32.65604]], 'NPS192'],
+  ['Tea Gardens', 'Port Stephens', [152.1673, -32.66861], [[152.1673, -32.66861]], 'NMR281'],
+  ['Barnes Rock', 'Port Stephens', [152.15382, -32.68184], [[152.15382, -32.68184]], 'NPS182'],
+  ['Fame Cove', 'Port Stephens', [152.06288, -32.68441], [[152.06229, -32.68487], [152.06365, -32.6851], [152.06467, -32.68462], [152.06247, -32.68407], [152.06134, -32.68339]], 'NPS183'],
+  ['Nelson Bay (off the marina)', 'Port Stephens', [152.14938, -32.71617], [[152.14984, -32.71567], [152.14942, -32.71615], [152.14887, -32.7167]], 'NPS203'],
+  ['Shoal Bay', 'Port Stephens', [152.17584, -32.71751], [[152.17187, -32.71801], [152.1726, -32.71742], [152.17569, -32.71903], [152.17812, -32.71764], [152.1809, -32.71546]], 'NPS188'],
+  ['Dutchmans Bay', 'Port Stephens', [152.13232, -32.71832], [[152.13232, -32.71832]], 'NPS018'],
+  ['Salamander Bay', 'Port Stephens', [152.09982, -32.72315], [[152.09982, -32.72315]], 'NPS039'],
+  ['Stockton', 'Newcastle and Lake Macquarie', [151.78689, -32.89542], [[151.78667, -32.89515], [151.78692, -32.89615], [151.78677, -32.8948], [151.7872, -32.89559]], 'NHR150'],
+  ['Bolton Point', 'Newcastle and Lake Macquarie', [151.6169, -32.98962], [[151.6169, -32.98962]], 'NLM354'],
+  ['Croudace Bay', 'Newcastle and Lake Macquarie', [151.63953, -33.00254], [[151.6396, -33.00275], [151.63947, -33.00233]], 'NLM251'],
+  ['Green Point', 'Newcastle and Lake Macquarie', [151.63072, -33.02327], [[151.6306, -33.023], [151.63085, -33.02354]], 'NLM189'],
+  ['Rathmines (Styles Point)', 'Newcastle and Lake Macquarie', [151.59141, -33.035], [[151.58884, -33.03328], [151.59347, -33.0367], [151.59368, -33.03613], [151.58929, -33.03332], [151.58965, -33.0335], [151.59351, -33.03704]], 'NLM190'],
+  ['Wangi Wangi Bay', 'Newcastle and Lake Macquarie', [151.58727, -33.06768], [[151.58707, -33.06781], [151.58747, -33.06754]], 'NLM191'],
+  ['Swansea Channel', 'Newcastle and Lake Macquarie', [151.64151, -33.08544], [[151.64346, -33.08583], [151.64283, -33.08631], [151.64319, -33.08597], [151.63879, -33.08467], [151.63928, -33.08443]], 'NLM161'],
+  ['Pulbah Island', 'Newcastle and Lake Macquarie', [151.59132, -33.09505], [[151.58719, -33.09494], [151.59411, -33.09539], [151.59487, -33.0954], [151.58687, -33.09454], [151.59354, -33.095]], 'NLM192'],
+  ['Point Wolstoncroft', 'Newcastle and Lake Macquarie', [151.58198, -33.10924], [[151.58216, -33.1097], [151.58175, -33.10877], [151.58203, -33.10924]], 'NLM360'],
+  ['Murrays Beach', 'Newcastle and Lake Macquarie', [151.61219, -33.11481], [[151.61207, -33.11529], [151.6123, -33.11433]], 'NLM223'],
+  ['Wyee Bay', 'Newcastle and Lake Macquarie', [151.52389, -33.12749], [[151.52389, -33.12749]], 'NLM351'],
+  ['Crangan Bay', 'Newcastle and Lake Macquarie', [151.5988, -33.14567], [[151.59173, -33.14342], [151.60259, -33.14691], [151.60207, -33.14669]], 'NLM246'],
+  ['Chain Valley Bay', 'Newcastle and Lake Macquarie', [151.5649, -33.17237], [[151.5649, -33.17237]], 'NLM352'],
+  ['Wisemans Ferry', 'Hawkesbury River', [150.99063, -33.38296], [[150.99041, -33.3825], [150.99086, -33.38342]], 'CHR833'],
+  ['Del Rio (Wisemans Ferry)', 'Hawkesbury River', [150.96414, -33.41262], [[150.96414, -33.41262]], 'CHR835'],
+  ['Gosford', 'Brisbane Water', [151.34, -33.43619], [[151.33973, -33.43741], [151.34031, -33.43565], [151.33997, -33.43551]], 'CBW274'],
+  ['Colo River junction', 'Hawkesbury River', [150.88483, -33.43738], [[150.8851, -33.43735], [150.88456, -33.43741]], 'CHR963'],
+  ['Saratoga', 'Brisbane Water', [151.35034, -33.4785], [[151.35906, -33.48687], [151.34161, -33.47013]], 'CBW275'],
+  ['Ettalong', 'Brisbane Water', [151.33818, -33.51595], [[151.33818, -33.51595]], 'CBW286'],
+  ['Hardys Bay', 'Brisbane Water', [151.35093, -33.51828], [[151.35669, -33.51965], [151.35727, -33.51937], [151.33882, -33.51583]], 'CBW276'],
+  ['Gunyah Beach', 'Broken Bay and Pittwater', [151.24134, -33.57079], [[151.24134, -33.57079]], 'CHR404'],
+  ['Joe Crafts Bay (Berowra Creek)', 'Hawkesbury River', [151.13621, -33.58074], [[151.13594, -33.57968], [151.13649, -33.58179]], 'CBC733'],
+  ['Neverfail Bay (Berowra Creek)', 'Hawkesbury River', [151.13467, -33.58277], [[151.13467, -33.58277]], 'CBC739'],
+  ['Deep Bay (Berowra Creek)', 'Hawkesbury River', [151.12539, -33.58661], [[151.12552, -33.58623], [151.12509, -33.5865], [151.12526, -33.58686], [151.1257, -33.58684]], 'CBC735'],
+  ['Fishermans Beach (Cowan Creek)', 'Broken Bay and Pittwater', [151.23416, -33.59058], [[151.2343, -33.59041], [151.23402, -33.59075]], 'CCC632'],
+  ['America Bay', 'Broken Bay and Pittwater', [151.25357, -33.59707], [[151.25662, -33.59465], [151.25745, -33.59527], [151.25022, -33.59945], [151.24999, -33.5989]], 'CCC625'],
+  ['Currawong', 'Broken Bay and Pittwater', [151.29764, -33.60026], [[151.29761, -33.60024], [151.29794, -33.59983], [151.29736, -33.60071]], 'CPT064'],
+  ['Refuge Bay', 'Broken Bay and Pittwater', [151.24896, -33.6005], [[151.24886, -33.60029], [151.24907, -33.60072]], 'CCC623'],
+  ['Windsor', 'Hawkesbury River', [150.82247, -33.60299], [[150.82124, -33.60342], [150.82371, -33.60255]], 'CHR925'],
+  ['Morning Bay', 'Broken Bay and Pittwater', [151.28947, -33.62718], [[151.28923, -33.62723], [151.2897, -33.62713]], 'CPT062'],
+  ['Bantry Bay', 'Sydney Harbour', [151.23126, -33.77719], [[151.23131, -33.77919], [151.23144, -33.77852], [151.23149, -33.778], [151.23157, -33.77749], [151.23142, -33.77685], [151.23117, -33.77637], [151.23099, -33.77582], [151.23072, -33.77529]], 'CMH073'],
+  ['Sugarloaf Bay', 'Sydney Harbour', [151.22379, -33.79477], [[151.22341, -33.79415], [151.22376, -33.79447], [151.22411, -33.79495], [151.22389, -33.7955]], 'CMH082'],
+  ['Manly Cove', 'Sydney Harbour', [151.28227, -33.79989], [[151.28296, -33.80005], [151.28256, -33.79992], [151.28225, -33.79987], [151.28194, -33.79985], [151.28163, -33.79975]], 'CMH101'],
+  ['Fisher Bay', 'Sydney Harbour', [151.24803, -33.80205], [[151.24779, -33.80206], [151.24827, -33.80205]], 'CMH088', {'sail2': 2}],
+  ['Pearl Bay', 'Sydney Harbour', [151.24282, -33.80556], [[151.24269, -33.80545], [151.24294, -33.80567]], 'CMH087', {'sail2': 2}],
+  ['Chinamans Beach', 'Sydney Harbour', [151.24862, -33.80983], [[151.24822, -33.81061], [151.24861, -33.80979], [151.24885, -33.80908], [151.24882, -33.80958], [151.24862, -33.8101]], 'CMH098'],
+  ['Quarantine Beach', 'Sydney Harbour', [151.28628, -33.81397], [[151.2862, -33.81456], [151.28633, -33.81393], [151.28632, -33.81342]], 'CMH106'],
+  ['Hunter Bay', 'Sydney Harbour', [151.25376, -33.82438], [[151.25445, -33.82412], [151.25368, -33.82437], [151.25316, -33.82466]], 'CMH110'],
+  ['Camp Cove', 'Sydney Harbour', [151.27719, -33.83937], [[151.27719, -33.83937]], 'CMH115'],
+  ['Chowder Bay', 'Sydney Harbour', [151.25434, -33.84132], [[151.25434, -33.84132]], 'CMH126'],
+  ['Watsons Bay', 'Sydney Harbour', [151.27758, -33.84327], [[151.27758, -33.84327]], 'CMH116'],
+  ['Taylors Bay', 'Sydney Harbour', [151.24744, -33.84502], [[151.24744, -33.84502]], 'CMH125'],
+  ['Cabarita', 'Sydney Harbour', [151.11991, -33.84611], [[151.11999, -33.84592], [151.11982, -33.84629]], 'CPR829'],
+  ['Vaucluse Bay', 'Sydney Harbour', [151.2717, -33.84753], [[151.2717, -33.84753]], 'CMH117'],
+  ['Athol Bay', 'Sydney Harbour', [151.24327, -33.84789], [[151.24333, -33.84787], [151.24349, -33.84833], [151.2438, -33.84889], [151.24306, -33.84742], [151.24267, -33.84695]], 'CPJ431'],
+  ['McMahons Point', 'Sydney Harbour', [151.20204, -33.8488], [[151.20204, -33.8488]], 'CPJ436'],
+  ['Shark Bay', 'Sydney Harbour', [151.26542, -33.84994], [[151.26542, -33.84994]], 'CMH118'],
+  ['Hermit Bay', 'Sydney Harbour', [151.26616, -33.85676], [[151.26601, -33.85657], [151.26631, -33.85695]], 'CMH119'],
+  ['Rose Bay', 'Sydney Harbour', [151.26659, -33.86434], [[151.26714, -33.86334], [151.26676, -33.86417], [151.26626, -33.86464], [151.26622, -33.86522]], 'CMH121'],
+  ['Alfords Point', 'Botany Bay and Georges River', [151.03364, -33.97558], [[151.03411, -33.97558], [151.03317, -33.97559]], 'CGR278'],
+  ['Aurora Beach', 'Botany Bay and Georges River', [151.00955, -33.98235], [[151.00918, -33.98238], [151.00992, -33.98233]], 'CUG241'],
+  ['Frenchmans Bay', 'Botany Bay and Georges River', [151.23038, -33.98623], [[151.23084, -33.98694], [151.22992, -33.98553]], 'CBB224'],
+  ['Lugarno (Moon Point)', 'Botany Bay and Georges River', [151.0347, -33.98869], [[151.03523, -33.9892], [151.03497, -33.98885], [151.03453, -33.98852], [151.0357, -33.98958], [151.03408, -33.98813], [151.0337, -33.98788]], 'CGR184'],
+  ['Sans Souci (by the sailing club)', 'Botany Bay and Georges River', [151.14163, -34.00031], [[151.14163, -34.00031]], 'CBB212'],
+  ['Towra Point', 'Botany Bay and Georges River', [151.15955, -34.0025], [[151.1593, -34.0029], [151.15971, -34.00267], [151.15987, -34.00241], [151.15931, -34.00239], [151.15955, -34.00211]], 'CBB218'],
+  ['Kurnell', 'Botany Bay and Georges River', [151.21328, -34.00394], [[151.21328, -34.00394]], 'CBB223'],
+  ['Dark Bay and Deer Park', 'Port Hacking', [151.09887, -34.06194], [[151.1004, -34.06471], [151.09937, -34.06254], [151.09789, -34.06046], [151.1003, -34.06432], [151.09763, -34.06003], [151.099, -34.06192], [151.09749, -34.05957]], 'CPH105'],
+  ['Gunnamatta Bay', 'Port Hacking', [151.14303, -34.06758], [[151.14303, -34.06758]], 'CPH126'],
+  ['Carruthers Bay', 'Port Hacking', [151.10238, -34.06823], [[151.10233, -34.06798], [151.10271, -34.06826], [151.10211, -34.06844]], 'CPH102'],
+  ['Gogerleys Point', 'Port Hacking', [151.1044, -34.07443], [[151.10393, -34.07441], [151.10478, -34.07398], [151.10431, -34.07499], [151.10456, -34.07434]], 'CPH082'],
+  ['Jibbon Beach', 'Port Hacking', [151.16476, -34.08004], [[151.16461, -34.07984], [151.16492, -34.08025]], 'CPH080'],
+  ['Bundeena', 'Port Hacking', [151.15317, -34.08154], [[151.15317, -34.08154]], 'CPH131'],
+  ['Wollongong Harbour', 'South Coast', [150.90528, -34.42091], [[150.90528, -34.42091]], 'SWO006'],
+  ['Beauty Cove', 'South Coast', [150.89577, -34.59369], [[150.89577, -34.59369]], 'SSH006'],
+  ['The Farm (Killalea)', 'South Coast', [150.87257, -34.60629], [[150.87257, -34.60629]], 'SSH005'],
+  ['Greenwell Point', 'South Coast', [150.73002, -34.90072], [[150.73002, -34.90072]], 'SSR129'],
+  ['Abrahams Bosom Beach', 'South Coast', [150.82619, -35.00897], [[150.82619, -35.00897]], 'SCU008'],
+  ['Jervis Bay (Holden Street ramp)', 'South Coast', [150.67873, -35.06791], [[150.67873, -35.06791]], 'SJB033'],
+  ['Sussex Inlet entrance', 'South Coast', [150.59457, -35.1875], [[150.59457, -35.1875]], 'SSI057'],
+  ['Ulladulla Harbour', 'South Coast', [150.4772, -35.35602], [[150.4772, -35.35602]], 'SUD050', {'len': 10}],
+  ['Nelligen (Clyde River)', 'South Coast', [150.13854, -35.65673], [[150.13854, -35.65673]], 'SCY043'],
+  ['Batemans Bay (east of the bridge)', 'South Coast', [150.18013, -35.70418], [[150.18113, -35.70638], [150.18027, -35.70504], [150.17956, -35.70234], [150.17955, -35.70296]], 'SBB054'],
+  ['Maloneys Beach', 'South Coast', [150.24892, -35.71452], [[150.24892, -35.71452]], 'SBB050'],
+  ['Snapper Island', 'South Coast', [150.21079, -35.72392], [[150.21079, -35.72392]], 'SBB051'],
+  ['Narooma (Wagonga Inlet)', 'South Coast', [150.11637, -36.22219], [[150.11544, -36.22138], [150.11361, -36.21997], [150.12005, -36.22523]], 'SWR100'],
+  ['Merimbula', 'South Coast', [149.92506, -36.89822], [[149.92506, -36.89822]], 'SML100'],
+  ['Eden (Snug Cove)', 'South Coast', [149.90294, -37.0725], [[149.89931, -37.07226], [149.89871, -37.07263], [149.9044, -37.07288], [149.90491, -37.07212], [149.9049, -37.07265], [149.90542, -37.07244]], 'STB103'],
+  ['Edrom Bay (Twofold Bay)', 'South Coast', [149.92464, -37.10996], [[149.92464, -37.10996]], 'STB100']
+].map(([name, region, ll, buoys, aid, x = {}]) => ({ id: 'tfnsw:' + aid.toLowerCase(), layer: 'moor', st: 'nsw', name, region, ll, buoys, ...x }));
+const BARS_NSW = [   // the coastal bars in the Marine Safety Regulation 2016 (Transport for NSW open data): name, region, [lon, lat], { town, cam: Transport for NSW bar camera }
+  ['Tweed River', 'Far North Coast', [153.5559, -28.1692], {'town': 'Tweed Heads', 'cam': '6321b2c5-7545-49d1-83b3-a10fd2c8926b'}],
+  ['Cudgen Creek', 'Far North Coast', [153.5847, -28.2565], {'town': 'Kingscliff', 'cam': '73a52fac-d291-42be-a1f1-dd859c5dd28f'}],
+  ['Cudgera Creek', 'Far North Coast', [153.5779, -28.3597], {'town': 'Hastings Point'}],
+  ['Mooball Creek', 'Far North Coast', [153.5699, -28.3877], {'town': 'Pottsville'}],
+  ['Brunswick River', 'Far North Coast', [153.5579, -28.5378], {'town': 'Brunswick Heads', 'cam': 'db6bcca9-545e-4575-95ee-a5b1d4786f63'}],
+  ['Richmond River', 'Far North Coast', [153.5907, -28.8761], {'town': 'Ballina', 'cam': '76818de6-1bc6-44d2-943a-3a905ee9c132'}],
+  ['Evans River', 'Far North Coast', [153.4372, -29.113], {'town': 'Evans Head', 'cam': 'a7e20076-4e9e-4239-8529-ee3389a718ad'}],
+  ['Clarence River', 'Far North Coast', [153.3713, -29.4267], {'town': 'Yamba', 'cam': '26f42761-cece-45f3-94c8-5edb9508dee1'}],
+  ['Sandon River', 'Mid North Coast', [153.3319, -29.6728], {'town': 'Sandon'}],
+  ['Wooli River', 'Mid North Coast', [153.2695, -29.8871], {'town': 'Wooli'}],
+  ['Corindi River', 'Mid North Coast', [153.2319, -29.9804], {'town': 'Red Rock'}],
+  ['Moonee Creek', 'Mid North Coast', [153.1611, -30.212], {'town': 'Moonee Beach'}],
+  ['Boambee Creek', 'Mid North Coast', [153.106, -30.3546], {'town': 'Toormina'}],
+  ['Bonville Creek', 'Mid North Coast', [153.1004, -30.3759], {'town': 'Sawtell'}],
+  ['Bellinger River', 'Mid North Coast', [153.031, -30.5013], {'town': 'Urunga'}],
+  ['Nambucca River', 'Mid North Coast', [153.0099, -30.6489], {'town': 'Nambucca Heads', 'cam': '1dbb0315-6607-4e07-9aed-00a6bd269915'}],
+  ['Macleay River', 'Mid North Coast', [153.0255, -30.8736], {'town': 'South West Rocks', 'cam': 'ea2bf350-48d7-4017-b8d9-29a24da1785f'}],
+  ['South West Rocks Creek', 'Mid North Coast', [153.0379, -30.8832], {'town': 'South West Rocks', 'cam': '4331f3b4-3583-4bfa-b4b0-9b65c3a820dc'}],
+  ['Korogoro Creek', 'Mid North Coast', [153.0562, -31.0536], {'town': 'Hat Head'}],
+  ['Killick Creek', 'Mid North Coast', [152.9783, -31.1869], {'town': 'Crescent Head'}],
+  ['Hastings River', 'Mid North Coast', [152.9168, -31.4258], {'town': 'Port Macquarie', 'cam': '7c3cc779-daa6-48e6-9eed-c102efd59038'}],
+  ['Camden Haven River', 'Mid North Coast', [152.8367, -31.6362], {'town': 'North Haven', 'cam': 'f4dfde16-760e-4a34-b455-43519186eeeb'}],
+  ['Manning River (North)', 'Mid North Coast', [152.6959, -31.8763], {'town': 'Harrington'}],
+  ['Manning River (South)', 'Mid North Coast', [152.6071, -31.9488], {'town': 'Old Bar'}],
+  ['Wallis Lake', 'Mid North Coast', [152.5106, -32.1735], {'town': 'Forster-Tuncurry', 'cam': '2bb39d41-38bd-4808-9c52-d4fee1525d0b'}],
+  ['Swansea Channel', 'Newcastle and Lake Macquarie', [151.661, -33.0858], {'town': 'Swansea', 'cam': '5bb0d918-2423-4b5c-9840-c6599108523e'}],
+  ['Tuggerah Lake', 'Central Coast', [151.5039, -33.3439], {'town': 'The Entrance'}],
+  ['Brisbane Water', 'Brisbane Water', [151.3355, -33.5318], {'town': 'Umina'}],
+  ['Lake Illawarra', 'South Coast', [150.8743, -34.5435], {'town': 'Warilla'}],
+  ['Minnamurra River', 'South Coast', [150.8605, -34.628], {'town': 'Minnamurra'}],
+  ['Crookhaven River', 'South Coast', [150.7675, -34.8982], {'town': 'Crookhaven'}],
+  ['Currarong Creek', 'South Coast', [150.8215, -35.0147], {'town': 'Currarong'}],
+  ['Sussex Inlet', 'South Coast', [150.5922, -35.1838], {'town': 'Sussex Inlet', 'cam': 'fd63fb0e-1846-457f-9594-90f54b037b99'}],
+  ['Lake Conjola', 'South Coast', [150.5081, -35.2679], {'town': 'Lake Conjola'}],
+  ['Narrawallee Inlet', 'South Coast', [150.4738, -35.3029], {'town': 'Narrawallee'}],
+  ['Burrill Lake', 'South Coast', [150.4472, -35.3934], {'town': 'Dolphin Point'}],
+  ['Durras Lake', 'South Coast', [150.3034, -35.6387], {'town': 'Durras North'}],
+  ['Clyde River', 'South Coast', [150.203, -35.7201], {'town': 'Batemans Bay', 'cam': '4497b0d4-769e-4084-9e18-0bf1a46203bd'}],
+  ['Tomaga River', 'South Coast', [150.1847, -35.8373], {'town': 'Mossy Point and Tomakin'}],
+  ['Moruya River', 'South Coast', [150.1511, -35.9058], {'town': 'Moruya Heads', 'cam': '4fca2d26-c6af-493a-9f22-b2b2dac9b803'}],
+  ['Tuross Inlet', 'South Coast', [150.1352, -36.0669], {'town': 'Tuross Head'}],
+  ['Wagonga Inlet', 'South Coast', [150.1346, -36.2096], {'town': 'Narooma', 'cam': 'fe86b545-d2c7-480d-9842-1f0e8f31dab8'}],
+  ['Mogareeka Inlet', 'South Coast', [149.9822, -36.701], {'town': 'Tathra'}],
+  ['Kianinny Bay', 'South Coast', [149.9845, -36.7392], {'town': 'Tathra'}],
+  ['Merimbula Lake', 'South Coast', [149.9223, -36.8932], {'town': 'Merimbula', 'cam': '3d3a9ea9-8000-4d4e-9e87-5de98f2a15e0'}],
+  ['Pambula River', 'South Coast', [149.916, -36.9478], {'town': 'Pambula Beach'}],
+  ['Wonboyn River', 'South Coast', [149.9652, -37.2489], {'town': 'Wonboyn'}]
+].map(([name, region, ll, x]) => ({ id: 'bar:nsw-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), layer: 'bar', st: 'nsw', name, region, ll, onList: true, ...x }));
+// (1.163.0) clubs in Victoria, NSW and Queensland: positions, addresses, phones and websites from OpenStreetMap (December 2026)
+const CLUBS_NSW = [
+  ["Cruising Yacht Club of Australia", "Sydney Harbour", [151.23377, -33.87423], false, {"addr": "1 New Beach Road, Darling Point", "about": "Runs the Sydney Hobart race, which starts on the harbour on 26 December.", "web": "https://cyca.com.au"}],
+  ["Royal Sydney Yacht Squadron", "Sydney Harbour", [151.2194, -33.84809], false, {"addr": "Kirribilli", "web": "https://rsys.com.au"}],
+  ["Royal Prince Edward Yacht Club", "Sydney Harbour", [151.2532, -33.86535], false, {"addr": "160 Wolseley Road, Point Piper", "web": "https://rpeyc.com.au"}],
+  ["Royal Motor Yacht Club of New South Wales", "Sydney Harbour", [151.25423, -33.86708], false, {"addr": "Point Piper"}],
+  ["Middle Harbour Yacht Club", "Sydney Harbour", [151.24784, -33.80718], false, {"addr": "The Spit, Mosman", "web": "https://mhyc.com.au"}],
+  ["Middle Harbour 16ft Skiff Club", "Sydney Harbour", [151.247, -33.80614], false, {"addr": "The Spit, Mosman", "web": "https://middleharbourskiffs.com.au"}],
+  ["Manly Yacht Club", "Sydney Harbour", [151.2854, -33.8031], false, {"addr": "East Esplanade, Manly", "phone": [["Club", "(02) 9977 4949"]], "web": "https://myc.org.au"}],
+  ["Manly 16ft Skiff Sailing Club", "Sydney Harbour", [151.28487, -33.80326], false, {"addr": "East Esplanade, Manly", "phone": [["Club", "(02) 9977 3322"]], "web": "https://manlyskiff.com.au"}],
+  ["Double Bay Sailing Club", "Sydney Harbour", [151.24228, -33.8734], false, {"addr": "79 Bay Street, Double Bay", "web": "https://dbsc.com.au"}],
+  ["Australian 18 Footers League", "Sydney Harbour", [151.24255, -33.87346], false, {"addr": "77 Bay Street, Double Bay", "web": "https://18footers.com"}],
+  ["RAN Sailing Association", "Sydney Harbour", [151.23525, -33.87232], false, {"addr": "1C New Beach Road, Darling Point", "phone": [["Club", "(02) 9363 9939"]], "web": "https://ransa.com.au"}],
+  ["Sydney Amateur Sailing Club", "Sydney Harbour", [151.2304, -33.84214], false, {"addr": "1 Green Street, Cremorne"}],
+  ["Sydney Flying Squadron", "Sydney Harbour", [151.21515, -33.84501], false, {"addr": "76 McDougall Street, Milsons Point"}],
+  ["Vaucluse Yacht Club", "Sydney Harbour", [151.28141, -33.84474], false, {"addr": "Vaucluse", "phone": [["Club", "(02) 9337 5775"]], "web": "https://vaucluseyachtclub.com.au"}],
+  ["Woollahra Sailing Club", "Sydney Harbour", [151.26518, -33.87064], false, {"addr": "Rose Bay"}],
+  ["Northbridge Sailing Club", "Sydney Harbour", [151.23021, -33.80537], false, {"addr": "Northbridge"}],
+  ["Balmain Sailing Club", "Sydney Harbour", [151.17753, -33.85162], false, {"addr": "Balmain"}],
+  ["Greenwich Flying Squadron", "Sydney Harbour", [151.18234, -33.83395], false, {"addr": "Greenwich", "web": "https://gfs.org.au"}],
+  ["Hunters Hill Sailing Club", "Sydney Harbour", [151.17146, -33.84231], false, {"addr": "Hunters Hill"}],
+  ["Concord and Ryde Sailing Club", "Sydney Harbour", [151.10066, -33.82771], false, {"addr": "Cabarita"}],
+  ["Royal Prince Alfred Yacht Club", "Broken Bay and Pittwater", [151.30529, -33.6567], false, {"addr": "Newport", "web": "https://rpayc.com.au"}],
+  ["Royal Motor Yacht Club Broken Bay", "Broken Bay and Pittwater", [151.30278, -33.65149], false, {"addr": "46 Prince Alfred Parade, Newport", "web": "https://royalmotor.com.au"}],
+  ["Kuring-gai Motor Yacht Club", "Broken Bay and Pittwater", [151.20646, -33.61572], false, {"addr": "Cowan Creek", "web": "https://kmyc.com.au"}],
+  ["Yarra Bay Sailing Club", "Botany Bay and Georges River", [151.2295, -33.98057], false, {"addr": "67-69 Yarra Road, Phillip Bay", "phone": [["Club", "(02) 9311 2592"]], "web": "https://yarrabaysailingclub.com.au"}],
+  ["Georges River Sailing Club", "Botany Bay and Georges River", [151.14394, -33.9966], false, {"addr": "Sans Souci", "web": "https://georgesriversailingclub.com.au"}],
+  ["St George Sailing Club", "Botany Bay and Georges River", [151.13057, -34.00495], false, {"addr": "Sans Souci"}],
+  ["Kogarah Bay Sailing Club", "Botany Bay and Georges River", [151.11737, -33.99598], false, {"addr": "Kogarah Bay"}],
+  ["Cronulla Sailing Club", "Port Hacking", [151.15021, -34.05674], false, {"addr": "Cronulla"}],
+  ["Gosford Sailing Club", "Brisbane Water", [151.3417, -33.43686], false, {"addr": "28 Masons Parade, Gosford"}],
+  ["Saratoga Sailing Club", "Brisbane Water", [151.33806, -33.47266], false, {"addr": "Saratoga"}],
+  ["Toukley Sailing Club", "Central Coast", [151.54013, -33.26855], false, {"addr": "Toukley (Tuggerah Lakes)"}],
+  ["Lake Macquarie Yacht Club", "Newcastle and Lake Macquarie", [151.65515, -33.03979], false, {"addr": "Belmont"}],
+  ["Royal Motor Yacht Club Toronto", "Newcastle and Lake Macquarie", [151.59542, -33.00999], false, {"addr": "Toronto"}],
+  ["Toronto Amateur Sailing Club", "Newcastle and Lake Macquarie", [151.59776, -33.01318], false, {"addr": "Toronto"}],
+  ["Wangi Sailing Club", "Newcastle and Lake Macquarie", [151.58938, -33.06851], false, {"addr": "Wangi Wangi", "web": "https://wangisailingclub.yachting.org.au"}],
+  ["Marmong Point Sailing Club", "Newcastle and Lake Macquarie", [151.61846, -32.98242], false, {"addr": "Marmong Point"}],
+  ["Teralba Amateur Sailing Club", "Newcastle and Lake Macquarie", [151.61508, -32.97313], false, {"addr": "Teralba"}],
+  ["Mannering Park Amateur Sailing Club", "Newcastle and Lake Macquarie", [151.54276, -33.15062], false, {"addr": "Mannering Park"}],
+  ["Newcastle Cruising Yacht Club", "Newcastle and Lake Macquarie", [151.76015, -32.91991], false, {"addr": "Hannell Street, Wickham"}],
+  ["Port Hunter 16ft Sailing Skiff Club", "Newcastle and Lake Macquarie", [151.77931, -32.91571], false, {"addr": "71 Hunter Street, Newcastle", "phone": [["Club", "0468 531 144"]], "web": "https://porthunter.skiffclub.net"}],
+  ["Port Stephens Yacht Club", "Port Stephens", [152.06282, -32.70104], false, {"addr": "Soldiers Point"}],
+  ["Tanilba Bay Sailing Club", "Port Stephens", [152.00486, -32.72758], false, {"addr": "Tanilba Bay"}],
+  ["Manning River Sailing Club", "Mid North Coast", [152.46956, -31.90951], false, {"addr": "Taree"}],
+  ["Queens Lake Sailing Club", "Mid North Coast", [152.77239, -31.63061], false, {"addr": "Laurieton"}],
+  ["Clarence River Sailing Club", "Far North Coast", [152.94069, -29.69612], false, {"addr": "Grafton"}],
+  ["Tweed Valley Sailing Club", "Far North Coast", [153.56466, -28.20008], false, {"addr": "Tweed Heads", "phone": [["Club", "0431 229 512"]], "web": "https://tvsc.com.au"}],
+  ["Illawarra Yacht Club", "South Coast", [150.87501, -34.49239], false, {"addr": "1 Northcliffe Drive, Warrawong", "phone": [["Club", "(02) 4274 6622"]]}],
+  ["Wollongong Yacht Club", "South Coast", [150.90636, -34.42063], false, {"addr": "Endeavour Drive, Wollongong"}],
+  ["Oak Flats Sailing Club", "South Coast", [150.81493, -34.55802], false, {"addr": "Oak Flats (Lake Illawarra)"}],
+  ["Batemans Bay Sailing Club", "South Coast", [150.19628, -35.72181], false, {"addr": "Batemans Bay"}]
+].map(([name, region, ll, approx, x]) => ({ id: 'club:nsw-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', st: 'nsw', name, region, ll, approx, ...x }));
+const CLUBS_VIC = [
+  ["Royal Yacht Club of Victoria", "Port Phillip", [144.90727, -37.86068], false, {"addr": "Williamstown", "web": "https://rycv.asn.au"}],
+  ["Hobsons Bay Yacht Club", "Port Phillip", [144.90271, -37.85976], false, {"addr": "Williamstown"}],
+  ["Altona Yacht Club", "Port Phillip", [144.84644, -37.86657], false, {"addr": "10 Beach Street, Seaholme"}],
+  ["Port Melbourne Yacht Club", "Port Phillip", [144.93724, -37.84364], false, {"addr": "Port Melbourne"}],
+  ["Royal Melbourne Yacht Squadron", "Port Phillip", [144.97146, -37.86347], false, {"addr": "St Kilda", "web": "https://rmys.com.au"}],
+  ["Elwood Sailing Club", "Port Phillip", [144.98328, -37.88797], false, {"addr": "Elwood"}],
+  ["Royal Brighton Yacht Club", "Port Phillip", [144.98623, -37.90911], false, {"addr": "Brighton", "web": "https://rbyc.org.au"}],
+  ["Sandringham Yacht Club", "Port Phillip", [144.99518, -37.94415], false, {"addr": "Jetty Road, Sandringham", "phone": [["Club", "(03) 9599 0999"]], "web": "https://syc.com.au"}],
+  ["Hampton Sailing Club", "Port Phillip", [144.99712, -37.94551], false, {"addr": "Hampton"}],
+  ["Half Moon Bay Sailing Club", "Port Phillip", [145.01056, -37.96929], false, {"addr": "Black Rock"}],
+  ["Beaumaris Yacht Club", "Port Phillip", [145.02791, -37.98919], false, {"addr": "Beaumaris"}],
+  ["Beaumaris Motor Yacht Squadron", "Port Phillip", [145.044, -37.99043], false, {"addr": "Beaumaris"}],
+  ["Parkdale Yacht Club", "Port Phillip", [145.07248, -37.99743], false, {"addr": "Parkdale"}],
+  ["Mordialloc Sailing Club", "Port Phillip", [145.08566, -38.0105], false, {"addr": "Aspendale", "phone": [["Club", "(03) 9580 8816"]], "web": "https://mordiallocsc.com.au"}],
+  ["Mordialloc Motor Yacht Club", "Port Phillip", [145.08725, -38.00979], false, {"addr": "11 Parana Street, Mordialloc", "phone": [["Club", "(03) 9580 1203"]], "web": "https://mmyc.com.au"}],
+  ["Chelsea Yacht Club", "Port Phillip", [145.11201, -38.04962], false, {"addr": "Chelsea"}],
+  ["Frankston Yacht Club", "Port Phillip", [145.11718, -38.14565], false, {"addr": "Frankston"}],
+  ["Davey's Bay Yacht Club", "Port Phillip", [145.09275, -38.16416], false, {"addr": "Mount Eliza"}],
+  ["Canadian Bay Yacht Club", "Port Phillip", [145.08179, -38.17151], false, {"addr": "Mount Eliza"}],
+  ["Mornington Yacht Club", "Port Phillip", [145.0337, -38.2135], false, {"addr": "Mornington", "web": "https://morningtonyc.net.au"}],
+  ["Mount Martha Yacht Club", "Port Phillip", [145.01356, -38.26619], false, {"addr": "Mount Martha", "web": "https://mmyc.org.au"}],
+  ["Safety Beach Sailing Club", "Port Phillip", [144.99427, -38.30731], false, {"addr": "189 Marine Drive, Safety Beach", "web": "https://sbsc.net.au"}],
+  ["McCrae Yacht Club", "Port Phillip", [144.9274, -38.34809], false, {"addr": "690 Point Nepean Road, McCrae"}],
+  ["Rosebud Yacht Club", "Port Phillip", [144.89993, -38.35579], false, {"addr": "Rosebud"}],
+  ["Blairgowrie Yacht Squadron", "Port Phillip", [144.77271, -38.35876], false, {"addr": "Blairgowrie", "web": "https://bys.asn.au"}],
+  ["Sorrento Sailing Couta Boat Club", "Port Phillip", [144.75522, -38.34457], false, {"addr": "Sorrento"}],
+  ["Queenscliff Lonsdale Yacht Club", "Port Phillip", [144.64849, -38.26683], false, {"addr": "Queenscliff"}],
+  ["Indented Head Yacht Club", "Port Phillip", [144.7135, -38.14202], false, {"addr": "Indented Head"}],
+  ["Royal Geelong Yacht Club", "Port Phillip", [144.36726, -38.14445], false, {"addr": "Geelong", "web": "https://rgyc.com.au"}],
+  ["Geelong Trailable Yacht Club", "Port Phillip", [144.35973, -38.12038], false, {"addr": "Geelong", "web": "https://gtyc.com.au"}],
+  ["Flinders Yacht Club", "Western Port", [145.02609, -38.48073], false, {"addr": "Flinders", "web": "https://flindersyc.com.au"}],
+  ["Somers Yacht Club", "Western Port", [145.15754, -38.39388], false, {"addr": "Somers"}],
+  ["Cowes Yacht Club", "Western Port", [145.23375, -38.44877], false, {"addr": "Cowes, Phillip Island"}],
+  ["Rhyll Yacht Club", "Western Port", [145.3098, -38.46228], false, {"addr": "Rhyll, Phillip Island"}],
+  ["Warneet Motor Yacht Club", "Western Port", [145.30644, -38.22674], false, {"addr": "Warneet"}],
+  ["Gippsland Lakes Yacht Club", "Gippsland Lakes", [147.72352, -37.92038], false, {"addr": "60 Esplanade, Paynesville", "phone": [["Club", "(03) 5156 6864"]], "web": "https://sailglyc.com"}],
+  ["Torquay Sailing Club", "West coast", [144.32922, -38.32525], false, {"addr": "Torquay"}],
+  ["Port Fairy Yacht Club", "West coast", [142.24216, -38.38827], false, {"addr": "1 Griffiths Street, Port Fairy", "web": "https://pfyc.yachting.org.au"}]
+].map(([name, region, ll, approx, x]) => ({ id: 'club:vic-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', st: 'vic', name, region, ll, approx, ...x }));
+const CLUBS_QLD = [
+  ["Royal Queensland Yacht Squadron", "Moreton Bay", [153.19067, -27.46046], false, {"addr": "Manly", "web": "https://rqys.com.au"}],
+  ["Wynnum Manly Yacht Club", "Moreton Bay", [153.1883, -27.45878], false, {"addr": "Manly", "web": "https://revolutionise.com.au/wmyc"}],
+  ["Darling Point Sailing Squadron", "Moreton Bay", [153.19004, -27.45186], false, {"addr": "Manly"}],
+  ["Moreton Bay Trailer Boat Club", "Moreton Bay", [153.18837, -27.45334], false, {"addr": "Manly"}],
+  ["Queensland Cruising Yacht Club", "Moreton Bay", [153.08158, -27.33317], false, {"addr": "Shorncliffe"}],
+  ["Humpybong Yacht Club", "Moreton Bay", [153.10284, -27.25991], false, {"addr": "Redcliffe"}],
+  ["Cleveland Yacht Club", "Moreton Bay", [153.29019, -27.51115], false, {"addr": "229-231 Shore Street North, Cleveland"}],
+  ["Brisbane Sailing Squadron", "Moreton Bay", [153.05098, -27.44461], false, {"addr": "128 Quay Street, Bulimba"}],
+  ["South Brisbane Sailing Club", "Moreton Bay", [152.99649, -27.48784], false, {"addr": "68 Hill End Terrace, West End"}],
+  ["Southport Yacht Club", "Gold Coast", [153.42665, -27.97364], false, {"addr": "1 Macarthur Parade, Main Beach", "phone": [["Club", "(07) 5591 3500"]], "web": "https://southportyachtclub.com.au"}],
+  ["Paradise Point Sailing Club", "Gold Coast", [153.39647, -27.88706], false, {"addr": "Paradise Point"}],
+  ["Chambers Island Sailing Club", "Sunshine Coast", [153.07893, -26.64245], false, {"addr": "Maroochydore"}],
+  ["Tin Can Bay Sailing Club", "Wide Bay and Hervey Bay", [153.01472, -25.90128], false, {"addr": "Norman Point, Tin Can Bay"}],
+  ["Hervey Bay Boat Club", "Wide Bay and Hervey Bay", [152.90928, -25.29452], false, {"addr": "Buccaneer Drive, Urangan"}],
+  ["Hervey Bay Sailing Club", "Wide Bay and Hervey Bay", [152.87141, -25.28381], false, {"addr": "429 Esplanade, Torquay", "phone": [["Club", "0467 453 819"]], "web": "https://herveybaysailingclub.org.au"}],
+  ["Gladstone Yacht Club", "Central Queensland", [151.25227, -23.83817], false, {"addr": "1 Goondoon Street, Gladstone", "web": "https://gyc.com.au"}],
+  ["Keppel Bay Sailing Club", "Central Queensland", [150.74997, -23.1332], false, {"addr": "Anzac Parade, Yeppoon", "web": "https://kbsc.com.au"}],
+  ["Mackay Yacht Club", "Whitsundays and Mackay", [149.2228, -21.11485], false, {"addr": "Mackay"}],
+  ["Whitsunday Sailing Club", "Whitsundays and Mackay", [148.72195, -20.26647], false, {"addr": "Airlie Beach"}],
+  ["Hamilton Island Yacht Club", "Whitsundays and Mackay", [148.94765, -20.34537], false, {"addr": "Hamilton Island", "web": "https://hamiltonislandyachtclub.com.au"}],
+  ["Townsville Yacht Club", "North Queensland", [146.82173, -19.25877], false, {"addr": "Townsville"}],
+  ["Cairns Yacht Club", "North Queensland", [145.78062, -16.91818], false, {"addr": "Cairns"}],
+  ["Cairns Cruising Yacht Squadron", "North Queensland", [145.77257, -16.94677], false, {"addr": "42-48 Tingira Street, Portsmith", "phone": [["Club", "(07) 4035 5115"]], "web": "https://ccys.com.au"}],
+  ["Yorkeys Knob Boating Club", "North Queensland", [145.71775, -16.80191], false, {"addr": "Yorkeys Knob"}],
+  ["Port Douglas Yacht Club", "North Queensland", [145.45835, -16.48795], false, {"addr": "Spinnaker Close, Port Douglas", "phone": [["Club", "(07) 4099 4386"]], "web": "https://portdouglasyachtclub.com.au"}]
+].map(([name, region, ll, approx, x]) => ({ id: 'club:qld-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', st: 'qld', name, region, ll, approx, ...x }));
+const PLACES = [...MOOR, ...MOOR_NSW, ...CLUBS, ...CLUBS_VIC, ...CLUBS_NSW, ...CLUBS_QLD, ...BARS, ...BARS_NSW];
+PLACES.forEach(p => { p.st ||= 'tas'; });
+const PL_ST = { tas: 'Tasmania', vic: 'Victoria', nsw: 'New South Wales', qld: 'Queensland' }, PL_STO = ['tas', 'vic', 'nsw', 'qld'];
+// each state's maritime agency, for the barway and mooring pages
+const PL_AG = {
+  tas: { who: 'MAST', list: "On MAST's barway list", radio: 'Tas Maritime Radio on VHF 16', radioTel: '+61362312276', notices: "MAST's notices",
+    rules: ['Check the tide tables and the weather, watch the bar for a while and talk to locals. Be ready to put it off.', 'The outgoing (ebb) tide makes a bar more dangerous.',
+      'Everyone in life jackets, gear secured, crew briefed, and the boat able to take a hit from a wave.',
+      "Going out: watch for a lull, cross the breaking waves at their lowest part, and don't hit waves at speed or turn back once you're in the break.",
+      'Coming in: pick the quietest spot, keep the leads in line, ride the back of a swell without overtaking it, and watch for waves bouncing back off the entrance.'],
+    rulesSrc: ['barways', 'handbook'] },
+  nsw: { who: 'Transport for NSW', list: 'NSW coastal bar', radio: 'Marine Rescue NSW (VHF 16 or the MarineRescue app)', notices: 'Transport for NSW notices',
+    rules: ['Check the tide times and the weather, and watch the bar in person or on its camera before you go.', 'Cross on the incoming tide: it is always safer.',
+      'Everyone aboard must wear a lifejacket while crossing a NSW coastal bar.', 'Make sure everyone knows where the safety gear is and what to do in an emergency.'],
+    rulesSrc: ['nswbars'] } };
 // the layers, in groups; each has its map icon (sea-app/icons, see icons/index.html for the catalogue). soon: listed, not yet on
 const LAYERS = [                    // (1.102.1) the kinds, in the order listed: the user's list of 21 Dec 2026, plus the clubs we have
   { group: 'Stop', items: [{ id: 'moor', name: 'Public moorings', icon: 'icons/mooring.svg' }, { id: 'anch', name: 'Anchorages', soon: true }] },
@@ -6229,14 +6524,14 @@ const plFind = id => PLACES.find(p => p.id === id);
 const fmtNoteDay = ms => new Intl.DateTimeFormat('en-AU', { timeZone: HOB, day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
 function plBoat() { const len = parseFloat(String(store('bLen') || '').replace(',', '.')); return { len: len > 0 && len < 100 ? len : null, multi: store('bHull') === 'multi' }; }
 function plLenMsg(p) {
-  const b = plBoat(); if (b.len == null || p.layer !== 'moor') return null;
-  const max = b.multi ? p.multi : p.len;
+  const b = plBoat(); if (b.len == null || p.layer !== 'moor' || !p.len) return null;
+  const max = b.multi ? p.multi || p.len : p.len;
   return b.len > max ? `Your boat (${mT(b.len)}) is longer than this mooring allows (${mT(max)} ${b.multi ? 'multihull' : 'monohull'}).` : null;
 }
 // (1.139.0) Places in three steps, like the Wind and Sea panels: the kinds (each with how many and a pin button that
 // shows them on the map) -> one kind, its places by area -> one place (big readouts, the wind there, Map, Forecast, notes).
 // The back arrow goes up a step. Opening a place (from the list or the map) puts its kind on the map and highlights it.
-const PL_SUB = { moor: n => `${n} MAST public moorings · boat length and wind rating on each`, bar: n => `${n} bar entrances · tide, wind and MAST's advice for each`,
+const PL_SUB = { moor: n => `${n} public moorings · from MAST (Tasmania) and Transport for NSW`, bar: n => `${n} bar entrances · tide, wind and each state's advice`,
   club: n => `${n} clubs · visitor details and contacts` };
 const PL_PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 0 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 const PL_CHEV = '<svg class="plChev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
@@ -6261,14 +6556,16 @@ function plRender() {
     el.querySelector('.plBack').onclick = () => plGo(P.layer);
     plBody(el.querySelector('.plDetail'));
   } else if (PL.kind) {                                    // one kind, by area
-    const ps = PLACES.filter(p => p.layer === PL.kind).sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name));
+    const ps = PLACES.filter(p => p.layer === PL.kind).sort((a, b) => PL_STO.indexOf(a.st) - PL_STO.indexOf(b.st) || a.region.localeCompare(b.region) || a.name.localeCompare(b.name));
     let h = `<div class="plHead"><button type="button" class="plBack" aria-label="Back to all places">${PL_BACK}</button><b>${esc(LAYER[PL.kind].name)}</b>`
       + `<button type="button" class="pill plPin wide" data-l="${esc(PL.kind)}" aria-pressed="${PL.on.has(PL.kind)}">${PL_PIN}On map</button></div>`
-      + `<p class="wfShow plShow">${esc((PL_SUB[PL.kind] || (n => n + ' places'))(ps.length))}</p>`, reg = '';
+      + `<p class="wfShow plShow">${esc((PL_SUB[PL.kind] || (n => n + ' places'))(ps.length))}</p>`, reg = '', stt = '';
     for (const p of ps) {
+      if (p.st !== stt) { stt = p.st; reg = ''; h += `<div class="plSt">${esc(PL_ST[stt])}</div>`; }
       if (p.region !== reg) { reg = p.region; h += `<div class="plReg">${esc(reg)}</div>`; }
       const nc = PL.counts && PL.counts[p.id];
-      const tags = (p.layer === 'moor' ? `<span class="plTag">${mT(p.len, IMP() ? 1 : 0)}</span><span class="plTag">${p.wind} kn</span>` : '') + (nc ? `<span class="plTag n">${IC.note}${nc}</span>` : '')
+      const tags = (p.layer === 'moor' && p.st === 'tas' ? `<span class="plTag">${mT(p.len, IMP() ? 1 : 0)}</span><span class="plTag">${p.wind} kn</span>` : '')
+        + (p.layer === 'moor' && p.buoys ? `<span class="plTag">${p.buoys.length} buoy${p.buoys.length > 1 ? 's' : ''}</span><span class="plTag">${p.sail2 === p.buoys.length ? 2 : 24} h</span>` : '') + (nc ? `<span class="plTag n">${IC.note}${nc}</span>` : '')
         + (plLenMsg(p) ? '<span class="plTag w" title="Your boat is too long for this mooring">⚠ too long</span>' : '') + (p.warn ? '<span class="plTag w">⚠ wind</span>' : '');
       h += `<button type="button" class="plRow" data-id="${esc(p.id)}"><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(plNm(p))}</b><span class="plTags">${tags}</span>${PL_CHEV}</button>`;
     }
@@ -6304,6 +6601,7 @@ const IC = {
   pen: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>',
   call: '<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg>',
   mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/></svg>',
+  cam: '<svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="13" height="11" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg>',
   web: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg>',
   radio: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="12" rx="2"/><path d="M8 8l8-5M9 13h6M9 16h6"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>',
@@ -6326,11 +6624,12 @@ function plClubBody(p, body) {
   const ph = (p.phone || [])[0];
   const extra = (ph ? `<a class="plAct call" href="${plTel(ph[1])}">${IC.call}Call</a>` : '') + (p.email ? `<a class="plAct" href="mailto:${esc(p.email)}">${IC.mail}Email</a>` : '')
     + (p.web ? `<a class="plAct" href="${esc(p.web)}" target="_blank" rel="noopener">${IC.web}Website</a>` : '');
-  body.innerHTML = `<div class="plSub">${esc(p.addr)}</div>`
-    + `<p class="plAbout">${esc(p.about)}</p>`
+  body.innerHTML = `<div class="plSub">${esc(p.addr || p.region)}${p.st !== 'tas' ? ', ' + p.st.toUpperCase() : ''}</div>`
+    + (p.about ? `<p class="plAbout">${esc(p.about)}</p>` : '')
     + ((p.phone || []).length > 1 ? `<div class="plChips">${p.phone.map(([k, n]) => `<a class="plChip" href="${plTel(n)}">${IC.call}${esc(k)} ${esc(n)}</a>`).join('')}</div>` : '')
     + plActs(p, extra)
-    + plInfo(`Visitor details in brief from the club's website and public listings (December 2026): check with the club before you arrive.${p.approx ? ' The pin is placed from aerial photos, so it may be a little off.' : ''}`)
+    + plInfo(p.st === 'tas' ? `Visitor details in brief from the club's website and public listings (December 2026): check with the club before you arrive.${p.approx ? ' The pin is placed from aerial photos, so it may be a little off.' : ''}`
+      : 'Position, address and contacts from OpenStreetMap (© OpenStreetMap contributors, December 2026): check with the club before you arrive, and ask about visitor berths.')
     + plNotesBox();
 }
 function plBody(d) {
@@ -6346,8 +6645,23 @@ function plBtns(p, body) {
   const n = body.querySelector('[data-a=note]'); if (n) n.onclick = () => plNoteDlg(p, () => { const el = body.querySelector('.plNList'); if (el) plNotes(p, el, true); });
 }
 // ----- a MAST mooring: what fits, the wind it's rated for against the next 24 hours, the rules as chips
+// ----- (1.163.0) a NSW courtesy mooring: pink buoys, free for up to 24 hours (Transport for NSW)
+function plMoorNsw(p, body) {
+  const n = p.buoys.length, s2 = p.sail2 || 0, msg = plLenMsg(p);
+  body.innerHTML = `<p class="plSub">Courtesy mooring · ${esc(p.region)}, NSW</p>` + (msg ? `<span class="plFit no">✕ ${esc(msg)}</span>` : '')
+    + `<div class="plTiles">${plTile('Buoys', String(n), 'pink')}`
+    + plTile('Stay', s2 === n ? '2<small>h</small>' : '24<small>h</small>', s2 === n ? 'sailing boats only' : s2 ? `${s2} of them 2 h, sail only` : 'at most')
+    + plTile('Boats up to', '20<small>t</small>', 'displacement') + (p.len ? plTile('Length', mH(p.len, IMP() ? 1 : 0), 'at most') : '') + `</div>`
+    + `<div class="plChips">${plChip('nobook', 'Free, first come')}${plChip('noraft', 'One boat per buoy')}${plChip('warn', "Don't leave the boat unattended")}${plChip('warn', 'Blue buoys are emergency only')}</div>`
+    + plActs(p)
+    + plInfo(`From Transport for NSW's public moorings data (open data, CC BY 4.0, December 2026): check <a href="https://www.nsw.gov.au/driving-boating-and-transport/boating-and-marine/using-waterways-boating-and-transport-information/waterways-and-designated-areas/mooring-and-anchoring" target="_blank" rel="noopener">their page</a> for the latest. Pink buoys are free for the boating public for up to 24 hours, boats up to 20 tonnes; only one boat on a buoy, and it must not be left unattended. Blue buoys are emergency moorings for police and Transport for NSW: don't use them. Buoy position${n > 1 ? 's' : ''}: ${p.buoys.map(plDM).join('; ')}.`)
+    + plNotesBox();
+  plBtns(p, body);
+  plNotes(p, body.querySelector('.plNList'));
+}
 function plMoorBody(d) {
   const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), b = plBoat();
+  if (p.st === 'nsw') return plMoorNsw(p, body);
   let fit = '';
   if (b.len != null) { const max = b.multi ? p.multi : p.len, bn = ($('bName')?.value || '').trim(), who = bn ? ($('bKind')?.value === 'motor' ? 'MV ' : 'SV ') + esc(bn) : `your ${mT(b.len)} boat`;
     fit = b.len > max ? `<span class="plFit no">✕ Too long: ${who} is ${mT(b.len)}, the limit is ${mT(max)}</span>` : `<span class="plFit ok">✓ Fits ${who}</span>`; }
@@ -6369,29 +6683,29 @@ function plMoorBody(d) {
 function plBarBody(d) {
   const p = plFind(d.dataset.id), body = d.querySelector('.plBody');
   const link = k => `<a href="${BAR_SRC[k][1]}" target="_blank" rel="noopener">${esc(BAR_SRC[k][0])}</a>`;
-  const calls = `<a class="plAct sos" href="tel:000">${IC.call}000</a>` + (p.tmr ? `<a class="plAct call" href="tel:+61362312276">${IC.radio}Radio</a>` : '')
+  const AG = PL_AG[p.st] || PL_AG.tas;
+  const calls = `<a class="plAct sos" href="tel:000">${IC.call}000</a>` + (p.tmr ? `<a class="plAct call" href="tel:${AG.radioTel}">${IC.radio}Radio</a>` : '')
+    + (p.cam ? `<a class="plAct" href="https://widget.coastalcoms.com/video/${esc(p.cam)}" target="_blank" rel="noopener">${IC.cam}Bar camera</a>` : '')
     + (p.rescue || []).slice(0, 1).map(([k, n]) => `<a class="plAct call" href="${plTel(n)}">${IC.call}${esc(k.replace(/ Marine Rescue$/, ' rescue'))}</a>`).join('');
-  body.innerHTML = `<div class="plSub">${esc(p.region)} · ${p.mastList ? "On MAST's barway list" : 'River entrance'}</div>`
-    + (p.warn ? `<div class="plChips">${plChip('warn', esc(p.warn.why), true)}</div>` : p.q ? `<div class="plChips">${plChip('warn', 'MAST: ' + esc(p.q), true)}</div>` : '')
+  if (p.st === 'nsw') { p.note ||= `The ${p.name} entrance at ${p.town}. Waves and the water running in and out keep changing the shape, depth and channels of NSW bars, and crossing one is among the most dangerous parts of boating on this coast.`;
+    p.mast ||= 'Transport for NSW lists this as a coastal bar under the Marine Safety Regulation 2016, so everyone aboard a recreational boat must wear a lifejacket while crossing it.' + (p.cam ? ' It has a bar camera you can watch before you go.' : ''); p.src ||= ['nswbars', 'nswdata']; }
+  body.innerHTML = `<div class="plSub">${esc(p.region)}${p.st !== 'tas' ? ', ' + p.st.toUpperCase() : ''} · ${p.mastList || p.onList ? AG.list : 'River entrance'}</div>`
+    + (p.warn ? `<div class="plChips">${plChip('warn', esc(p.warn.why), true)}</div>` : p.q ? `<div class="plChips">${plChip('warn', AG.who + ': ' + esc(p.q), true)}</div>` : '')
     + `<div class="plTiles" id="plBarT">${plTile('Tide', '…', '')}${plTile('High water', '…', '')}${plTile('Wind', '…', 'next 24 h')}</div>`
     + `<div class="plCurve" id="plCurve" hidden></div>`
     + `<p class="plMsg bad" id="plFc" hidden></p>`
     + `<div class="plChips">${p.launch ? plChip('boat', 'Launch: ' + esc(p.launch)) : ''}${p.chart ? plChip('map', 'Chart ' + esc(p.chart)) : ''}${plChip('radio', 'VHF 16')}</div>`
     + `<div class="plPos">${plDM(p.ll)}${p.approx ? ` (to about ${mT(p.approx, 0)})` : ''}</div>`
-    + `<details class="plMore"><summary>About this bar <span class="lead">· Nornir and MAST</span></summary>`
+    + `<details class="plMore"><summary>About this bar <span class="lead">· Nornir and ${AG.who}</span></summary>`
     + `<div class="svH">Nornir note</div><p class="plTxt">${esc(p.note)}</p>`
-    + `<div class="svH">MAST</div><p class="plTxt">${esc(p.mast)}${p.q ? ` <q>${esc(p.q)}</q> (${link(p.qSrc)})` : ''}</p>`
+    + `<div class="svH">${AG.who}</div><p class="plTxt">${esc(p.mast)}${p.q ? ` <q>${esc(p.q)}</q> (${link(p.qSrc)})` : ''}</p>`
     + (p.local ? `<p class="plTxt">${esc(p.local)}</p>` : '') + `</details>`
-    + `<details class="plMore"><summary>Before you cross <span class="lead">· MAST's advice in brief</span></summary><ul class="plRules">`
-    + `<li>Check the tide tables and the weather, watch the bar for a while and talk to locals. Be ready to put it off.</li>`
-    + `<li>The outgoing (ebb) tide makes a bar more dangerous.</li>`
-    + `<li>Everyone in life jackets, gear secured, crew briefed, and the boat able to take a hit from a wave.</li>`
-    + `<li>Going out: watch for a lull, cross the breaking waves at their lowest part, and don't hit waves at speed or turn back once you're in the break.</li>`
-    + `<li>Coming in: pick the quietest spot, keep the leads in line, ride the back of a swell without overtaking it, and watch for waves bouncing back off the entrance.</li>`
-    + `<li>Log on with ${p.tmr ? 'Tas Maritime Radio on VHF 16' : 'your local coast station'} before you cross.</li>`
-    + `</ul><p class="plSrc">Summarised from ${link('barways')} and the ${link('handbook')}.</p></details>`
+    + `<details class="plMore"><summary>Before you cross <span class="lead">· ${AG.who}'s advice in brief</span></summary><ul class="plRules">`
+    + AG.rules.map(r => `<li>${esc(r)}</li>`).join('')
+    + `<li>Log on with ${p.tmr || p.st !== 'tas' ? AG.radio : 'your local coast station'} before you cross.</li>`
+    + `</ul><p class="plSrc">Summarised from ${AG.rulesSrc.map(link).join(' and the ')}.</p></details>`
     + plActs(p, calls)
-    + plInfo(`Not for navigation: sand bars move with every storm and flood, and the pin marks where the bar is, not a safe track. Use the chart, MAST's notices and local knowledge. Wind and waves: ${fmName('ecmwf')} and the marine model (about 8 km cells; the bar itself can be worse). Tide: the statewide tide model. Sources: ${(p.src || []).map(link).join(' · ')}.`)
+    + plInfo(`Not for navigation: sand bars move with every storm and flood, and the pin marks where the bar is, not a safe track. Use the chart, ${AG.notices} and local knowledge. Wind and waves: ${fmName('ecmwf')} and the marine model (about 8 km cells; the bar itself can be worse). Tide: the app's tide model (CSIRO's Australia-wide model). Sources: ${(p.src || []).map(link).join(' · ')}.`)
     + plNotesBox();
   plBtns(p, body);
   plBarFc(p, body);
@@ -6403,7 +6717,8 @@ const plArrow = d => d == null ? '' : `<svg viewBox="0 0 24 24" style="transform
 async function plBarFc(p, body) {
   const tiles = body.querySelector('#plBarT'); if (tiles) { tiles._p = p; tiles._b = body; }
   const msg = body.querySelector('#plFc'), now = Date.now(); if (msg) msg.hidden = true;
-  const td = plTideNext(p.ll, now), t = [];
+  let td = plTideNext(p.ll, now); const t = [];
+  for (let i = 0; !td && i < 8 && body.isConnected; i++) { await new Promise(r => setTimeout(r, 700)); td = plTideNext(p.ll, now); }   // (1.163.0) the tide tiles for a bar far from the map view load first
   if (td) { const fall = td.fall, hw = td.turns.find(x => x.hi);
     t.push(plTile('Tide', `${fall ? '▼' : '▲'}<small>${fall ? 'falling' : 'rising'}</small>`, `turns ${fmtH(td.turns[0].t)}`, fall ? 'warn' : ''));
     t.push(hw ? plTile('High water', fmtH(hw.t), fmtD(hw.t)) : plTile('High water', '–', ''));
@@ -6448,7 +6763,7 @@ function plCurveDraw(el, td, now) {
   const labs = td.turns.filter(x => x.t <= now + H).map(x => `<text x="${Math.min(W - 18, Math.max(18, X(x.t))).toFixed(1)}" y="${x.hi ? Y(x.v) - 5 : Y(x.v) + 14}" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">${x.hi ? 'HW' : 'LW'} ${fmtH(x.t)}</text>`).join('');
   el.innerHTML = `<div class="gh"><span>Tide · next 12 hours</span><span>${mT(hi - lo)} range</span></div>`
     + `<svg viewBox="0 0 ${W} ${Ht}" style="color:var(--mute)">${shade}<path d="${line}" fill="none" stroke="#57c2ff" stroke-width="2"/><line x1="1" y1="0" x2="1" y2="${Ht}" stroke="var(--sig)" stroke-width="2"/>${labs}</svg>`
-    + `<div class="cap">Now at left. Shaded: the last 3 hours of the flood up to high water (MAST: the ebb makes a bar more dangerous).</div>`;
+    + `<div class="cap">Now at left. Shaded: the last 3 hours of the flood up to high water (the ebb makes a bar more dangerous).</div>`;
   el.hidden = false;
 }
 // the next 24 hours of forecast wind at the mooring against its wind rating (gusts count: the rating is the most it is built for)
