@@ -1685,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.165.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.165.1', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6133,6 +6133,7 @@ const BAR_SRC = { gpbars: ['Gippsland Ports: Crossing bars', 'https://gippslandp
   abc: ['ABC News, 4 June 2018', 'https://www.abc.net.au/news/2018-06-04/barway-safety-warning-after-fatal-fishing-accident/9830826'] };
 const NW_GEN = 'MAST warns boaters to take extreme care at river entrances on the north-west and west coasts.';
 const NTH_TIDE = 'MAST notes the whole north coast has a tidal range of about 2.5 to 3 m, so the depth over the bar changes a lot through the day.';
+const BAR_KEEP = ['Smithton (Duck Bay)', 'Wynyard (Inglis River)', 'Ulverstone (Leven River)', 'Port Sorell entrance'];
 const BARS = [
   ['Macquarie Harbour (Hells Gates)', 'West coast', [145.2098, -42.2042], { mastList: true, chart: 'AUS 177', launch: 'Strahan', tmr: true,
     note: 'A narrow entrance at the north end of the harbour, open to the full Southern Ocean swell. The harbour drains two big rivers, so after rain the outgoing tide runs hard through the entrance and steepens the swell on the bar.',
@@ -6218,7 +6219,8 @@ const BARS = [
     q: 'Crossing the bar unadvisable in NE conditions', qSrc: 'south',
     src: ['south', 'barways'], warn: { dir: 'north-easterly', from: [11, 79], why: 'MAST: crossing the bar unadvisable in NE conditions' } }],
 ].map(([name, region, ll, x]) => ({ id: 'bar:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'bar', name, region, ll, ...x }))
-  .filter(b => b.mastList);   // (1.165.0) only the barways MAST itself lists: entrances it doesn't name are too risky to list ourselves (kept above, not shown)
+  .filter(b => b.mastList || BAR_KEEP.includes(b.name));   // (1.165.0) only the barways MAST itself lists: entrances it doesn't name are too risky to list ourselves (kept above, not shown);
+// (1.165.1) except these four, which Nornir keeps on the user's say-so (busy north-west and north coast entrances MAST covers in its guides)
 // (1.163.0) Places beyond Tasmania: NSW courtesy moorings and coastal bars (Transport for NSW open data, CC BY 4.0, read
 // December 2026) and clubs in Victoria, NSW and Queensland. Every place has a state (st); Tasmania's are filled in below.
 const MOOR_NSW = [   // name, region, centroid [lon, lat], buoys [[lon, lat]], first buoy's TfNSW id (the place id), { sail2: buoys for sailing boats for 2 hours only, len: max length m }
