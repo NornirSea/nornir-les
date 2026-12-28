@@ -936,7 +936,6 @@ html.night .styleTiles img{filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-
 body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
-body:not(.labs) #d3Btn{display:none!important}
 body:not(.labs) .rtL{display:none!important}
 /* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
 body.anchoring #colM .card.fc > :not(#anc){display:none}
@@ -1684,7 +1683,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.159.1', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.160.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5063,6 +5062,7 @@ function d3Far() { const t = map && map.transform; if (!t || !t.overrideNearFarZ
 function set3D(on) {
   if (!map || on === D3) return;
   D3 = on; $('d3Btn').setAttribute('aria-pressed', on); document.body.classList.toggle('d3', on);
+  $('d3Btn').querySelector('.d3t').textContent = on ? '2D' : '3D'; $('d3Btn').setAttribute('aria-label', on ? 'Back to the flat 2D map' : '3D map');   // (1.160.0) shows where it takes you
   if (on) {
     // (1.134.2) the map engine draws the ground only to a horizon set by the tilt: the flatter the view, the further it reaches
     // (at 85° about 75 times the camera's height, at 65° only about 17 times). So 3D sits near the flattest tilt the engine
@@ -5073,7 +5073,7 @@ function set3D(on) {
     // (1.133.1) down close to the water, looking along it, as from the boat: at your boat when tracking, otherwise where the map is
     d3Apply(); map.easeTo({ center: S.gps ? [S.gps.lon, S.gps.lat] : map.getCenter(), zoom: Math.min(14, Math.max(12.5, map.getZoom())),   // (1.134.1) a little higher up than before (it went to zoom 15): sees further along the water
       pitch: 84, bearing: S.gps && S.gps.cog != null ? S.gps.cog : map.getBearing(), duration: 1400 });
-    toast('3D map: wind and tide layers are hidden. Two fingers tilt and turn the map.');
+    toast('3D map: wind and tide layers are hidden. Two fingers tilt and turn the map. Tap 2D to go back.');
   } else {
     if (MBDEM.n) logUse('d3tiles', MBDEM.n);    // (1.159.0) Mapbox terrain tiles this 3D visit
     try { map.setTerrain(null); if (map.setSky) map.setSky(undefined); map.off('resize', d3Far); map.transform?.clearNearFarZOverride?.(); } catch (e) {}
@@ -5087,7 +5087,7 @@ $('d3Btn').onclick = () => { set3D(!D3); if (D3) logUse('d3'); };
 
 // Labs (1.134.0): the switch shows for staff only; in-testing features show when it's on
 function labsUI() { const on = labsOn(); document.body.classList.toggle('labs', on); $('labsBox').hidden = !isStaff(); $('useBox').hidden = !isStaff(); $('labsOn').checked = on;
-  if (!on && D3) set3D(false); try { tideModeSync(); } catch (e) {} }
+  try { tideModeSync(); } catch (e) {} }   // (1.160.0) 3D is released: Labs no longer turns it off
 $('labsOn').onchange = () => { store('labsOff', !$('labsOn').checked); labsUI(); };
 labsUI();
 
