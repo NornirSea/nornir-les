@@ -60,6 +60,16 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .row{display:flex;gap:10px;align-items:center}
 .note{color:var(--mute);font-size:12.5px;margin:8px 0 0}
 .field{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:38px;border-top:1px solid var(--line)}
+.bsGrp{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.02)}
+.bsRow{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border-top:1px solid var(--line);cursor:default}.bsRow:first-child{border-top:0}
+.bsRow > span:first-child{flex:1;min-width:0;font:500 14px var(--txt);color:var(--ink)}
+.bsRow input{min-width:0;width:10em;max-width:60%;text-align:right;background:none;border:0;color:var(--ink);font:600 15px var(--num);padding:10px 0;outline:none}
+.bsRow input::placeholder{color:var(--mute);opacity:.6}.bsRow input:focus{color:var(--sig)}
+.bsU{display:flex;align-items:center;justify-content:flex-end;gap:5px}.bsU input{width:4.5em}.bsU i{font:600 13px var(--num);font-style:normal;color:var(--mute)}
+.bsSeg{display:flex;flex:none;border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
+.bsSeg button{border:0;background:none;color:var(--mute);font:600 13px var(--txt);height:30px;padding:0 12px;border-radius:999px;cursor:pointer}
+.bsSeg button[aria-pressed=true]{background:rgba(255,106,26,.16);color:var(--sig)}
+.bsH{margin-top:16px}.bsNote{margin-top:8px}
 .field:first-of-type{border-top:0}
 .field input{width:110px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right;font-size:16px}
 .btn{border:1px solid var(--line);background:var(--panel2);border-radius:9px;min-height:40px;padding:0 12px;font:600 15px var(--num);letter-spacing:.03em;cursor:pointer}
@@ -1422,7 +1432,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         <div class="src wcKey"><span class="wkey wv"><i></i>waves</span> <span class="wkey wv g"><i></i>swell</span> · drag to change the time</div>
         </div>
         <div id="wvCtl"><div class="wRow"><div class="pills wPills" aria-label="Show on map"><button class="pill" data-k="lWFlow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg>Flow</button><button class="pill" data-k="lWShade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 14l5-4 4 3 7-5"/></svg>Shade</button></div></div>
-        <div class="pkey"><div>Wave height, metres</div><div class="ramp" id="wramp"></div><div class="ticks" id="wticks"></div></div></div>
+        <div class="pkey"><div id="wkeyT">Wave height, metres</div><div class="ramp" id="wramp"></div><div class="ticks" id="wticks"></div></div></div>
         <p class="src" id="wvLock" hidden>Wave maps come with a region pack.</p>
         <div class="wvRows" id="wvRows"></div>
         <details class="info"><summary>About the wave forecast</summary>
@@ -1473,15 +1483,21 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         <p class="note">Tools open in the panel at the bottom of the map.</p>
       </section>
       <section class="card show tp" id="pBoat">
-        <div class="lbl">Boat</div>
-        <div class="field"><span>Boat</span><input id="bName" placeholder="Boat name" aria-label="Boat name"></div>
-        <div class="field"><span>Length (m)</span><input id="bLen" inputmode="decimal" placeholder="9.1" aria-label="Boat length overall in metres"></div>
-        <div class="field"><span>Type</span><select class="sel" id="bKind" aria-label="Sail or motor"><option value="sail">Sail (SV)</option><option value="motor">Motor (MV)</option></select></div>
-        <div class="field"><span>Hulls</span><select class="sel" id="bHull" aria-label="Hull type"><option value="mono">Monohull</option><option value="multi">Multihull</option></select></div>
-        <div class="field"><span>Draft (m)</span><input id="bDraft" inputmode="decimal" placeholder="1.6" aria-label="Draft in metres"></div>
-        <div class="field"><span>GPS position</span><button class="btn" id="gpsBtn">Off</button></div>
+        <!-- (1.158.0) boat details and units, in grouped rows like the other modern panels; no GPS button (GPS is on the map) -->
+        <div class="lbl">Your boat</div>
+        <div class="bsGrp">
+          <label class="bsRow"><span>Name</span><input id="bName" placeholder="Boat name" autocomplete="off"></label>
+          <label class="bsRow"><span>Length</span><span class="bsU"><input id="bLen" inputmode="decimal" placeholder="9.1" aria-label="Boat length overall"><i class="uM">m</i></span></label>
+          <label class="bsRow"><span>Draft</span><span class="bsU"><input id="bDraft" inputmode="decimal" placeholder="1.6" aria-label="Draft"><i class="uM">m</i></span></label>
+          <div class="bsRow"><span>Type</span><div class="bsSeg" id="bKindSeg" role="group" aria-label="Sail or motor"><button type="button" data-v="sail">Sail</button><button type="button" data-v="motor">Motor</button></div></div>
+          <div class="bsRow"><span>Hulls</span><div class="bsSeg" id="bHullSeg" role="group" aria-label="Hull type"><button type="button" data-v="mono">Mono</button><button type="button" data-v="multi">Multi</button></div></div>
+        </div>
+        <select id="bKind" hidden><option value="sail">Sail (SV)</option><option value="motor">Motor (MV)</option></select><select id="bHull" hidden><option value="mono">Monohull</option><option value="multi">Multihull</option></select>
+        <div class="lbl bsH">Units</div>
+        <div class="bsGrp"><div class="bsRow"><span>Show in</span><div class="bsSeg" id="unitSeg" role="group" aria-label="Units"><button type="button" data-v="metric">Metric</button><button type="button" data-v="imperial">Imperial</button></div></div></div>
+        <p class="note bsNote" id="unitNote"></p>
         <p class="note" id="planNote"></p>
-        <p class="note" id="gpsNote">While GPS tracking is on, the screen stays on. Speed and course come from this device's GPS. Boat instruments (heading, boat speed, apparent wind) need a WiFi gateway on the boat.</p>
+        <span hidden><button class="btn" id="gpsBtn" type="button">Off</button></span><p class="note" id="gpsNote" hidden>While GPS tracking is on, the screen stays on. Speed and course come from this device's GPS.</p>
       </section>
     </div>
   </div>
@@ -1578,6 +1594,16 @@ const SHEETQ = '(max-width:600px), (max-width:1100px) and (orientation:portrait)
 DIALQ = matchMedia(SHEETQ + ', ' + TABLETL);      // where the hour cards work as a dial
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('standalone');   // opened from the Home Screen
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wf.' + k)); localStorage.setItem('wf.' + k, JSON.stringify(v)); } catch (e) { return null; } };
+// (1.158.0) units: metric or imperial for heights, depths, lengths and distances on land (wind and boat speed stay in knots,
+// distances at sea in nautical miles). Values are kept in metres / km everywhere; these only turn them into what's shown.
+let UNITS = store('units') === 'imperial' ? 'imperial' : 'metric';
+const IMP = () => UNITS === 'imperial', FT = 3.28084, MI = .621371;
+const uM = () => IMP() ? 'ft' : 'm';
+const fM = (v, d = 1) => IMP() ? (v * FT).toFixed(d ? 1 : 0) : v.toFixed(d);           // a height or length, as a number
+const mT = (v, d = 1) => `${fM(v, d)} ${uM()}`, mH = (v, d = 1) => `${fM(v, d)}<small>${uM()}</small>`;
+const sg = v => v >= 0 ? '+' : '−';                                                 // sign for a tide height
+const kmT = (km, d = 0) => IMP() ? `${(km * MI).toFixed(d)} mi` : `${km.toFixed(d)} km`;
+const HTL = h => IMP() ? `${Math.round(h * FT)} ft` : `${h} m`;                      // a height above the water: 10 m / 33 ft
 const PTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const pt = d => PTS[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
 const d3 = d => String(Math.round(((d % 360) + 360) % 360)).padStart(3, '0');
@@ -1658,7 +1684,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.157.3', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.158.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -1995,7 +2021,7 @@ function heightsHere() {
 const HT = () => (D && CH.h) || 10;
 async function lesHeight(h) {               // the Hobart reach models at another height: their own file, downloaded when first chosen
   const pk = CAT.packs.find(p => p.kind === 'les'), f = pk?.heights?.[h]?.file; if (!f) return null;
-  const { part } = await getPack(f, `${h} m wind`), out = {};
+  const { part } = await getPack(f, `${HTL(h)} wind`), out = {};
   for (const c of D.cases) out[c.name] = lesCase(c, part(c.name + '_sp', Uint8Array), part(c.name + '_dr', Uint8Array));
   return out;
 }
@@ -2006,7 +2032,7 @@ async function setHeight(h, user) { setTimeout(wfShowUpd, 0);
   if (!CH[eh]) { $('htNote').hidden = true;
     let got = null; try { got = D.wf ? wfCases(eh) : await lesHeight(eh); } catch (e) { console.warn(e); }
     if (D !== d0) return;                   // the venue changed while it loaded
-    if (!got) { htUI(`The ${eh} m models didn't load${navigator.onLine ? '' : ' (offline)'}. Showing ${HT()} m.`); return; }
+    if (!got) { htUI(`The ${HTL(eh)} models didn't load${navigator.onLine ? '' : ' (offline)'}. Showing ${HTL(HT())}.`); return; }
     CH[eh] = got; }
   if (CH.h !== eh || !C[S.cur]) { const was = S.cur; CH.h = eh; C = { ...CH[eh] }; FINE = { cur: null };
     if (/^MIX/.test(was) || !C[was]) { S.cur = ''; driveDir(lastV.v, lastV.ms, false); if (!S.cur) S.cur = C[was] ? was : D.cases[0].name; }
@@ -2017,8 +2043,8 @@ function htUI(msg) {
   const hs = heightsHere(), eh = HT();
   for (const b of $('hts').children) { const h = +b.dataset.h; b.disabled = !!D && !hs.includes(h); b.setAttribute('aria-pressed', h === eh); }
   const miss = [30, 50].filter(h => !hs.includes(h));
-  $('htNote').textContent = msg || (!D ? '' : (S.h !== eh ? `${S.h} m isn't in this model, so the map shows ${eh} m. ` : '')
-    + (miss.length ? (D.wf ? `This model doesn't go up to ${miss.join(' or ')} m.` : `${miss.join(' and ')} m come with the new south-east Tasmania models.`) : ''));
+  $('htNote').textContent = msg || (!D ? '' : (S.h !== eh ? `${HTL(S.h)} isn't in this model, so the map shows ${HTL(eh)}. ` : '')
+    + (miss.length ? (D.wf ? `This model doesn't go up to ${miss.map(HTL).join(' or ')}.` : `${miss.map(HTL).join(' and ')} come with the new south-east Tasmania models.`) : ''));
   $('htNote').hidden = !$('htNote').textContent;
 }
 for (const b of $('hts').children) b.onclick = () => { if (!b.disabled) setHeight(+b.dataset.h, true); };
@@ -2081,7 +2107,7 @@ function driveDir(v, ms, user) {
   else if (was != null && k === S.cur && C[k]) $('caseNote').textContent = C[k].mix ? 'blend of two models' : PMSWAP_ON === k ? `${caseLabel(k)} model · sea breeze on a light ENE afternoon` : '';   // (1.118.2) back on a run it has
   $('mdir').value = Math.round(d) % 360; $('dirv').innerHTML = `${d3(d)}°<small>${pt(d)}</small>`; dialDraw(d);   // (1.106.1) shown in the middle of the dial
   const what = k ? (C[k]?.mix ? `a blend of the ${caseLabel(C[k].mix[0])} and ${caseLabel(C[k].mix[1])} models` : `the ${caseLabel(k)} model`) : '';
-  $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: forecast at ${drvName()}` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HT()} m.`
+  $('windNote').textContent = k ? `${follow ? `${fmtH(ms)}: forecast at ${drvName()}` : 'Set by hand:'} ${d3(d)}°, so the map shows ${what} at ${HTL(HT())}.`
     : `${follow ? `${fmtH(ms)}: forecast at ${drvName()} ${d3(d)}° ${pt(d)}` : `Set by hand: ${d3(d)}° ${pt(d)}`}. This model has no run for that direction yet, so its wind is hidden. Pick another model, or turn the dial to a direction it has (the dots on the dial).`;
 }
 { let raf = 0;
@@ -2187,7 +2213,7 @@ function applyVenue() {                     // the Wind panel and title for the 
   $('venueLock').hidden = !!D || fcOnly;
   $('venueLockT').textContent = signedIn ? 'This wind model didn\'t load. Check your connection, or pick another model.' : 'Sign in or create a free account to use the wind models. Nornir Sea is in beta and accounts are free.';
   $('venueLockB').hidden = !!signedIn; $('venueLockB').onclick = () => openAcct();
-  $('refLbl').innerHTML = D?.wf ? (D.wf.anchor ? `Wind speed <span>on ${D.wf.anchor.label}, 10 m</span>` : 'Wind speed <span>inflow wind, 10 m</span>') : REF0;
+  $('refLbl').innerHTML = D?.wf ? (D.wf.anchor ? `Wind speed <span>on ${D.wf.anchor.label}, ${HTL(10)}</span>` : `Wind speed <span>inflow wind, ${HTL(10)}</span>`) : REF0;
   $('brandSub').textContent = D?.wf ? `${D.wf.name} · Windfield model` : D ? 'Hobart reach · large-eddy simulation over LiDAR terrain' : fcOnly ? 'Worldwide forecast wind' : 'Sailing wind';
   $('brandCredit').innerHTML = D && !D.wf ? CREDIT0 : (D?.wf ? 'Wind: Windfield model (PALM over Copernicus DEM, ESA WorldCover). ' : '')
     + 'Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred"></span>.';
@@ -3804,7 +3830,8 @@ function glUI() {                        // the Sea panel's waves and currents c
               : `NOAA RTOFS, ${L.meta.run.slice(6, 8)}/${L.meta.run.slice(4, 6)} run, every 6 h. Surface current from the ocean model, no tide (tidal currents are in the Tide tab). About 8 km detail around Australia and NZ. ${L.meta.credit}.`);
   }
   $('wramp').style.background = 'linear-gradient(90deg,' + [0, .5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7].map(v => `${css(wcol(v))} ${(v / 7 * 100).toFixed(1)}%`).join(',') + ')';
-  $('wticks').innerHTML = [0, 1, 2, 3, 4, 5, 6, '7+'].map(v => `<span>${v}</span>`).join('');
+  $('wticks').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7].map(v => `<span>${IMP() ? Math.round(v * FT) : v}${v === 7 ? '+' : ''}</span>`).join('');
+  $('wkeyT').textContent = IMP() ? 'Wave height, feet' : 'Wave height, metres';
   $('curamp').style.background = $('tramp').style.background; $('cuticks').innerHTML = $('tticks').innerHTML;
   seaCurrent();
 }
@@ -3895,7 +3922,7 @@ function popWaves(row, dir3, wet) {
   const ll = S.pll;
   if (wet === undefined) { const q = map.project(ll); if (q.x >= 0 && q.y >= 0 && q.x < W && q.y < H) wet = isWater(q.x, q.y); }
   if (wet === false) return '';
-  const fmt = (h, p, d) => `${h.toFixed(1)} m${p != null ? ` · ${Math.round(p)} s` : ''}${d != null ? ` · ${pt(d)}` : ''}`;   // (1.145.0) compass point only
+  const fmt = (h, p, d) => `${mT(h)}${p != null ? ` · ${Math.round(p)} s` : ''}${d != null ? ` · ${pt(d)}` : ''}`;   // (1.145.0) compass point only
   const here = FCP && Math.abs(FCP[0] - ll[0]) < 1e-7 && Math.abs(FCP[1] - ll[1]) < 1e-7, w = here && FC.hours[S.sel]?.wv;
   if (w && w.h != null) {
     let out = row('Waves', fmt(w.h, w.p, w.d));
@@ -3931,7 +3958,7 @@ function seaPop() {                            // wind, current, tide and waves 
   let rows = '';
   if (cur) { const kt = Math.hypot(...cur.uv) * 1.944, set = (Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360;
     rows += row('Current', `${kt.toFixed(1)} kn to ${pt(set)}`); }
-  if (eta != null) rows += row('Tide', `${eta >= 0 ? '+' : ''}${eta.toFixed(2)} m ${up ? 'rising' : 'falling'}`);
+  if (eta != null) rows += row('Tide', `${eta >= 0 ? '+' : ''}${mT(eta, 2)} ${up ? 'rising' : 'falling'}`);
   if (featOk('waves')) rows += popWaves(row, dir3, q ? q.water : undefined);
   const wc = wPop();                           // (1.123.0) a Bureau warning for this spot: a tag above the readings
   const isPin = WPT && WPT.go === 'pin' && WPT.pin && WPT.pin.lon === +S.pll[0].toFixed(6) && WPT.pin.lat === +S.pll[1].toFixed(6);
@@ -4061,7 +4088,7 @@ function wBtn() {
   const seen = wSeenTop(), fresh = !!w && (!seen || (w.rank || 0) > seen.rank);
   el.classList.toggle('has', !!w); el.classList.toggle('near', fresh);
   if (w) el.style.setProperty('--wc', WRNLV[w.level][1]); else el.style.removeProperty('--wc');
-  el.setAttribute('aria-label', ws.length ? `Marine warnings: ${ws.length} for your map area or within ${WKM} km of you` : 'Marine warnings: none near you');
+  el.setAttribute('aria-label', ws.length ? `Marine warnings: ${ws.length} for your map area or within ${kmT(WKM)} of you` : 'Marine warnings: none near you');
 }
 async function wShow(i) {            // fit the map to a warning's zones (getting the state's shapes first if needed)
   const w = WARN.w[i]; if (!w || !map) return; let b = null;
@@ -4159,9 +4186,9 @@ document.addEventListener('click', e => { if (!e.target.closest('.wchip')) retur
 function wList() {                   // the warnings panel: only your map area and within WKM of you, map area first
   const el = $('wList'); if (!el) return; const t = Date.now();
   const ws = wMine().sort((p, q) => q.near - p.near || p.km - q.km || q.w.rank - p.w.rank || p.w.t0 - q.w.t0);
-  const tag = o => [o.near ? 'In your map area' : '', o.km < 1 ? 'Where you are' : o.km <= WKM ? `${Math.round(o.km)} km from you` : ''].filter(Boolean).join(' · ');
+  const tag = o => [o.near ? 'In your map area' : '', o.km < 1 ? 'Where you are' : o.km <= WKM ? `${kmT(o.km)} from you` : ''].filter(Boolean).join(' · ');
   el.innerHTML = (ws.length ? ws.map(o => wCard(o.w, t >= o.w.t0, wPlace(o.w), tag(o), o.i)).join('')
-      : `<p class="src" style="margin:4px 0 0">No marine wind warnings for your map area${wMe() ? ` or within ${WKM} km of you` : ''}.</p>`)
+      : `<p class="src" style="margin:4px 0 0">No marine wind warnings for your map area${wMe() ? ` or within ${kmT(WKM)} of you` : ''}.</p>`)
     + '<p class="src" style="margin:4px 0 0">Coastal and high seas wind warnings from the Bureau of Meteorology, and high seas warnings for the ocean round New Zealand from MetService (through the WMO), checked every few minutes. High seas areas are drawn where the warning puts them at the time it gives, and move as it says. Check the official warning before you go.</p>'
     + wLegend();
 }
@@ -4282,7 +4309,7 @@ function measText() {
   const put = (id, h) => { $(id).innerHTML = h; };
   const draft = measDraft(), leg = draft || (n > 1 ? [P[n - 2], P[n - 1]] : null);
   put('mAt', `at ${MEAS.kn.toFixed(1)} kn`);
-  if (n > 1) { put('mTot', `${measF(measNm(km), 2)}<small>nm</small>`); put('mTotK', ` · ${measF(km, 2)} km`);
+  if (n > 1) { put('mTot', `${measF(measNm(km), 2)}<small>nm</small>`); put('mTotK', ` · ${measF(IMP() ? km * MI : km, 2)} ${IMP() ? 'mi' : 'km'}`);
     put('mTime', measDur(measNm(km)));
     const t0 = S.t || Date.now(), arr = new Date(t0 + measNm(km) / Math.max(.1, MEAS.kn) * 3600e3);
     const sameDay = new Date(t0).toDateString() === arr.toDateString();
@@ -4383,7 +4410,7 @@ function updateReadouts() {
   $('iSog').innerHTML = S.gps && S.gps.sog != null ? `${S.gps.sog.toFixed(1)}<small>kn</small>` : '–';
   $('iCog').innerHTML = S.gps && S.gps.cog != null ? `${d3(S.gps.cog)}<small>°</small>` : '–';
   if (S.probe) { const q = sample(S.probe[0] + .5, S.probe[1] + .5);
-    if (q) { const where = q.water ? `on the water, ${HT()} m` : D.wf ? `over land, ${HT()} m above ground` : `over land ${Math.round(q.elev)} m up, ${D.landHigh ? Math.max(50, HT()) : HT()} m above ground`;
+    if (q) { const where = q.water ? `on the water, ${HTL(HT())}` : D.wf ? `over land, ${HTL(HT())} above ground` : `over land ${mT(q.elev, 0)} up, ${HTL(D.landHigh ? Math.max(50, HT()) : HT())} above ground`;
       const cur = q.cur ? ` · ${q.curSrc === 'tas' ? 'tidal current (Australian model)' : 'current'} ${(Math.hypot(...q.cur) * 1.944).toFixed(2)} kn to ${d3((Math.atan2(q.cur[0], q.cur[1]) * 180 / Math.PI + 360) % 360)}°` : '';
       $('probe').innerHTML = q.kn != null ? `<b>${q.kn.toFixed(1)} kn</b> from ${d3(q.dir)}° ${pt(q.dir)} · ${Math.round(q.rel * 100)}% of ${D.wf?.anchor ? 'the wind on ' + D.wf.anchor.label : 'the inflow wind'}<br><span style="color:var(--mute)">${where}${cur}</span>`
         : `Outside the ${C[S.cur].name} wind model${cur}`; } else $('probe').textContent = 'No wind or current data here'; }
@@ -4402,7 +4429,7 @@ function tidePanel() {
   if (!TD && !TT) return;
   const VW = curveVW($('tideCurve'), 70);
   const h = etaAt(S.t), h2 = etaAt(S.t + 6e5);
-  $('tideH').innerHTML = `${h >= 0 ? '+' : ''}${h.toFixed(2)}<small>m</small>`;
+  $('tideH').innerHTML = `${h >= 0 ? '+' : ''}${mH(h, 2)}`;
   $('tideTrendL').textContent = h2 > h ? 'Rising' : 'Falling'; $('tideTrend').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" class="tArr"${h2 > h ? '' : ' style="transform:rotate(180deg)"'}><path d="M12 5l8 13H4z"/></svg>`;
   // (1.138.0) the line under the readouts: where the tide is for, and from which model (the statewide one away from the Storm Bay pack)
   const ll = S.tideAt, hit = ll && tideSrc(ll[0], ll[1], S.t);   // (1.152.1) names the model actually used; N/S and E/W for anywhere in the world
@@ -4415,7 +4442,7 @@ function tidePanel() {
     for (let k = 2; k <= 312 && !nxt; k++) { const c = etaAt(S.t + k * 3e5);
       if (bq > a && bq >= c) nxt = ['High', S.t + (k - 1) * 3e5, bq]; else if (bq < a && bq <= c) nxt = ['Low', S.t + (k - 1) * 3e5, bq]; a = bq; bq = c; } }
   $('tideNextL').textContent = nxt ? `Next ${nxt[0].toLowerCase()}` : 'Next';
-  $('tideNext').innerHTML = nxt ? `${fmtH(nxt[1])}<small>${nxt[2] >= 0 ? '+' : '−'}${Math.abs(nxt[2]).toFixed(2)} m</small>` : '–';
+  $('tideNext').innerHTML = nxt ? `${fmtH(nxt[1])}<small>${sg(nxt[2])}${mT(Math.abs(nxt[2]), 2)}</small>` : '–';
   const mn = Math.min(...ys) - .05, mx = Math.max(...ys) + .05, X = i => i / (n - 1) * VW, Y = v => 55 - (v - mn) / (mx - mn) * 44;   // (1.138.0) room under the curve for the low-tide times
   const nowX = (S.t - t0) / span * VW;
   const tl = ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');   // (1.138.0) a soft fill under the curve
@@ -4485,12 +4512,12 @@ function seaWaves() {
   const w = featOk('waves') && best && bd <= 2 * 3.6e6 ? best.wv : null, H = w ? wvField(S.t, x => x.h) : null;
   $('wvShow').textContent = 'Wave forecast · ' + $('fcPlace').textContent.replace(/^([A-Z])([A-Z ]+)$/, (m, a, b) => a + b.toLowerCase());   // (1.129.0) sentence case in the panel
   $('wvNone').hidden = !!(w && H != null); $('wvNow').hidden = !$('wvNone').hidden;
-  if (!$('wvNone').hidden) { $('wvBig').innerHTML = '–<small>m</small>'; $('wvPer').textContent = $('wvFrom').textContent = '–'; $('wvRows').innerHTML = ''; return; }
+  if (!$('wvNone').hidden) { $('wvBig').innerHTML = `–<small>${uM()}</small>`; $('wvPer').textContent = $('wvFrom').textContent = '–'; $('wvRows').innerHTML = ''; return; }
   const dir = d => `${d3(Math.round(d))}° ${pt(d)}`, part = q => q && q[0] != null && q[0] >= .05;
-  $('wvBig').innerHTML = `${H.toFixed(1)}<small>m</small>`;
+  $('wvBig').innerHTML = mH(H);
   $('wvFrom').innerHTML = w.d != null ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(w.d + 180)}deg)"><path d="M12 3l6 16-6-4-6 4z" style="fill:var(--wave)"/></svg>${pt(w.d)}<small>${d3(Math.round(w.d))}°</small>` : '–';
   $('wvPer').innerHTML = w.p != null ? `${Math.round(w.p)}<small>s</small>` : '–';
-  const row = (k, q) => `<div><span>${k}</span><b>${q[0].toFixed(1)} m${q[2] != null ? ` · ${Math.round(q[2])} s` : ''}${q[1] != null ? ` · ${dir(q[1])}` : ''}</b></div>`;
+  const row = (k, q) => `<div><span>${k}</span><b>${mT(q[0])}${q[2] != null ? ` · ${Math.round(q[2])} s` : ''}${q[1] != null ? ` · ${dir(q[1])}` : ''}</b></div>`;
   $('wvRows').innerHTML = (part(w.sw) ? row('Swell', w.sw) : '') + (part(w.s2) ? row('2nd swell', w.s2) : '') + (part(w.ww) ? row('Wind waves', w.ww) : '');
   // the graph: wave height solid, swell dashed, their own scale; direction arrows under it, pointing where the waves go
   const svg = $('wvCurve'), VW = curveVW(svg, 94), t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 97, A = [], B = [];
@@ -4498,7 +4525,7 @@ function seaWaves() {
   const ok = [...A, ...B].filter(v => v != null), top = Math.max(1, ...ok) * 1.2, X = i => i / (n - 1) * VW, Y = v => 72 - v / top * 64;
   const path = Q => { let d = '', pen = false; Q.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; }); return d; };
   const grid = []; const stepM = top > 6 ? 2 : top > 3 ? 1 : .5;
-  for (let k = stepM; k < top; k += stepM) grid.push(`<path d="M0 ${Y(k).toFixed(1)}H${VW}" style="stroke:var(--line)" stroke-dasharray="2 3"/><text x="2" y="${Math.max(8, Y(k) - 2).toFixed(1)}" style="fill:var(--mute)" font-size="8" font-family="Barlow Condensed">${k} m</text>`);
+  for (let k = stepM; k < top; k += stepM) grid.push(`<path d="M0 ${Y(k).toFixed(1)}H${VW}" style="stroke:var(--line)" stroke-dasharray="2 3"/><text x="2" y="${Math.max(8, Y(k) - 2).toFixed(1)}" style="fill:var(--mute)" font-size="8" font-family="Barlow Condensed">${mT(k, k % 1 ? 1 : 0)}</text>`);
   const days = []; for (let i = 1; i < n; i++) { const t = t0 + span * i / (n - 1), q = t - span / (n - 1); if (hourIn(t, TZ) < hourIn(q, TZ)) days.push(`<path d="M${X(i).toFixed(1)} 4V72" style="stroke:var(--line)"/><text x="${(X(i) + 3).toFixed(1)}" y="10" style="fill:var(--mute)" font-size="8" font-family="Barlow Condensed">${fmtD(t)}</text>`); }
   const stepH = [1, 2, 3].find(k => VW / 24 * k >= 18) || 3, arrows = [];
   for (const h of hs) { if (h.ms < t0 || h.ms > t0 + span || !h.wv || h.wv.d == null) continue; if (Math.round(hourIn(h.ms, TZ)) % stepH) continue;
@@ -4523,12 +4550,12 @@ function waveLine(t0, span, n, X) {
   const mx = Math.max(...ok), top = Math.max(1, mx * 1.25), Y = v => 72 - v / top * 50; let d = '', pen = false, im = 0;
   ys.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; if (v === mx) im = i; });
   return `<path d="${d}" fill="none" style="stroke:var(--wave)" stroke-width="1.5" opacity=".9"/>`
-    + `<text x="${Math.min(X(n - 1) - 14, Math.max(14, X(im))).toFixed(1)}" y="${(Y(mx) - 3).toFixed(1)}" style="fill:var(--wave)" font-size="8" text-anchor="middle" font-family="Barlow Condensed">${mx.toFixed(1)} m</text>`;
+    + `<text x="${Math.min(X(n - 1) - 14, Math.max(14, X(im))).toFixed(1)}" y="${(Y(mx) - 3).toFixed(1)}" style="fill:var(--wave)" font-size="8" text-anchor="middle" font-family="Barlow Condensed">${mT(mx)}</text>`;
 }
 // the reading at the time line on the hour strip's graph: time, wind/gust and tide
 function stripRead(x, VW) {
   const w = fcLerp(S.t, 'w'), g = fcLerp(S.t, 'g'), tide = fcTideOK() ? etaAt(S.t) : null, wv = featOk('waves') ? wvLerp(S.t) : null;
-  const txt = `${fmtH(S.t)}${w != null ? ` · ${Math.round(w)}${g != null ? '/' + Math.round(g) : ''} kn` : ''}${tide != null ? ` · tide ${tide >= 0 ? '+' : ''}${tide.toFixed(1)} m` : ''}${wv != null ? ` · waves ${wv.toFixed(1)} m` : ''}`;
+  const txt = `${fmtH(S.t)}${w != null ? ` · ${Math.round(w)}${g != null ? '/' + Math.round(g) : ''} kn` : ''}${tide != null ? ` · tide ${tide >= 0 ? '+' : ''}${mT(tide)}` : ''}${wv != null ? ` · waves ${mT(wv)}` : ''}`;
   const right = x < VW * .62;
   return `<text x="${(right ? x + 5 : x - 5).toFixed(1)}" y="10" text-anchor="${right ? 'start' : 'end'}" style="fill:var(--ink)" font-size="10" font-weight="700" font-family="Barlow Condensed">${txt}</text>`;
 }
@@ -4537,7 +4564,7 @@ function tideLine(t0, span, n, X) {
   if (!TD && !TT) return '';
   const ys = []; for (let i = 0; i < n; i++) ys.push(etaAt(t0 + span * i / (n - 1)));
   const mn = Math.min(...ys), mx = Math.max(...ys), r = Math.max(.2, mx - mn), Y = v => 70 - (v - mn) / r * 46, VW = X(n - 1);
-  const f = v => `${v >= 0 ? '+' : ''}${v.toFixed(1)} m`;
+  const f = v => `${v >= 0 ? '+' : ''}${mT(v)}`;
   let out = `<path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" style="stroke:var(--cur)" stroke-width="1.8" opacity=".9"/>`;
   for (let i = 1; i < n - 1; i++) { const hi = ys[i] > ys[i - 1] && ys[i] >= ys[i + 1], lo = ys[i] < ys[i - 1] && ys[i] <= ys[i + 1];
     if (hi || lo) out += `<text x="${X(i).toFixed(1)}" y="${(hi ? Y(ys[i]) - 3 : Y(ys[i]) + 9).toFixed(1)}" style="fill:var(--cur)" font-size="8" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))}</text>`; }
@@ -4714,8 +4741,8 @@ function renderHours() {
       <span class="w">${Math.round(f.w)}<small>/${Math.round(f.g ?? f.w)}</small></span>
       <span class="d">${f.d != null ? arrowSvg(f.d, 'currentColor') + `<span class="dg">${d3(f.d)}</span>` : ''}</span>
       <span class="m">${shift >= 10 ? `<span class="chip shift">shift ${Math.round(shift)}°</span>` : ''}
-        ${fcTideOK() ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${eta.toFixed(1)} m</span>` : ''}
-        ${h.wv && h.wv.h != null && featOk('waves') ? `<span class="chip wave">${h.wv.h.toFixed(1)} m${h.wv.p != null ? ` ${Math.round(h.wv.p)}s` : ''}</span>` : ''}
+        ${fcTideOK() ? `<span class="chip tide">${rising ? '▲' : '▼'} ${eta >= 0 ? '+' : ''}${mT(eta)}</span>` : ''}
+        ${h.wv && h.wv.h != null && featOk('waves') ? `<span class="chip wave">${mT(h.wv.h)}${h.wv.p != null ? ` ${Math.round(h.wv.p)}s` : ''}</span>` : ''}
         ${nc ? (nc[1] <= 22.5 ? `<span class="chip les">${caseLabel(nc[0])} model</span>` : `<span class="chip">no model</span>`) : ''}</span>
     </button>`; }).join('');
 }
@@ -4771,9 +4798,9 @@ function wfShowUpd() { try {
   const fc = store('venue') === 'forecast' || !D;
   $('modelInfo').querySelector('summary').textContent = fc ? 'About the forecast' : 'About this model';
   $('wfShow').textContent = WFNOFC || (fc ? `Worldwide forecast · ${fmName(S.model)} · 10 m above the water`
-    : `Showing the ${S.cur && C[S.cur] ? caseLabel(S.cur) : ''} run${PMSWAP_ON === S.cur ? ' · sea breeze' : ''} · ${HT()} m above the ${CH && CH.water === false ? 'ground' : 'water'}`);
+    : `Showing the ${S.cur && C[S.cur] ? caseLabel(S.cur) : ''} run${PMSWAP_ON === S.cur ? ' · sea breeze' : ''} · ${HTL(HT())} above the ${CH && CH.water === false ? 'ground' : 'water'}`);
   if (D) { const cs = (D.cases || []).filter(c => !/^MIX/.test(c.name)).slice().sort((a, b) => a.dir_from - b.dir_from);
-    $('mcSub').textContent = `${S.follow ? 'Following the forecast' : 'Set by hand'} · ${HT()} m · ${cs.length} direction${cs.length === 1 ? '' : 's'}`;
+    $('mcSub').textContent = `${S.follow ? 'Following the forecast' : 'Set by hand'} · ${HTL(HT())} · ${cs.length} direction${cs.length === 1 ? '' : 's'}`;
     $('mcDirs').innerHTML = `<b>${cs.length} direction${cs.length === 1 ? '' : 's'} in this model</b> <span>(dots on the dial)</span><br>${cs.map(c => caseLabel(c.name)).join(' · ')}`; }
 } catch (e) {} }
 // (1.150.1) the controls are always open (they only show for a custom wind model); 'Model controls' is just their heading now
@@ -5154,7 +5181,7 @@ function wpDB(a, b) {                                    // distance (nm) and be
   const brg = (Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) / deg + 360) % 360;
   return { nm: d / 1852, m: d, brg };
 }
-const wpNm = nm => nm < .2 ? `${Math.round(nm * 1852)}<small>m</small>` : `${nm < 10 ? nm.toFixed(2) : nm.toFixed(1)}<small>nm</small>`;
+const wpNm = nm => nm < .2 ? mH(nm * 1852, 0) : `${nm < 10 ? nm.toFixed(2) : nm.toFixed(1)}<small>nm</small>`;
 const wpNmT = nm => wpNm(nm).replace(/<small>(.*?)<\/small>/, ' $1');
 function wpLoad() { WPT.list = store(wpKey()) || []; WPT.routes = store(rtKey()) || []; }
 const rtKey = () => 'rts:' + (wpUid() || 'local');
@@ -5704,7 +5731,7 @@ function ancFix() {
     if (!last || ancM(last, ll)[0] >= 2) { ANC.trk.push([+f.lon.toFixed(6), +f.lat.toFixed(6)]); if (ANC.trk.length > 3000) ANC.trk.splice(0, 1000); ancSave(); }
     const [d, b] = ancM([g.lon, g.lat], ll), lim = ancLim(g, b);
     if (d > lim) { ANC.out++; if (ANC.out >= 3 && !ANC.alarm && Date.now() > ANC.snooze) ancAlarm(true); } else ANC.out = 0;
-    if (ANC.alarm) $('ancAlarmT').textContent = `${Math.round(d)} m from the anchor · alarm at ${Math.round(lim)} m on this side`;
+    if (ANC.alarm) $('ancAlarmT').textContent = `${mT(d, 0)} from the anchor · alarm at ${mT(lim, 0)} on this side`;
   }
   ancUI(); if (map && W) draw();
 }
@@ -5779,11 +5806,11 @@ function ancUI() {
   $('ancCancel').hidden = !ed; $('ancSet').hidden = !ed; $('ancSet').textContent = armed ? 'Save' : 'Set alarm';
   $('ancEdit').hidden = ed || !armed; $('ancLift').hidden = ed || !armed;
   $('ancLiftT').textContent = lifting ? 'Tap again to disarm' : 'Disarm'; $('ancLift').classList.toggle('warn', lifting);
-  $('ancG').innerHTML = f ? `±${Math.round(f.acc)}<small>m</small>` : '–';
+  $('ancG').innerHTML = f ? `±${mH(f.acc, 0)}` : '–';
   const st = $('ancSt').parentElement; st.classList.remove('ok', 'bad', 'idle');
   const [d, b] = g && f ? ancM([g.lon, g.lat], [f.lon, f.lat]) : [null, null], lim = g ? (b != null ? ancLim(g, b) : g.ro) : null;
-  $('ancD').innerHTML = d != null ? `${Math.round(d)}<small>m</small>` : '–';
-  $('ancLim').innerHTML = g ? (Math.abs(g.ri - g.ro) < .5 ? `${Math.round(g.ro)}<small>m</small>` : `${Math.round(g.ri)}–${Math.round(g.ro)}<small>m</small>`) : '–';
+  $('ancD').innerHTML = d != null ? mH(d, 0) : '–';
+  $('ancLim').innerHTML = g ? (Math.abs(g.ri - g.ro) < .5 ? mH(g.ro, 0) : `${fM(g.ri, 0)}–${mH(g.ro, 0)}`) : '–';
   $('ancLimL').textContent = g && Math.abs(g.ri - g.ro) >= .5 ? 'Circles' : 'Circle';
   if (!armed) { $('ancSt').textContent = g ? 'Ready' : 'Not set'; st.classList.add('idle');
     $('ancSub').textContent = g ? 'Drag the handles, then Set alarm' : 'Tap the map where the anchor is';
@@ -5794,7 +5821,7 @@ function ancUI() {
     $('ancSub').textContent = ed ? 'Drag the handles, then Save' : `Set at ${fmtH(g.t)} · GPS ${!ANC.watch ? 'off' : !f ? 'waiting' : age > 60 ? `no fix for ${Math.round(age / 60)} min` : 'live'}`;
     $('ancTip').textContent = ed ? 'The alarm keeps watching while you edit.' : 'Keep the app open with the screen on, and the phone plugged in.'; }
   const chip = $('ancChip'); chip.hidden = !armed || ANC.on; chip.classList.toggle('bad', !!ANC.alarm); chip.classList.toggle('off', !ANC.watch);
-  if (armed) $('ancChipT').textContent = !ANC.watch ? 'Anchor alarm paused · tap to carry on' : ANC.alarm ? `Dragging · ${Math.round(d)} m` : `Anchor watch · ${d != null ? Math.round(d) + ' m' : 'waiting for GPS'}`;
+  if (armed) $('ancChipT').textContent = !ANC.watch ? 'Anchor alarm paused · tap to carry on' : ANC.alarm ? `Dragging · ${mT(d, 0)}` : `Anchor watch · ${d != null ? mT(d, 0) : 'waiting for GPS'}`;
   $('ancBtn').setAttribute('aria-pressed', ANC.on || armed);
 }
 function ancDraw() {                            // the shape, the swing, the boat, the handles and their distances
@@ -5816,10 +5843,10 @@ function ancDraw() {                            // the shape, the swing, the boa
     fx.lineWidth = 3.5; fx.strokeStyle = 'rgba(0,0,0,.7)'; fx.strokeText(txt, 0, -3); fx.fillStyle = '#fff'; fx.fillText(txt, 0, -3); fx.restore(); };
   const dash = (p, txt) => { fx.setLineDash([5, 4]); fx.strokeStyle = 'rgba(255,255,255,.75)'; fx.lineWidth = 1.6; fx.beginPath(); fx.moveTo(c.x, c.y); fx.lineTo(p.x, p.y); fx.stroke(); fx.setLineDash([]); if (txt && Math.hypot(p.x - c.x, p.y - c.y) > 48) tag(p, txt); };
   const HP = ancHandles(), H = ed ? HP : [];      // (1.149.2) the circle sizes stay on the map once the alarm is set
-  { const ho = HP.find(h => h.k === 'o'), hi = HP.find(h => h.k === 'i'); dash(ho, `${Math.round(g.ro)} m`); if (Math.abs(g.ri - g.ro) >= .5) dash(hi, `${Math.round(g.ri)} m`); }
+  { const ho = HP.find(h => h.k === 'o'), hi = HP.find(h => h.k === 'i'); dash(ho, mT(g.ro, 0)); if (Math.abs(g.ri - g.ro) >= .5) dash(hi, mT(g.ri, 0)); }
   if (f) { const p = P([f.lon, f.lat]);
     if (bp[0] >= 3 && (ed || ANC.armed)) { dash(p, '');                  // the boat's own distance sits beside the boat, clear of the circle labels
-      fx.font = '700 14px Barlow, sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; const tx = `${Math.round(bp[0])} m`, lx = p.x + 12, ly = p.y - 14;
+      fx.font = '700 14px Barlow, sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; const tx = mT(bp[0], 0), lx = p.x + 12, ly = p.y - 14;
       fx.lineWidth = 3.5; fx.strokeStyle = 'rgba(0,0,0,.75)'; fx.strokeText(tx, lx, ly); fx.fillStyle = bad ? '#ff8a7a' : '#fff'; fx.fillText(tx, lx, ly); }
     if (watch == null) { fx.beginPath(); fx.arc(p.x, p.y, 6.5, 0, 2 * Math.PI); fx.fillStyle = bad ? '#ff4d3d' : '#ff6a1a'; fx.fill(); fx.strokeStyle = '#fff'; fx.lineWidth = 2; fx.stroke(); } }
   fx.beginPath(); fx.arc(c.x, c.y, 15, 0, 2 * Math.PI); fx.fillStyle = '#fff'; fx.shadowColor = 'rgba(0,0,0,.45)'; fx.shadowBlur = 6; fx.fill(); fx.shadowBlur = 0;   // the anchor
@@ -5912,12 +5939,35 @@ $('locBtn').onclick = () => {
   if (HERE) centreOn(HERE, 500);                                          // go to the last known spot straight away, then to the fresh one
   navigator.geolocation.getCurrentPosition(p => { HERE = [p.coords.longitude, p.coords.latitude]; VIEWED = true; centreOn(HERE, 500); draw(); },
     e => { if (e && e.code === 1) toast(/iPhone|iPad/.test(navigator.userAgent) ? 'Location is off for Nornir Sea. On iPhone: Settings › Privacy & Security › Location Services › Safari Websites › While Using the App.' : 'Location is off for Nornir Sea. Allow location for getnornir.com in your browser settings.'); else if (!HERE) toast('Your location is not available right now.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }); };
-// boat
-$('bName').value = store('bName') || ''; $('bDraft').value = store('bDraft') || ''; $('bKind').value = store('bKind') || 'sail';
+// boat (1.158.0: lengths are kept in metres and shown in the chosen units; type and hulls as pill switches)
+const segSet = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === v); };
+const segOn = (id, fn) => { $(id).onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { segSet(id, b.dataset.v); fn(b.dataset.v); } }; };
+function bShow() {                        // the boat's length and draft in the chosen units
+  const L = parseFloat(String(store('bLen') || '').replace(',', '.')), Dr = parseFloat(String(store('bDraft') || '').replace(',', '.'));
+  $('bLen').value = L > 0 ? +(IMP() ? L * FT : L).toFixed(IMP() ? 1 : 2) : ''; $('bDraft').value = Dr > 0 ? +(IMP() ? Dr * FT : Dr).toFixed(IMP() ? 1 : 2) : '';
+  $('bLen').placeholder = IMP() ? '30' : '9.1'; $('bDraft').placeholder = IMP() ? '5.2' : '1.6';
+  for (const e of document.querySelectorAll('.uM')) e.textContent = uM();
+  segSet('bKindSeg', $('bKind').value); segSet('bHullSeg', $('bHull').value);
+}
+const bIn = v => { const x = parseFloat(String(v || '').replace(',', '.')); return x > 0 ? String(+(IMP() ? x / FT : x).toFixed(2)) : ''; };   // typed value -> metres
+$('bName').value = store('bName') || ''; $('bKind').value = store('bKind') || 'sail'; $('bHull').value = store('bHull') || 'mono';
 $('bKind').onchange = () => store('bKind', $('bKind').value);
-$('bName').onchange = () => store('bName', $('bName').value); $('bDraft').onchange = () => store('bDraft', $('bDraft').value);
-$('bLen').value = store('bLen') || ''; $('bHull').value = store('bHull') || 'mono';
-$('bLen').onchange = () => { store('bLen', $('bLen').value); plRender(); }; $('bHull').onchange = () => { store('bHull', $('bHull').value); plRender(); };
+$('bName').onchange = () => store('bName', $('bName').value);
+$('bDraft').onchange = () => { store('bDraft', bIn($('bDraft').value)); };
+$('bLen').onchange = () => { store('bLen', bIn($('bLen').value)); plRender(); }; $('bHull').onchange = () => { store('bHull', $('bHull').value); plRender(); };
+segOn('bKindSeg', v => { $('bKind').value = v; $('bKind').onchange(); });
+segOn('bHullSeg', v => { $('bHull').value = v; $('bHull').onchange(); });
+function unitsUI() {                      // show everything again in the chosen units
+  segSet('unitSeg', UNITS); bShow();
+  $('unitNote').textContent = IMP() ? 'Heights, depths and lengths in feet, distances on land in miles. Wind and boat speed stay in knots, distances at sea in nautical miles.'
+    : 'Heights, depths and lengths in metres, distances on land in kilometres. Wind and boat speed stay in knots, distances at sea in nautical miles.';
+  for (const b of document.querySelectorAll('#hts button[data-h]')) b.textContent = HTL(+b.dataset.h);
+  for (const id of ['wvBig', 'tideH']) { const e = $(id); if (e && e.textContent.trim().startsWith('–')) e.innerHTML = `–<small>${uM()}</small>`; }
+  const fns = [() => glUI(), () => wBtn(), () => { if (!$('wpop').hidden) wList(); }, () => updateReadouts(), () => renderHours(), () => windCurve(), () => tidePanel(), () => seaWaves(), () => measText(), () => ancUI(), () => plRender(), () => htUI(), () => draw()];
+  for (const f of fns) try { f(); } catch (e) {}
+}
+segOn('unitSeg', v => { UNITS = v === 'imperial' ? 'imperial' : 'metric'; store('units', UNITS); unitsUI(); logUse('units', UNITS); });
+unitsUI();
 // ---------- Places: layers of places (MAST public cruising moorings first; anchorages, marinas and ramps to come). Each layer
 // shows its places on the map (a yellow dot and the name) and in the Places panel, where each opens to its details, a check of
 // your boat and the forecast against its limits, and notes from other sailors (Nornir accounts; supabase/places.sql).
@@ -6150,7 +6200,7 @@ function plBoat() { const len = parseFloat(String(store('bLen') || '').replace('
 function plLenMsg(p) {
   const b = plBoat(); if (b.len == null || p.layer !== 'moor') return null;
   const max = b.multi ? p.multi : p.len;
-  return b.len > max ? `Your boat (${b.len} m) is longer than this mooring allows (${max} m ${b.multi ? 'multihull' : 'monohull'}).` : null;
+  return b.len > max ? `Your boat (${mT(b.len)}) is longer than this mooring allows (${mT(max)} ${b.multi ? 'multihull' : 'monohull'}).` : null;
 }
 // (1.139.0) Places in three steps, like the Wind and Sea panels: the kinds (each with how many and a pin button that
 // shows them on the map) -> one kind, its places by area -> one place (big readouts, the wind there, Map, Forecast, notes).
@@ -6187,7 +6237,7 @@ function plRender() {
     for (const p of ps) {
       if (p.region !== reg) { reg = p.region; h += `<div class="plReg">${esc(reg)}</div>`; }
       const nc = PL.counts && PL.counts[p.id];
-      const tags = (p.layer === 'moor' ? `<span class="plTag">${p.len} m</span><span class="plTag">${p.wind} kn</span>` : '') + (nc ? `<span class="plTag n">${IC.note}${nc}</span>` : '')
+      const tags = (p.layer === 'moor' ? `<span class="plTag">${mT(p.len, IMP() ? 1 : 0)}</span><span class="plTag">${p.wind} kn</span>` : '') + (nc ? `<span class="plTag n">${IC.note}${nc}</span>` : '')
         + (plLenMsg(p) ? '<span class="plTag w" title="Your boat is too long for this mooring">⚠ too long</span>' : '') + (p.warn ? '<span class="plTag w">⚠ wind</span>' : '');
       h += `<button type="button" class="plRow" data-id="${esc(p.id)}"><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(plNm(p))}</b><span class="plTags">${tags}</span>${PL_CHEV}</button>`;
     }
@@ -6268,13 +6318,13 @@ function plBtns(p, body) {
 function plMoorBody(d) {
   const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), b = plBoat();
   let fit = '';
-  if (b.len != null) { const max = b.multi ? p.multi : p.len, bn = ($('bName')?.value || '').trim(), who = bn ? ($('bKind')?.value === 'motor' ? 'MV ' : 'SV ') + esc(bn) : `your ${b.len} m boat`;
-    fit = b.len > max ? `<span class="plFit no">✕ Too long: ${who} is ${b.len} m, the limit is ${max} m</span>` : `<span class="plFit ok">✓ Fits ${who}</span>`; }
+  if (b.len != null) { const max = b.multi ? p.multi : p.len, bn = ($('bName')?.value || '').trim(), who = bn ? ($('bKind')?.value === 'motor' ? 'MV ' : 'SV ') + esc(bn) : `your ${mT(b.len)} boat`;
+    fit = b.len > max ? `<span class="plFit no">✕ Too long: ${who} is ${mT(b.len)}, the limit is ${mT(max)}</span>` : `<span class="plFit ok">✓ Fits ${who}</span>`; }
   body.innerHTML = `<p class="plSub">MAST public mooring · ${esc(p.region)}</p>` + fit
-    + `<div class="plTiles">${plTile('Boats up to', `${p.len}<small>m</small>`, p.len === p.multi ? 'mono or multi' : `${p.multi} m multihull`)}`
+    + `<div class="plTiles">${plTile('Boats up to', mH(p.len, IMP() ? 1 : 0), p.len === p.multi ? 'mono or multi' : `${mT(p.multi, IMP() ? 1 : 0)} multihull`)}`
     + plTile('Rated', `${p.wind}<small>kn</small>`, 'with gusts')
     + plTile('Stay', `4<small>h</small>`, 'or overnight')
-    + (p.depth ? plTile('Depth', `${p.depth.toFixed(1)}<small>m</small>`, 'at low tide') : '') + `</div>`
+    + (p.depth ? plTile('Depth', mH(p.depth), 'at low tide') : '') + `</div>`
     + `<div class="plGauge" id="plFc"><div class="gh"><span>Next 24 hours here</span><span>checking the forecast…</span></div></div>`
     + `<div class="plChips">${p.shallow ? plChip('draft', 'Shallow draft only', true) : ''}${plChip('nobook', "Can't be booked")}${plChip('moon', 'Overnight to 9 am')}${plChip('noraft', 'No rafting')}${plChip('rope', 'Protect the head rope')}${plChip('warn', 'Own risk')}</div>`
     + plActs(p)
@@ -6296,7 +6346,7 @@ function plBarBody(d) {
     + `<div class="plCurve" id="plCurve" hidden></div>`
     + `<p class="plMsg bad" id="plFc" hidden></p>`
     + `<div class="plChips">${p.launch ? plChip('boat', 'Launch: ' + esc(p.launch)) : ''}${p.chart ? plChip('map', 'Chart ' + esc(p.chart)) : ''}${plChip('radio', 'VHF 16')}</div>`
-    + `<div class="plPos">${plDM(p.ll)}${p.approx ? ` (to about ${p.approx} m)` : ''}</div>`
+    + `<div class="plPos">${plDM(p.ll)}${p.approx ? ` (to about ${mT(p.approx, 0)})` : ''}</div>`
     + `<details class="plMore"><summary>About this bar <span class="lead">· Nornir and MAST</span></summary>`
     + `<div class="svH">Nornir note</div><p class="plTxt">${esc(p.note)}</p>`
     + `<div class="svH">MAST</div><p class="plTxt">${esc(p.mast)}${p.q ? ` <q>${esc(p.q)}</q> (${link(p.qSrc)})` : ''}</p>`
@@ -6336,7 +6386,7 @@ async function plBarFc(p, body) {
     t.push(plTile('Wind', `${plArrow(top[M].d)}${Math.round(top[M].w)}<small>kn</small>`, `${top[M].d != null ? PTS[Math.round(top[M].d / 22.5) % 16] + ' · ' : ''}gusts ${Math.round(g)} · ${fmtH(top.ms)} · ${fmName(M)}`));
     if (featOk('waves')) { const wv = hrs.filter(h => h.wv && h.wv.h != null);
       if (wv.length) { const m = wv.reduce((x, h) => h.wv.h > x.wv.h ? h : x);
-        t.push(plTile('Waves', `${m.wv.h.toFixed(1)}<small>m</small>`, `${m.wv.d != null ? PTS[Math.round(m.wv.d / 22.5) % 16] + ' · ' : ''}${m.wv.p ? Math.round(m.wv.p) + ' s · ' : ''}offshore`)); } }
+        t.push(plTile('Waves', mH(m.wv.h), `${m.wv.d != null ? PTS[Math.round(m.wv.d / 22.5) % 16] + ' · ' : ''}${m.wv.p ? Math.round(m.wv.p) + ' s · ' : ''}offshore`)); } }
     if (p.warn) { const [a, b] = p.warn.from, inW = d => d != null && d >= a && d <= b, ws = hrs.filter(h => inW(h[M].d) && h[M].w >= 12);
       if (ws.length) { const m = ws.reduce((x, h) => h[M].w > x[M].w ? h : x);
         msg.hidden = false; msg.className = 'plMsg' + (m[M].w >= 18 ? ' bad' : '');
@@ -6365,7 +6415,7 @@ function plCurveDraw(el, td, now) {
     shade += `<path d="M${X(a).toFixed(1)},${Ht}${seg.map(([t, v]) => `L${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join('')}L${X(b).toFixed(1)},${Ht}Z" fill="rgba(87,194,255,.32)"/>`;
   }
   const labs = td.turns.filter(x => x.t <= now + H).map(x => `<text x="${Math.min(W - 18, Math.max(18, X(x.t))).toFixed(1)}" y="${x.hi ? Y(x.v) - 5 : Y(x.v) + 14}" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">${x.hi ? 'HW' : 'LW'} ${fmtH(x.t)}</text>`).join('');
-  el.innerHTML = `<div class="gh"><span>Tide · next 12 hours</span><span>${(hi - lo).toFixed(1)} m range</span></div>`
+  el.innerHTML = `<div class="gh"><span>Tide · next 12 hours</span><span>${mT(hi - lo)} range</span></div>`
     + `<svg viewBox="0 0 ${W} ${Ht}" style="color:var(--mute)">${shade}<path d="${line}" fill="none" stroke="#57c2ff" stroke-width="2"/><line x1="1" y1="0" x2="1" y2="${Ht}" stroke="var(--sig)" stroke-width="2"/>${labs}</svg>`
     + `<div class="cap">Now at left. Shaded: the last 3 hours of the flood up to high water (MAST: the ebb makes a bar more dangerous).</div>`;
   el.hidden = false;
@@ -6446,7 +6496,7 @@ async function plNotes(p, el, again) {
       await NA.db(`places_notes?id=eq.${encodeURIComponent(nd.dataset.n)}`, { method: 'DELETE' }); plNotes(p, el, true); } catch (e) { say(e.message); b.disabled = false; } };
 }
 // (1.113.0) who wrote a note: "Juri M. · SV Nornir · 1.6 m draft · 21 Dec 2026"
-function plWho(r) { return [`<b>${esc(r.author)}</b>`, r.boat ? esc(r.boat) : '', +r.draft > 0 ? `${(+r.draft).toFixed(1)} m draft` : '', fmtNoteDay(Date.parse(r.created_at)) + (r.edited_at ? ' · edited' : '')].filter(Boolean).join(' · '); }
+function plWho(r) { return [`<b>${esc(r.author)}</b>`, r.boat ? esc(r.boat) : '', +r.draft > 0 ? `${mT(+r.draft)} draft` : '', fmtNoteDay(Date.parse(r.created_at)) + (r.edited_at ? ' · edited' : '')].filter(Boolean).join(' · '); }
 // (1.113.0) the note box: a window over the map (from the place's box on the map or its Places panel), not the long list
 const NOTE = { p: null, done: null, photo: null, edit: null, dropOld: false };
 async function plNoteDlg(p, done, edit) {        // (1.115.0) edit: one of your own notes, to change its words or photo
@@ -6464,14 +6514,14 @@ async function plNoteDlg(p, done, edit) {        // (1.115.0) edit: one of your 
   if (!PHONE.matches) setTimeout(() => (named ? $('nBody') : $('nFirst')).focus(), 50);
 }
 // (1.113.1) the boat on a note comes from Boat settings: "SV Nornir · 1.6 m draft", or nothing when there's no boat name
-function nBoatNow() { const b = $('bName').value.trim(), dr = parseFloat(($('bDraft').value || '').replace(',', '.'));
+function nBoatNow() { const b = $('bName').value.trim(), dr = parseFloat(String(store('bDraft') || '').replace(',', '.'));   // (1.158.0) kept in metres
   return { name: b, kind: $('bKind').value === 'motor' ? 'motor' : 'sail', draft: b && dr > 0 && dr < 15 ? dr.toFixed(2).replace(/\.?0+$/, '') : '' }; }
 function nSay(t) { $('nErr').textContent = t || ''; $('nErr').hidden = !t; }
 function nWho() {
   if (NOTE.edit) { $('nWho').innerHTML = plWho(NOTE.edit); $('nBoatNote').textContent = ''; return; }
   const f = $('nFirst').value.trim(), l = $('nLast').value.trim(), bt = nBoatNow();
   $('nWho').textContent = [f ? f + (l ? ' ' + l[0].toUpperCase() + '.' : '') : 'Your name', bt.name ? (bt.kind === 'motor' ? 'MV ' : 'SV ') + bt.name : '',
-    bt.draft ? (+bt.draft).toFixed(1) + ' m draft' : '', fmtNoteDay(Date.now())].filter(Boolean).join(' · ');
+    bt.draft ? mT(+bt.draft) + ' draft' : '', fmtNoteDay(Date.now())].filter(Boolean).join(' · ');
   $('nBoatNote').textContent = bt.name ? 'Boat details from Boat settings.' : 'Add your boat in Boat settings and it shows on your notes.';
 }
 for (const id of ['nFirst', 'nLast']) $(id).addEventListener('input', nWho);
@@ -6614,8 +6664,8 @@ function plPop(id) {
     + `<div class="pa">${esc(p.note)}</div>` + (p.warn ? `<div class="pw">⚠ ${esc(p.warn.why)}</div>` : '') + row('Not for navigation', 'chart · MAST · locals')
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
     : `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)} · MAST public mooring</div>`
-    + row('Boats up to', p.len === p.multi ? `${p.len} m` : `${p.len} m mono · ${p.multi} m multi`) + row('Wind rating', `${p.wind} kn`)
-    + (p.depth ? row('Depth at low tide', `about ${p.depth.toFixed(1)} m`) : '') + row('Stay', '4 h · overnight from 1 pm')
+    + row('Boats up to', p.len === p.multi ? mT(p.len, IMP() ? 1 : 0) : `${mT(p.len, IMP() ? 1 : 0)} mono · ${mT(p.multi, IMP() ? 1 : 0)} multi`) + row('Wind rating', `${p.wind} kn`)
+    + (p.depth ? row('Depth at low tide', `about ${mT(p.depth)}`) : '') + row('Stay', '4 h · overnight from 1 pm')
     + (w ? `<div class="pw">⚠ Your boat is too long for this mooring</div>` : '')
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`;
   const pop = PLPOP = new maplibregl.Popup({ className: 'wpop plPop', maxWidth: '290px', focusAfterOpen: false, closeOnClick: true,
@@ -6951,10 +7001,10 @@ async function checkDetails() {
 }
 function syncBoat(m) {                     // the account's boat fills this device's boat settings where they are empty
   if (m.boat_name && !$('bName').value) { $('bName').value = m.boat_name; store('bName', m.boat_name); }
-  if (m.boat_length && !$('bLen').value) { $('bLen').value = m.boat_length; store('bLen', m.boat_length); }
-  if (m.boat_hull && !store('bHull')) { $('bHull').value = m.boat_hull; store('bHull', m.boat_hull); }
-  if (m.boat_kind && !store('bKind')) { $('bKind').value = m.boat_kind; store('bKind', m.boat_kind); }
-  if (m.boat_draft && !$('bDraft').value) { $('bDraft').value = m.boat_draft; store('bDraft', m.boat_draft); }
+  if (m.boat_length && !$('bLen').value) { store('bLen', String(m.boat_length)); bShow(); }
+  if (m.boat_hull && !store('bHull')) { $('bHull').value = m.boat_hull; store('bHull', m.boat_hull); segSet('bHullSeg', m.boat_hull); }
+  if (m.boat_kind && !store('bKind')) { $('bKind').value = m.boat_kind; store('bKind', m.boat_kind); segSet('bKindSeg', m.boat_kind); }
+  if (m.boat_draft && !$('bDraft').value) { store('bDraft', String(m.boat_draft)); bShow(); }
 }
 async function openDetails(need, m, edit) {
   const d = $('obDlg'), bad = t => { $('obErr').textContent = t || ''; $('obErr').hidden = !t; };
