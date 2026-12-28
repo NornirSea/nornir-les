@@ -48,6 +48,137 @@ while read -r band z ids; do
   done
 done <<< "$BANDS"
 
+# (Nornir Sea 1.172.0) marks, areas and lines from the same charts: lights, buoys, beacons, daymarks, topmarks and facilities
+# (nav points), anchorages, restricted and other areas (are), tracks, leading lines, cables and pipelines (lin). Each line:
+# file kind, band, LINZ layer id. The merge keeps, at each zoom range, only the most detailed chart's copy of each.
+MARKS="lit b0 51634
+lit b1 50393
+lit b2 50458
+lit b3 50567
+lit b4 50689
+blat b2 50428
+blat b3 50533
+blat b4 50647
+bcar b2 50426
+bcar b3 50531
+bcar b4 50646
+biso b2 50427
+biso b3 50532
+biso b4 51791
+bsaw b2 50429
+bsaw b3 50534
+bsaw b4 50648
+bspp b0 51646
+bspp b1 50380
+bspp b2 50430
+bspp b3 50535
+bspp b4 50649
+bins b1 50050
+bins b2 51213
+bins b3 52382
+clat b2 50060
+clat b3 50528
+clat b4 50642
+ccar b2 50058
+ccar b3 50526
+ccar b4 50640
+ciso b2 50059
+ciso b3 50527
+ciso b4 50641
+csaw b2 50061
+csaw b3 50529
+csaw b4 50643
+cspp b0 51647
+cspp b1 51089
+cspp b2 50425
+cspp b3 50530
+cspp b4 50644
+dmk b0 52380
+dmk b2 50445
+dmk b3 50551
+dmk b4 50669
+top b0 51611
+top b1 51601
+top b2 50509
+top b3 50622
+top b4 50751
+rtb b1 51781
+rtb b2 51783
+mor b1 51780
+mor b2 50472
+mor b3 50580
+mor b4 50702
+haf b2 50455
+haf b3 50562
+haf b4 50685
+achp b2 50052
+achp b3 50520
+achp b4 50634
+acbp b2 50054
+acbp b3 50522
+acbp b4 50636
+caup b0 51641
+caup b1 50385
+caup b2 50442
+caup b3 50548
+caup b4 50664
+mfap b2 50470
+mfap b3 50578
+mfap b4 50700
+ach b2 50053
+ach b3 50521
+ach b4 50635
+acb b3 50523
+res b0 99135
+res b1 50413
+res b2 50490
+res b3 50598
+res b4 50807
+prc b1 50410
+prc b2 50484
+prc b3 50592
+prc b4 50719
+cau b1 50386
+cau b2 50443
+cau b3 50549
+cau b4 50665
+fwy b3 50559
+fwy b4 50679
+hrb b2 50454
+hrb b3 50561
+hrb b4 50684
+mfa b2 50469
+mfa b3 50579
+mfa b4 50701
+cba b2 50437
+cba b3 50544
+cba b4 50657
+pipa b4 50714
+trk b2 50489
+trk b3 50597
+trk b4 50726
+nvl b2 50477
+nvl b3 50585
+nvl b4 50708
+cbs b0 51643
+cbs b1 51091
+cbs b2 50439
+cbs b3 50546
+cbs b4 50659
+cbo b2 50438
+cbo b3 50545
+cbo b4 50658
+pip b1 50412
+pip b2 50483
+pip b3 50591
+pip b4 50715
+pio b4 99159"
+declare -A BZ=([b0]=3 [b1]=7 [b2]=9 [b3]=11 [b4]=13)
+while read -r kind band id; do
+  f="$W/m_${kind}_$band.geojsons"; echo "$kind $band: LINZ layer $id"
+  get "$id" "$f" "${BZ[$band]}" 12 || echo "  skipped $kind $band (layer $id)"
+done <<< "$MARKS"
+
 # OpenStreetMap water (the coastline Mapbox's maps are drawn from; ODbL, credited on the map), for NZ waters
 OSMZ="$W/water-polygons-split-4326.zip"
 [ -s "$OSMZ" ] || curl -fsSL --retry 4 -o "$OSMZ" https://osmdata.openstreetmap.de/download/water-polygons-split-4326.zip
@@ -62,10 +193,13 @@ echo "OSM water pieces for NZ: $(wc -l < "$W/water.geojsons")"; rm -rf "$W/osm"
 rm -rf "$W/merged"
 python3 "$HERE/nz_charts_merge.py" "$W" "$W/water.geojsons" "$W/merged"
 
-KEEP=(-y drval1 -y drval2 -y gap -y valdco -y depth -y valsou -y watlev -y kind -y catwrk -y catobs)
+KEEP=(-y drval1 -y drval2 -y gap -y valdco -y depth -y valsou -y watlev -y kind -y catwrk -y catobs
+  -y catlit -y colour -y litchr -y sigper -y siggrp -y valnmr -y height -y orient -y objnam -y boyshp -y bcnshp -y catlam -y catcam
+  -y catspm -y colpat -y topshp -y catmor -y cathaf -y catrea -y restrn -y catach -y inform -y catmfa -y cattrk -y catnav -y trafic -y catpip)
 tippecanoe -o "$W/nz.pmtiles" --force -Z3 -z12 --no-feature-limit --no-tile-size-limit \
   --detect-shared-borders --simplification=4 --read-parallel --quiet "${KEEP[@]}" \
-  -L dep:"$W/merged/dep.geojsons" -L cnt:"$W/merged/cnt.geojsons" -L snd:"$W/merged/snd.geojsons" -L haz:"$W/merged/haz.geojsons"
+  -L dep:"$W/merged/dep.geojsons" -L cnt:"$W/merged/cnt.geojsons" -L snd:"$W/merged/snd.geojsons" -L haz:"$W/merged/haz.geojsons" \
+  -L nav:"$W/merged/nav.geojsons" -L are:"$W/merged/are.geojsons" -L lin:"$W/merged/lin.geojsons"
 SIZE=$(stat -c %s "$W/nz.pmtiles"); echo "all zooms in one file: $((SIZE / 1048576)) MB"
 # the website sends whole files only (no byte ranges), so the tiles go out as ~1000 small bundles, listed in nz.json
 rm -rf "$OUT"

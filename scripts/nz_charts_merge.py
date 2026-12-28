@@ -25,6 +25,8 @@ from shapely import STRtree
 from shapely.geometry import shape, mapping, box
 
 BANDS = ['b0', 'b1', 'b2', 'b3', 'b4']
+MKEEP = ['catlit', 'colour', 'litchr', 'sigper', 'siggrp', 'valnmr', 'height', 'orient', 'objnam', 'boyshp', 'bcnshp', 'catlam', 'catcam',
+         'catspm', 'colpat', 'topshp', 'catmor', 'cathaf', 'catrea', 'restrn', 'catach', 'inform', 'catmfa', 'cattrk', 'catnav', 'trafic', 'catpip']
 LEVELS = [('l0', 1, 3, 6), ('l1', 2, 7, 8), ('l2', 3, 9, 10), ('l3', 5, 11, 12)]   # name, bands used, tile zooms
 REGION = shapely.union_all([box(165, -53, 180, -28), box(-180, -45, -175, -42)])     # NZ waters and the Chathams
 T0 = time.time()
@@ -99,7 +101,7 @@ def write(path, items, zmin, zmax):
 def main():
     src, water_path, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
-    for k in ('dep', 'cnt', 'snd', 'haz'): open(os.path.join(out, k + '.geojsons'), 'w').close()
+    for k in ('dep', 'cnt', 'snd', 'haz', 'nav', 'are', 'lin'): open(os.path.join(out, k + '.geojsons'), 'w').close()
     water_g, _ = load(water_path)
     water = Cover(water_g); log(f'OSM water: {len(water_g)} pieces')
     D = {}
@@ -108,6 +110,14 @@ def main():
                 'snd': load(f'{src}/snd_{b}.geojsons', ['depth']), 'lnd': load(f'{src}/lnd_{b}.geojsons'),
                 'haz': [(load(f'{src}/{k}_{b}.geojsons', ['valsou', 'watlev', 'catwrk', 'catobs']), k) for k in ('rck', 'wrk', 'obs')]}
         D[b]['cover'] = list(D[b]['dep'][0]) + [polys(g) for g in D[b]['lnd'][0]]
+        # (1.172.0) marks, areas and lines: one list per band, each feature tagged with its kind
+        D[b]['nav'], D[b]['are'], D[b]['lin'] = [], [], []
+        for fn in sorted(os.listdir(src)):
+            if not (fn.startswith('m_') and fn.endswith(f'_{b}.geojsons')): continue
+            kind = fn[2:-len(f'_{b}.geojsons')]; g, p = load(f'{src}/{fn}', MKEEP)
+            for gg, pp in zip(g, p):
+                t = gg.geom_type; pp = dict(pp, kind=kind)
+                (D[b]['nav'] if 'Point' in t else D[b]['are'] if 'Polygon' in t else D[b]['lin']).append((gg, pp))
         log(b, {k: len(D[b][k][0]) for k in ('dep', 'cnt', 'snd', 'lnd')})
     for name, nb, zmin, zmax in LEVELS:
         used = BANDS[:nb]; counts = {}
@@ -134,6 +144,18 @@ def main():
                 if not len(hg): continue
                 keep = ~finer.covers(hg)
                 haz_out += [(g, dict(p, kind=kind)) for g, p, k in zip(hg, hp, keep) if k]
+        nav_out, are_out, lin_out = [], [], []
+        for j, b in enumerate(used):          # (1.172.0) where a more detailed chart covers, its marks, areas and lines are used instead
+            finer = Cover([p for fb in used[j + 1:] for p in D[fb]['cover']])
+            if D[b]['nav']:
+                pts = np.array([g for g, _ in D[b]['nav']], dtype=object); keep = ~finer.covers(pts)
+                nav_out += [it for it, k in zip(D[b]['nav'], keep) if k]
+            for g, p in D[b]['are']:
+                g = polys(finer.minus(g)) if len(finer.g) else g
+                if g is not None: are_out.append((g, p))
+            for g, p in D[b]['lin']:
+                g = lines(finer.minus(g)) if len(finer.g) else g
+                if g is not None: lin_out.append((g, p))
         # gaps: OSM water inside this level's charts that no depth area covers -> 0-2 m, marked
         cov = Cover([p for b in used for p in D[b]['cover']]); deps = Cover([g for g, _ in dep_out])
         tiny = (360 / 256 / 2 ** zmax * 2) ** 2           # about 2 x 2 screen pixels at the level's top zoom, in degrees^2
@@ -146,7 +168,9 @@ def main():
             for part in shapely.get_parts(gap):
                 if part.area > tiny: dep_out.append((part, {'drval1': 0, 'drval2': 2, 'gap': 1})); gaps += 1
         counts = {'dep': write(f'{out}/dep.geojsons', dep_out, zmin, zmax), 'cnt': write(f'{out}/cnt.geojsons', cnt_out, zmin, zmax),
-                  'snd': write(f'{out}/snd.geojsons', snd_out, zmin, zmax), 'haz': write(f'{out}/haz.geojsons', haz_out, zmin, zmax), 'gaps': gaps}
+                  'snd': write(f'{out}/snd.geojsons', snd_out, zmin, zmax), 'haz': write(f'{out}/haz.geojsons', haz_out, zmin, zmax),
+                  'nav': write(f'{out}/nav.geojsons', nav_out, zmin, zmax), 'are': write(f'{out}/are.geojsons', are_out, zmin, zmax),
+                  'lin': write(f'{out}/lin.geojsons', lin_out, zmin, zmax), 'gaps': gaps}
         log(f'{name} (tile zooms {zmin}-{zmax}, bands {used[0]}-{used[-1]}):', counts)
 
 
