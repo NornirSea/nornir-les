@@ -1463,7 +1463,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
       </section>
       <section class="card tp" id="pPlaces">
         <div id="plList"></div>
-        <details class="info" id="plFoot"><summary>About places</summary><p class="note">Moorings and barways come from each state's agencies (Marine and Safety Tasmania; Transport for NSW; Parks Victoria, Gippsland Ports; Queensland Parks and Wildlife Service, Maritime Safety Queensland); clubs from their own websites or OpenStreetMap. Notes come from other sailors and are not checked by Nornir or those agencies: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p></details>
+        <details class="info" id="plFoot"><summary>About places</summary><p class="note">Moorings and barways come from each state's agencies (Marine and Safety Tasmania; Transport for NSW; Parks Victoria, Gippsland Ports; Queensland Parks and Wildlife Service, Maritime Safety Queensland; WA's Department of Primary Industries and Regional Development); clubs from their own websites or OpenStreetMap. Notes come from other sailors and are not checked by Nornir or those agencies: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p></details>
       </section>
       <section class="card tp" id="pSaved">
         <div class="lbl">Saved</div>
@@ -1685,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.165.1', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.166.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6651,9 +6651,90 @@ const BARS_VQ = [   // Victoria (Gippsland Ports' bar ports and entrances) and Q
   ["qld", "Round Hill Creek Bar", "Central Queensland", [151.88093, -24.15643], {"town": "Seventeen Seventy"}],
   ["qld", "Cawarral Creek Bar", "Central Queensland", [150.79621, -23.30957], {"town": "Keppel Sands"}]
 ].map(([st, name, region, ll, x]) => ({ id: 'bar:' + st + '-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), layer: 'bar', st, name, region, ll, onList: true, ...x }));
-const PLACES = [...MOOR, ...MOOR_VIC, ...MOOR_NSW, ...MOOR_QLD, ...CLUBS, ...CLUBS_VIC, ...CLUBS_NSW, ...CLUBS_QLD, ...BARS, ...BARS_VQ, ...BARS_NSW];
+// (1.166.0) clubs in South Australia, Western Australia and the Northern Territory (OpenStreetMap, December 2026; pins checked on aerial photos)
+const CLUBS_SA = [
+  ["Royal South Australian Yacht Squadron", "Adelaide", [138.48886, -34.77413], false, {"addr": "Outer Harbor"}],
+  ["Port River Sailing Club", "Adelaide", [138.51161, -34.81565], false, {"addr": "Birkenhead"}],
+  ["Largs Bay Sailing Club", "Adelaide", [138.48721, -34.82373], false, {"addr": "Largs Bay"}],
+  ["Garden Island Yacht Club", "Adelaide", [138.53247, -34.8036], false, {"addr": "Garden Island"}],
+  ["Angas Inlet Boat Club", "Adelaide", [138.53898, -34.80394], false, {"addr": "Garden Island Road, Garden Island", "web": "https://aibcmedia2021.wixsite.com/aibc"}],
+  ["St Kilda Boat Club", "Adelaide", [138.5365, -34.74265], false, {"addr": "St Kilda"}],
+  ["Grange Sailing Club", "Adelaide", [138.49068, -34.90793], false, {"addr": "Seaview Road, Henley Beach", "web": "https://grangesc.org.au"}],
+  ["Henley Sailing Club", "Adelaide", [138.49954, -34.93799], false, {"addr": "Henley Beach South"}],
+  ["Adelaide Sailing Club", "Adelaide", [138.50618, -34.95771], false, {"addr": "Barcoo Road, West Beach", "web": "https://adelaidesailingclub.com.au"}],
+  ["Somerton Yacht Club", "Adelaide", [138.51114, -34.99846], false, {"addr": "Somerton Park"}],
+  ["Brighton and Seacliff Yacht Club", "Adelaide", [138.51701, -35.0355], false, {"addr": "246 Esplanade, Seacliff", "web": "https://bsyc.com.au"}],
+  ["Christies Beach Sailing Club", "Adelaide", [138.46946, -35.13613], false, {"addr": "Christies Beach"}],
+  ["Royal Victor Harbor Yacht Club", "Fleurieu Peninsula", [138.62674, -35.5479], false, {"addr": "Victor Harbor"}],
+  ["Goolwa Regatta Yacht Club", "Lower Lakes", [138.7834, -35.51031], false, {"addr": "131-133 Barrage Road, Goolwa"}],
+  ["Clayton Bay Boat Club", "Lower Lakes", [138.92244, -35.49324], false, {"addr": "Clayton Bay", "phone": [["Club", "(08) 8537 0375"]], "web": "https://claytonbayboatclub.org.au"}],
+  ["Kangaroo Island Yacht Club", "Kangaroo Island", [137.63003, -35.66063], false, {"addr": "Kingscote"}],
+  ["Wallaroo Sailing Club", "Spencer Gulf", [137.62553, -33.92644], false, {"addr": "Wallaroo"}],
+  ["Whyalla Yacht Club", "Spencer Gulf", [137.59275, -33.03859], false, {"addr": "Whyalla"}],
+  ["Port Augusta Yacht Club", "Spencer Gulf", [137.75885, -32.49196], false, {"addr": "Port Augusta", "phone": [["Club", "0459 721 711"]]}],
+  ["Port Lincoln Yacht Club", "Eyre Peninsula", [135.86347, -34.7216], false, {"addr": "Port Lincoln"}],
+  ["Tumby Bay Yacht Club", "Eyre Peninsula", [136.10394, -34.38341], false, {"addr": "Tumby Bay"}]
+].map(([name, region, ll, approx, x]) => ({ id: 'club:sa-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', st: 'sa', name, region, ll, approx, ...x }));
+const CLUBS_WA = [
+  ["Royal Perth Yacht Club", "Perth and the Swan River", [115.82483, -31.98431], false, {"addr": "Crawley", "web": "https://rpyc.com.au"}],
+  ["Mounts Bay Sailing Club", "Perth and the Swan River", [115.8256, -31.98577], false, {"addr": "Crawley"}],
+  ["Royal Freshwater Bay Yacht Club", "Perth and the Swan River", [115.77401, -32.00238], false, {"addr": "1 Hobbs Place, Peppermint Grove", "phone": [["Club", "(08) 9286 8200"]], "web": "https://rfbyc.asn.au"}],
+  ["Claremont Yacht Club", "Perth and the Swan River", [115.77853, -31.98905], false, {"addr": "Claremont"}],
+  ["Nedlands Yacht Club", "Perth and the Swan River", [115.81286, -31.99434], false, {"addr": "Nedlands"}],
+  ["Perth Flying Squadron Yacht Club", "Perth and the Swan River", [115.81004, -32.00109], false, {"addr": "The Esplanade, Dalkeith", "phone": [["Club", "(08) 9386 6437"]], "web": "https://pfsyc.com.au"}],
+  ["South of Perth Yacht Club", "Perth and the Swan River", [115.84633, -32.00297], false, {"addr": "Applecross"}],
+  ["Maylands Yacht Club", "Perth and the Swan River", [115.89113, -31.93654], false, {"addr": "East Street, Maylands", "phone": [["Club", "0434 458 723"]], "web": "https://maylandsyachtclub.org.au"}],
+  ["Shelley Sailing Club", "Perth and the Swan River", [115.88225, -32.02543], false, {"addr": "Shelley"}],
+  ["East Fremantle Yacht Club", "Perth and the Swan River", [115.77346, -32.02914], false, {"addr": "East Fremantle"}],
+  ["Swan Yacht Club", "Perth and the Swan River", [115.76281, -32.02703], false, {"addr": "East Fremantle"}],
+  ["Fremantle Sailing Club", "Fremantle and Cockburn Sound", [115.74937, -32.06853], false, {"addr": "Fremantle"}],
+  ["Royal Perth Yacht Club Fremantle Annexe", "Fremantle and Cockburn Sound", [115.7414, -32.06052], false, {"addr": "Fremantle"}],
+  ["Fremantle Cruising Yacht Club", "Fremantle and Cockburn Sound", [115.74065, -32.0622], false, {"addr": "Fremantle"}],
+  ["Jervoise Bay Sailing Club", "Fremantle and Cockburn Sound", [115.74855, -32.13326], false, {"addr": "Henderson"}],
+  ["Hillarys Yacht Club", "Fremantle and Cockburn Sound", [115.73621, -31.8219], false, {"addr": "Hillarys"}],
+  ["Cruising Yacht Club of WA", "Rockingham and Peel", [115.72705, -32.27573], false, {"addr": "Rockingham"}],
+  ["Safety Bay Yacht Club", "Rockingham and Peel", [115.71182, -32.30491], false, {"addr": "Safety Bay"}],
+  ["Mandurah Offshore Fishing and Sailing Club", "Rockingham and Peel", [115.71602, -32.52384], false, {"addr": "Mandurah"}],
+  ["Port Bouvard Yacht Club", "Rockingham and Peel", [115.644, -32.61189], false, {"addr": "Dawesville"}],
+  ["Koombana Bay Yacht Club", "South West", [115.64315, -33.31984], false, {"addr": "Bunbury"}],
+  ["Bunbury Yacht Club", "South West", [115.64335, -33.32491], false, {"addr": "Bunbury"}],
+  ["Geographe Bay Yacht Club", "South West", [115.32904, -33.65057], false, {"addr": "Busselton"}],
+  ["Dunsborough Bay Yacht Club", "South West", [115.13887, -33.62973], false, {"addr": "Dunsborough"}],
+  ["Walpole Yacht Club", "South coast", [116.73996, -34.9908], false, {"addr": "Coalmine Beach Road, Walpole", "web": "https://walpoleyachtclub.com.au"}],
+  ["Albany Yacht Club", "South coast", [117.87936, -35.06534], false, {"addr": "Albany"}],
+  ["Esperance Bay Yacht Club", "South coast", [121.89312, -33.86553], false, {"addr": "Esperance"}],
+  ["Geraldton Yacht Club", "Mid West and North", [114.60608, -28.77526], false, {"addr": "Geraldton"}],
+  ["Exmouth Yacht Club", "Mid West and North", [114.13918, -21.9486], false, {"addr": "Exmouth"}],
+  ["Cape Lambert Yacht Club", "Mid West and North", [117.14923, -20.61786], false, {"addr": "Cape Lambert"}]
+].map(([name, region, ll, approx, x]) => ({ id: 'club:wa-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', st: 'wa', name, region, ll, approx, ...x }));
+const CLUBS_NT = [
+  ["Darwin Sailing Club", "Darwin", [130.83568, -12.42899], false, {"addr": "8 Atkins Drive, Fannie Bay", "phone": [["Club", "(08) 8981 1700"]], "web": "https://darwinsailingclub.com.au"}],
+  ["Darwin Trailer Boat Club", "Darwin", [130.8357, -12.4279], false, {"addr": "Fannie Bay"}],
+  ["Dinah Beach Cruising Yacht Association", "Darwin", [130.84967, -12.45146], false, {"addr": "Dinah Beach"}],
+  ["Nhulunbuy Boat Club", "Arnhem Land", [136.70748, -12.19344], false, {"addr": "Nhulunbuy (Gove)"}]
+].map(([name, region, ll, approx, x]) => ({ id: 'club:nt-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', st: 'nt', name, region, ll, approx, ...x }));
+const MOOR_WA = [   // Houtman Abrolhos Islands public moorings (WA Department of Primary Industries and Regional Development, DPIRD-085 on SLIP, CC BY 4.0, December 2026)
+  ["North Island", "Houtman Abrolhos (North Island)", [113.60585, -28.31615], [[113.6059, -28.30802], [113.60512, -28.32852], [113.60652, -28.31192]], "AI-14", {"ag": "dpird", "len": 25, "lenMin": 15, "depth": 4.4}],
+  ["Turtle Bay", "Houtman Abrolhos (Wallabi Group)", [113.7379, -28.43072], [[113.73653, -28.43053], [113.73735, -28.43117], [113.73838, -28.4312], [113.73907, -28.43115], [113.73755, -28.43007], [113.7385, -28.43017]], "AI-01", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 4.0}],
+  ["West Wallabi Island", "Houtman Abrolhos (Wallabi Group)", [113.68735, -28.44893], [[113.68617, -28.44963], [113.68853, -28.44823]], "AI-44", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 3.6}],
+  ["Long Island", "Houtman Abrolhos (Wallabi Group)", [113.77125, -28.46036], [[113.77128, -28.45988], [113.77122, -28.46085]], "AI-07", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 5.0}],
+  ["Beacon Island", "Houtman Abrolhos (Wallabi Group)", [113.78797, -28.46932], [[113.78797, -28.46932]], "AI-16", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 6.5}],
+  ["Seven Sisters", "Houtman Abrolhos (Wallabi Group)", [113.74511, -28.49506], [[113.7466, -28.49615], [113.74363, -28.49397]], "AI-39", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 11.0}],
+  ["Anemone Lump", "Houtman Abrolhos (Easter Group)", [113.84352, -28.67147], [[113.84352, -28.67147]], "AI-22", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 5.0}],
+  ["Leo Island", "Houtman Abrolhos (Easter Group)", [113.86243, -28.68163], [[113.86158, -28.6822], [113.86328, -28.68107]], "AI-11", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 7.0}],
+  ["Eagles Nest", "Houtman Abrolhos (Easter Group)", [113.83477, -28.69255], [[113.83477, -28.69255]], "AI-21", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 6.8}],
+  ["White Bank", "Houtman Abrolhos (Easter Group)", [113.77575, -28.6985], [[113.77575, -28.6985]], "AI-47", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 10.0}],
+  ["Sandy Island", "Houtman Abrolhos (Easter Group)", [113.77801, -28.70097], [[113.77962, -28.69978], [113.77678, -28.70227], [113.77992, -28.69912], [113.7757, -28.70273]], "AI-09", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 7.0}],
+  ["Roo-Tail Coral", "Houtman Abrolhos (Easter Group)", [113.82942, -28.7033], [[113.82942, -28.7033]], "AI-41", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 14.0}],
+  ["Morley Island", "Houtman Abrolhos (Easter Group)", [113.81462, -28.74291], [[113.81348, -28.7441], [113.81493, -28.74277], [113.81545, -28.74185]], "AI-19", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 4.0}],
+  ["Coral Patches", "Houtman Abrolhos (Southern Group)", [114.0111, -28.85365], [[114.0111, -28.85365]], "AI-23", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 16.0}],
+  ["Gunn Island", "Houtman Abrolhos (Southern Group)", [113.86473, -28.88767], [[113.86473, -28.88767]], "AI-50", {"ag": "dpird", "len": 15, "lenMin": 15, "depth": 3.2}],
+  ["Middle Island", "Houtman Abrolhos (Southern Group)", [113.90811, -28.90427], [[113.90982, -28.90397], [113.90997, -28.90283], [113.90453, -28.90602]], "AI-37", {"ag": "dpird", "len": 25, "lenMin": 15, "depth": 3.5}],
+  ["Pelsaert Island", "Houtman Abrolhos (Southern Group)", [113.95285, -28.97439], [[113.95405, -28.9667], [113.95307, -28.96742], [113.95157, -28.97545], [113.95295, -28.97825], [113.95268, -28.97742], [113.9522, -28.97657], [113.95346, -28.97892]], "AI-31", {"ag": "dpird", "len": 25, "lenMin": 15, "depth": 3.4}]
+].map(([name, region, ll, buoys, id, x]) => ({ id: 'wa:' + id.toLowerCase(), layer: 'moor', st: 'wa', name, region, ll, buoys, ...x }));
+const PLACES = [...MOOR, ...MOOR_VIC, ...MOOR_NSW, ...MOOR_QLD, ...MOOR_WA, ...CLUBS, ...CLUBS_VIC, ...CLUBS_NSW, ...CLUBS_QLD, ...CLUBS_SA, ...CLUBS_WA, ...CLUBS_NT, ...BARS, ...BARS_VQ, ...BARS_NSW];
 PLACES.forEach(p => { p.st ||= 'tas'; });
-const PL_ST = { tas: 'Tasmania', vic: 'Victoria', nsw: 'New South Wales', qld: 'Queensland' }, PL_STO = ['tas', 'vic', 'nsw', 'qld'];
+const PL_ST = { tas: 'Tasmania', vic: 'Victoria', nsw: 'New South Wales', qld: 'Queensland', sa: 'South Australia', wa: 'Western Australia', nt: 'Northern Territory' }, PL_STO = ['tas', 'vic', 'nsw', 'qld', 'sa', 'wa', 'nt'];
 // each state's maritime agency, for the barway and mooring pages
 const PL_AG = {
   tas: { who: 'MAST', list: "On MAST's barway list", radio: 'Tas Maritime Radio on VHF 16', radioTel: '+61362312276', notices: "MAST's notices",
@@ -6677,7 +6758,7 @@ const PL_AG = {
     rules: ['All bars are different: check the weather and the tides, and watch the bar before you cross.', 'Everyone must wear a lifejacket while crossing a designated coastal bar in an open boat under 4.8 m; wear one in any boat.',
       'Maritime Safety Queensland moves its navigation aids to mark the best water as the bar changes: follow them, not old tracks.'], rulesSrc: ['msqbars'] },
   };
-const plTZ = p => p && p.st === 'qld' ? 'Australia/Brisbane' : HOB, fmtHz = (tz, ms) => dtf(tz, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ms), fmtDz = (tz, ms) => dtf(tz, { weekday: 'short', day: 'numeric' }).format(ms);
+const plTZ = p => (p && { qld: 'Australia/Brisbane', sa: 'Australia/Adelaide', wa: 'Australia/Perth', nt: 'Australia/Darwin' }[p.st]) || HOB, fmtHz = (tz, ms) => dtf(tz, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ms), fmtDz = (tz, ms) => dtf(tz, { weekday: 'short', day: 'numeric' }).format(ms);
 // the layers, in groups; each has its map icon (sea-app/icons, see icons/index.html for the catalogue). soon: listed, not yet on
 const LAYERS = [                    // (1.102.1) the kinds, in the order listed: the user's list of 21 Dec 2026, plus the clubs we have
   { group: 'Stop', items: [{ id: 'moor', name: 'Public moorings', icon: 'icons/mooring.svg' }, { id: 'anch', name: 'Anchorages', soon: true }] },
@@ -6841,6 +6922,10 @@ function plMoorVQ(p, body) {
     tiles += plTile('Stay', '48<small>h</small>', 'no permit') + (p.depth ? plTile('Depth', mH(p.depth), 'shallowest buoy') : '');
     chips = plChip('nobook', 'Free, first come') + (p.rating ? plChip('boat', esc(p.rating)) : '');
     info = `Gippsland Ports public swing mooring (from their Waterways Online map, December 2026): up to 48 hours, no permit needed. Ratings are set per buoy: ${esc(p.rating || '')}. See <a href="https://gippslandports.vic.gov.au/boating/waterways-online/" target="_blank" rel="noopener">Waterways Online</a>.`;
+  } else if (p.ag === 'dpird') {
+    tiles += plTile('Boats up to', mH(p.len, IMP() ? 1 : 0), p.lenMin < p.len ? `some ${mT(p.lenMin, 0)}` : 'on each') + (p.depth ? plTile('Depth', mH(p.depth), 'shallowest buoy') : '');
+    chips = plChip('nobook', 'Free, first come') + plChip('warn', 'Rules on the buoy');
+    info = `Houtman Abrolhos Islands public mooring (WA Department of Primary Industries and Regional Development, open data CC BY 4.0, December 2026): the largest boat each mooring takes and its depth are from that list; check the conditions shown on the mooring before you use it.`;
   } else {
     const cl = [...new Set(p.cls)].sort(), lens = p.cls.map(c => +c.slice(1)).filter(v => v > 0), mx = lens.length ? Math.max(...lens) : 0;
     tiles += (mx ? plTile('Boats up to', mH(mx, IMP() ? 1 : 0), 'on the biggest') : '') + plTile('Classes', cl.map(c => c[0]).filter((v, i, a) => a.indexOf(v) === i).join(' '), 'on the bands');
@@ -6856,7 +6941,7 @@ function plMoorVQ(p, body) {
 function plMoorBody(d) {
   const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), b = plBoat();
   if (p.st === 'nsw') return plMoorNsw(p, body);
-  if (p.st === 'vic' || p.st === 'qld') return plMoorVQ(p, body);
+  if (p.st === 'vic' || p.st === 'qld' || p.st === 'wa') return plMoorVQ(p, body);
   let fit = '';
   if (b.len != null) { const max = b.multi ? p.multi : p.len, bn = ($('bName')?.value || '').trim(), who = bn ? ($('bKind')?.value === 'motor' ? 'MV ' : 'SV ') + esc(bn) : `your ${mT(b.len)} boat`;
     fit = b.len > max ? `<span class="plFit no">✕ Too long: ${who} is ${mT(b.len)}, the limit is ${mT(max)}</span>` : `<span class="plFit ok">✓ Fits ${who}</span>`; }
