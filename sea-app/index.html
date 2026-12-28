@@ -1685,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.168.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.169.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6869,7 +6869,12 @@ const BARS_NZ = [
   ["Catlins River (Pounawea)", "Otago", [169.72441, -46.47973], {"ag": "orc", "town": "Owaka", "note": "The Catlins River mouth below Pounawea, near Owaka.", "mast": "Otago Regional Council has bar crossing safety signs for Owaka. Its harbourmaster says to know your boat and your limits, check the bar from a high viewpoint, ask a local, and assess the conditions as you approach.", "src": ["orcbar", "orcnews"]}],
   ["Riverton (Aparima)", "Southland", [168.021, -46.35754], {"ag": "es", "town": "Riverton", "note": "The entrance to the Aparima estuary at Riverton.", "mast": "Environment Southland, which oversees navigation safety here, has a safe-boating factsheet for Riverton. Maritime NZ says to call your local Coastguard or Maritime Radio on VHF just before you cross, and again once you're safely across.", "src": ["esrules", "mnzbar"]}]
 ].map(([name, region, ll, x]) => ({ id: 'bar:nz-' + name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), layer: 'bar', st: 'nz', name, region, ll, onList: true, ...x }));
-const PLACES = [...MOOR, ...MOOR_VIC, ...MOOR_NSW, ...MOOR_QLD, ...MOOR_WA, ...CLUBS, ...CLUBS_VIC, ...CLUBS_NSW, ...CLUBS_QLD, ...CLUBS_SA, ...CLUBS_WA, ...CLUBS_NT, ...CLUBS_NZ, ...BARS, ...BARS_VQ, ...BARS_NSW, ...BARS_NZ];
+// (1.169.0) New Zealand public moorings: Otago Regional Council's two visitor swing moorings in Otago Harbour (positions, limits and booking from ORC's visitor mooring terms, December 2026)
+const MOOR_NZ = [
+  ["Careys Bay visitor mooring", "Otago Harbour (Port Chalmers)", [170.62805, -45.80548], [[170.62805, -45.80548]], "orc-careys", {"ag": "orc", "len": 20, "draught": 2.5}],
+  ["Deborah Bay visitor mooring", "Otago Harbour (Port Chalmers)", [170.6297, -45.80237], [[170.6297, -45.80237]], "orc-deborah", {"ag": "orc", "len": 12, "draught": 1.5}]
+].map(([name, region, ll, buoys, id, x]) => ({ id: 'nz:' + id, layer: 'moor', st: 'nz', name, region, ll, buoys, ...x }));
+const PLACES = [...MOOR, ...MOOR_VIC, ...MOOR_NSW, ...MOOR_QLD, ...MOOR_WA, ...MOOR_NZ, ...CLUBS, ...CLUBS_VIC, ...CLUBS_NSW, ...CLUBS_QLD, ...CLUBS_SA, ...CLUBS_WA, ...CLUBS_NT, ...CLUBS_NZ, ...BARS, ...BARS_VQ, ...BARS_NSW, ...BARS_NZ];
 PLACES.forEach(p => { p.st ||= 'tas'; });
 const PL_ST = { tas: 'Tasmania', vic: 'Victoria', nsw: 'New South Wales', qld: 'Queensland', sa: 'South Australia', wa: 'Western Australia', nt: 'Northern Territory', nz: 'New Zealand' }, PL_STO = ['tas', 'vic', 'nsw', 'qld', 'sa', 'wa', 'nt', 'nz'];
 // each state's maritime agency, for the barway and mooring pages
@@ -7019,8 +7024,8 @@ const IC = {
   wind: '<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/></svg>',
 };
 // (1.166.1) every mooring is named for who put it in, like MAST's in Tasmania: short on the map and in lists, in full on its page
-const MOWN = p => p.layer !== 'moor' ? '' : p.st === 'tas' ? 'MAST' : p.st === 'nsw' ? 'TfNSW' : p.ag === 'pv' ? 'Parks Vic' : p.ag === 'gp' ? 'Gippsland Ports' : p.st === 'qld' ? 'QPWS' : p.ag === 'dpird' ? 'DPIRD' : p.ag === 'dbca' ? 'Parks WA' : '';
-const MOWNF = { MAST: 'MAST', TfNSW: 'Transport for NSW', 'Parks Vic': 'Parks Victoria', 'Gippsland Ports': 'Gippsland Ports', QPWS: 'Queensland Parks and Wildlife Service', DPIRD: 'WA Fisheries (DPIRD)', 'Parks WA': 'WA Parks and Wildlife (DBCA)' };
+const MOWN = p => p.layer !== 'moor' ? '' : p.st === 'tas' ? 'MAST' : p.st === 'nsw' ? 'TfNSW' : p.ag === 'pv' ? 'Parks Vic' : p.ag === 'gp' ? 'Gippsland Ports' : p.st === 'qld' ? 'QPWS' : p.ag === 'dpird' ? 'DPIRD' : p.ag === 'dbca' ? 'Parks WA' : p.ag === 'orc' ? 'ORC' : '';
+const MOWNF = { MAST: 'MAST', TfNSW: 'Transport for NSW', 'Parks Vic': 'Parks Victoria', 'Gippsland Ports': 'Gippsland Ports', QPWS: 'Queensland Parks and Wildlife Service', DPIRD: 'WA Fisheries (DPIRD)', 'Parks WA': 'WA Parks and Wildlife (DBCA)', ORC: 'Otago Regional Council' };
 const plNm = p => p.layer !== 'moor' ? p.name : p.st === 'tas' ? p.name.replace(/^MAST Mooring /, 'MAST ') : `${MOWN(p)} ${p.name}`;
 const plTile = (k, v, em, cls) => `<div class="plTile${cls ? ' ' + cls : ''}"><b>${k}</b><span>${v}</span>${em ? `<em>${em}</em>` : ''}</div>`;
 const plChip = (ic, t, bad) => `<span class="plChip${bad ? ' bad' : ''}">${IC[ic] || ''}${t}</span>`;
@@ -7079,6 +7084,10 @@ function plMoorVQ(p, body) {
     tiles += plTile('Stay', '48<small>h</small>', 'no permit') + (p.depth ? plTile('Depth', mH(p.depth), 'shallowest buoy') : '');
     chips = plChip('nobook', 'Free, first come') + (p.rating ? plChip('boat', esc(p.rating)) : '');
     info = `Gippsland Ports public swing mooring (from their Waterways Online map, December 2026): up to 48 hours, no permit needed. Ratings are set per buoy: ${esc(p.rating || '')}. See <a href="https://gippslandports.vic.gov.au/boating/waterways-online/" target="_blank" rel="noopener">Waterways Online</a>.`;
+  } else if (p.ag === 'orc') {
+    tiles += plTile('Boats up to', mH(p.len, IMP() ? 1 : 0), `draught ${mT(p.draught, 1)}`) + plTile('Stay', '48<small>h</small>', 'book first');
+    chips = plChip('nobook', 'Free, but book online first') + plChip('warn', 'Max 48 h in any 30 days');
+    info = `Otago Regional Council visitor swing mooring. It's free, but you book it first, online or by emailing the harbourmaster (harbourmaster@orc.govt.nz): one booking at one of the two visitor moorings, for no more than 48 hours in any 30 days. Boats up to ${mT(p.len, 0)} long and ${mT(p.draught, 1)} draught. Position, limits and conditions from ORC's <a href="https://www.orc.govt.nz/environment/harbourmaster/visitor-moorings-terms-and-conditions/" target="_blank" rel="noopener">visitor mooring terms</a>; book on <a href="https://onlineservices.orc.govt.nz/facilities/facility/visitor-moorings" target="_blank" rel="noopener">ORC's booking page</a>.`;
   } else if (p.ag === 'dbca') {
     const cn = {}; p.cols.forEach(c => cn[c] = (cn[c] || 0) + 1);
     const DC = { brown: [8, 'day'], green: [12, 'day'], blue: [18, 'day'], orange: [25, 'overnight'] };
@@ -7105,7 +7114,7 @@ function plMoorVQ(p, body) {
 function plMoorBody(d) {
   const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), b = plBoat();
   if (p.st === 'nsw') return plMoorNsw(p, body);
-  if (p.st === 'vic' || p.st === 'qld' || p.st === 'wa') return plMoorVQ(p, body);
+  if (p.st === 'vic' || p.st === 'qld' || p.st === 'wa' || p.st === 'nz') return plMoorVQ(p, body);
   let fit = '';
   if (b.len != null) { const max = b.multi ? p.multi : p.len, bn = ($('bName')?.value || '').trim(), who = bn ? ($('bKind')?.value === 'motor' ? 'MV ' : 'SV ') + esc(bn) : `your ${mT(b.len)} boat`;
     fit = b.len > max ? `<span class="plFit no">✕ Too long: ${who} is ${mT(b.len)}, the limit is ${mT(max)}</span>` : `<span class="plFit ok">✓ Fits ${who}</span>`; }
@@ -7461,7 +7470,7 @@ function plPop(id) {
     + (p.note ? `<div class="pa">${esc(p.note)}</div>` : '') + (p.warn ? `<div class="pw">⚠ ${esc(p.warn.why)}</div>` : '') + (p.cam || p.cams ? row('Live camera', `<a href="${esc(p.cam ? 'https://widget.coastalcoms.com/video/' + p.cam : p.cams[0][1])}" target="_blank" rel="noopener">Open</a>`) : '') + row('Not for navigation', `chart · ${esc(AGp.who)} · locals`)
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
     : p.st !== 'tas' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(plNm(p))}</div><div class="ps">${esc(p.region)}${sx} · ${esc(MOWNF[MOWN(p)] || '')} ${p.st === 'nsw' ? 'courtesy' : 'public'} mooring</div>`
-    + row('Buoys', String(p.buoys.length)) + (p.st === 'nsw' ? row('Stay', p.sail2 === p.buoys.length ? '2 h · sailing boats' : '24 h') + row('Boats up to', '20 t') : p.ag === 'gp' ? row('Stay', '48 h, no permit') : p.ag === 'pv' ? row('Stay', 'overnight · check in') : p.ag === 'dbca' ? row('Stay', p.cols.includes('orange') ? (p.cb ? 'day · overnight: book' : 'day · overnight (orange)') : 'day use') : '')
+    + row('Buoys', String(p.buoys.length)) + (p.st === 'nsw' ? row('Stay', p.sail2 === p.buoys.length ? '2 h · sailing boats' : '24 h') + row('Boats up to', '20 t') : p.ag === 'gp' ? row('Stay', '48 h, no permit') : p.ag === 'pv' ? row('Stay', 'overnight · check in') : p.ag === 'orc' ? row('Stay', '48 h · book first') + row('Book', '<a href="https://onlineservices.orc.govt.nz/facilities/facility/visitor-moorings" target="_blank" rel="noopener">Online</a>') : p.ag === 'dbca' ? row('Stay', p.cols.includes('orange') ? (p.cb ? 'day · overnight: book' : 'day · overnight (orange)') : 'day use') : '')
     + (p.len ? row('Boats up to', mT(p.len, IMP() ? 1 : 0)) : p.cls ? row('Boats up to', mT(Math.max(...p.cls.map(c => +c.slice(1) || 0)) || 6, 0)) : '') + (p.st === 'qld' ? row('Rules', 'on the buoy band') : '') + (p.ag === 'dbca' && p.cb && p.cols.includes('orange') ? row('Book overnight', '<a href="tel:+61899478000">(08) 9947 8000</a>') : '')
     + (w ? `<div class="pw">⚠ Your boat is too long for this mooring</div>` : '')
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
