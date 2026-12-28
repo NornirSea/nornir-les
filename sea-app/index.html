@@ -1683,7 +1683,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.160.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.161.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3522,18 +3522,18 @@ function curFlows() {
       [p.lon, p.lat] = V.toLL(p.x, p.y); if (at(p.lon, p.lat, p.x, p.y)) { p.age = (Math.random() * 50) | 0; p.wait = 0; return; } }
     p.wait = 10 + ((Math.random() * 20) | 0); };
   for (const [St, at] of sets) { while (St.P.length < n) { const p = {}; spawn(p, at); St.P.push(p); } if (St.P.length > n) St.P.length = n; }
-  const reps = OF.clear ? 14 : 1;               // straight after a move: the streaks are there at once, full length
+  const reps = OF.clear ? Math.ceil(14 / FK) : 1;               // straight after a move: the streaks are there at once, full length
   ccx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (OF.clear) { ccx.clearRect(0, 0, W, H); OF.clear = 0; }
   for (let r = 0; r < reps; r++) {
-    ccx.globalCompositeOperation = 'destination-out'; ccx.fillStyle = 'rgba(0,0,0,.038)'; ccx.fillRect(0, 0, W, H); ccx.globalCompositeOperation = 'source-over';
+    ccx.globalCompositeOperation = 'destination-out'; ccx.fillStyle = FK === 1 ? 'rgba(0,0,0,.038)' : 'rgba(0,0,0,.0746)'; ccx.fillRect(0, 0, W, H); ccx.globalCompositeOperation = 'source-over';
     const bins = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (const [St, at] of sets) for (const p of St.P) {
       if (p.wait) { if (--p.wait === 0) spawn(p, at); continue; }
-      if (p.age++ > 60) { spawn(p, at); continue; }
+      if ((p.age += FK) > 60) { spawn(p, at); continue; }
       const [x0, y0] = V.toXY(p.lon, p.lat); if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5 || !isWater(x0, y0) || !at(p.lon, p.lat, x0, y0)) { spawn(p, at); continue; }
       const e = OUV[0], nn = OUV[1], s = Math.hypot(e, nn), kt = s * 1.944; if (s < 1e-4) continue;
-      const st = .128 + .544 * Math.min(3, kt),   // (1.87.4) 20% slower again than 1.87.3 (.16 + .68 kt), streaks kept as long by fading slower
+      const st = (.128 + .544 * Math.min(3, kt)) * FK,   // (1.87.4) 20% slower again than 1.87.3 (.16 + .68 kt), streaks kept as long by fading slower
        x1 = x0 + e / s * st, y1 = y0 - nn / s * st; [p.lon, p.lat] = V.toLL(x1, y1);
       const P2 = bins[kt < .25 ? 0 : kt < .6 ? 1 : kt < 1.2 ? 2 : 3]; P2.moveTo(x0, y0); P2.lineTo(x1, y1);
     }
@@ -3596,32 +3596,42 @@ const seed = () => { P = Array.from({ length: vN() }, () => { const p = {}; resp
 // (about 28 frames run in one go since 1.101.0), instead of growing back over the next second
 // (1.101.0) wind streaks twice as long: the streak canvas fades on every second frame instead of every frame (the same fade,
 // so faint leftovers still clear as before; a fade half as strong every frame leaves a faint haze the canvas can't remove)
-function windFade() { if ((windFade.n = (windFade.n || 0) + 1) % 2) return;
+// (1.161.0, Labs) battery: the flow lines are drawn at most 30 times a second (FK = 2: each frame moves them twice as far,
+// ages them twice as fast and fades twice as strongly, so they look and move the same on screen), and the loop idles when
+// no flow layer is showing. Off Labs, FK = 1: every screen refresh, as before
+let FK = 1;
+const LAB = () => document.body.classList.contains('labs');
+function windFade() { if ((windFade.n = (windFade.n || 0) + FK) % 2) return;
   px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
 let WARM = 0;
-function step() {
-  if (D3) { requestAnimationFrame(step); return; }          // (1.133.0) 3D: the flat wind and tide layers are hidden, so nothing to move
+function stepNext() {                  // (1.161.0) Labs: nothing to move (3D, or no flow layer on) -> look again 4 times a second
+  const idle = D3 || !['lFlow', 'lTFlow', 'lCFlow', 'lWFlow'].some(id => $(id).checked);
+  if (LAB() && idle) setTimeout(() => requestAnimationFrame(step), 250); else requestAnimationFrame(step);
+}
+function step(now0) {
+  if (D3) { stepNext(); return; }          // (1.133.0) 3D: the flat wind and tide layers are hidden, so nothing to move
+  if (LAB()) { if (now0 - (step.drawn || 0) < 29) { requestAnimationFrame(step); return; } step.drawn = now0; FK = 2; } else FK = 1;   // (1.161.0) at most 30 a second
   const venueFlow = $('lFlow').checked && W && P.length && map && NORUN == null;
-  const reps = WARM && map && !map.isMoving() ? 28 : 1; if (reps > 1) WARM = 0;
+  const reps = WARM && map && !map.isMoving() ? Math.ceil(28 / FK) : 1; if (reps > 1) WARM = 0;
   for (let r = 0; r < reps; r++) {
     if (venueFlow) venueStep();
     fwFlow(venueFlow);
   }
   const now = performance.now(); tideFlow(Math.min(.05, (now - (step.last || now)) / 1000)); step.last = now;
   curFlows();
-  requestAnimationFrame(step);
+  stepNext();
 }
 function venueStep() {
   {
     px.setTransform(dpr, 0, 0, dpr, 0, 0);
     windFade();
-    const c = C[S.cur], sp = 0.012 * S.kn * Math.min(2.5, 3 / gScale()), onW = new Path2D(), onL = new Path2D();   // (1.97.1) the same speed on screen at every zoom (zoomed right in they used to race)
+    const c = C[S.cur], sp = 0.012 * FK * S.kn * Math.min(2.5, 3 / gScale()), onW = new Path2D(), onL = new Path2D();   // (1.97.1) the same speed on screen at every zoom (zoomed right in they used to race)
     const byCol = !$('lColour').checked, bins = byCol ? {} : null;     // shading off: each streak takes its wind colour
     const n = vN(); while (P.length < n) { const p = {}; respawn(p); P.push(p); } if (P.length > n) P.length = n;
     for (const p of P) {
       if (p.wait) { if (--p.wait === 0) respawn(p); continue; }
       const g = (p.y | 0) * nx + (p.x | 0);
-      if (p.age++ > 90 || p.x < 0 || p.y < 0 || p.x >= nx || p.y >= ny || isNaN(c.rel[g])) { respawn(p); continue; }
+      if ((p.age += FK) > 90 || p.x < 0 || p.y < 0 || p.x >= nx || p.y >= ny || isNaN(c.rel[g])) { respawn(p); continue; }
       const [x0, y0] = G2S(p.x, p.y);
       if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5) { respawn(p); continue; }   // off screen: start again in view
       p.x += c.ue[g] * sp; p.y -= c.vn[g] * sp; const [x1, y1] = G2S(p.x, p.y);
@@ -3896,9 +3906,9 @@ function fwFlow(faded) {                 // forecast flow lines, on the same can
   while (FW.P.length < want) { const p = {}; spawn(p); FW.P.push(p); } if (FW.P.length > want) FW.P.length = want;
   const one = new Path2D(), bins = shaded ? null : {};
   for (const p of FW.P) {
-    const w = fwAt(p.lon, p.lat); if (!w || p.age++ > 90 || inVenue(p.lon, p.lat)) { spawn(p); continue; }
+    const w = fwAt(p.lon, p.lat); if (!w || (p.age += FK) > 90 || inVenue(p.lon, p.lat)) { spawn(p); continue; }
     const [x0, y0] = V.toXY(p.lon, p.lat); if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5) { spawn(p); continue; }
-    const kn = Math.hypot(w[0], w[1]) * 1.944, sp = .036 * kn, s = Math.hypot(w[0], w[1]) || 1;   // px a frame: as the model's (.012 x 3 x knots)
+    const kn = Math.hypot(w[0], w[1]) * 1.944, sp = .036 * FK * kn, s = Math.hypot(w[0], w[1]) || 1;   // px a frame: as the model's (.012 x 3 x knots)
     const x1 = x0 + w[0] / s * sp, y1 = y0 - w[1] / s * sp; [p.lon, p.lat] = V.toLL(x1, y1);
     const path = bins ? (bins[Math.round(Math.min(KMAX, kn) / 1.25)] ||= new Path2D()) : one; path.moveTo(x0, y0); path.lineTo(x1, y1);
   }
@@ -6743,7 +6753,7 @@ document.addEventListener('pointerdown', e => { if (!$('swPop').hidden && !e.tar
 addEventListener('resize', () => { if (!$('swPop').hidden) swPop(true); });
 $('swReset').onclick = () => { SW.t0 = null; SW.acc = 0; SW.laps = []; swSave(); swLaps(); tick(); };
 $('swLap').onclick = () => { const t = swNow(); if (!t) return; SW.laps.push(t); swSave(); swLaps(); };
-setInterval(tick, 250); swLaps(); tick();
+setInterval(() => { if (!LAB() || SW.t0 != null) tick(); }, 250); swLaps(); tick();   // (1.161.0) Labs: only while it runs
 // tabs (phone)
 // phones: the hour cards fold down to a slim bar (remembered); the handle sits in the middle of their top edge
 const fcFold = f => { $('colM').classList.toggle('folded', f); $('fcGrab').setAttribute('aria-expanded', !f);
