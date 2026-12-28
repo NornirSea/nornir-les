@@ -1685,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.166.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.166.1', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6864,7 +6864,10 @@ const IC = {
   boat: '<svg viewBox="0 0 24 24"><path d="M3 16h18l-3 4H6zM12 3v12M12 4l7 10h-7"/></svg>',
   wind: '<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/></svg>',
 };
-const plNm = p => p.layer === 'moor' ? p.name.replace(/^MAST Mooring /, 'MAST ') : p.name;
+// (1.166.1) every mooring is named for who put it in, like MAST's in Tasmania: short on the map and in lists, in full on its page
+const MOWN = p => p.layer !== 'moor' ? '' : p.st === 'tas' ? 'MAST' : p.st === 'nsw' ? 'TfNSW' : p.ag === 'pv' ? 'Parks Vic' : p.ag === 'gp' ? 'Gippsland Ports' : p.st === 'qld' ? 'QPWS' : p.ag === 'dpird' ? 'DPIRD' : '';
+const MOWNF = { MAST: 'MAST', TfNSW: 'Transport for NSW', 'Parks Vic': 'Parks Victoria', 'Gippsland Ports': 'Gippsland Ports', QPWS: 'Queensland Parks and Wildlife Service', DPIRD: 'WA Fisheries (DPIRD)' };
+const plNm = p => p.layer !== 'moor' ? p.name : p.st === 'tas' ? p.name.replace(/^MAST Mooring /, 'MAST ') : `${MOWN(p)} ${p.name}`;
 const plTile = (k, v, em, cls) => `<div class="plTile${cls ? ' ' + cls : ''}"><b>${k}</b><span>${v}</span>${em ? `<em>${em}</em>` : ''}</div>`;
 const plChip = (ic, t, bad) => `<span class="plChip${bad ? ' bad' : ''}">${IC[ic] || ''}${t}</span>`;
 const plActs = (p, extra) => `<div class="plActs">${extra || ''}<button type="button" class="plAct" data-a="map">${IC.map}Map</button><button type="button" class="plAct" data-a="fc">${IC.fc}Forecast</button><button type="button" class="plAct" data-a="note">${IC.pen}Add a note</button></div>`;
@@ -6898,7 +6901,7 @@ function plBtns(p, body) {
 // ----- (1.163.0) a NSW courtesy mooring: pink buoys, free for up to 24 hours (Transport for NSW)
 function plMoorNsw(p, body) {
   const n = p.buoys.length, s2 = p.sail2 || 0, msg = plLenMsg(p);
-  body.innerHTML = `<p class="plSub">Courtesy mooring · ${esc(p.region)}, NSW</p>` + (msg ? `<span class="plFit no">✕ ${esc(msg)}</span>` : '')
+  body.innerHTML = `<p class="plSub">Transport for NSW courtesy mooring · ${esc(p.region)}, NSW</p>` + (msg ? `<span class="plFit no">✕ ${esc(msg)}</span>` : '')
     + `<div class="plTiles">${plTile('Buoys', String(n), 'pink')}`
     + plTile('Stay', s2 === n ? '2<small>h</small>' : '24<small>h</small>', s2 === n ? 'sailing boats only' : s2 ? `${s2} of them 2 h, sail only` : 'at most')
     + plTile('Boats up to', '20<small>t</small>', 'displacement') + (p.len ? plTile('Length', mH(p.len, IMP() ? 1 : 0), 'at most') : '') + `</div>`
@@ -6932,7 +6935,7 @@ function plMoorVQ(p, body) {
     chips = cl.map(c => plChip('boat', `${QCLS[c[0]] || c[0]}${+c.slice(1) && c[0] !== 'T' ? ' · up to ' + mT(+c.slice(1), 0) : c[0] === 'T' ? ' · ' + mT(+c.slice(1) || 6, 0) : ''}`)).join('') + plChip('warn', 'Time limit on the band') + plChip('noraft', 'One boat per mooring');
     info = `Queensland Parks and Wildlife Service public mooring (Queensland Government spatial data, December 2026; positions from GPS, not exact). Blue buoys carry a coloured band that gives the class (boat length), the time limit and the most wind the mooring is rated for: read it before you tie up. Only one boat on a mooring, and stay within the time limit. See <a href="https://www.qld.gov.au/environment/coasts-waterways/marine-parks/public-moorings-reef-protection-areas/public-moorings-and-reef-protection-area-maps" target="_blank" rel="noopener">the maps and GPS lists</a>.`;
   }
-  body.innerHTML = `<p class="plSub">Public mooring · ${esc(p.region)}, ${p.st.toUpperCase()}</p>` + (msg ? `<span class="plFit no">✕ ${esc(msg)}</span>` : '')
+  body.innerHTML = `<p class="plSub">${esc(MOWNF[MOWN(p)] || '')} public mooring · ${esc(p.region)}, ${p.st.toUpperCase()}</p>` + (msg ? `<span class="plFit no">✕ ${esc(msg)}</span>` : '')
     + `<div class="plTiles">${tiles}</div><div class="plChips">${chips}</div>` + plActs(p)
     + plInfo(`${info} Buoy position${n > 1 ? 's' : ''}: ${p.buoys.map(plDM).join('; ')}.`) + plNotesBox();
   plBtns(p, body);
@@ -7220,7 +7223,7 @@ async function plPhOpen(path) { const d = $('phDlg'); $('phImg').removeAttribute
 $('phX').onclick = () => $('phDlg').close();
 $('phDlg').addEventListener('click', e => { if (e.target !== $('phImg')) $('phDlg').close(); });
 // ----- the map: a yellow dot for each place in the layers shown, its name from close in; tap one to open it in the panel
-function plGeo() { return { type: 'FeatureCollection', features: (featOk('places') ? plAll() : []).map(p => ({ type: 'Feature', id: PLACES.indexOf(p), properties: { id: p.id, name: p.name, layer: p.layer }, geometry: { type: 'Point', coordinates: p.ll } })) }; }
+function plGeo() { return { type: 'FeatureCollection', features: (featOk('places') ? plAll() : []).map(p => ({ type: 'Feature', id: PLACES.indexOf(p), properties: { id: p.id, name: plNm(p), layer: p.layer }, geometry: { type: 'Point', coordinates: p.ll } })) }; }
 const PLIMG = {};                                     // layer icons as map images, drawn at twice their size for sharp screens
 function plIcons() { return Promise.all(Object.values(LAYER).filter(l => l.icon).map(l => PLIMG[l.id] || (PLIMG[l.id] = new Promise((ok, no) => {
   const im = new Image(64, 80); im.onload = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 80; c.getContext('2d').drawImage(im, 0, 0, 64, 80);
@@ -7286,13 +7289,19 @@ function plPop(id) {
   if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }       // swapping boxes doesn't count as closing
   PL.open = id; plSel();
   const w = plLenMsg(p), row = (k, v) => `<div class="wr">${k}<span>${v}</span></div>`;
-  const html = p.layer === 'club' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.addr)}</div>`
-    + `<div class="pa">${esc(p.about)}</div>`
+  const AGp = PL_AG[p.ag] || PL_AG[p.st] || PL_AG.tas, sx = p.st !== 'tas' ? ', ' + p.st.toUpperCase() : '';
+  const html = p.layer === 'club' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.addr || p.region)}${sx}</div>`
+    + (p.about ? `<div class="pa">${esc(p.about)}</div>` : '')
     + (p.phone || []).slice(0, 2).map(([k, n]) => row(esc(k[0].toUpperCase() + k.slice(1)), `<a href="${plTel(n)}">${esc(n)}</a>`)).join('')
     + (p.web ? row('Website', `<a href="${esc(p.web)}" target="_blank" rel="noopener">Open</a>`) : '')
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
-    : p.layer === 'bar' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)} · ${p.mastList ? 'MAST-listed barway' : 'river entrance'}</div>`
-    + `<div class="pa">${esc(p.note)}</div>` + (p.warn ? `<div class="pw">⚠ ${esc(p.warn.why)}</div>` : '') + row('Not for navigation', 'chart · MAST · locals')
+    : p.layer === 'bar' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)}${sx} · ${p.mastList || p.onList ? (p.st === 'tas' ? 'MAST-listed barway' : AGp.list) : 'river entrance'}</div>`
+    + (p.note ? `<div class="pa">${esc(p.note)}</div>` : '') + (p.warn ? `<div class="pw">⚠ ${esc(p.warn.why)}</div>` : '') + row('Not for navigation', `chart · ${esc(AGp.who)} · locals`)
+    + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
+    : p.st !== 'tas' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(plNm(p))}</div><div class="ps">${esc(p.region)}${sx} · ${esc(MOWNF[MOWN(p)] || '')} ${p.st === 'nsw' ? 'courtesy' : 'public'} mooring</div>`
+    + row('Buoys', String(p.buoys.length)) + (p.st === 'nsw' ? row('Stay', p.sail2 === p.buoys.length ? '2 h · sailing boats' : '24 h') + row('Boats up to', '20 t') : p.ag === 'gp' ? row('Stay', '48 h, no permit') : p.ag === 'pv' ? row('Stay', 'overnight · check in') : '')
+    + (p.len ? row('Boats up to', mT(p.len, IMP() ? 1 : 0)) : p.cls ? row('Boats up to', mT(Math.max(...p.cls.map(c => +c.slice(1) || 0)) || 6, 0)) : '') + (p.st === 'qld' ? row('Rules', 'on the buoy band') : '')
+    + (w ? `<div class="pw">⚠ Your boat is too long for this mooring</div>` : '')
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
     : `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)} · MAST public mooring</div>`
     + row('Boats up to', p.len === p.multi ? mT(p.len, IMP() ? 1 : 0) : `${mT(p.len, IMP() ? 1 : 0)} mono · ${mT(p.multi, IMP() ? 1 : 0)} multi`) + row('Wind rating', `${p.wind} kn`)
