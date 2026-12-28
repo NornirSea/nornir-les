@@ -1161,11 +1161,11 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 .vlist.vSheet .vopt{min-height:52px}
 .vpShade{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.35)}
 .vpShade[hidden]{display:none}
-body.labs .plPop .maplibregl-popup-content{padding:12px 12px 10px}   /* (1.170.0, Labs) new place boxes */
+body.labs .plPop .maplibregl-popup-content{padding:12px 12px 10px;width:min(318px,calc(100vw - 48px));box-sizing:border-box}   /* (1.170.0, Labs) new place boxes */
 .plPop .ph{display:flex;align-items:center;gap:9px;margin:0 22px 1px 0}.plPop .ph img{width:24px;height:30px;flex:none}
 .plPop .ph b{font:700 17px/1.15 var(--num)}.plPop .pk{color:var(--mute);font:500 12px/1.3 var(--num);margin:2px 0 8px}
 .plPop .pq{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;container-type:inline-size}.plPop .pq.two{grid-template-columns:repeat(2,1fr)}
-.plPop .pq .plTile > span{font-size:19px}.plPop .pq .plTile:first-child > span{color:var(--cur)}
+.plPop .pq .plTile{min-width:0}.plPop .pq .plTile > span{font-size:19px;white-space:nowrap}.plPop .pq .plTile > b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plPop .pq .plTile:first-child > span{color:var(--cur)}
 .plPop .pc{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.plPop .pc .plChip{font-size:11.5px}
 .plPop .pa2{font:500 12.5px/1.4 var(--num);color:var(--ink);margin:0 0 7px}
 .plPop .pz{display:flex;gap:6px;margin-top:9px}.plPop .pz .plAct{padding:6px 4px 5px}.plPop .pz .plAct.pri{border-color:var(--sig);color:var(--sig)}
@@ -1693,7 +1693,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.170.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.170.1', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -7072,11 +7072,13 @@ function plMoorNsw(p, body) {
     + `<div class="plTiles">${plTile('Buoys', String(n), 'pink')}`
     + plTile('Stay', s2 === n ? '2<small>h</small>' : '24<small>h</small>', s2 === n ? 'sailing boats only' : s2 ? `${s2} of them 2 h, sail only` : 'at most')
     + plTile('Boats up to', '20<small>t</small>', 'displacement') + (p.len ? plTile('Length', mH(p.len, IMP() ? 1 : 0), 'at most') : '') + `</div>`
+    + `<div class="plGauge" id="plFc"><div class="gh"><span>Next 24 hours here</span><span>checking the forecast…</span></div></div>`
     + `<div class="plChips">${plChip('nobook', 'Free, first come')}${plChip('noraft', 'One boat per buoy')}${plChip('warn', "Don't leave the boat unattended")}${plChip('warn', 'Blue buoys are emergency only')}</div>`
     + plActs(p)
     + plInfo(`From Transport for NSW's public moorings data (open data, CC BY 4.0, December 2026): check <a href="https://www.nsw.gov.au/driving-boating-and-transport/boating-and-marine/using-waterways-boating-and-transport-information/waterways-and-designated-areas/mooring-and-anchoring" target="_blank" rel="noopener">their page</a> for the latest. Pink buoys are free for the boating public for up to 24 hours, boats up to 20 tonnes; only one boat on a buoy, and it must not be left unattended. Blue buoys are emergency moorings for police and Transport for NSW: don't use them. Buoy position${n > 1 ? 's' : ''}: ${p.buoys.map(plDM).join('; ')}.`)
     + plNotesBox();
   plBtns(p, body);
+  plFcCheck(p, body.querySelector('#plFc'));
   plNotes(p, body.querySelector('.plNList'));
 }
 // ----- (1.164.0) Victorian (Parks Victoria, Gippsland Ports) and Queensland (QPWS) public moorings
@@ -7114,9 +7116,10 @@ function plMoorVQ(p, body) {
     info = `Queensland Parks and Wildlife Service public mooring (Queensland Government spatial data, December 2026; positions from GPS, not exact). Blue buoys carry a coloured band that gives the class (boat length), the time limit and the most wind the mooring is rated for: read it before you tie up. Only one boat on a mooring, and stay within the time limit. See <a href="https://www.qld.gov.au/environment/coasts-waterways/marine-parks/public-moorings-reef-protection-areas/public-moorings-and-reef-protection-area-maps" target="_blank" rel="noopener">the maps and GPS lists</a>.`;
   }
   body.innerHTML = `<p class="plSub">${esc(MOWNF[MOWN(p)] || '')} public mooring · ${esc(p.region)}, ${p.st.toUpperCase()}</p>` + (msg ? `<span class="plFit no">✕ ${esc(msg)}</span>` : '')
-    + `<div class="plTiles">${tiles}</div><div class="plChips">${chips}</div>` + plActs(p)
+    + `<div class="plTiles">${tiles}</div>` + `<div class="plGauge" id="plFc"><div class="gh"><span>Next 24 hours here</span><span>checking the forecast…</span></div></div>` + `<div class="plChips">${chips}</div>` + plActs(p)
     + plInfo(`${info} Buoy position${n > 1 ? 's' : ''}: ${p.buoys.map(plDM).join('; ')}.`) + plNotesBox();
   plBtns(p, body);
+  plFcCheck(p, body.querySelector('#plFc'));   // (1.170.1) the same 24-hour wind chart as MAST moorings
   plNotes(p, body.querySelector('.plNList'));
 }
 function plMoorBody(d) {
@@ -7245,20 +7248,20 @@ async function plFcCheck(p, el) {
   // (1.139.0) the next 24 hours as a graph drawn like the Wind panel's: the wind coloured by speed with a soft fill, gusts
   // dashed, direction arrows under it, and the mooring's wind rating as a line (gusts count: the rating is the most it is built for)
   const w = Math.max(...hrs.map(h => h[M].w)), g = Math.max(...hrs.map(h => h[M].g ?? h[M].w));
-  const st = g > p.wind ? 'over' : g > p.wind * .75 ? 'near' : 'ok', n = hrs.length, VW = 300, top = Math.max(p.wind, g, 10) * 1.12;
+  const RW = p.wind || 0, st = !RW ? 'ok' : g > RW ? 'over' : g > RW * .75 ? 'near' : 'ok', n = hrs.length, VW = 300, top = Math.max(RW, g, 10) * 1.12;   // (1.170.1) moorings with no published rating get the chart without the line
   const X = i => n > 1 ? i / (n - 1) * VW : 0, Y = v => 64 - v / top * 58, gs = h => h[M].g ?? h[M].w;
   const stops = op => hrs.map((h, i) => `<stop offset="${n > 1 ? (i / (n - 1)).toFixed(3) : 0}" stop-color="${css(col(h[M].w))}"${op ? ` stop-opacity="${op}"` : ''}/>`).join('');
   const wl = hrs.map((h, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(h[M].w).toFixed(1)).join(''), gl = hrs.map((h, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(gs(h)).toFixed(1)).join('');
   const step = Math.max(1, Math.round(n / 8)), arr = hrs.map((h, i) => i % step || h[M].d == null ? '' : `<path d="M0 -6L4 5L0 2.5L-4 5Z" transform="translate(${Math.min(VW - 6, Math.max(6, X(i))).toFixed(1)} 88) rotate(${Math.round(h[M].d + 180)})" fill="${css(col(h[M].w))}"/>`).join('');
   const labs = hrs.map((h, i) => { const hr = +fmtH(h.ms).slice(0, 2); return i && hr % 6 === 0 && hrs[i - 1] && +fmtH(hrs[i - 1].ms).slice(0, 2) % 6 !== 0 ? `<text x="${Math.min(VW - 14, X(i)).toFixed(1)}" y="76">${fmtH(h.ms)}</text>` : ''; }).join('');
   el.className = 'plGauge ' + st;
-  el.innerHTML = `<div class="gh"><span>Next 24 hours here</span><span>${st === 'over' ? '⚠ gusts above the rating' : st === 'near' ? 'close to the rating' : 'well inside the rating'}</span></div>`
+  el.innerHTML = `<div class="gh"><span>Next 24 hours here</span><span>${!RW ? 'no wind rating published' : st === 'over' ? '⚠ gusts above the rating' : st === 'near' ? 'close to the rating' : 'well inside the rating'}</span></div>`
     + `<svg class="plWg" viewBox="0 0 ${VW} 96" aria-label="Wind and gusts here for the next 24 hours against the mooring's wind rating">`
     + `<defs><linearGradient id="plWl">${stops()}</linearGradient><linearGradient id="plWf">${stops(.28)}</linearGradient></defs>`
     + `<path d="${wl}L${VW} 64L0 64Z" fill="url(#plWf)"/><path d="${wl}" fill="none" stroke="url(#plWl)" stroke-width="2.4"/>`
     + `<path d="${gl}" fill="none" stroke="#f5d23a" stroke-width="1.6" stroke-dasharray="4 3"/>`
-    + `<line x1="0" x2="${VW}" y1="${Y(p.wind).toFixed(1)}" y2="${Y(p.wind).toFixed(1)}" stroke="var(--sig)" stroke-width="1.4" stroke-dasharray="6 4"/>`
-    + `<text x="${VW - 2}" y="${(Y(p.wind) - 3).toFixed(1)}" text-anchor="end" class="plWr">rated ${p.wind} kn</text>`
+    + (RW ? `<line x1="0" x2="${VW}" y1="${Y(RW).toFixed(1)}" y2="${Y(RW).toFixed(1)}" stroke="var(--sig)" stroke-width="1.4" stroke-dasharray="6 4"/>`
+    + `<text x="${VW - 2}" y="${(Y(RW) - 3).toFixed(1)}" text-anchor="end" class="plWr">rated ${RW} kn</text>` : '')
     + `<line x1="0.8" x2="0.8" y1="2" y2="64" stroke="var(--sig)" stroke-width="1.6"/><text x="2" y="76" class="plWn">Now</text>${labs}${arr}</svg>`
     + `<div class="gt"><span>wind up to ${Math.round(w)} kn · gusts ${Math.round(g)} kn</span><span>${fmName(M)}</span></div>`;
 }
@@ -7524,7 +7527,7 @@ function plPop(id) {
     + (w ? `<div class="pw">⚠ Your boat is too long for this mooring</div>` : '')
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`;
   if (document.body.classList.contains('labs')) html = plPopNew(p);   // (1.170.0) Labs: the new place boxes (big readouts, chips, icon buttons)
-  const pop = PLPOP = new maplibregl.Popup({ className: 'wpop plPop', maxWidth: '290px', focusAfterOpen: false, closeOnClick: true,
+  const pop = PLPOP = new maplibregl.Popup({ className: 'wpop plPop', maxWidth: document.body.classList.contains('labs') ? '340px' : '290px',   // (1.170.1) the new boxes get a fixed width so three tiles fit focusAfterOpen: false, closeOnClick: true,
     offset: { bottom: [0, -28], 'bottom-left': [0, -28], 'bottom-right': [0, -28], top: [0, 2], 'top-left': [0, 2], 'top-right': [0, 2], left: [12, -15], right: [-12, -15] } }).setLngLat(p.ll).setHTML(html).addTo(map);
   pop.on('close', () => { if (PLPOP === pop) { PLPOP = null; plDeselect(); } });   // closed with ×, or by a tap elsewhere on the map
   const el = pop.getElement();
