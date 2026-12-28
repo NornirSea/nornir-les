@@ -1685,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.164.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.165.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6217,7 +6217,8 @@ const BARS = [
     mast: 'MAST\'s Southern Tasmania map says to get local knowledge before entering, that the entrance suits shallow-draft boats only, and that anchoring is limited by moored boats and the narrow channel.',
     q: 'Crossing the bar unadvisable in NE conditions', qSrc: 'south',
     src: ['south', 'barways'], warn: { dir: 'north-easterly', from: [11, 79], why: 'MAST: crossing the bar unadvisable in NE conditions' } }],
-].map(([name, region, ll, x]) => ({ id: 'bar:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'bar', name, region, ll, ...x }));
+].map(([name, region, ll, x]) => ({ id: 'bar:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'bar', name, region, ll, ...x }))
+  .filter(b => b.mastList);   // (1.165.0) only the barways MAST itself lists: entrances it doesn't name are too risky to list ourselves (kept above, not shown)
 // (1.163.0) Places beyond Tasmania: NSW courtesy moorings and coastal bars (Transport for NSW open data, CC BY 4.0, read
 // December 2026) and clubs in Victoria, NSW and Queensland. Every place has a state (st); Tasmania's are filled in below.
 const MOOR_NSW = [   // name, region, centroid [lon, lat], buoys [[lon, lat]], first buoy's TfNSW id (the place id), { sail2: buoys for sailing boats for 2 hours only, len: max length m }
@@ -6627,7 +6628,7 @@ const MOOR_QLD = [   // Queensland Parks and Wildlife Service public moorings (Q
   ["Flinders Reef", "Moreton Bay", [153.48653, -26.97765], [[153.488, -26.9816], [153.4904, -26.9774], [153.484, -26.9777], [153.4835, -26.9779], [153.4865, -26.9751], [153.486, -26.9759], [153.4882, -26.9799], [153.4909, -26.9786], [153.4852, -26.9767], [153.485, -26.9762], [153.4841, -26.9771]], ["C", "C", "A", "C", "C", "C", "C", "C", "A", "C", "A"]],
   ["Flat Rock", "Moreton Bay", [153.55265, -27.391], [[153.5548, -27.3916], [153.5506, -27.3913], [153.5547, -27.3925], [153.5505, -27.3886]], ["C", "A", "C", "C"]]
 ].map(([name, region, ll, buoys, cls]) => ({ id: 'qpws:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + ll[1].toFixed(2), layer: 'moor', st: 'qld', name, region, ll, buoys, cls }));
-const BARS_VQ = [   // Victoria (Gippsland Ports' bar ports and three western entrances) and Queensland (Maritime Safety Queensland's designated coastal bars); pins placed on aerial photos, December 2026
+const BARS_VQ = [   // Victoria (Gippsland Ports' bar ports and entrances) and Queensland (Maritime Safety Queensland's designated coastal bars); pins placed on aerial photos, December 2026
   ["vic", "Lakes Entrance", "Gippsland Lakes", [147.97429, -37.8909], {"ag": "gp", "town": "Lakes Entrance", "gpnote": "The only Gippsland bar that is kept dredged and marked with aids to navigation; the leading lines can change after weather events."}],
   ["vic", "Anderson Inlet", "Gippsland", [145.72381, -38.65255], {"ag": "gp", "town": "Inverloch", "gpnote": "The ocean entrance bar keeps changing shape and depth."}],
   ["vic", "Shallow Inlet", "Gippsland", [146.19126, -38.8783], {"ag": "gp", "town": "Sandy Point", "gpnote": "The entrance stays open, with no aids to navigation."}],
@@ -6635,9 +6636,6 @@ const BARS_VQ = [   // Victoria (Gippsland Ports' bar ports and three western en
   ["vic", "Snowy River (Marlo)", "East Gippsland", [148.56057, -37.80183], {"ag": "gp", "town": "Marlo", "gpnote": "The ocean access bar keeps changing shape and depth."}],
   ["vic", "Lake Tyers", "East Gippsland", [148.08917, -37.85792], {"ag": "gp", "town": "Lake Tyers Beach", "gpnote": "Usually closed: it opens only when enough water backs up in the lake."}],
   ["vic", "Tamboon Inlet", "East Gippsland", [149.14118, -37.7734], {"ag": "gp", "town": "Furnell (Cann River)", "gpnote": "Usually closed: it opens only when enough water backs up in the inlet."}],
-  ["vic", "Barwon Heads", "Port Phillip and west coast", [144.5004, -38.28738], {"ag": "vic", "town": "Barwon Heads"}],
-  ["vic", "Port Fairy (Moyne River)", "Port Phillip and west coast", [142.24586, -38.3887], {"ag": "vic", "town": "Port Fairy"}],
-  ["vic", "Port Phillip Heads (The Rip)", "Port Phillip and west coast", [144.63138, -38.29608], {"ag": "vic", "town": "Queenscliff and Sorrento", "gpnote": "Not a sand bar but a narrow, deep entrance where strong tidal streams meet ocean swell."}],
   ["qld", "Currumbin Bar", "Gold Coast", [153.48533, -28.1269], {"town": "Currumbin"}],
   ["qld", "Tallebudgera Bar", "Gold Coast", [153.46198, -28.09506], {"town": "Burleigh Heads"}],
   ["qld", "Gold Coast Seaway Bar", "Gold Coast", [153.43184, -27.93548], {"town": "Main Beach"}],

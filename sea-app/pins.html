@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Nornir · place barway pins</title>
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>
+:root{--bg:#0b1a24;--panel:#11232f;--ink:#e8f1f5;--mute:#8fa6b2;--sig:#ff6a1a;--line:#24394a;--ok:#4cd28a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#app{display:grid;grid-template-columns:340px 1fr;height:100%}
+#side{display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
+#map{height:100%}
+header{padding:12px 14px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0 0 4px}header p{margin:0;color:var(--mute);font-size:13px}
+#list{overflow:auto;flex:1;padding:6px 8px}
+.grp{font:600 12px system-ui;color:var(--mute);margin:12px 6px 4px}
+.row{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;color:var(--ink);padding:9px 8px;border-radius:10px;font:inherit;cursor:pointer}
+.row:hover{background:#18303f}.row.on{border-color:var(--sig);background:#1b3444}
+.dot{width:10px;height:10px;border-radius:50%;background:#5b7686;flex:none}.row.todo .dot{background:var(--sig)}.row.moved .dot{background:var(--ok)}
+.row small{margin-left:auto;color:var(--mute)}
+#edit{border-top:1px solid var(--line);padding:10px 12px;display:grid;gap:8px}
+#edit b{font-size:16px}#pos{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+textarea{width:100%;min-height:52px;background:#0b1a24;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:16px system-ui}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button.b{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#18303f;color:var(--ink);font:600 15px system-ui;cursor:pointer}
+button.b.main{background:var(--sig);border-color:var(--sig);color:#fff}
+#out{display:none;width:100%;min-height:120px;font:13px ui-monospace,monospace}
+#msg{color:var(--ok);font-size:13px;min-height:1em}
+.pin{width:26px;height:26px;border-radius:50% 50% 50% 0;background:var(--sig);transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px #0008;cursor:grab}
+.pin.old{background:#5b7686;width:14px;height:14px;border-width:2px;cursor:pointer}
+#edit{order:1;border-top:0;border-bottom:1px solid var(--line)}#list{order:2}
+@media (max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:55% 45%}#side{order:2;border-right:0;border-top:1px solid var(--line);overflow:auto}#list{flex:none;overflow:visible}#map{order:1}header p{display:none}}
+</style></head><body>
+<div id="app">
+ <div id="side">
+  <header><h1>Place barway pins</h1><p>Pick a barway, zoom in on the photo and drag the orange pin to where boats cross the bar. Orange in the list: still to place. Green: moved by you.</p></header>
+  <div id="list"></div>
+  <div id="edit">
+   <b id="nm">Pick a barway</b><div id="pos"></div>
+   <textarea id="note" placeholder="Note (optional), e.g. entrance usually closed"></textarea>
+   <div class="btns"><button class="b" id="undo">Put it back</button><button class="b main" id="copy">Copy for Claude</button></div>
+   <div id="msg"></div><textarea id="out" readonly></textarea>
+  </div>
+ </div>
+ <div id="map"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const BARS = [{"id":"bar:qld-bribie-island-bar","st":"qld","name":"Bribie Island Bar","lon":153.15,"lat":-26.88,"todo":true},{"id":"bar:vic-sydenham-inlet-bemm-river","st":"vic","name":"Sydenham Inlet (Bemm River)","lon":148.985,"lat":-37.8,"todo":true},{"id":"bar:vic-corner-inlet-entrance","st":"vic","name":"Corner Inlet entrance","lon":146.47,"lat":-38.9,"todo":true},{"id":"bar:vic-mcloughlins-beach-entrance","st":"vic","name":"McLoughlins Beach entrance","lon":146.88,"lat":-38.63,"todo":true},{"id":"bar:vic-shoal-inlet-manns-beach","st":"vic","name":"Shoal Inlet (Manns Beach)","lon":146.83,"lat":-38.68,"todo":true},{"id":"bar:vic-kate-kearney-entrance","st":"vic","name":"Kate Kearney entrance","lon":146.76,"lat":-38.73,"todo":true},{"id":"bar:vic-port-albert-entrance","st":"vic","name":"Port Albert entrance","lon":146.7,"lat":-38.74,"todo":true},{"id":"bar:macquarie-harbour-hells-gates","st":"tas","name":"Macquarie Harbour (Hells Gates)","lon":145.2098,"lat":-42.2042},{"id":"bar:pieman-river-pieman-heads","st":"tas","name":"Pieman River (Pieman Heads)","lon":144.921,"lat":-41.6695},{"id":"bar:pipers-river-weymouth","st":"tas","name":"Pipers River (Weymouth)","lon":147.1166,"lat":-40.9941},{"id":"bar:bridport-brid-river","st":"tas","name":"Bridport (Brid River)","lon":147.3973,"lat":-40.9996},{"id":"bar:musselroe-bay","st":"tas","name":"Musselroe Bay","lon":148.173,"lat":-40.8295},{"id":"bar:ansons-bay","st":"tas","name":"Ansons Bay","lon":148.2985,"lat":-41.0623},{"id":"bar:st-helens-georges-bay","st":"tas","name":"St Helens (Georges Bay)","lon":148.334,"lat":-41.2748},{"id":"bar:scamander-river","st":"tas","name":"Scamander River","lon":148.2685,"lat":-41.462},{"id":"bar:swanwick-swan-river","st":"tas","name":"Swanwick (Swan River)","lon":148.233,"lat":-42.108},{"id":"bar:little-swanport","st":"tas","name":"Little Swanport","lon":148.0022,"lat":-42.3112},{"id":"bar:orford-prosser-river","st":"tas","name":"Orford (Prosser River)","lon":147.8814,"lat":-42.5555},{"id":"bar:marion-narrows-blackman-bay","st":"tas","name":"Marion Narrows (Blackman Bay)","lon":147.8885,"lat":-42.8385},{"id":"bar:cremorne-pipeclay-lagoon","st":"tas","name":"Cremorne (Pipeclay Lagoon)","lon":147.5378,"lat":-42.959},{"id":"bar:nsw-tweed-river","st":"nsw","name":"Tweed River","lon":153.5559,"lat":-28.1692},{"id":"bar:nsw-cudgen-creek","st":"nsw","name":"Cudgen Creek","lon":153.5847,"lat":-28.2565},{"id":"bar:nsw-cudgera-creek","st":"nsw","name":"Cudgera Creek","lon":153.5779,"lat":-28.3597},{"id":"bar:nsw-mooball-creek","st":"nsw","name":"Mooball Creek","lon":153.5699,"lat":-28.3877},{"id":"bar:nsw-brunswick-river","st":"nsw","name":"Brunswick River","lon":153.5579,"lat":-28.5378},{"id":"bar:nsw-richmond-river","st":"nsw","name":"Richmond River","lon":153.5907,"lat":-28.8761},{"id":"bar:nsw-evans-river","st":"nsw","name":"Evans River","lon":153.4372,"lat":-29.113},{"id":"bar:nsw-clarence-river","st":"nsw","name":"Clarence River","lon":153.3713,"lat":-29.4267},{"id":"bar:nsw-sandon-river","st":"nsw","name":"Sandon River","lon":153.3319,"lat":-29.6728},{"id":"bar:nsw-wooli-river","st":"nsw","name":"Wooli River","lon":153.2695,"lat":-29.8871},{"id":"bar:nsw-corindi-river","st":"nsw","name":"Corindi River","lon":153.2319,"lat":-29.9804},{"id":"bar:nsw-moonee-creek","st":"nsw","name":"Moonee Creek","lon":153.1611,"lat":-30.212},{"id":"bar:nsw-boambee-creek","st":"nsw","name":"Boambee Creek","lon":153.106,"lat":-30.3546},{"id":"bar:nsw-bonville-creek","st":"nsw","name":"Bonville Creek","lon":153.1004,"lat":-30.3759},{"id":"bar:nsw-bellinger-river","st":"nsw","name":"Bellinger River","lon":153.031,"lat":-30.5013},{"id":"bar:nsw-nambucca-river","st":"nsw","name":"Nambucca River","lon":153.0099,"lat":-30.6489},{"id":"bar:nsw-macleay-river","st":"nsw","name":"Macleay River","lon":153.0255,"lat":-30.8736},{"id":"bar:nsw-south-west-rocks-creek","st":"nsw","name":"South West Rocks Creek","lon":153.0379,"lat":-30.8832},{"id":"bar:nsw-korogoro-creek","st":"nsw","name":"Korogoro Creek","lon":153.0562,"lat":-31.0536},{"id":"bar:nsw-killick-creek","st":"nsw","name":"Killick Creek","lon":152.9783,"lat":-31.1869},{"id":"bar:nsw-hastings-river","st":"nsw","name":"Hastings River","lon":152.9168,"lat":-31.4258},{"id":"bar:nsw-camden-haven-river","st":"nsw","name":"Camden Haven River","lon":152.8367,"lat":-31.6362},{"id":"bar:nsw-manning-river-north","st":"nsw","name":"Manning River (North)","lon":152.6959,"lat":-31.8763},{"id":"bar:nsw-manning-river-south","st":"nsw","name":"Manning River (South)","lon":152.6071,"lat":-31.9488},{"id":"bar:nsw-wallis-lake","st":"nsw","name":"Wallis Lake","lon":152.5106,"lat":-32.1735},{"id":"bar:nsw-swansea-channel","st":"nsw","name":"Swansea Channel","lon":151.661,"lat":-33.0858},{"id":"bar:nsw-tuggerah-lake","st":"nsw","name":"Tuggerah Lake","lon":151.5039,"lat":-33.3439},{"id":"bar:nsw-brisbane-water","st":"nsw","name":"Brisbane Water","lon":151.3355,"lat":-33.5318},{"id":"bar:nsw-lake-illawarra","st":"nsw","name":"Lake Illawarra","lon":150.8743,"lat":-34.5435},{"id":"bar:nsw-minnamurra-river","st":"nsw","name":"Minnamurra River","lon":150.8605,"lat":-34.628},{"id":"bar:nsw-crookhaven-river","st":"nsw","name":"Crookhaven River","lon":150.7675,"lat":-34.8982},{"id":"bar:nsw-currarong-creek","st":"nsw","name":"Currarong Creek","lon":150.8215,"lat":-35.0147},{"id":"bar:nsw-sussex-inlet","st":"nsw","name":"Sussex Inlet","lon":150.5922,"lat":-35.1838},{"id":"bar:nsw-lake-conjola","st":"nsw","name":"Lake Conjola","lon":150.5081,"lat":-35.2679},{"id":"bar:nsw-narrawallee-inlet","st":"nsw","name":"Narrawallee Inlet","lon":150.4738,"lat":-35.3029},{"id":"bar:nsw-burrill-lake","st":"nsw","name":"Burrill Lake","lon":150.4472,"lat":-35.3934},{"id":"bar:nsw-durras-lake","st":"nsw","name":"Durras Lake","lon":150.3034,"lat":-35.6387},{"id":"bar:nsw-clyde-river","st":"nsw","name":"Clyde River","lon":150.203,"lat":-35.7201},{"id":"bar:nsw-tomaga-river","st":"nsw","name":"Tomaga River","lon":150.1847,"lat":-35.8373},{"id":"bar:nsw-moruya-river","st":"nsw","name":"Moruya River","lon":150.1511,"lat":-35.9058},{"id":"bar:nsw-tuross-inlet","st":"nsw","name":"Tuross Inlet","lon":150.1352,"lat":-36.0669},{"id":"bar:nsw-wagonga-inlet","st":"nsw","name":"Wagonga Inlet","lon":150.1346,"lat":-36.2096},{"id":"bar:nsw-mogareeka-inlet","st":"nsw","name":"Mogareeka Inlet","lon":149.9822,"lat":-36.701},{"id":"bar:nsw-kianinny-bay","st":"nsw","name":"Kianinny Bay","lon":149.9845,"lat":-36.7392},{"id":"bar:nsw-merimbula-lake","st":"nsw","name":"Merimbula Lake","lon":149.9223,"lat":-36.8932},{"id":"bar:nsw-pambula-river","st":"nsw","name":"Pambula River","lon":149.916,"lat":-36.9478},{"id":"bar:nsw-wonboyn-river","st":"nsw","name":"Wonboyn River","lon":149.9652,"lat":-37.2489},{"id":"bar:vic-lakes-entrance","st":"vic","name":"Lakes Entrance","lon":147.97429,"lat":-37.8909},{"id":"bar:vic-anderson-inlet","st":"vic","name":"Anderson Inlet","lon":145.72381,"lat":-38.65255},{"id":"bar:vic-shallow-inlet","st":"vic","name":"Shallow Inlet","lon":146.19126,"lat":-38.8783},{"id":"bar:vic-mallacoota-inlet","st":"vic","name":"Mallacoota Inlet","lon":149.75994,"lat":-37.5653},{"id":"bar:vic-snowy-river-marlo","st":"vic","name":"Snowy River (Marlo)","lon":148.56057,"lat":-37.80183},{"id":"bar:vic-lake-tyers","st":"vic","name":"Lake Tyers","lon":148.08917,"lat":-37.85792},{"id":"bar:vic-tamboon-inlet","st":"vic","name":"Tamboon Inlet","lon":149.14118,"lat":-37.7734},{"id":"bar:qld-currumbin-bar","st":"qld","name":"Currumbin Bar","lon":153.48533,"lat":-28.1269},{"id":"bar:qld-tallebudgera-bar","st":"qld","name":"Tallebudgera Bar","lon":153.46198,"lat":-28.09506},{"id":"bar:qld-gold-coast-seaway-bar","st":"qld","name":"Gold Coast Seaway Bar","lon":153.43184,"lat":-27.93548},{"id":"bar:qld-jumpinpin-bar","st":"qld","name":"Jumpinpin Bar","lon":153.45246,"lat":-27.72782},{"id":"bar:qld-south-passage-bar","st":"qld","name":"South Passage Bar","lon":153.44969,"lat":-27.37993},{"id":"bar:qld-caloundra-bar","st":"qld","name":"Caloundra Bar","lon":153.13285,"lat":-26.82702},{"id":"bar:qld-mooloolah-bar","st":"qld","name":"Mooloolah Bar","lon":153.13279,"lat":-26.67992},{"id":"bar:qld-maroochy-bar","st":"qld","name":"Maroochy Bar","lon":153.10491,"lat":-26.64847},{"id":"bar:qld-noosa-bar","st":"qld","name":"Noosa Bar","lon":153.0791,"lat":-26.38192},{"id":"bar:qld-wide-bay-bar","st":"qld","name":"Wide Bay Bar","lon":153.13962,"lat":-25.76328},{"id":"bar:qld-round-hill-creek-bar","st":"qld","name":"Round Hill Creek Bar","lon":151.88093,"lat":-24.15643},{"id":"bar:qld-cawarral-creek-bar","st":"qld","name":"Cawarral Creek Bar","lon":150.79621,"lat":-23.30957}];
+const ST = { tas: 'Tasmania', vic: 'Victoria', nsw: 'New South Wales', qld: 'Queensland' }, KEY = 'nornir.barPins';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const cur = b => saved[b.id] && saved[b.id].ll ? saved[b.id].ll : [b.lon, b.lat];
+let sel = null, pin = null;
+const map = new maplibregl.Map({ container: 'map', center: [146.5, -36], zoom: 4.2, maxZoom: 19, attributionControl: { compact: true },
+  style: { version: 8, sources: {
+    img: { type: 'raster', tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
+    lab: { type: 'raster', tileSize: 256, maxzoom: 19, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'] } },
+    layers: [{ id: 'img', type: 'raster', source: 'img' }, { id: 'lab', type: 'raster', source: 'lab' }] } });
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
+const others = BARS.map(b => { const el = document.createElement('div'); el.className = 'pin old'; el.title = b.name; el.onclick = e => { e.stopPropagation(); pick(b.id); };
+  return [b.id, new maplibregl.Marker({ element: el }).setLngLat(cur(b)).addTo(map)]; });
+const OM = Object.fromEntries(others);
+function fmt(ll) { const d = (v, p, n) => `${Math.floor(Math.abs(v))}°${(Math.abs(v) % 1 * 60).toFixed(3)}′${v < 0 ? n : p}`; return `${d(ll[1], 'N', 'S')} ${d(ll[0], 'E', 'W')} · ${ll[1].toFixed(5)}, ${ll[0].toFixed(5)}`; }
+function list() {
+  const todo = BARS.filter(b => b.todo), rest = BARS.filter(b => !b.todo);
+  let h = '<div class="grp">Still to place</div>' + todo.map(row).join('');
+  for (const s of Object.keys(ST)) { const r = rest.filter(b => b.st === s); if (r.length) h += `<div class="grp">${ST[s]} · already in the app</div>` + r.map(row).join(''); }
+  $('list').innerHTML = h;
+  for (const el of $('list').querySelectorAll('.row')) el.onclick = () => pick(el.dataset.id);
+}
+function row(b) { const m = saved[b.id] && saved[b.id].ll; return `<button class="row${b.todo ? ' todo' : ''}${m ? ' moved' : ''}${sel && sel.id === b.id ? ' on' : ''}" data-id="${esc(b.id)}"><span class="dot"></span>${esc(b.name)}<small>${b.st.toUpperCase()}</small></button>`; }
+function pick(id) {
+  sel = BARS.find(b => b.id === id); if (!sel) return;
+  if (pin) pin.remove(); for (const k in OM) OM[k].getElement().style.display = k === id ? 'none' : '';
+  const el = document.createElement('div'); el.className = 'pin';
+  pin = new maplibregl.Marker({ element: el, draggable: true, anchor: 'bottom-left', offset: [-3, 3] }).setLngLat(cur(sel)).addTo(map);
+  pin.on('dragend', () => { const p = pin.getLngLat(); saved[sel.id] = Object.assign(saved[sel.id] || {}, { ll: [+p.lng.toFixed(5), +p.lat.toFixed(5)] }); save(); OM[sel.id].setLngLat(saved[sel.id].ll); show(); list(); });
+  map.flyTo({ center: cur(sel), zoom: sel.todo ? 13 : 15.5, speed: 1.6 });
+  $('note').value = (saved[id] && saved[id].note) || ''; show(); list();
+  location.hash = id.replace(/[^a-z0-9-]/g, '-');
+}
+function show() { $('nm').textContent = sel ? sel.name : 'Pick a barway'; $('pos').textContent = sel ? fmt(cur(sel)) + (saved[sel.id] && saved[sel.id].ll ? ' · moved' : sel.todo ? ' · not placed yet' : ' · as in the app') : ''; }
+map.on('click', e => { if (!sel) return; pin.setLngLat(e.lngLat); pin.fire('dragend'); });   // a tap on the photo moves the pin there too
+$('note').oninput = () => { if (!sel) return; saved[sel.id] = Object.assign(saved[sel.id] || {}, { note: $('note').value.trim() }); save(); };
+$('undo').onclick = () => { if (!sel) return; delete saved[sel.id]; save(); pin.setLngLat([sel.lon, sel.lat]); OM[sel.id].setLngLat([sel.lon, sel.lat]); $('note').value = ''; show(); list(); };
+$('copy').onclick = async () => {
+  const lines = BARS.filter(b => saved[b.id] && (saved[b.id].ll || saved[b.id].note)).map(b => { const s = saved[b.id], ll = s.ll || [b.lon, b.lat];
+    return `${b.id} | ${b.name} | ${ll[1].toFixed(5)}, ${ll[0].toFixed(5)}${s.ll ? '' : ' (not moved)'}${s.note ? ' | note: ' + s.note.replace(/\s+/g, ' ') : ''}`; });
+  const t = lines.length ? 'Barway pins from the pin page:\n' + lines.join('\n') : '';
+  if (!t) { $('msg').textContent = 'Nothing placed or noted yet.'; return; }
+  $('out').style.display = 'block'; $('out').value = t;
+  try { await navigator.clipboard.writeText(t); $('msg').textContent = `Copied ${lines.length} pin${lines.length > 1 ? 's' : ''}: paste it into your chat with Claude.`; }
+  catch (e) { $('out').select(); $('msg').textContent = 'Select the text below and copy it.'; }
+};
+list();
+const h = location.hash.slice(1); const hb = h && BARS.find(b => b.id.replace(/[^a-z0-9-]/g, '-') === h); map.on('load', () => { if (hb) pick(hb.id); });
+}
+</script>
+</body></html>
