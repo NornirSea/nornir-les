@@ -1693,7 +1693,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.170.2', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.170.3', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3536,7 +3536,7 @@ function curFlows() {
   ccx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (OF.clear) { ccx.clearRect(0, 0, W, H); OF.clear = 0; }
   for (let r = 0; r < reps; r++) {
-    ccx.globalCompositeOperation = 'destination-out'; ccx.fillStyle = FK === 1 ? 'rgba(0,0,0,.038)' : 'rgba(0,0,0,.0746)'; ccx.fillRect(0, 0, W, H); ccx.globalCompositeOperation = 'source-over';
+    ccx.globalCompositeOperation = 'destination-out'; ccx.fillStyle = `rgba(0,0,0,${(1 - Math.pow(.962, FK)).toFixed(4)})`;   // (1.170.3) by the time since the last frame ccx.fillRect(0, 0, W, H); ccx.globalCompositeOperation = 'source-over';
     const bins = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (const [St, at] of sets) for (const p of St.P) {
       if (p.wait) { if (--p.wait === 0) spawn(p, at); continue; }
@@ -3610,8 +3610,8 @@ const seed = () => { P = Array.from({ length: vN() }, () => { const p = {}; resp
 // ages them twice as fast and fades twice as strongly, so they look and move the same on screen), and the loop idles when
 // no flow layer is showing
 let FK = 2;
-function windFade() { if ((windFade.n = (windFade.n || 0) + FK) % 2) return;
-  px.globalCompositeOperation = 'destination-out'; px.fillStyle = 'rgba(0,0,0,.09)'; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
+function windFade() {                  // (1.170.3) fade by the time since the last frame (.09 per 2 frames at 60 a second)
+  px.globalCompositeOperation = 'destination-out'; px.fillStyle = `rgba(0,0,0,${(1 - Math.pow(.91, FK / 2)).toFixed(4)})`; px.fillRect(0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
 let WARM = 0;
 function stepNext() {                  // (1.161.0) nothing to move (3D, or no flow layer on) -> look again 4 times a second
   const idle = D3 || !['lFlow', 'lTFlow', 'lCFlow', 'lWFlow'].some(id => $(id).checked);
@@ -3619,7 +3619,10 @@ function stepNext() {                  // (1.161.0) nothing to move (3D, or no f
 }
 function step(now0) {
   if (D3) { stepNext(); return; }          // (1.133.0) 3D: the flat wind and tide layers are hidden, so nothing to move
-  if (now0 - (step.drawn || 0) < 29) { requestAnimationFrame(step); return; } step.drawn = now0;   // (1.161.0) at most 30 a second
+  if (now0 - (step.drawn || 0) < 29) { requestAnimationFrame(step); return; }   // (1.161.0) at most 30 a second
+  // (1.170.3) move the streaks by the time that has really passed (FK = 2 at a steady 30 a second), so a frame the phone drops
+  // (an open panel over the map, a busy moment) doesn't make them jump or stall
+  FK = Math.min(4, Math.max(1, (now0 - (step.drawn || now0 - 33.3)) / 16.667)); step.drawn = now0;
   const venueFlow = $('lFlow').checked && W && P.length && map && NORUN == null;
   const reps = WARM && map && !map.isMoving() ? Math.ceil(28 / FK) : 1; if (reps > 1) WARM = 0;
   for (let r = 0; r < reps; r++) {
