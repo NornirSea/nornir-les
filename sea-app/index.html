@@ -1685,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.166.1', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.166.2', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6631,10 +6631,10 @@ const MOOR_QLD = [   // Queensland Parks and Wildlife Service public moorings (Q
   ["Flat Rock", "Moreton Bay", [153.55265, -27.391], [[153.5548, -27.3916], [153.5506, -27.3913], [153.5547, -27.3925], [153.5505, -27.3886]], ["C", "A", "C", "C"]]
 ].map(([name, region, ll, buoys, cls]) => ({ id: 'qpws:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + ll[1].toFixed(2), layer: 'moor', st: 'qld', name, region, ll, buoys, cls }));
 const BARS_VQ = [   // Victoria (Gippsland Ports' bar ports and entrances) and Queensland (Maritime Safety Queensland's designated coastal bars); pins placed on aerial photos, December 2026
-  ["vic", "Lakes Entrance", "Gippsland Lakes", [147.97429, -37.8909], {"ag": "gp", "town": "Lakes Entrance", "gpnote": "The only Gippsland bar that is kept dredged and marked with aids to navigation; the leading lines can change after weather events."}],
+  ["vic", "Lakes Entrance", "Gippsland Lakes", [147.97429, -37.8909], {"cams": [["Camera: Jemmys Point", "https://gippslandports.captiveye001.com/jemmys_scaling/public/stream.asp"], ["Camera: Flagstaff", "https://gippslandports.captiveye001.com/flagstaff_scaling/public/stream.asp"]], "ag": "gp", "town": "Lakes Entrance", "gpnote": "The only Gippsland bar that is kept dredged and marked with aids to navigation; the leading lines can change after weather events."}],
   ["vic", "Anderson Inlet", "Gippsland", [145.72381, -38.65255], {"ag": "gp", "town": "Inverloch", "gpnote": "The ocean entrance bar keeps changing shape and depth."}],
   ["vic", "Shallow Inlet", "Gippsland", [146.19126, -38.8783], {"ag": "gp", "town": "Sandy Point", "gpnote": "The entrance stays open, with no aids to navigation."}],
-  ["vic", "Mallacoota Inlet", "East Gippsland", [149.75994, -37.5653], {"ag": "gp", "town": "Mallacoota", "gpnote": "A very shallow entrance exposed to offshore weather, with no aids to navigation; the best water can change from one day to the next."}],
+  ["vic", "Mallacoota Inlet", "East Gippsland", [149.75994, -37.5653], {"cams": [["Camera: Bastion Point", "https://gippslandports.captiveye001.com/mallacoota_scaling/public/stream.asp"]], "ag": "gp", "town": "Mallacoota", "gpnote": "A very shallow entrance exposed to offshore weather, with no aids to navigation; the best water can change from one day to the next."}],
   ["vic", "Snowy River (Marlo)", "East Gippsland", [148.56057, -37.80183], {"ag": "gp", "town": "Marlo", "gpnote": "The ocean access bar keeps changing shape and depth."}],
   ["vic", "Lake Tyers", "East Gippsland", [148.08917, -37.85792], {"ag": "gp", "town": "Lake Tyers Beach", "gpnote": "Usually closed: it opens only when enough water backs up in the lake."}],
   ["vic", "Tamboon Inlet", "East Gippsland", [149.14118, -37.7734], {"ag": "gp", "town": "Furnell (Cann River)", "gpnote": "Usually closed: it opens only when enough water backs up in the inlet."}],
@@ -6969,6 +6969,7 @@ function plBarBody(d) {
   const AG = PL_AG[p.ag] || PL_AG[p.st] || PL_AG.tas;
   const calls = `<a class="plAct sos" href="tel:000">${IC.call}000</a>` + (p.tmr ? `<a class="plAct call" href="tel:${AG.radioTel}">${IC.radio}Radio</a>` : '')
     + (p.cam ? `<a class="plAct" href="https://widget.coastalcoms.com/video/${esc(p.cam)}" target="_blank" rel="noopener">${IC.cam}Bar camera</a>` : '')
+    + (p.cams || []).map(([k, u]) => `<a class="plAct" href="${esc(u)}" target="_blank" rel="noopener">${IC.cam}${esc(k)}</a>`).join('')   // (1.166.2) agency cameras outside NSW (Gippsland Ports)
     + (p.rescue || []).slice(0, 1).map(([k, n]) => `<a class="plAct call" href="${plTel(n)}">${IC.call}${esc(k.replace(/ Marine Rescue$/, ' rescue'))}</a>`).join('');
   if (p.st === 'nsw') { p.note ||= `The ${p.name} entrance at ${p.town}. Waves and the water running in and out keep changing the shape, depth and channels of NSW bars, and crossing one is among the most dangerous parts of boating on this coast.`;
     p.mast ||= 'Transport for NSW lists this as a coastal bar under the Marine Safety Regulation 2016, so everyone aboard a recreational boat must wear a lifejacket while crossing it.' + (p.cam ? ' It has a bar camera you can watch before you go.' : ''); p.src ||= ['nswbars', 'nswdata']; }
@@ -7296,7 +7297,7 @@ function plPop(id) {
     + (p.web ? row('Website', `<a href="${esc(p.web)}" target="_blank" rel="noopener">Open</a>`) : '')
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
     : p.layer === 'bar' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)}${sx} · ${p.mastList || p.onList ? (p.st === 'tas' ? 'MAST-listed barway' : AGp.list) : 'river entrance'}</div>`
-    + (p.note ? `<div class="pa">${esc(p.note)}</div>` : '') + (p.warn ? `<div class="pw">⚠ ${esc(p.warn.why)}</div>` : '') + row('Not for navigation', `chart · ${esc(AGp.who)} · locals`)
+    + (p.note ? `<div class="pa">${esc(p.note)}</div>` : '') + (p.warn ? `<div class="pw">⚠ ${esc(p.warn.why)}</div>` : '') + (p.cam || p.cams ? row('Live camera', `<a href="${esc(p.cam ? 'https://widget.coastalcoms.com/video/' + p.cam : p.cams[0][1])}" target="_blank" rel="noopener">Open</a>`) : '') + row('Not for navigation', `chart · ${esc(AGp.who)} · locals`)
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
     : p.st !== 'tas' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(plNm(p))}</div><div class="ps">${esc(p.region)}${sx} · ${esc(MOWNF[MOWN(p)] || '')} ${p.st === 'nsw' ? 'courtesy' : 'public'} mooring</div>`
     + row('Buoys', String(p.buoys.length)) + (p.st === 'nsw' ? row('Stay', p.sail2 === p.buoys.length ? '2 h · sailing boats' : '24 h') + row('Boats up to', '20 t') : p.ag === 'gp' ? row('Stay', '48 h, no permit') : p.ag === 'pv' ? row('Stay', 'overnight · check in') : '')
