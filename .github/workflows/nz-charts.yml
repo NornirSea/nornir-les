@@ -60,6 +60,12 @@ jobs:
             echo "== $f (bytes 0-126)"; curl -sS -o /tmp/part -D - -r 0-126 -H 'Origin: https://getnornir.com' "https://getnornir.com/sea/app/charts/$f" | grep -iE '^HTTP|content-(length|range|type|encoding)|accept-ranges|cf-cache|etag|cache-control'; echo "body bytes: $(stat -c %s /tmp/part)"
           done
           echo "== second request, middle of the file"; curl -sS -o /tmp/part -D - -r 1000000-1000999 "https://getnornir.com/sea/app/charts/nz-1.pmtiles" | grep -iE '^HTTP|content-(length|range)|cf-cache'; echo "body bytes: $(stat -c %s /tmp/part)"
+      - name: Dry run of the merge on stand-in data (test/nz_charts)
+        if: inputs.mode == 'test'
+        run: |
+          pip install --quiet shapely numpy
+          python3 scripts/nz_charts_merge.py test/nz_charts/in test/nz_charts/water.geojsons /tmp/out
+          for f in /tmp/out/*.geojsons; do echo "== $f ($(wc -l < $f) features)"; cut -c1-260 "$f"; done
       - name: Sample LINZ layers (attribute names and two features each)
         if: inputs.mode == 'sample'
         run: |
