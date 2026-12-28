@@ -60,6 +60,16 @@ jobs:
             echo "== $f (bytes 0-126)"; curl -sS -o /tmp/part -D - -r 0-126 -H 'Origin: https://getnornir.com' "https://getnornir.com/sea/app/charts/$f" | grep -iE '^HTTP|content-(length|range|type|encoding)|accept-ranges|cf-cache|etag|cache-control'; echo "body bytes: $(stat -c %s /tmp/part)"
           done
           echo "== second request, middle of the file"; curl -sS -o /tmp/part -D - -r 1000000-1000999 "https://getnornir.com/sea/app/charts/nz-1.pmtiles" | grep -iE '^HTTP|content-(length|range)|cf-cache'; echo "body bytes: $(stat -c %s /tmp/part)"
+      - name: Sample LINZ layers (attribute names and two features each)
+        if: inputs.mode == 'sample'
+        run: |
+          for id in 50689 50647 50646 50648 50649 50642 50641 50644 50751 50669 50702 50685 50807 50635 50665 50719 50679 50701 50726 50708 50659 50715; do
+            curl -fsS --retry 3 -o s.json "https://data.linz.govt.nz/services;key=${LINZ_API_KEY}/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=data.linz.govt.nz:layer-${id}&count=3&outputFormat=json" || { echo "== $id failed"; continue; }
+            python3 -c "
+          import json,sys; d=json.load(open('s.json')); fs=d.get('features',[])
+          print('== layer $id', d.get('totalFeatures', d.get('numberMatched','?')), 'features; geometry', fs[0]['geometry']['type'] if fs else '-')
+          for f in fs[:3]: print('  ', json.dumps({k:v for k,v in f['properties'].items() if v not in (None,'')})[:700])"
+          done
       - name: List the Mapbox base map layers (order, type, data layer)
         if: inputs.mode == 'style'
         run: |
