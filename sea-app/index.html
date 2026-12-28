@@ -1685,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.169.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.169.1', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3507,7 +3507,7 @@ function curFlows() {
   if (!tOn) T.P = []; if (!cOn) O.P = [];
   waterAt();
   // both on: they share the particles (each gets 60%), so the frame takes no longer and the water isn't twice as busy
-  const V = fwView(), n = Math.round(Math.min(5500, Math.max(1000, W * H / 200)) * (tOn && cOn ? .6 : 1));
+  const V = fwView(), n = Math.round(Math.min(3900, Math.max(700, W * H / 285)) * (tOn && cOn ? .6 : 1));   // (1.169.1) about 30% fewer streaks
   if (tOn) {                             // a new time, tide model or view: the tide grid starts afresh (the streaks carry on along the new current)
     const gk = [S.t, TMODEL, $('lDrift').checked, S.kn, S.cur, TT ? TT.ver || 1 : 0, V.a.x, V.a.y, V.c.x, V.c.y, W, H].join('|');
     if (TFG.key !== gk) { TFG.key = gk; TFG.V = V; TFG.cw = Math.ceil(W / TFG.s) + 2; TFG.ch = Math.ceil(H / TFG.s) + 2;
@@ -3535,7 +3535,7 @@ function curFlows() {
       if ((p.age += FK) > 60) { spawn(p, at); continue; }
       const [x0, y0] = V.toXY(p.lon, p.lat); if (x0 < -5 || y0 < -5 || x0 > W + 5 || y0 > H + 5 || !isWater(x0, y0) || !at(p.lon, p.lat, x0, y0)) { spawn(p, at); continue; }
       const e = OUV[0], nn = OUV[1], s = Math.hypot(e, nn), kt = s * 1.944; if (s < 1e-4) continue;
-      const st = (.128 + .544 * Math.min(3, kt)) * FK,   // (1.87.4) 20% slower again than 1.87.3 (.16 + .68 kt), streaks kept as long by fading slower
+      const st = (.128 + .544 * Math.min(.5, kt) + .2 * Math.max(0, Math.min(3, kt) - .5)) * FK,   // (1.169.1) as before up to half a knot, then a gentler rise: 1 kn 25% slower, 3 kn about half the old speed (1.87.4: .128 + .544 kt)
        x1 = x0 + e / s * st, y1 = y0 - nn / s * st; [p.lon, p.lat] = V.toLL(x1, y1);
       const P2 = bins[kt < .25 ? 0 : kt < .6 ? 1 : kt < 1.2 ? 2 : 3]; P2.moveTo(x0, y0); P2.lineTo(x1, y1);
     }
