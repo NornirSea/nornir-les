@@ -1684,7 +1684,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.158.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.159.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3389,7 +3389,7 @@ function refreshWindLayer() {
 }
 function makeMap() {
   map = new maplibregl.Map({ container: 'map', style: MB.on ? MB.blank(MBNAME[mapStyle()] || 'light') : STYLES[mapStyle()],
-    transformRequest: MB.transformRequest, validateStyle: false, center: D ? G2LL(nx / 2, ny / 2) : [CAT.home.lon, CAT.home.lat], zoom: 11,
+    transformRequest: (u, t) => { if (t === 'Tile' && u.includes('mapbox-terrain-dem')) mbDemCount(); return MB.transformRequest(u); }, validateStyle: false, center: D ? G2LL(nx / 2, ny / 2) : [CAT.home.lon, CAT.home.lat], zoom: 11,
     maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true } });
   // (1.89.2) a scale in metric and imperial, bottom right; dark lines and text, no backing
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 80, unit: 'metric' }), 'bottom-right');
@@ -5024,7 +5024,10 @@ function d3Apply() {
   try {
   if (!map.getSource('dem3d')) map.addSource('dem3d', { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 12,
     tiles: [CLEANDEM ? 'cdem://{z}/{x}/{y}' : DEMURL + '{z}/{x}/{y}.png'] });
-  map.setTerrain({ source: 'dem3d', exaggeration: 1.3 });
+  // (1.159.0) Mapbox's terrain (clean, finer: 512 px tiles to zoom 14) where it's allowed; the free terrain otherwise
+  const mb = mbDemOK();
+  if (mb && !map.getSource('dem3dmb')) map.addSource('dem3dmb', { type: 'raster-dem', encoding: 'mapbox', tileSize: 512, maxzoom: 14, url: 'mapbox://mapbox.mapbox-terrain-dem-v1' });
+  map.setTerrain({ source: mb ? 'dem3dmb' : 'dem3d', exaggeration: 1.3 });
   // (1.133.1) low over the water you see the horizon: a sky behind it, fading into haze, in the map's own mood
   // (1.134.1) haze only in the last sliver before the horizon (fog-ground-blend .97), so the far shore stays clear
   if (map.setSky) map.setSky(NIGHT ? { 'sky-color': '#1a0503', 'horizon-color': '#3a0d08', 'fog-color': '#2a0a06', 'sky-horizon-blend': .4, 'horizon-fog-blend': .3, 'fog-ground-blend': .97, 'atmosphere-blend': 0 }
@@ -5032,6 +5035,23 @@ function d3Apply() {
     : { 'sky-color': '#5d9fd6', 'horizon-color': '#c9def0', 'fog-color': '#d4e4f1', 'sky-horizon-blend': .35, 'horizon-fog-blend': .3, 'fog-ground-blend': .97, 'atmosphere-blend': 0 });
   for (const id of D3LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
   } catch (e) { console.warn('3D map', e); }
+}
+// (1.159.0) Mapbox terrain stays inside Mapbox's free allowance (750,000 terrain tiles a month): every tile asked for is
+// counted; a device stops using it for the day after MBDEM.cap tiles (back to the free terrain), and flags.json on the site
+// can turn it off for everyone ("mapboxTerrain": false) or change the cap, with no app update. Each 3D visit's count goes in
+// the usage records ('d3tiles'), and the Mapbox account's statistics page has the true total.
+var MBDEM = { on: true, cap: 1500, n: 0, got: false };
+function mbDemDay() { const d = new Date().toISOString().slice(0, 10), o = store('mbDem') || {}; return o.d === d ? o : { d, n: 0 }; }
+function mbDemOK() { return MB.on && MBDEM.on && mbDemDay().n < MBDEM.cap; }
+function mbDemCount() {
+  MBDEM.n++; const o = mbDemDay(); o.n++; store('mbDem', o);
+  if (o.n === MBDEM.cap && D3) setTimeout(() => { try { map.setTerrain({ source: 'dem3d', exaggeration: 1.3 }); } catch (e) {} }, 0);   // over today's cap: the free terrain
+}
+function mbDemFlags() {                    // the site's switch, read when 3D opens (no-store: a change reaches everyone at once)
+  if (MBDEM.got) return; MBDEM.got = true;
+  fetch('flags.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(f => { if (!f) return;
+    if (f.mapboxTerrain === false) { MBDEM.on = false; if (D3) d3Apply(); }
+    if (+f.mapboxTerrainCap > 0) MBDEM.cap = +f.mapboxTerrainCap; }).catch(() => {});
 }
 // (1.134.3) the engine also stops drawing the ground short of the horizon (its far limit is set from a horizon line it puts
 // at 85% of the true one), which cut the far shore and hills off in a straight line. In 3D the far limit is set by hand to
@@ -5047,13 +5067,14 @@ function set3D(on) {
     // (at 85° about 75 times the camera's height, at 65° only about 17 times). So 3D sits near the flattest tilt the engine
     // allows (85°), and a slightly wider lens (45°, from about 37°) looks more like your own eyes. Both go back when you leave 3D
     map.setMaxPitch(85); if (map.setVerticalFieldOfView) map.setVerticalFieldOfView(45);
-    d3Far(); map.on('resize', d3Far);
+    d3Far(); map.on('resize', d3Far); mbDemFlags(); MBDEM.n = 0;
     map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); map.touchPitch.enable();
     // (1.133.1) down close to the water, looking along it, as from the boat: at your boat when tracking, otherwise where the map is
     d3Apply(); map.easeTo({ center: S.gps ? [S.gps.lon, S.gps.lat] : map.getCenter(), zoom: Math.min(14, Math.max(12.5, map.getZoom())),   // (1.134.1) a little higher up than before (it went to zoom 15): sees further along the water
       pitch: 84, bearing: S.gps && S.gps.cog != null ? S.gps.cog : map.getBearing(), duration: 1400 });
     toast('3D map: wind and tide layers are hidden. Two fingers tilt and turn the map.');
   } else {
+    if (MBDEM.n) logUse('d3tiles', MBDEM.n);    // (1.159.0) Mapbox terrain tiles this 3D visit
     try { map.setTerrain(null); if (map.setSky) map.setSky(undefined); map.off('resize', d3Far); map.transform?.clearNearFarZOverride?.(); } catch (e) {}
     for (const id of ['windshade', 'windshade1']) try { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); } catch (e) {}   // (1.134.5) was skipped while map tiles were still loading, which left the wind shading off after 3D   // the tide and ocean shading come back with the redraw below, if they are on
     map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.touchPitch.disable();
