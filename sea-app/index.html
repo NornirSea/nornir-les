@@ -400,7 +400,10 @@ html.night body{background:#0a0000}
 .dmenu .dchev{margin-left:auto;font-style:normal;font-size:22px;color:var(--mute);transition:transform .2s}
 #dSetBtn[aria-expanded=true] .dchev{transform:rotate(90deg)}
 
-.dfoot{margin-top:auto;padding:14px 18px;color:var(--mute);font-size:12px}
+.dfoot{margin-top:auto;padding:14px 18px;color:var(--mute);font-size:12px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.fbLink{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);flex:none}.fbLink[hidden]{display:none}.fbLink:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
+.fbLink svg{width:17px;height:17px;fill:currentColor}
+.tlFoot{display:flex;padding:10px 4px 0;margin-top:6px;border-top:1px solid var(--line)}
 @media (max-width:900px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   .menuBtn{display:grid}
   .inst{left:62px}
@@ -1163,11 +1166,10 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
     <button class="ditem" data-go id="dOff" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg><span class="offT">Save for offline</span></button>
     <button class="ditem" data-go id="dAcct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Account</button>
     <a class="ditem cMail" href="mailto:hello@getnornir.com?subject=Nornir%20Sea"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>Get in touch</a>
-    <a class="ditem cFb" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24"><path d="M14 8.5V7c0-.8.5-1.3 1.3-1.3H17V2.5h-2.6C11.6 2.5 10 4.2 10 7v1.5H7.5v3.3H10V21.5h4v-9.7h2.7l.4-3.3H14z"/></svg>Nornir on Facebook</a>
     <button class="ditem" id="dSetBtn" aria-expanded="false" aria-controls="dSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings<i class="dchev" aria-hidden="true">›</i></button>
   </nav>
   <div id="dSet" hidden><div id="dBoat"></div></div>   <!-- Settings: boat details for now -->
-  <div class="dfoot">Not for navigation. Always keep a proper lookout and use official charts and forecasts.</div>
+  <div class="dfoot"><span>Not for navigation. Always keep a proper lookout and use official charts and forecasts.</span><a class="fbLink cFb" href="#" target="_blank" rel="noopener" hidden aria-label="Nornir on Facebook" title="Nornir on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V7c0-.8.5-1.3 1.3-1.3H17V2.5h-2.6C11.6 2.5 10 4.2 10 7v1.5H7.5v3.3H10V21.5h4v-9.7h2.7l.4-3.3H14z"/></svg></a></div>   <!-- (1.157.2) Facebook as a small F, bottom left -->
 </aside>
 <!-- tablets held sideways and computers: the menu (Account, Boat settings; more to come), in the middle of the screen -->
 <dialog id="tlDlg" class="acctDlg tlDlg" aria-labelledby="tlTitle">
@@ -1178,9 +1180,9 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
     <button class="ditem" id="tlOff" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg><span class="offT">Save for offline</span></button>
     <button class="ditem" id="tlBoatBtn" type="button" aria-expanded="false" aria-controls="tlBoat"><svg viewBox="0 0 24 24"><path d="M3 17h18l-2 4H5l-2-4zM12 3v13M12 4l7 10h-7"/></svg>Boat settings<i class="dchev" aria-hidden="true">›</i></button>
     <a class="ditem cMail" href="mailto:hello@getnornir.com?subject=Nornir%20Sea"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>Get in touch</a>
-    <a class="ditem cFb" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24"><path d="M14 8.5V7c0-.8.5-1.3 1.3-1.3H17V2.5h-2.6C11.6 2.5 10 4.2 10 7v1.5H7.5v3.3H10V21.5h4v-9.7h2.7l.4-3.3H14z"/></svg>Nornir on Facebook</a>
   </nav>
   <div id="tlBoat" hidden></div>
+  <div class="tlFoot"><a class="fbLink cFb" href="#" target="_blank" rel="noopener" hidden aria-label="Nornir on Facebook" title="Nornir on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V7c0-.8.5-1.3 1.3-1.3H17V2.5h-2.6C11.6 2.5 10 4.2 10 7v1.5H7.5v3.3H10V21.5h4v-9.7h2.7l.4-3.3H14z"/></svg></a></div>
 </dialog>
 <dialog id="instDlg" class="acctDlg instDlg" aria-labelledby="instTitle">
   <div class="acctHead"><h2 id="instTitle">Install Nornir Sea</h2><button class="acctX" id="instX" type="button" aria-label="Close">✕</button></div>
@@ -1656,7 +1658,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.157.1', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.157.2', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
