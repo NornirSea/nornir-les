@@ -1,0 +1,1 @@
+{"type": "Feature", "properties": {"drval1": 10, "drval2": 20}, "geometry": {"type": "Polygon", "coordinates": [[[170, -40], [176, -40], [176, -35], [170, -35], [170, -40]]]}}

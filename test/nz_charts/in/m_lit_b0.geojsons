@@ -1,0 +1,2 @@
+{"type": "Feature", "properties": {"colour": "1", "litchr": "2", "sigper": 5}, "geometry": {"type": "Point", "coordinates": [174.5, -36.5]}}
+{"type": "Feature", "properties": {"colour": "3"}, "geometry": {"type": "Point", "coordinates": [172, -38]}}
