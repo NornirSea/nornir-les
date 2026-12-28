@@ -1685,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.166.2', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.167.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6730,7 +6730,18 @@ const MOOR_WA = [   // Houtman Abrolhos Islands public moorings (WA Department o
   ["Coral Patches", "Houtman Abrolhos (Southern Group)", [114.0111, -28.85365], [[114.0111, -28.85365]], "AI-23", {"ag": "dpird", "len": 25, "lenMin": 25, "depth": 16.0}],
   ["Gunn Island", "Houtman Abrolhos (Southern Group)", [113.86473, -28.88767], [[113.86473, -28.88767]], "AI-50", {"ag": "dpird", "len": 15, "lenMin": 15, "depth": 3.2}],
   ["Middle Island", "Houtman Abrolhos (Southern Group)", [113.90811, -28.90427], [[113.90982, -28.90397], [113.90997, -28.90283], [113.90453, -28.90602]], "AI-37", {"ag": "dpird", "len": 25, "lenMin": 15, "depth": 3.5}],
-  ["Pelsaert Island", "Houtman Abrolhos (Southern Group)", [113.95285, -28.97439], [[113.95405, -28.9667], [113.95307, -28.96742], [113.95157, -28.97545], [113.95295, -28.97825], [113.95268, -28.97742], [113.9522, -28.97657], [113.95346, -28.97892]], "AI-31", {"ag": "dpird", "len": 25, "lenMin": 15, "depth": 3.4}]
+  ["Pelsaert Island", "Houtman Abrolhos (Southern Group)", [113.95285, -28.97439], [[113.95405, -28.9667], [113.95307, -28.96742], [113.95157, -28.97545], [113.95295, -28.97825], [113.95268, -28.97742], [113.9522, -28.97657], [113.95346, -28.97892]], "AI-31", {"ag": "dpird", "len": 25, "lenMin": 15, "depth": 3.4}],
+  // (1.167.0) Ningaloo Marine Park public moorings (WA Parks and Wildlife, DBCA). Positions from WA Transport notices to mariners: chart WA1108 NtM 2 of 2014 (Coral Bay),
+  // chart WA900 NtM 8 of 2014 and NtM 18 of 2022 (Exmouth); every later notice to December 2026 checked, none moves or removes a mooring. Kayak-only (black) moorings left out.
+  // Colours and limits: brown 8 m, green 12 m, blue 18 m (day use, 30 kn); orange 25 m, overnight, 45 kn (DoT Coral Bay boating guide; Ningaloo Atlas). Chart text "Gr" taken as green.
+  ["Coral Bay far north", "Ningaloo (Coral Bay)", [113.81917, -23.046], [[113.81917, -23.046]], "dbca-cb-farnorth", {"ag": "dbca", "len": 18, "lenMin": 18, "cols": ["blue"], "ntm": "NtM 2 of 2014 (chart WA1108)", "cb": 1}],
+  ["Coral Bay north", "Ningaloo (Coral Bay)", [113.75439, -23.11683], [[113.7555, -23.1145], [113.75633, -23.115], [113.75133, -23.121]], "dbca-cb-north", {"ag": "dbca", "len": 25, "lenMin": 18, "cols": ["orange", "orange", "blue"], "ntm": "NtM 2 of 2014 (chart WA1108)", "cb": 1}],
+  ["Coral Bay", "Ningaloo (Coral Bay)", [113.75286, -23.13683], [[113.75267, -23.13167], [113.7535, -23.13283], [113.754, -23.13433], [113.75317, -23.136], [113.75317, -23.1405], [113.75067, -23.14567]], "dbca-cb-bills", {"ag": "dbca", "len": 18, "lenMin": 8, "cols": ["brown", "green", "green", "blue", "blue", "green"], "ntm": "NtM 2 of 2014 (chart WA1108)", "cb": 1}],
+  ["Coral Bay south", "Ningaloo (Coral Bay)", [113.75896, -23.15508], [[113.7585, -23.1455], [113.7595, -23.147], [113.761, -23.158], [113.75683, -23.16983]], "dbca-cb-south", {"ag": "dbca", "len": 18, "lenMin": 12, "cols": ["green", "green", "green", "blue"], "ntm": "NtM 2 of 2014 (chart WA1108)", "cb": 1}],
+  ["Muiron Islands", "Ningaloo (Exmouth)", [114.34397, -21.66243], [[114.33983, -21.662], [114.33033, -21.6655], [114.333, -21.66717], [114.3415, -21.66117], [114.37517, -21.65633]], "dbca-ex-muiron", {"ag": "dbca", "len": 18, "lenMin": 18, "cols": ["blue", "blue", "blue", "blue", "blue"], "ntm": "NtM 8 of 2014 (chart WA900)"}],
+  ["Lighthouse Bay", "Ningaloo (Exmouth)", [114.14045, -21.79336], [[114.14383, -21.79133], [114.14267, -21.792], [114.13417, -21.797], [114.13567, -21.7965], [114.13867, -21.79533], [114.14767, -21.788]], "dbca-ex-lighthouse", {"ag": "dbca", "len": 18, "lenMin": 18, "cols": ["blue", "blue", "blue", "blue", "blue", "blue"], "ntm": "NtM 8 of 2014 (chart WA900)"}],
+  ["Bundegi", "Ningaloo (Exmouth)", [114.1665, -21.86], [[114.16767, -21.8585], [114.16533, -21.8615]], "dbca-ex-bundegi", {"ag": "dbca", "len": 18, "lenMin": 18, "cols": ["blue", "blue"], "ntm": "NtM 8 of 2014 (chart WA900)"}],
+  ["Tantabiddi", "Ningaloo (Exmouth)", [113.9683, -21.91056], [[113.96633, -21.90983], [113.96333, -21.91217], [113.96533, -21.91083], [113.96933, -21.91017], [113.9695, -21.90933], [113.976, -21.911]], "dbca-ex-tantabiddi", {"ag": "dbca", "len": 25, "lenMin": 12, "cols": ["green", "blue", "blue", "orange", "blue", "green"], "ntm": "NtM 8 of 2014 and NtM 18 of 2022 (chart WA900)"}]
 ].map(([name, region, ll, buoys, id, x]) => ({ id: 'wa:' + id.toLowerCase(), layer: 'moor', st: 'wa', name, region, ll, buoys, ...x }));
 const PLACES = [...MOOR, ...MOOR_VIC, ...MOOR_NSW, ...MOOR_QLD, ...MOOR_WA, ...CLUBS, ...CLUBS_VIC, ...CLUBS_NSW, ...CLUBS_QLD, ...CLUBS_SA, ...CLUBS_WA, ...CLUBS_NT, ...BARS, ...BARS_VQ, ...BARS_NSW];
 PLACES.forEach(p => { p.st ||= 'tas'; });
@@ -6865,8 +6876,8 @@ const IC = {
   wind: '<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/></svg>',
 };
 // (1.166.1) every mooring is named for who put it in, like MAST's in Tasmania: short on the map and in lists, in full on its page
-const MOWN = p => p.layer !== 'moor' ? '' : p.st === 'tas' ? 'MAST' : p.st === 'nsw' ? 'TfNSW' : p.ag === 'pv' ? 'Parks Vic' : p.ag === 'gp' ? 'Gippsland Ports' : p.st === 'qld' ? 'QPWS' : p.ag === 'dpird' ? 'DPIRD' : '';
-const MOWNF = { MAST: 'MAST', TfNSW: 'Transport for NSW', 'Parks Vic': 'Parks Victoria', 'Gippsland Ports': 'Gippsland Ports', QPWS: 'Queensland Parks and Wildlife Service', DPIRD: 'WA Fisheries (DPIRD)' };
+const MOWN = p => p.layer !== 'moor' ? '' : p.st === 'tas' ? 'MAST' : p.st === 'nsw' ? 'TfNSW' : p.ag === 'pv' ? 'Parks Vic' : p.ag === 'gp' ? 'Gippsland Ports' : p.st === 'qld' ? 'QPWS' : p.ag === 'dpird' ? 'DPIRD' : p.ag === 'dbca' ? 'Parks WA' : '';
+const MOWNF = { MAST: 'MAST', TfNSW: 'Transport for NSW', 'Parks Vic': 'Parks Victoria', 'Gippsland Ports': 'Gippsland Ports', QPWS: 'Queensland Parks and Wildlife Service', DPIRD: 'WA Fisheries (DPIRD)', 'Parks WA': 'WA Parks and Wildlife (DBCA)' };
 const plNm = p => p.layer !== 'moor' ? p.name : p.st === 'tas' ? p.name.replace(/^MAST Mooring /, 'MAST ') : `${MOWN(p)} ${p.name}`;
 const plTile = (k, v, em, cls) => `<div class="plTile${cls ? ' ' + cls : ''}"><b>${k}</b><span>${v}</span>${em ? `<em>${em}</em>` : ''}</div>`;
 const plChip = (ic, t, bad) => `<span class="plChip${bad ? ' bad' : ''}">${IC[ic] || ''}${t}</span>`;
@@ -6925,6 +6936,13 @@ function plMoorVQ(p, body) {
     tiles += plTile('Stay', '48<small>h</small>', 'no permit') + (p.depth ? plTile('Depth', mH(p.depth), 'shallowest buoy') : '');
     chips = plChip('nobook', 'Free, first come') + (p.rating ? plChip('boat', esc(p.rating)) : '');
     info = `Gippsland Ports public swing mooring (from their Waterways Online map, December 2026): up to 48 hours, no permit needed. Ratings are set per buoy: ${esc(p.rating || '')}. See <a href="https://gippslandports.vic.gov.au/boating/waterways-online/" target="_blank" rel="noopener">Waterways Online</a>.`;
+  } else if (p.ag === 'dbca') {
+    const cn = {}; p.cols.forEach(c => cn[c] = (cn[c] || 0) + 1);
+    const DC = { brown: [8, 'day'], green: [12, 'day'], blue: [18, 'day'], orange: [25, 'overnight'] };
+    tiles += plTile('Boats up to', mH(p.len, IMP() ? 1 : 0), p.lenMin < p.len ? `some ${mT(p.lenMin, 0)}` : 'on each') + plTile('Stay', cn.orange ? 'overnight' : 'day', cn.orange ? 'orange buoys' : 'use only');
+    chips = Object.keys(DC).filter(c => cn[c]).map(c => plChip('boat', `${cn[c]} ${c} · up to ${mT(DC[c][0], 0)} · ${DC[c][1]}`)).join('') + plChip('nobook', 'Day moorings free, first come')
+      + (cn.orange && p.cb ? plChip('warn', 'Overnight: book on (08) 9947 8000') : '') + plChip('warn', 'Rules on the buoy');
+    info = `Ningaloo Marine Park public mooring, run by WA Parks and Wildlife (DBCA). Positions are from WA Transport's notices to mariners (${esc(p.ntm)}), the most recent official list; Parks and Wildlife haven't published a newer one, so confirm with their Exmouth office before relying on a mooring. Buoy colours: brown up to 8 m, green 12 m, blue 18 m, all day use and rated to 30 knots; orange up to 25 m, overnight, rated to 45 knots. Public moorings are free and first come${p.cb ? '; to book an overnight mooring at Coral Bay, call Parks and Wildlife Exmouth on <a href="tel:+61899478000">(08) 9947 8000</a> (there is no online booking)' : ''}. See <a href="https://www.dbca.wa.gov.au/licences-and-permits/moorings" target="_blank" rel="noopener">DBCA's moorings page</a>.`;
   } else if (p.ag === 'dpird') {
     tiles += plTile('Boats up to', mH(p.len, IMP() ? 1 : 0), p.lenMin < p.len ? `some ${mT(p.lenMin, 0)}` : 'on each') + (p.depth ? plTile('Depth', mH(p.depth), 'shallowest buoy') : '');
     chips = plChip('nobook', 'Free, first come') + plChip('warn', 'Rules on the buoy');
@@ -7300,8 +7318,8 @@ function plPop(id) {
     + (p.note ? `<div class="pa">${esc(p.note)}</div>` : '') + (p.warn ? `<div class="pw">⚠ ${esc(p.warn.why)}</div>` : '') + (p.cam || p.cams ? row('Live camera', `<a href="${esc(p.cam ? 'https://widget.coastalcoms.com/video/' + p.cam : p.cams[0][1])}" target="_blank" rel="noopener">Open</a>`) : '') + row('Not for navigation', `chart · ${esc(AGp.who)} · locals`)
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
     : p.st !== 'tas' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(plNm(p))}</div><div class="ps">${esc(p.region)}${sx} · ${esc(MOWNF[MOWN(p)] || '')} ${p.st === 'nsw' ? 'courtesy' : 'public'} mooring</div>`
-    + row('Buoys', String(p.buoys.length)) + (p.st === 'nsw' ? row('Stay', p.sail2 === p.buoys.length ? '2 h · sailing boats' : '24 h') + row('Boats up to', '20 t') : p.ag === 'gp' ? row('Stay', '48 h, no permit') : p.ag === 'pv' ? row('Stay', 'overnight · check in') : '')
-    + (p.len ? row('Boats up to', mT(p.len, IMP() ? 1 : 0)) : p.cls ? row('Boats up to', mT(Math.max(...p.cls.map(c => +c.slice(1) || 0)) || 6, 0)) : '') + (p.st === 'qld' ? row('Rules', 'on the buoy band') : '')
+    + row('Buoys', String(p.buoys.length)) + (p.st === 'nsw' ? row('Stay', p.sail2 === p.buoys.length ? '2 h · sailing boats' : '24 h') + row('Boats up to', '20 t') : p.ag === 'gp' ? row('Stay', '48 h, no permit') : p.ag === 'pv' ? row('Stay', 'overnight · check in') : p.ag === 'dbca' ? row('Stay', p.cols.includes('orange') ? (p.cb ? 'day · overnight: book' : 'day · overnight (orange)') : 'day use') : '')
+    + (p.len ? row('Boats up to', mT(p.len, IMP() ? 1 : 0)) : p.cls ? row('Boats up to', mT(Math.max(...p.cls.map(c => +c.slice(1) || 0)) || 6, 0)) : '') + (p.st === 'qld' ? row('Rules', 'on the buoy band') : '') + (p.ag === 'dbca' && p.cb && p.cols.includes('orange') ? row('Book overnight', '<a href="tel:+61899478000">(08) 9947 8000</a>') : '')
     + (w ? `<div class="pw">⚠ Your boat is too long for this mooring</div>` : '')
     + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
     : `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)} · MAST public mooring</div>`
