@@ -1665,7 +1665,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.156.1', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.156.2', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2229,8 +2229,8 @@ function vpRender() {
   const ic = k => `<svg class="vic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
   const o0 = sel.selectedOptions[0];
   const CH8 = '<svg class="pChev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
-  if (o0) { const q = parts(o0); $('venuePick').innerHTML = q.kind === 'forecast' ? `${ic('wind')}<span class="vpT">Custom model</span>${CH8}` : `${ic(q.kind)}<span class="vpT">${esc(q.title)}</span>${CH8}`;   // (1.136.0) a small button under the graph
-    $('venuePick').setAttribute('aria-label', q.kind === 'forecast' ? 'Pick a custom wind model' : `Wind model: ${q.title}. Change model`); }
+  if (o0) { const q = parts(o0); $('venuePick').innerHTML = q.kind === 'forecast' ? `${ic('wind')}<span class="vpT">Worldwide</span>${CH8}` : `${ic(q.kind)}<span class="vpT">${esc(q.title)}</span>${CH8}`;   // (1.136.0) a small button under the graph
+    $('venuePick').setAttribute('aria-label', q.kind === 'forecast' ? 'Wind model: worldwide forecast. Change model' : `Wind model: ${q.title}. Change model`); }
   else $('venuePick').textContent = 'Select model';
   let h = '';
   for (const g of sel.querySelectorAll('optgroup')) { h += `<div class="vgrp">${esc(g.label)}</div>`;
