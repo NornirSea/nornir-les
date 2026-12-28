@@ -1685,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.167.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.168.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6120,7 +6120,14 @@ const CLUBS = [
 // mouths are left out (not boating entrances). note: Nornir's own general note (what makes the bar dangerous, no steering);
 // mast: MAST's advice in our words, with at most one short exact quote (q) and links (src). warn: a wind MAST itself warns
 // about, checked against the forecast. tmr: Tas Maritime Radio covers this coast (MAST's VHF network page).
-const BAR_SRC = { gpbars: ['Gippsland Ports: Crossing bars', 'https://gippslandports.vic.gov.au/boating/safety/crossing-bars/'], gpsafety: ['Gippsland Ports: Boating safety (and the Victorian handbook)', 'https://gippslandports.vic.gov.au/boating/safety/'],
+const BAR_SRC = { nrcbars: ['Northland Regional Council: Crossing harbour bars', 'https://www.nrc.govt.nz/barcrossing'], mnzbar: ['Maritime NZ: Crossing the bar', 'https://maritimenz.govt.nz/commercial/safety/crossing-the-bar'],
+  atbars: ['Auckland Transport (harbourmaster): Water safety', 'https://at.govt.nz/boating-marine/water-safety'], cgbars: ['Coastguard NZ: Bar crossing', 'https://www.coastguard.nz/barawareness'],
+  wrcbars: ['Waikato Regional Council: Bar crossings', 'https://www.waikatoregion.govt.nz/services/maritime-services/safe-bar-crossings'], wrccams: ['RNZ: Cameras to help boaties over dangerous bar crossings (27 Oct 2019)', 'https://www.rnz.co.nz/news/national/401907/cameras-to-help-boaties-over-dangerous-bar-crossings'],
+  boprcbars: ['Bay of Plenty Regional Council: Bar crossing', 'https://www.boprc.govt.nz/living-in-the-bay/boating-in-the-bay/recreational-boating/bar-crossing/'], boprccams: ['Bay of Plenty Regional Council: Live cameras and wave buoys', 'https://boprc.govt.nz/living-in-the-bay/boating-in-the-bay/live-cameras-and-wave-buoys'],
+  tdcmot: ['Tasman District Council: Port Motueka', 'https://tasman.govt.nz/my-region/transport/ports-and-wharves/locations/port-motueka'], wptbar: ['Westport Harbour: Crossing the Westport bar', 'https://westportharbour.co.nz/safety/crossing-the-westport-bar/'],
+  orcbar: ['Otago Regional Council: Taieri Mouth bar crossing and camera', 'https://www.orc.govt.nz/environment/harbourmaster/taieri-mouth-bar-crossing-and-camera'], orcnews: ['Otago Regional Council: Do you know how to safely cross a river mouth bar? (14 Oct 2024)', 'https://www.orc.govt.nz/your-council/latest-news/news/2024/october/do-you-know-how-to-safely-cross-a-river-mouth-bar'],
+  esrules: ['Environment Southland: Rules and safety information', 'https://es.govt.nz/environment/maritime/rules-and-safety-information'],
+  gpbars: ['Gippsland Ports: Crossing bars', 'https://gippslandports.vic.gov.au/boating/safety/crossing-bars/'], gpsafety: ['Gippsland Ports: Boating safety (and the Victorian handbook)', 'https://gippslandports.vic.gov.au/boating/safety/'],
   msqbars: ['Maritime Safety Queensland: Coastal bar crossings', 'https://www.msq.qld.gov.au/Safety/Crossing-a-bar'], nswbars: ['Transport for NSW: Navigating coastal bars', 'https://www.nsw.gov.au/driving-boating-and-transport/boating-and-marine/using-waterways-boating-and-transport-information/waterways-and-designated-areas/navigate-coastal-bars-locations-webcams-boating-safety-advice'],
   nswdata: ['Transport for NSW open data: coastal bars', 'https://opendata.transport.nsw.gov.au/dataset/maritime-coastal-bar'],
   barways: ['MAST: Crossing barways', 'https://mast.tas.gov.au/recreational-boating/vessel-handling-operation/crossing-barways/'],
@@ -6743,9 +6750,128 @@ const MOOR_WA = [   // Houtman Abrolhos Islands public moorings (WA Department o
   ["Bundegi", "Ningaloo (Exmouth)", [114.1665, -21.86], [[114.16767, -21.8585], [114.16533, -21.8615]], "dbca-ex-bundegi", {"ag": "dbca", "len": 18, "lenMin": 18, "cols": ["blue", "blue"], "ntm": "NtM 8 of 2014 (chart WA900)"}],
   ["Tantabiddi", "Ningaloo (Exmouth)", [113.9683, -21.91056], [[113.96633, -21.90983], [113.96333, -21.91217], [113.96533, -21.91083], [113.96933, -21.91017], [113.9695, -21.90933], [113.976, -21.911]], "dbca-ex-tantabiddi", {"ag": "dbca", "len": 25, "lenMin": 12, "cols": ["green", "blue", "blue", "orange", "blue", "green"], "ntm": "NtM 8 of 2014 and NtM 18 of 2022 (chart WA900)"}]
 ].map(([name, region, ll, buoys, id, x]) => ({ id: 'wa:' + id.toLowerCase(), layer: 'moor', st: 'wa', name, region, ll, buoys, ...x }));
-const PLACES = [...MOOR, ...MOOR_VIC, ...MOOR_NSW, ...MOOR_QLD, ...MOOR_WA, ...CLUBS, ...CLUBS_VIC, ...CLUBS_NSW, ...CLUBS_QLD, ...CLUBS_SA, ...CLUBS_WA, ...CLUBS_NT, ...BARS, ...BARS_VQ, ...BARS_NSW];
+// (1.168.0) New Zealand yacht, sailing and boating clubs (OpenStreetMap contributors, ODbL, December 2026; pins checked on aerial photos)
+const CLUBS_NZ = [
+  ["Kerikeri Cruising Club", "Northland", [174.03585, -35.19324], false, {"addr": "Northland"}],
+  ["Bay of Islands Yacht Club", "Northland", [174.08235, -35.27157], false, {"addr": "Northland"}],
+  ["Russell Boating Club", "Northland", [174.12579, -35.26857], false, {"addr": "Northland"}],
+  ["Opua Cruising Club", "Northland", [174.12163, -35.31276], false, {"addr": "Northland"}],
+  ["Whangarei Cruising Club", "Northland", [174.34849, -35.73421], false, {"addr": "Northland"}],
+  ["Onerahi Yacht Club", "Northland", [174.36029, -35.77539], false, {"addr": "Northland"}],
+  ["Parua Bay Yacht Club", "Northland", [174.44881, -35.77626], false, {"addr": "Northland"}],
+  ["Outboard Boating Club of Northland", "Northland", [174.4494, -35.77509], false, {"addr": "Northland", "web": "https://www.obcofnorthland.co.nz/"}],
+  ["Marsden Bay Yacht and Boat Club", "Northland", [174.45431, -35.81849], false, {"addr": "Northland"}],
+  ["Northern Wairoa Boating Club", "Northland", [173.87233, -35.94085], false, {"addr": "Northland"}],
+  ["Mangakura Boat Club", "Auckland and the Hauraki Gulf", [174.44741, -36.42549], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Sandspit Yacht Club", "Auckland and the Hauraki Gulf", [174.7429, -36.43252], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Kawau Boating Club", "Auckland and the Hauraki Gulf", [174.83677, -36.42162], false, {"addr": "Auckland and the Hauraki Gulf", "phone": [["Club", "+64 9 422 8845"]], "web": "https://kawauboatingclub.nz"}],
+  ["Gulf Harbour Yacht Club", "Auckland and the Hauraki Gulf", [174.78531, -36.62339], false, {"addr": "1299 Laurie Southwick Parade, Gulf Harbour", "web": "https://ghyc.co.nz"}],
+  ["Manly Sailing Club", "Auckland and the Hauraki Gulf", [174.75836, -36.62859], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Stillwater Boating Club", "Auckland and the Hauraki Gulf", [174.71808, -36.63553], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Weiti Boating Club", "Auckland and the Hauraki Gulf", [174.72723, -36.63969], false, {"addr": "Auckland and the Hauraki Gulf", "web": "https://weiti.co.nz"}],
+  ["Torbay Sailing Club", "Auckland and the Hauraki Gulf", [174.75122, -36.70198], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Milford Cruising Club", "Auckland and the Hauraki Gulf", [174.76586, -36.76609], false, {"addr": "24 Craig Road, Milford"}],
+  ["Takapuna Boating Club", "Auckland and the Hauraki Gulf", [174.7744, -36.78607], false, {"addr": "Auckland and the Hauraki Gulf", "phone": [["Club", "+64 9 489 6941"]], "web": "https://www.takapunaboating.org.nz/"}],
+  ["Hobsonville Yacht Club", "Auckland and the Hauraki Gulf", [174.67311, -36.78975], false, {"addr": "15 Boundary Road, Hobsonville", "web": "https://hycnz.org.nz/"}],
+  ["Clearwater Cove Yacht Club", "Auckland and the Hauraki Gulf", [174.64453, -36.81151], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Taikata Sailing Club", "Auckland and the Hauraki Gulf", [174.64452, -36.82576], false, {"addr": "Chapman Road, Te Atatū"}],
+  ["Te Atatū Boating Club", "Auckland and the Hauraki Gulf", [174.65616, -36.86187], false, {"addr": "Auckland and the Hauraki Gulf", "web": "https://teatatuboatclub.co.nz"}],
+  ["Point Chevalier Sailing Club", "Auckland and the Hauraki Gulf", [174.69951, -36.86023], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Northcote Birkenhead Yacht Club", "Auckland and the Hauraki Gulf", [174.73328, -36.82263], false, {"addr": "Auckland and the Hauraki Gulf", "web": "https://nbyc.org.nz"}],
+  ["Herne Bay Cruising Club", "Auckland and the Hauraki Gulf", [174.72483, -36.84549], false, {"addr": "Auckland and the Hauraki Gulf", "web": "http://hbcc.net.nz"}],
+  ["Ponsonby Cruising Club", "Auckland and the Hauraki Gulf", [174.74348, -36.83535], false, {"addr": "Auckland and the Hauraki Gulf", "web": "https://www.pcc.org.nz/"}],
+  ["Richmond Yacht Club", "Auckland and the Hauraki Gulf", [174.74488, -36.83548], false, {"addr": "Auckland and the Hauraki Gulf", "web": "https://www.richmondyc.org.nz/"}],
+  ["Royal New Zealand Yacht Squadron", "Auckland and the Hauraki Gulf", [174.74564, -36.83559], false, {"addr": "Auckland and the Hauraki Gulf", "phone": [["Club", "+64 9 360 6800"]], "web": "https://www.rnzys.org.nz/"}],
+  ["Wakatere Boating Club", "Auckland and the Hauraki Gulf", [174.80202, -36.81328], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Devonport Yacht Club", "Auckland and the Hauraki Gulf", [174.80315, -36.83107], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Outboard Boating Club", "Auckland and the Hauraki Gulf", [174.7988, -36.85338], false, {"addr": "7 Tamaki Drive, Parnell", "phone": [["Club", "+64 9 522 0774"]], "web": "https://www.obc.co.nz/"}],
+  ["Royal Akarana Yacht Club", "Auckland and the Hauraki Gulf", [174.81074, -36.84988], false, {"addr": "Auckland and the Hauraki Gulf", "web": "https://rayc.co.nz"}],
+  ["Auckland Sailing Club", "Auckland and the Hauraki Gulf", [174.81239, -36.85087], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Tāmaki Yacht Club", "Auckland and the Hauraki Gulf", [174.82424, -36.84407], false, {"addr": "30 Tamaki Drive, Ōrākei", "web": "https://tyc.org.nz/"}],
+  ["Auckland Youth Sailing Club", "Auckland and the Hauraki Gulf", [174.8482, -36.85045], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Glendowie Boating Club", "Auckland and the Hauraki Gulf", [174.88364, -36.85952], false, {"addr": "Auckland and the Hauraki Gulf", "web": "https://gbcyachting.org.nz"}],
+  ["Panmure Yacht and Boating Club", "Auckland and the Hauraki Gulf", [174.86804, -36.90236], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Panmure Lagoon Sailing Club", "Auckland and the Hauraki Gulf", [174.84623, -36.90349], false, {"addr": "100A Ireland Road, Panmure", "web": "https://www.yachtingnz.org.nz/clubs/yacht-club/panmure-lagoon-sailing-club"}],
+  ["Pakuranga Yacht Club", "Auckland and the Hauraki Gulf", [174.87982, -36.89157], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Bucklands Beach Yacht Club", "Auckland and the Hauraki Gulf", [174.90393, -36.87095], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Howick Sailing Club", "Auckland and the Hauraki Gulf", [174.94357, -36.89333], false, {"addr": "Auckland and the Hauraki Gulf", "web": "https://www.howicksailingclub.co.nz/"}],
+  ["Beachlands Boating Club", "Auckland and the Hauraki Gulf", [174.99422, -36.88081], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Maraetai Beach Boating Club", "Auckland and the Hauraki Gulf", [175.04189, -36.87847], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Brooklands Boating Club", "Auckland and the Hauraki Gulf", [175.07573, -36.94904], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Waiheke Boating Club", "Auckland and the Hauraki Gulf", [175.04055, -36.79794], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Ōtāhuhu Yacht Club", "Auckland and the Hauraki Gulf", [174.85755, -36.94024], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Manukau Cruising Club", "Auckland and the Hauraki Gulf", [174.77913, -36.92774], false, {"addr": "Auckland and the Hauraki Gulf", "web": "http://manukaucruisingclub.com/"}],
+  ["Mangere Boating Club", "Auckland and the Hauraki Gulf", [174.77794, -36.93858], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["French Bay Yacht Club", "Auckland and the Hauraki Gulf", [174.66578, -36.94973], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Weymouth Yacht Club", "Auckland and the Hauraki Gulf", [174.86597, -37.04983], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Clarks Beach Yacht Club", "Auckland and the Hauraki Gulf", [174.68997, -37.14158], false, {"addr": "Auckland and the Hauraki Gulf"}],
+  ["Mercury Bay Boating Club", "Coromandel", [175.69996, -36.81387], false, {"addr": "Coromandel"}],
+  ["Port Ohope Yacht Club", "Bay of Plenty", [177.10814, -37.98324], false, {"addr": "340 Harbour Road, Ōhope", "web": "http://www.sailingohope.co.nz"}],
+  ["Whakatane Yacht Club", "Bay of Plenty", [176.99558, -37.94967], false, {"addr": "Bay of Plenty"}],
+  ["Wairoa Yacht Club", "Hawke's Bay and the East Coast", [177.43072, -39.04458], false, {"addr": "Hawke's Bay and the East Coast"}],
+  ["Napier Sailing Club", "Hawke's Bay and the East Coast", [176.89174, -39.48391], false, {"addr": "63 West Quay, Napier", "web": "https://www.napiersailingclub.org.nz/"}],
+  ["Waitara Boating Club", "Taranaki", [174.22752, -38.99048], false, {"addr": "Taranaki"}],
+  ["New Plymouth Yacht Club", "Taranaki", [174.03794, -39.06037], false, {"addr": "Taranaki"}],
+  ["Wanganui Sailing Club", "Manawatū-Whanganui", [175.01256, -39.95042], false, {"addr": "Manawatū-Whanganui"}],
+  ["Tangimoana Boating Club", "Manawatū-Whanganui", [175.24424, -40.2954], false, {"addr": "4 Domain Parade, Tangimoana", "phone": [["Club", "+64 6 324 8353"]]}],
+  ["Manawatu Marine Boating Club", "Manawatū-Whanganui", [175.2377, -40.47226], false, {"addr": "Manawatū-Whanganui"}],
+  ["Akitio Boating Club", "Wairarapa coast", [176.41497, -40.62074], false, {"addr": "53 Akitio Esplanade"}],
+  ["Kāpiti Boating Club", "Wellington", [174.98052, -40.891], false, {"addr": "Kapiti Road, Paraparaumu", "web": "https://kapitiboatingclub.co.nz"}],
+  ["Waikanae Boating Club", "Wellington", [175.01807, -40.86453], false, {"addr": "Wellington", "web": "https://waikanaeboatingclub.org.nz"}],
+  ["Otaihanga Boating Club", "Wellington", [175.01442, -40.87776], false, {"addr": "19 Makora Road, Otaihanga"}],
+  ["Plimmerton Boating Club", "Wellington", [174.85598, -41.07411], false, {"addr": "66 Moana Road, Plimmerton", "phone": [["Club", "+64 4 233 1592"]]}],
+  ["Mana Cruising Club", "Wellington", [174.86675, -41.09934], false, {"addr": "5 Pascoe Avenue, Paremata", "phone": [["Club", "+64 4 233 1578"]], "web": "https://www.manacc.co.nz/"}],
+  ["Paremata Boating Club", "Wellington", [174.87161, -41.10366], false, {"addr": "110 Paremata Road, Porirua"}],
+  ["Titahi Bay Boating Club", "Wellington", [174.8486, -41.11402], false, {"addr": "Wellington"}],
+  ["Royal Port Nicholson Yacht Club", "Wellington", [174.78796, -41.29144], false, {"addr": "103 Oriental Parade, Oriental Bay", "phone": [["Club", "+64 4 939 7030"]], "web": "https://rpnyc.org.nz/"}],
+  ["Worser Bay Boating Club", "Wellington", [174.83046, -41.31275], false, {"addr": "Marine Parade, Seatoun"}],
+  ["Muritai Yacht Club", "Wellington", [174.89691, -41.28897], false, {"addr": "Wellington"}],
+  ["Lowry Bay Yacht Club", "Wellington", [174.90296, -41.24767], false, {"addr": "Wellington"}],
+  ["Heretaunga Boating Club", "Wellington", [174.87562, -41.22802], false, {"addr": "Wellington"}],
+  ["Nelson Yacht Club", "Nelson and Marlborough", [173.26703, -41.26552], false, {"addr": "Nelson and Marlborough"}],
+  ["Pelorus Boating Club", "Nelson and Marlborough", [173.76856, -41.27564], false, {"addr": "Nelson and Marlborough", "phone": [["Club", "+64 22 646 8048"]], "web": "https://www.pelorusboatingclub.com/"}],
+  ["Waimakariri Sailing Club", "Canterbury", [172.70189, -43.38919], false, {"addr": "Canterbury", "web": "https://www.sailwaimak.org.nz"}],
+  ["Stewarts Gully Sailing Club", "Canterbury", [172.67157, -43.40084], false, {"addr": "Canterbury"}],
+  ["Pleasant Point Yacht Club", "Canterbury", [172.73155, -43.53135], false, {"addr": "Beatty Street South, New Brighton", "phone": [["Club", "+64 22 474 5718"]], "web": "https://www.ppycsailing.nz/"}],
+  ["Mt Pleasant Yacht Club", "Canterbury", [172.70984, -43.55735], false, {"addr": "Canterbury"}],
+  ["Christchurch Yacht Club", "Canterbury", [172.74481, -43.56616], false, {"addr": "Canterbury"}],
+  ["Charteris Bay Yacht Club", "Canterbury", [172.71277, -43.6391], false, {"addr": "Canterbury"}],
+  ["Pigeon Bay Boating Club", "Canterbury", [172.90051, -43.67876], false, {"addr": "Canterbury"}],
+  ["Akaroa Yacht Club", "Canterbury", [172.95741, -43.81235], false, {"addr": "Canterbury"}],
+  ["Otago Yacht Club", "Otago", [170.5279, -45.87136], false, {"addr": "Otago", "phone": [["Club", "+64 27 491 9508"]], "web": "https://www.otagoyachtclub.org.nz/"}],
+  ["Vauxhall Yacht Club", "Otago", [170.52466, -45.88515], false, {"addr": "Otago"}],
+  ["Broad Bay Yacht Club", "Otago", [170.6202, -45.84802], false, {"addr": "Otago"}],
+  ["Burkes St Leonards Boating Club", "Otago", [170.57904, -45.84829], false, {"addr": "Otago"}]
+].map(([name, region, ll, approx, x]) => ({ id: 'club:nz-' + name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', st: 'nz', name, region, ll, approx, ...x }));
+// (1.168.0) New Zealand bars: only bars a regional council or harbourmaster names (Northland, Auckland Transport, Waikato, Bay of Plenty, Tasman, Westport, Otago, Southland; December 2026); pins placed on aerial photos (Esri World Imagery)
+const BARS_NZ = [
+  ["Pārengarenga Harbour", "Northland", [173.00565, -34.5222], {"ag": "nrc", "town": "Te Hāpua", "note": "The entrance to Pārengarenga Harbour, near Te Hāpua in the far north: a wide shallow entrance over shifting sand.", "mast": "Northland Regional Council lists this as one of Northland's bar harbours. Local advice and knowledge, as well as experience, are essential for a safe crossing.", "src": ["nrcbars", "mnzbar"]}],
+  ["Herekino Harbour", "Northland", [173.16045, -35.29462], {"ag": "nrc", "town": "Herekino", "note": "The entrance to Herekino Harbour on the west coast, open to the Tasman swell.", "mast": "Northland Regional Council lists this as one of Northland's bar harbours. Local advice and knowledge, as well as experience, are essential for a safe crossing.", "src": ["nrcbars", "mnzbar"]}],
+  ["Whāngāpē Harbour", "Northland", [173.21455, -35.3786], {"ag": "nrc", "town": "Pawarenga", "note": "The narrow entrance to Whāngāpē Harbour on the west coast, open to the Tasman swell.", "mast": "Northland Regional Council lists this as one of Northland's bar harbours. Local advice and knowledge, as well as experience, are essential for a safe crossing.", "src": ["nrcbars", "mnzbar"]}],
+  ["Hokianga Harbour", "Northland", [173.35889, -35.53103], {"ag": "nrc", "town": "Ōmāpere", "note": "The Hokianga Harbour entrance between the heads at Ōmāpere and the North Head dunes, open to the Tasman swell.", "mast": "Northland Regional Council lists this as one of Northland's bar harbours. Local advice and knowledge, as well as experience, are essential for a safe crossing.", "src": ["nrcbars", "mnzbar"]}],
+  ["Kaipara Harbour", "Northland and Auckland", [174.1, -36.42], {"ag": "nrc", "town": "Pouto", "note": "The Kaipara Harbour bar, a wide area of breaking banks off the entrance. Coastguard says it needs a boat of at least 5 m with a 90 hp outboard.", "mast": "Northland Regional Council lists this as one of Northland's bar harbours. Local advice and knowledge, as well as experience, are essential for a safe crossing. Auckland's harbourmaster also warns that the Kaipara and Manukau bars can be dangerous and that inexperienced skippers shouldn't attempt them; a Bar Crossing Report to Coastguard Radio is required before and after crossing.", "src": ["nrcbars", "atbars", "cgbars"]}],
+  ["Mangawhai Harbour", "Northland", [174.60101, -36.08367], {"ag": "nrc", "town": "Mangawhai Heads", "note": "The entrance to Mangawhai Harbour at Mangawhai Heads, a narrow channel past the end of the sand spit.", "mast": "Northland Regional Council lists this as one of Northland's bar harbours. Local advice and knowledge, as well as experience, are essential for a safe crossing.", "src": ["nrcbars", "mnzbar"]}],
+  ["Ngunguru River", "Northland", [174.5434, -35.61425], {"ag": "nrc", "town": "Ngunguru", "note": "The entrance to the Ngunguru estuary on the Tutukaka Coast.", "mast": "Northland Regional Council names this as one of the smaller harbours that can be hard to get in and out of in some weather.", "src": ["nrcbars", "mnzbar"]}],
+  ["Pataua estuary", "Northland", [174.52476, -35.71373], {"ag": "nrc", "town": "Pataua", "note": "The entrance to the Pataua estuary, north of Whangārei Heads.", "mast": "Northland Regional Council names this as one of the smaller harbours that can be hard to get in and out of in some weather.", "src": ["nrcbars", "mnzbar"]}],
+  ["Whananaki estuary", "Northland", [174.46827, -35.51413], {"ag": "nrc", "town": "Whananaki", "note": "The entrance to the Whananaki estuary, past the end of the sand spit.", "mast": "Northland Regional Council names this as one of the smaller harbours that can be hard to get in and out of in some weather.", "src": ["nrcbars", "mnzbar"]}],
+  ["Manukau Harbour", "Auckland", [174.50213, -37.05246], {"ag": "at", "town": "Whatipu", "note": "The Manukau bar off the harbour entrance at Whatipu, one of New Zealand's most dangerous bars. Coastguard says it needs a boat that can make at least 20 knots and is at least 5.5 m long.", "mast": "Auckland's harbourmaster warns that the Manukau and Kaipara bars can be dangerous and that inexperienced skippers shouldn't attempt them. A Bar Crossing Report to Coastguard Radio is required before and after crossing, and you must be able to use a VHF radio near the bar.", "src": ["atbars", "cgbars"]}],
+  ["Port Waikato", "Waikato", [174.69504, -37.35867], {"ag": "wrc", "town": "Port Waikato", "note": "The Waikato River mouth at Port Waikato, where the river meets the Tasman swell.", "mast": "Waikato Regional Council runs a bar camera here. It advises checking the weather within 12 hours of your trip, always avoiding low tide, and talking to a local about the bar before you cross.", "src": ["wrcbars"], "cams": [["Camera: Port Waikato bar (Waikato Regional Council)", "https://www.waikatoregion.govt.nz/services/maritime-services/safe-bar-crossings/port-waikato-bar-cam/"]]}],
+  ["Whāingaroa (Raglan) Harbour", "Waikato", [174.82374, -37.79805], {"ag": "wrc", "town": "Raglan", "note": "The Raglan Harbour entrance, a west-coast bar where the channel runs past the sand bank off the north head.", "mast": "Waikato Regional Council names this bar, has made a film on crossing it, and links to a live camera. It advises checking the weather within 12 hours of your trip, always avoiding low tide, and talking to a local first.", "src": ["wrcbars"], "cams": [["Camera: Raglan bar (Raglan Sport Fishing Club)", "https://www.raglansportfishing.co.nz/live-cams/raglan-bar-cam"]]}],
+  ["Kāwhia Harbour", "Waikato", [174.77163, -38.0827], {"ag": "wrc", "town": "Kāwhia", "note": "The Kāwhia Harbour entrance on the west coast, open to the Tasman swell.", "mast": "Waikato Regional Council's harbourmasters installed a bar camera here in 2019, with Port Waikato and Raglan. It advises checking the weather within 12 hours of your trip, always avoiding low tide, and talking to a local first.", "src": ["wrcbars", "wrccams"]}],
+  ["Tairua Harbour", "Waikato", [175.86339, -37.00375], {"ag": "wrc", "town": "Tairua", "note": "The Tairua Harbour entrance between Paku and the Pauanui spit, on the Coromandel's east coast.", "mast": "Waikato Regional Council names this bar, has made a film on crossing it, and links to NIWA's live camera. It advises checking the weather within 12 hours of your trip, always avoiding low tide, and talking to a local first.", "src": ["wrcbars"], "cams": [["Camera: Tairua bar (NIWA)", "https://www.niwa.co.nz/our-science/coasts/tools-and-resources/cam-era/tairua"]]}],
+  ["Bowentown", "Bay of Plenty", [175.99145, -37.46496], {"ag": "boprc", "town": "Waihī Beach", "note": "The Bowentown entrance to Tauranga Harbour's northern end, between Bowentown Heads and Matakana Island.", "mast": "Bay of Plenty Regional Council names this bar and links to its live camera. It calls crossing a bar one of the riskiest things you'll ever do, however experienced you are, and advises checking the weather within 12 hours of going out.", "src": ["boprcbars", "boprccams"], "cams": [["Camera: Bowentown bar (Waihī Beach Coastguard)", "https://www.waihibeachcoastguard.co.nz/barcamera"]]}],
+  ["Kaituna (Maketū)", "Bay of Plenty", [176.41344, -37.74837], {"ag": "boprc", "town": "Maketū", "note": "The Kaituna River mouth at Te Tumu, west of Maketū, which Bay of Plenty Regional Council has called the region's most dangerous bar.", "mast": "Bay of Plenty Regional Council names this bar and links to its live camera, which runs on solar power and can go down at times. For the bar's status, call the Maketū Coastguard radio room on 027 539 2930.", "src": ["boprcbars", "boprccams"], "cams": [["Camera: Kaituna bar (live on YouTube)", "https://www.youtube.com/channel/UCOaSNQKVS1jnxszfz29jdoA/live"]]}],
+  ["Whakatāne River", "Bay of Plenty", [177.0112, -37.94161], {"ag": "boprc", "town": "Whakatāne", "note": "The Whakatāne River entrance, below Kohi Point.", "mast": "Bay of Plenty Regional Council names this bar and links to Coastguard Whakatāne's live camera. It calls crossing a bar one of the riskiest things you'll ever do, however experienced you are.", "src": ["boprcbars", "boprccams"], "cams": [["Camera: Whakatāne harbour (Coastguard Whakatāne)", "http://www.coastguardwhakatane.co.nz/whakatane-harbour-cam"]]}],
+  ["Port Motueka", "Tasman", [173.03567, -41.1468], {"ag": "tdc", "town": "Motueka", "note": "The approach to Port Motueka round the end of the sandspit, over a sandbar that keeps changing.", "mast": "Tasman District Council says the approach to Port Motueka crosses a sandbar that is subject to frequent change: get recent local knowledge first, use a depth sounder and keep to a safe speed. Navigation in and out is at your own risk.", "src": ["tdcmot"]}],
+  ["Westport (Buller River)", "West Coast", [171.58968, -41.72803], {"ag": "bdc", "town": "Westport", "note": "The Buller River entrance between the breakwaters at Westport, facing north. North-west swells affect it most, and a heavy south-west swell can wrap round Cape Foulwind.", "mast": "Westport's harbourmaster (Buller District Council) says to get advice from the harbourmaster or the port information line before crossing, and not to cross when waves are breaking on the bar. The best time is high water. Make an all-ships call on VHF 14 before you cross and keep a listening watch on 14.", "src": ["wptbar"], "cams": [["Camera: Buller River mouth (Westport Harbour)", "https://westportharbour.co.nz/conditions/webcam-buller-river/"]]}],
+  ["Taieri Mouth", "Otago", [170.20766, -46.053], {"ag": "orc", "town": "Taieri Mouth", "note": "The Taieri River mouth, south of Dunedin.", "mast": "Otago Regional Council's harbourmaster says bars can be very dangerous however experienced the skipper is: know your boat and your limits, check the bar from a high viewpoint, ask a local, and assess the conditions as you approach.", "src": ["orcbar"], "cams": [["Camera: Taieri Mouth bar", "https://taierimouth.org.nz"]]}],
+  ["Karitāne (Waikouaiti River)", "Otago", [170.66693, -45.63952], {"ag": "orc", "town": "Karitāne", "note": "The Waikouaiti River mouth at Karitāne, north of Dunedin.", "mast": "Otago Regional Council has put bar crossing safety signs up here. Its harbourmaster says to know your boat and your limits, check the bar from a high viewpoint, ask a local, and assess the conditions as you approach.", "src": ["orcbar", "orcnews"]}],
+  ["Catlins River (Pounawea)", "Otago", [169.72441, -46.47973], {"ag": "orc", "town": "Owaka", "note": "The Catlins River mouth below Pounawea, near Owaka.", "mast": "Otago Regional Council has bar crossing safety signs for Owaka. Its harbourmaster says to know your boat and your limits, check the bar from a high viewpoint, ask a local, and assess the conditions as you approach.", "src": ["orcbar", "orcnews"]}],
+  ["Riverton (Aparima)", "Southland", [168.021, -46.35754], {"ag": "es", "town": "Riverton", "note": "The entrance to the Aparima estuary at Riverton.", "mast": "Environment Southland, which oversees navigation safety here, has a safe-boating factsheet for Riverton. Maritime NZ says to call your local Coastguard or Maritime Radio on VHF just before you cross, and again once you're safely across.", "src": ["esrules", "mnzbar"]}]
+].map(([name, region, ll, x]) => ({ id: 'bar:nz-' + name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), layer: 'bar', st: 'nz', name, region, ll, onList: true, ...x }));
+const PLACES = [...MOOR, ...MOOR_VIC, ...MOOR_NSW, ...MOOR_QLD, ...MOOR_WA, ...CLUBS, ...CLUBS_VIC, ...CLUBS_NSW, ...CLUBS_QLD, ...CLUBS_SA, ...CLUBS_WA, ...CLUBS_NT, ...CLUBS_NZ, ...BARS, ...BARS_VQ, ...BARS_NSW, ...BARS_NZ];
 PLACES.forEach(p => { p.st ||= 'tas'; });
-const PL_ST = { tas: 'Tasmania', vic: 'Victoria', nsw: 'New South Wales', qld: 'Queensland', sa: 'South Australia', wa: 'Western Australia', nt: 'Northern Territory' }, PL_STO = ['tas', 'vic', 'nsw', 'qld', 'sa', 'wa', 'nt'];
+const PL_ST = { tas: 'Tasmania', vic: 'Victoria', nsw: 'New South Wales', qld: 'Queensland', sa: 'South Australia', wa: 'Western Australia', nt: 'Northern Territory', nz: 'New Zealand' }, PL_STO = ['tas', 'vic', 'nsw', 'qld', 'sa', 'wa', 'nt', 'nz'];
 // each state's maritime agency, for the barway and mooring pages
 const PL_AG = {
   tas: { who: 'MAST', list: "On MAST's barway list", radio: 'Tas Maritime Radio on VHF 16', radioTel: '+61362312276', notices: "MAST's notices",
@@ -6768,8 +6894,25 @@ const PL_AG = {
   qld: { who: 'Maritime Safety Queensland', list: 'Designated coastal bar', radio: 'your local volunteer marine rescue (VMR or Coast Guard) on VHF 16', notices: "Maritime Safety Queensland's notices to mariners",
     rules: ['All bars are different: check the weather and the tides, and watch the bar before you cross.', 'Everyone must wear a lifejacket while crossing a designated coastal bar in an open boat under 4.8 m; wear one in any boat.',
       'Maritime Safety Queensland moves its navigation aids to mark the best water as the bar changes: follow them, not old tracks.'], rulesSrc: ['msqbars'] },
+  // (1.168.0) New Zealand: each regional council or harbourmaster that names the bar
+  nrc: { who: 'Northland Regional Council', list: 'Northland bar harbour', radio: 'Coastguard (VHF or *500)', notices: "the harbourmaster's notices",
+    rules: ['Check the weather and the tides, and get local advice: local knowledge and experience are essential.', "If in doubt, don't go out.", 'Everyone in lifejackets, gear secured, crew briefed.'], rulesSrc: ['nrcbars', 'mnzbar'] },
+  at: { who: 'Auckland harbourmaster', list: 'Auckland west coast bar', radio: 'Coastguard Radio (VHF or *500)', notices: "the Auckland harbourmaster's notices",
+    rules: ['Inexperienced skippers should not attempt to leave the Manukau or Kaipara harbours; a Coastguard bar crossing course is recommended.', 'Bar Crossing Reports must be made to Coastguard Radio before and after crossing.', 'You must be able to use a VHF radio near the harbour entrance.', 'Everyone in lifejackets.'], rulesSrc: ['atbars', 'cgbars'] },
+  wrc: { who: 'Waikato Regional Council', list: 'Waikato bar', radio: 'Coastguard (VHF or *500)', notices: "Waikato Regional Council's notices",
+    rules: ['Check the weather within 12 hours of your trip.', 'Check the tide: always avoid low tide.', 'Talk to a local about the bar, and watch a live bar camera if there is one.'], rulesSrc: ['wrcbars', 'mnzbar'] },
+  boprc: { who: 'Bay of Plenty Regional Council', list: 'Bay of Plenty bar', radio: 'Coastguard (VHF or *500)', notices: "Bay of Plenty Regional Council's notices",
+    rules: ['Crossing a bar is one of the riskiest things you will ever do, however experienced you are.', 'Check the weather within 12 hours of heading out, and the swell on the wave buoys.', 'A bar camera is only one of the aids for deciding whether it is safe to cross.'], rulesSrc: ['boprcbars', 'boprccams'] },
+  tdc: { who: 'Tasman District Council', list: 'Port Motueka approach', radio: 'Coastguard or the Tasman harbourmaster on VHF 16', notices: "the Tasman harbourmaster's navigation safety notices",
+    rules: ['The sandbar on the approach changes often: get recent local knowledge before you cross.', 'Use a depth sounder and keep to a safe speed.'], rulesSrc: ['tdcmot', 'mnzbar'] },
+  bdc: { who: 'Westport harbourmaster', list: 'Westport Harbour bar', radio: 'Westport Harbour on VHF 14', notices: "Westport Harbour's bar soundings and notices",
+    rules: ['Get advice first, from the harbourmaster or the port information line, and the latest bar sounding.', "Don't cross when waves are breaking on the bar or the entrance. High water is the best time.", 'Make an all-ships call on VHF 14 before you approach, and keep a listening watch on 14 while you cross.', 'If in doubt, stay out.'], rulesSrc: ['wptbar'] },
+  orc: { who: 'Otago Regional Council', list: 'Otago river-mouth bar', radio: 'Coastguard (VHF or *500)', notices: "Otago Regional Council's harbourmaster notices",
+    rules: ['Know your boat and your limits.', "Check the bar from a high viewpoint, and ask a local if you don't know the area.", 'Assess the conditions on the bar as you approach.'], rulesSrc: ['orcbar', 'mnzbar'] },
+  es: { who: 'Environment Southland', list: 'Southland bar', radio: 'Coastguard (VHF or *500)', notices: "Environment Southland's harbourmaster notices",
+    rules: ["It's the skipper's job to decide whether to cross: watch the bar first, at low tide if you can, to see the channel and the hazards.", 'Everyone in lifejackets, gear secured, crew briefed.'], rulesSrc: ['esrules', 'mnzbar'] },
   };
-const plTZ = p => (p && { qld: 'Australia/Brisbane', sa: 'Australia/Adelaide', wa: 'Australia/Perth', nt: 'Australia/Darwin' }[p.st]) || HOB, fmtHz = (tz, ms) => dtf(tz, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ms), fmtDz = (tz, ms) => dtf(tz, { weekday: 'short', day: 'numeric' }).format(ms);
+const plTZ = p => (p && { qld: 'Australia/Brisbane', sa: 'Australia/Adelaide', wa: 'Australia/Perth', nt: 'Australia/Darwin', nz: 'Pacific/Auckland' }[p.st]) || HOB, fmtHz = (tz, ms) => dtf(tz, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ms), fmtDz = (tz, ms) => dtf(tz, { weekday: 'short', day: 'numeric' }).format(ms);
 // the layers, in groups; each has its map icon (sea-app/icons, see icons/index.html for the catalogue). soon: listed, not yet on
 const LAYERS = [                    // (1.102.1) the kinds, in the order listed: the user's list of 21 Dec 2026, plus the clubs we have
   { group: 'Stop', items: [{ id: 'moor', name: 'Public moorings', icon: 'icons/mooring.svg' }, { id: 'anch', name: 'Anchorages', soon: true }] },
@@ -6985,7 +7128,7 @@ function plBarBody(d) {
   const p = plFind(d.dataset.id), body = d.querySelector('.plBody');
   const link = k => `<a href="${BAR_SRC[k][1]}" target="_blank" rel="noopener">${esc(BAR_SRC[k][0])}</a>`;
   const AG = PL_AG[p.ag] || PL_AG[p.st] || PL_AG.tas;
-  const calls = `<a class="plAct sos" href="tel:000">${IC.call}000</a>` + (p.tmr ? `<a class="plAct call" href="tel:${AG.radioTel}">${IC.radio}Radio</a>` : '')
+  const sos = p.st === 'nz' ? '111' : '000', calls = `<a class="plAct sos" href="tel:${sos}">${IC.call}${sos}</a>` + (p.tmr ? `<a class="plAct call" href="tel:${AG.radioTel}">${IC.radio}Radio</a>` : '')
     + (p.cam ? `<a class="plAct" href="https://widget.coastalcoms.com/video/${esc(p.cam)}" target="_blank" rel="noopener">${IC.cam}Bar camera</a>` : '')
     + (p.cams || []).map(([k, u]) => `<a class="plAct" href="${esc(u)}" target="_blank" rel="noopener">${IC.cam}${esc(k)}</a>`).join('')   // (1.166.2) agency cameras outside NSW (Gippsland Ports)
     + (p.rescue || []).slice(0, 1).map(([k, n]) => `<a class="plAct call" href="${plTel(n)}">${IC.call}${esc(k.replace(/ Marine Rescue$/, ' rescue'))}</a>`).join('');
@@ -7008,10 +7151,10 @@ function plBarBody(d) {
     + (p.local ? `<p class="plTxt">${esc(p.local)}</p>` : '') + `</details>`
     + `<details class="plMore"><summary>Before you cross <span class="lead">· ${AG.who}'s advice in brief</span></summary><ul class="plRules">`
     + AG.rules.map(r => `<li>${esc(r)}</li>`).join('')
-    + `<li>Log on with ${p.tmr || p.st !== 'tas' ? AG.radio : 'your local coast station'} before you cross.</li>`
+    + (p.st === 'nz' ? `<li>Log a Bar Crossing Report with ${AG.radio} before you cross, and close it once you are across.</li>` : `<li>Log on with ${p.tmr || p.st !== 'tas' ? AG.radio : 'your local coast station'} before you cross.</li>`)
     + `</ul><p class="plSrc">Summarised from ${AG.rulesSrc.map(link).join(' and the ')}.</p></details>`
     + plActs(p, calls)
-    + plInfo(`Not for navigation: sand bars move with every storm and flood, and the pin marks where the bar is, not a safe track. Use the chart, ${AG.notices} and local knowledge. Wind and waves: ${fmName('ecmwf')} and the marine model (about 8 km cells; the bar itself can be worse). Tide: the app's tide model (CSIRO's Australia-wide model). Times are ${p.st === 'qld' ? 'Queensland' : 'Hobart, Melbourne and Sydney'} time. Sources: ${(p.src || []).map(link).join(' · ')}.`)
+    + plInfo(`Not for navigation: sand bars move with every storm and flood, and the pin marks where the bar is, not a safe track. Use the chart, ${AG.notices} and local knowledge. Wind and waves: ${fmName('ecmwf')} and the marine model (about 8 km cells; the bar itself can be worse). Tide: the app's tide model (${p.st === 'nz' ? 'the worldwide EOT20 model, which is coarse close inshore' : "CSIRO's Australia-wide model"}). Times are ${p.st === 'nz' ? 'New Zealand' : p.st === 'qld' ? 'Queensland' : 'Hobart, Melbourne and Sydney'} time. Sources: ${(p.src || []).map(link).join(' · ')}.`)
     + plNotesBox();
   plBtns(p, body);
   plBarFc(p, body);
