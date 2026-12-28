@@ -1463,7 +1463,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
       </section>
       <section class="card tp" id="pPlaces">
         <div id="plList"></div>
-        <details class="info" id="plFoot"><summary>About places</summary><p class="note">Moorings and barways come from each state's maritime agency (Marine and Safety Tasmania, Transport for NSW); clubs from their own websites or OpenStreetMap. Notes come from other sailors and are not checked by Nornir or those agencies: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p></details>
+        <details class="info" id="plFoot"><summary>About places</summary><p class="note">Moorings and barways come from each state's agencies (Marine and Safety Tasmania; Transport for NSW; Parks Victoria, Gippsland Ports; Queensland Parks and Wildlife Service, Maritime Safety Queensland); clubs from their own websites or OpenStreetMap. Notes come from other sailors and are not checked by Nornir or those agencies: always check your charts and the conditions. Notes need a Nornir account. They are free for everyone during the beta, then part of the paid plan.</p></details>
       </section>
       <section class="card tp" id="pSaved">
         <div class="lbl">Saved</div>
@@ -1685,7 +1685,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.163.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.164.0', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6120,7 +6120,8 @@ const CLUBS = [
 // mouths are left out (not boating entrances). note: Nornir's own general note (what makes the bar dangerous, no steering);
 // mast: MAST's advice in our words, with at most one short exact quote (q) and links (src). warn: a wind MAST itself warns
 // about, checked against the forecast. tmr: Tas Maritime Radio covers this coast (MAST's VHF network page).
-const BAR_SRC = { nswbars: ['Transport for NSW: Navigating coastal bars', 'https://www.nsw.gov.au/driving-boating-and-transport/boating-and-marine/using-waterways-boating-and-transport-information/waterways-and-designated-areas/navigate-coastal-bars-locations-webcams-boating-safety-advice'],
+const BAR_SRC = { gpbars: ['Gippsland Ports: Crossing bars', 'https://gippslandports.vic.gov.au/boating/safety/crossing-bars/'], gpsafety: ['Gippsland Ports: Boating safety (and the Victorian handbook)', 'https://gippslandports.vic.gov.au/boating/safety/'],
+  msqbars: ['Maritime Safety Queensland: Coastal bar crossings', 'https://www.msq.qld.gov.au/Safety/Crossing-a-bar'], nswbars: ['Transport for NSW: Navigating coastal bars', 'https://www.nsw.gov.au/driving-boating-and-transport/boating-and-marine/using-waterways-boating-and-transport-information/waterways-and-designated-areas/navigate-coastal-bars-locations-webcams-boating-safety-advice'],
   nswdata: ['Transport for NSW open data: coastal bars', 'https://opendata.transport.nsw.gov.au/dataset/maritime-coastal-bar'],
   barways: ['MAST: Crossing barways', 'https://mast.tas.gov.au/recreational-boating/vessel-handling-operation/crossing-barways/'],
   handbook: ['MAST: Tasmanian Safe Boating Handbook (2024)', 'https://media.mast.tas.gov.au/uploads/2024/06/240234-MAST-Safe-Boating-Handbook.pdf'],
@@ -6494,7 +6495,163 @@ const CLUBS_QLD = [
   ["Yorkeys Knob Boating Club", "North Queensland", [145.71775, -16.80191], false, {"addr": "Yorkeys Knob"}],
   ["Port Douglas Yacht Club", "North Queensland", [145.45835, -16.48795], false, {"addr": "Spinnaker Close, Port Douglas", "phone": [["Club", "(07) 4099 4386"]], "web": "https://portdouglasyachtclub.com.au"}]
 ].map(([name, region, ll, approx, x]) => ({ id: 'club:qld-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 54), layer: 'club', st: 'qld', name, region, ll, approx, ...x }));
-const PLACES = [...MOOR, ...MOOR_NSW, ...CLUBS, ...CLUBS_VIC, ...CLUBS_NSW, ...CLUBS_QLD, ...BARS, ...BARS_NSW];
+// (1.164.0) Victoria and Queensland moorings and barways
+const MOOR_VIC = [   // Parks Victoria destination moorings (Port Phillip) and Gippsland Ports public swing moorings (their public map services, December 2026): name, region, centre, buoys, id, { ag, len, rating, depth }
+  ["Blonde Bay", "Gippsland Lakes", [147.50381, -38.01714], [[147.50381, -38.01714]], "gp-blonde-bay", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn", "depth": 1.5}],
+  ["Bunga Arm", "Gippsland Lakes", [147.85968, -37.9235], [[147.86034, -37.92334], [147.85902, -37.92365]], "gp-bunga-arm", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn", "depth": 2.7}],
+  ["Cunninghame Arm", "Gippsland Lakes", [147.99046, -37.88212], [[147.99051, -37.8822], [147.98975, -37.88234], [147.99111, -37.88181]], "gp-cunninghame-arm", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn; up to 15 m or 30 t, 40 kn", "depth": 1.6}],
+  ["Duck Arm", "Gippsland Lakes", [147.67121, -37.94883], [[147.67804, -37.94562], [147.67381, -37.948], [147.67169, -37.9486], [147.66996, -37.94937], [147.66771, -37.95025], [147.66652, -37.9508], [147.66529, -37.9509], [147.67665, -37.94708]], "gp-duck-arm", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn; boats up to 15 m", "depth": 4.0}],
+  ["Harpers Bight", "Gippsland Lakes", [147.91695, -37.8794], [[147.91596, -37.87947], [147.91787, -37.87917], [147.91702, -37.87955]], "gp-harpers-bight", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn; boats up to 15 m", "depth": 2.6}],
+  ["Montague Point", "Gippsland Lakes", [147.72152, -37.92409], [[147.72091, -37.92417], [147.72214, -37.92402]], "gp-montague-point", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn", "depth": 4.9}],
+  ["North Arm", "Gippsland Lakes", [147.97741, -37.86037], [[147.97716, -37.86007], [147.97766, -37.86067]], "gp-north-arm", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn", "depth": 2.3}],
+  ["Pelican Point", "Gippsland Lakes", [147.60968, -38.0206], [[147.60994, -38.0214], [147.60942, -38.01979]], "gp-pelican-point", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn", "depth": 2.0}],
+  ["Picnic Arm", "Gippsland Lakes", [147.68025, -37.94316], [[147.68139, -37.94387], [147.68147, -37.94357], [147.67849, -37.94232], [147.67886, -37.94272], [147.68102, -37.94332]], "gp-picnic-arm", {"ag": "gp", "rating": "boats up to 15 m", "depth": 3.2}],
+  ["Rotomah Island", "Gippsland Lakes", [147.72627, -37.97075], [[147.72674, -37.9714], [147.72581, -37.97009]], "gp-rotomah-island", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn; up to 15 m or 30 t, 40 kn", "depth": 2.0}],
+  ["Steamer Landing", "Gippsland Lakes", [147.77587, -37.95908], [[147.77386, -37.96054], [147.77332, -37.9607], [147.77469, -37.96015], [147.77899, -37.95685], [147.77851, -37.95716]], "gp-steamer-landing", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn; up to 15 m or 30 t, 40 kn", "depth": 2.1}],
+  ["Waddy Point", "Gippsland Lakes", [147.60305, -37.99465], [[147.60359, -37.99535], [147.60252, -37.99394]], "gp-waddy-point", {"ag": "gp", "rating": "boats up to 15 m", "depth": 3.0}],
+  ["Wollaston Bay", "Gippsland Lakes", [147.81327, -37.92448], [[147.81462, -37.92427], [147.81193, -37.92469]], "gp-wollaston-bay", {"ag": "gp", "rating": "up to 15 m or 30 t, 40 kn", "depth": 4.8}],
+  ["Yellow Bay", "Gippsland Lakes", [147.88583, -37.89961], [[147.88464, -37.89962], [147.88702, -37.89959]], "gp-yellow-bay", {"ag": "gp", "rating": "up to 15 m or 30 t, 40 kn", "depth": 2.0}],
+  ["Cape Horn Bay", "Mallacoota Inlet", [149.67618, -37.49455], [[149.67618, -37.49455]], "gp-cape-horn-bay", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn", "depth": 2.5}],
+  ["Refuge Cove", "Mallacoota Inlet", [149.76533, -37.51993], [[149.76533, -37.51993]], "gp-refuge-cove", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn", "depth": 4.1}],
+  ["Smellies Inlet", "Mallacoota Inlet", [149.71143, -37.49412], [[149.71143, -37.49412]], "gp-smellies-inlet", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn", "depth": 2.5}],
+  ["Totem Point Cove", "Mallacoota Inlet", [149.77673, -37.5054], [[149.77673, -37.5054]], "gp-totem-point-cove", {"ag": "gp", "rating": "up to 10 m in 45 kn, 12 m in 37 kn", "depth": 1.9}],
+  ["Limeburners Bay", "Port Phillip", [144.40601, -38.07444], [[144.40582, -38.07457], [144.4062, -38.07432]], "PM017", {"ag": "pv", "len": 14.0}],
+  ["Mud Islands", "Port Phillip", [144.77542, -38.27716], [[144.77545, -38.27727], [144.77538, -38.27705]], "PM019", {"ag": "pv"}],
+  ["Portarlington", "Port Phillip", [144.65637, -38.11176], [[144.65667, -38.1121], [144.65607, -38.11188], [144.65613, -38.11145], [144.65663, -38.1116]], "PAM01", {"ag": "pv"}],
+  ["Queenscliff Harbour", "Port Phillip", [144.66653, -38.2614], [[144.66653, -38.2614]], "PM006", {"ag": "pv", "len": 8.5}],
+  ["Sorrento", "Port Phillip", [144.75172, -38.33949], [[144.75112, -38.339], [144.74948, -38.33828], [144.7525, -38.34], [144.75215, -38.34002], [144.75335, -38.34013]], "PM001", {"ag": "pv", "len": 20.0}],
+  ["Williamstown", "Port Phillip", [144.9063, -37.85376], [[144.90658, -37.85395], [144.90603, -37.85358]], "PM015", {"ag": "pv", "len": 14.0}]
+].map(([name, region, ll, buoys, id, x]) => ({ id: 'vic:' + id.toLowerCase(), layer: 'moor', st: 'vic', name, region, ll, buoys, ...x }));
+const MOOR_QLD = [   // Queensland Parks and Wildlife Service public moorings (Queensland Government spatial service ParksMarineMoorings, December 2026): name, region, centre, buoys, each buoy's class and length (A10 = class A, boats up to 10 m; T = tenders only)
+  ["Lizard Island (Mermaid Cove)", "Cairns and Port Douglas", [145.45393, -14.64671], [[145.45422, -14.64743], [145.45364, -14.64598]], ["A10", "A10"]],
+  ["Lizard Island (Watsons Bay)", "Cairns and Port Douglas", [145.45093, -14.6628], [[145.45093, -14.6628]], ["A10"]],
+  ["Cod Hole", "Cairns and Port Douglas", [145.66398, -14.6638], [[145.66477, -14.66307], [145.6632, -14.66452]], ["D35", "D35"]],
+  ["Ribbon Reefs 1", "Cairns and Port Douglas", [145.77564, -15.37979], [[145.77649, -15.38051], [145.7748, -15.37908]], ["D35", "D35"]],
+  ["Ribbon Reefs 2", "Cairns and Port Douglas", [145.79852, -15.50631], [[145.79782, -15.5078], [145.79921, -15.50481]], ["C25", "D35"]],
+  ["East Hope Island", "Cairns and Port Douglas", [145.45604, -15.72966], [[145.45653, -15.72897], [145.45633, -15.73073], [145.45569, -15.72994], [145.4556, -15.729]], ["B20", "C25", "C25", "D35"]],
+  ["Mackay Reef", "Cairns and Port Douglas", [145.64437, -16.04346], [[145.64488, -16.04352], [145.64386, -16.04339]], ["B20", "C25"]],
+  ["Snapper Island", "Cairns and Port Douglas", [145.49107, -16.29234], [[145.49107, -16.29234]], ["A10"]],
+  ["Low Isles", "Cairns and Port Douglas", [145.56212, -16.38161], [[145.56413, -16.38107], [145.564, -16.38177], [145.56393, -16.38228], [145.55965, -16.38139], [145.55887, -16.38154]], ["C25", "C25", "C25", "B20", "B20"]],
+  ["Norman Reef", "Cairns and Port Douglas", [145.98697, -16.43156], [[145.98697, -16.43156]], ["C25"]],
+  ["Michaelmas Cay", "Cairns and Port Douglas", [145.97379, -16.60467], [[145.97388, -16.60482], [145.97369, -16.60452]], ["A10", "C20"]],
+  ["Vlasoff Cay", "Cairns and Port Douglas", [145.98808, -16.65264], [[145.99028, -16.6538], [145.98557, -16.65478], [145.98945, -16.65017], [145.987, -16.65181]], ["A10", "B20", "C25", "B20"]],
+  ["Upolu Cay", "Cairns and Port Douglas", [145.93365, -16.66903], [[145.93365, -16.66903]], ["C25"]],
+  ["Flynn Reef", "Cairns and Port Douglas", [146.26512, -16.73421], [[146.26512, -16.73421]], ["C25"]],
+  ["Green Island", "Cairns and Port Douglas", [145.97037, -16.75337], [[145.97275, -16.7524], [145.97202, -16.75242], [145.96635, -16.75529]], ["B20", "B20", "C25"]],
+  ["Milln Reef", "Cairns and Port Douglas", [146.26602, -16.7885], [[146.26602, -16.7885]], ["C25"]],
+  ["Fitzroy Island", "Cairns and Port Douglas", [145.99167, -16.92715], [[145.99215, -16.92322], [145.99364, -16.92354], [145.99637, -16.92295], [146.00523, -16.92201], [145.986, -16.9319], [145.98533, -16.93235], [145.98298, -16.9341]], ["A10", "A10", "A10", "A10", "A10", "A10", "A10"]],
+  ["Fitzroy Island (Welcome Bay)", "Cairns and Port Douglas", [145.98806, -16.92904], [[145.98827, -16.92972], [145.98769, -16.92852], [145.98828, -16.92915], [145.98843, -16.92853], [145.98764, -16.92928]], ["A10", "B20", "B20", "B20", "B20"]],
+  ["Sudbury Cay", "Cairns and Port Douglas", [146.14848, -16.95022], [[146.1492, -16.94973], [146.14775, -16.95072]], ["C25", "D35"]],
+  ["High Island", "Cairns and Port Douglas", [146.00407, -17.15303], [[146.00407, -17.15303]], ["A10"]],
+  ["Normanby Island", "Cairns and Port Douglas", [146.07386, -17.20664], [[146.07382, -17.20927], [146.0739, -17.20401]], ["A10", "B20"]],
+  ["Russell Island", "Cairns and Port Douglas", [146.08969, -17.22507], [[146.08997, -17.22583], [146.08957, -17.22424], [146.08954, -17.22513]], ["A10", "B20", "B20"]],
+  ["Kent Island", "Cairns and Port Douglas", [146.17738, -17.67383], [[146.17738, -17.67383]], ["A10"]],
+  ["Dunk Island", "Townsville and Hinchinbrook", [146.1362, -17.93342], [[146.1349, -17.9339], [146.13751, -17.93293]], ["B20", "B20"]],
+  ["Brook Island", "Townsville and Hinchinbrook", [146.2772, -18.13655], [[146.2772, -18.13655]], ["B20"]],
+  ["Pelorus Island", "Townsville and Hinchinbrook", [146.4897, -18.54523], [[146.49309, -18.53734], [146.48817, -18.54418], [146.48783, -18.55416]], ["A10", "A10", "A10"]],
+  ["Orpheus Island (Pioneer Bay)", "Townsville and Hinchinbrook", [146.48777, -18.59718], [[146.48682, -18.5954], [146.48778, -18.59538], [146.48737, -18.59617], [146.48892, -18.59992], [146.48798, -18.59905]], ["B20", "B20", "B20", "B20", "D35"]],
+  ["John Brewer Reef", "Townsville and Hinchinbrook", [147.0619, -18.61777], [[147.05249, -18.62219], [147.05614, -18.6195], [147.06998, -18.61458], [147.06898, -18.61482]], ["B20", "C25", "A10", "A10"]],
+  ["Orpheus Island (South Hazard)", "Townsville and Hinchinbrook", [146.48816, -18.64568], [[146.48682, -18.64849], [146.49039, -18.64268], [146.48726, -18.64587]], ["B20", "B20", "D35"]],
+  ["Orpheus Island (Yanks Jetty)", "Townsville and Hinchinbrook", [146.48609, -18.65261], [[146.48584, -18.65199], [146.48634, -18.65322]], ["A10", "A10"]],
+  ["Fantome Island", "Townsville and Hinchinbrook", [146.50899, -18.65966], [[146.50899, -18.65966]], ["B20"]],
+  ["Curacao Island", "Townsville and Hinchinbrook", [146.54111, -18.66055], [[146.54111, -18.66055]], ["B20"]],
+  ["Lodestone Reef", "Townsville and Hinchinbrook", [147.10133, -18.68662], [[147.09628, -18.68815], [147.10637, -18.68509]], ["C25", "B20"]],
+  ["Keeper Reef", "Townsville and Hinchinbrook", [147.2655, -18.74448], [[147.26657, -18.74361], [147.26443, -18.74534]], ["C25", "B20"]],
+  ["Wheeler Reef", "Townsville and Hinchinbrook", [147.52132, -18.79522], [[147.52132, -18.79522]], ["C25"]],
+  ["Davies Reef", "Townsville and Hinchinbrook", [147.63612, -18.82968], [[147.6349, -18.83047], [147.63734, -18.8289]], ["C25", "D35"]],
+  ["Magnetic Island (Florence Bay)", "Townsville and Hinchinbrook", [146.88119, -19.12258], [[146.88229, -19.12212], [146.88017, -19.12294], [146.88112, -19.12268]], ["B20", "A10", "B20"]],
+  ["Magnetic Island (Arthur Bay)", "Townsville and Hinchinbrook", [146.8781, -19.12959], [[146.8781, -19.12959]], ["A10"]],
+  ["Magnetic Island (Geoffrey Bay)", "Townsville and Hinchinbrook", [146.86855, -19.15485], [[146.86855, -19.15485]], ["T6"]],
+  ["SS Yongala (dive site)", "Townsville and Hinchinbrook", [147.62185, -19.3042], [[147.6225, -19.30467], [147.62192, -19.30478], [147.62152, -19.30433], [147.62142, -19.30332], [147.62188, -19.30388]], ["D35", "D35", "D35", "D35", "D35"]],
+  ["Bait Reef", "Whitsundays", [149.06446, -19.81134], [[149.06517, -19.80918], [149.06395, -19.81108], [149.06445, -19.81178], [149.0641, -19.80932], [149.06573, -19.80892], [149.06925, -19.82107], [149.06352, -19.80969], [149.06562, -19.81232], [149.06386, -19.81023], [149.06361, -19.80847], [149.06329, -19.81142], [149.06351, -19.81259], [149.06315, -19.80998], [149.06432, -19.81343], [149.0633, -19.81063]], ["B20", "B20", "B20", "B20", "B20", "C25", "A10", "B20", "C25", "D35", "T6", "T6", "T6", "T6", "T6"]],
+  ["Blue Pearl Bay", "Whitsundays", [148.88051, -20.04361], [[148.88068, -20.04296], [148.88042, -20.0443], [148.88003, -20.04682], [148.88077, -20.04103], [148.88022, -20.04662], [148.8804, -20.04065], [148.88075, -20.04203], [148.87995, -20.04573], [148.88133, -20.04163], [148.88147, -20.04202], [148.88127, -20.04256], [148.87883, -20.04699]], ["C25", "D35", "T6", "B20", "A10", "C25", "C25", "D35", "T6", "T6", "T6", "D35"]],
+  ["Mantaray Bay", "Whitsundays", [148.95679, -20.0604], [[148.95676, -20.06069], [148.95669, -20.06079], [148.95634, -20.06076], [148.95728, -20.05977], [148.95662, -20.06032], [148.95708, -20.06007]], ["T6", "T6", "T6", "B20", "B20", "T6"]],
+  ["Pinnacles Bay", "Whitsundays", [148.96088, -20.0607], [[148.9604, -20.06042], [148.96137, -20.06097]], ["B20", "B20"]],
+  ["Luncheon Bay", "Whitsundays", [148.94909, -20.06449], [[148.9483, -20.06452], [148.94988, -20.06482], [148.9468, -20.06438], [148.95022, -20.06458], [148.94788, -20.06473], [148.9494, -20.06455], [148.95112, -20.06387]], ["B20", "T6", "B20", "B20", "B20", "B20", "D35"]],
+  ["Maureens Cove", "Whitsundays", [148.9386, -20.06837], [[148.93807, -20.06882], [148.93745, -20.06847], [148.93943, -20.0676], [148.93867, -20.06875], [148.93922, -20.06833], [148.93889, -20.06904], [148.93849, -20.06758]], ["T6", "B20", "B20", "A10", "T6", "T6", "C25"]],
+  ["East Butterfly Bay", "Whitsundays", [148.93036, -20.0718], [[148.93037, -20.07252], [148.92943, -20.07323], [148.9286, -20.0724], [148.93096, -20.07204], [148.93147, -20.07114], [148.93184, -20.07022], [148.92981, -20.07168], [148.93037, -20.07119]], ["B20", "B20", "B20", "B20", "B20", "B20", "B20", "B20"]],
+  ["West Butterfly Bay", "Whitsundays", [148.92436, -20.07399], [[148.9238, -20.07572], [148.92429, -20.07479], [148.92523, -20.0735], [148.92465, -20.07422], [148.9255, -20.07492], [148.92455, -20.07658], [148.92523, -20.0766], [148.92517, -20.07707], [148.92522, -20.078], [148.92502, -20.07098], [148.92419, -20.07316], [148.92474, -20.07209], [148.92184, -20.06892], [148.92159, -20.06926]], ["B20", "B20", "B20", "B20", "B20", "B20", "B20", "B20", "B20", "D35", "D35", "D35", "T6", "T6"]],
+  ["Cockatoo Point", "Whitsundays", [148.90137, -20.08083], [[148.90141, -20.08131], [148.90068, -20.07804], [148.90076, -20.07726], [148.90213, -20.08278], [148.90262, -20.08349], [148.90045, -20.07954], [148.90078, -20.0801], [148.90215, -20.08413]], ["C25", "T6", "T6", "T6", "T6", "B20", "B20", "B20"]],
+  ["Langford Reef", "Whitsundays", [148.87898, -20.08105], [[148.87756, -20.07968], [148.87688, -20.07915], [148.87835, -20.08028], [148.8797, -20.08155], [148.87898, -20.081], [148.88165, -20.08329], [148.88193, -20.08356], [148.87682, -20.0799]], ["C25", "D35", "B20", "B20", "A10", "T6", "T6", "T6"]],
+  ["Black Island", "Whitsundays", [148.89214, -20.0818], [[148.89008, -20.08378], [148.89055, -20.08078], [148.89017, -20.08268], [148.89481, -20.07828], [148.89508, -20.08124], [148.89467, -20.08512], [148.88962, -20.08072]], ["D35", "A10", "B20", "T6", "T6", "T6", "B20"]],
+  ["Mackerel Bay", "Whitsundays", [148.95083, -20.08608], [[148.95073, -20.08435], [148.95093, -20.08781]], ["T6", "T6"]],
+  ["Northern Stonehaven", "Whitsundays", [148.90584, -20.09038], [[148.90633, -20.09419], [148.90628, -20.08873], [148.90667, -20.08938], [148.90672, -20.09035], [148.90688, -20.09228], [148.90698, -20.09312], [148.90657, -20.08983], [148.90627, -20.09124], [148.9038, -20.0863], [148.90462, -20.08744], [148.90498, -20.08893], [148.90506, -20.08955], [148.90539, -20.08818], [148.90541, -20.09147], [148.9053, -20.09234], [148.90612, -20.09274]], ["D35", "B20", "B20", "B20", "B20", "B20", "B20", "C25", "B20", "B20", "B20", "B20", "B20", "B20", "B20", "B20"]],
+  ["Crayfish Beach", "Whitsundays", [148.95371, -20.09186], [[148.95332, -20.09183], [148.95411, -20.09188]], ["B20", "B20"]],
+  ["Southern Stonehaven", "Whitsundays", [148.90474, -20.10187], [[148.90614, -20.10008], [148.9025, -20.10465], [148.90323, -20.1045], [148.90433, -20.10305], [148.90752, -20.10007], [148.90585, -20.10172], [148.90644, -20.10104], [148.90489, -20.10216], [148.90325, -20.10183], [148.90349, -20.10247], [148.9041, -20.10145], [148.90474, -20.10093], [148.90508, -20.10041]], ["D35", "B20", "B20", "B20", "B20", "B20", "B20", "C25", "B20", "B20", "B20", "B20", "B20"]],
+  ["Baird Point", "Whitsundays", [148.89603, -20.10784], [[148.89413, -20.10911], [148.89551, -20.10842], [148.89669, -20.1074], [148.89781, -20.10644]], ["B20", "B20", "B20", "B20"]],
+  ["Saba Bay", "Whitsundays", [148.94126, -20.10805], [[148.94081, -20.10685], [148.94157, -20.10715], [148.93999, -20.10649], [148.94254, -20.10746], [148.94237, -20.11115], [148.94148, -20.11108], [148.94145, -20.1078], [148.94089, -20.10755], [148.9402, -20.10695]], ["B20", "C25", "T6", "D35", "T6", "T6", "T6", "T6", "T6"]],
+  ["Caves Cove", "Whitsundays", [148.88746, -20.11749], [[148.88723, -20.11811], [148.8877, -20.11686]], ["C25", "C25"]],
+  ["Border Island", "Whitsundays", [149.02536, -20.15531], [[149.02586, -20.15526], [149.02487, -20.15536]], ["A10", "A10"]],
+  ["Cateran Bay", "Whitsundays", [149.03405, -20.15576], [[149.03315, -20.15658], [149.03383, -20.157], [149.03205, -20.15608], [149.03551, -20.15404], [149.0339, -20.15617], [149.03506, -20.15476], [149.03486, -20.15572]], ["B20", "B20", "A10", "B20", "C25", "C25", "B20"]],
+  ["Cairn Beach", "Whitsundays", [148.95625, -20.16501], [[148.95604, -20.16122], [148.95622, -20.16334], [148.95613, -20.16462], [148.95622, -20.16574], [148.95667, -20.17197], [148.95676, -20.17242], [148.95609, -20.16059], [148.95586, -20.16017]], ["B20", "C25", "D35", "D35", "T6", "T6", "T6", "T6"]],
+  ["False Nara", "Whitsundays", [148.88608, -20.16662], [[148.88655, -20.16695], [148.88562, -20.1663]], ["B20", "B20"]],
+  ["Dumbell Island", "Whitsundays", [149.00755, -20.17216], [[149.00726, -20.17205], [149.00785, -20.17228]], ["C25", "T6"]],
+  ["Peter Bay", "Whitsundays", [148.97828, -20.19844], [[148.97841, -20.19876], [148.97815, -20.19813]], ["T6", "T6"]],
+  ["Esk Island", "Whitsundays", [149.03902, -20.23354], [[149.03882, -20.23405], [149.03923, -20.23303]], ["C25", "B20"]],
+  ["Tongue Bay", "Whitsundays", [149.01734, -20.23935], [[149.01685, -20.23826], [149.01733, -20.23907], [149.01833, -20.2376], [149.01866, -20.23837], [149.01811, -20.2391], [149.01784, -20.23976], [149.01616, -20.24061], [149.01602, -20.23991], [149.01627, -20.23912], [149.01689, -20.24001], [149.01736, -20.23747], [149.0152, -20.23895], [149.01589, -20.23811], [149.01756, -20.24038], [149.01825, -20.24028], [149.01849, -20.23964], [149.01876, -20.239], [149.01768, -20.24369], [149.01784, -20.23837]], ["C25", "C25", "C25", "B20", "B20", "B20", "B20", "B20", "D35", "D35", "D35", "D35", "D35", "T6", "T6", "T6", "T6", "T6", "C25"]],
+  ["Sunlovers Beach (Daydream Island)", "Whitsundays", [148.81253, -20.25215], [[148.81253, -20.25215]], ["B20"]],
+  ["South Molle (Paddle Bay)", "Whitsundays", [148.83017, -20.25498], [[148.83035, -20.25475], [148.83, -20.25521]], ["T6", "T6"]],
+  ["Planton Island", "Whitsundays", [148.85017, -20.26703], [[148.85017, -20.26703]], ["T6"]],
+  ["Chalkies Beach", "Whitsundays", [149.07355, -20.27752], [[149.07352, -20.28193], [149.07355, -20.27622], [149.07377, -20.277], [149.07428, -20.28045], [149.07455, -20.27943], [149.07445, -20.27862], [149.07426, -20.27779], [149.07368, -20.27548], [149.07361, -20.27443], [149.07302, -20.28227], [149.07266, -20.28264], [149.07279, -20.27304], [149.07283, -20.27382], [149.07277, -20.27215]], ["A10", "B20", "B20", "B20", "B20", "B20", "B20", "B20", "B20", "A10", "T6", "B20", "B20", "B20"]],
+  ["Sandy Bay", "Whitsundays", [148.8276, -20.2797], [[148.82745, -20.28079], [148.82768, -20.27919], [148.82755, -20.27998], [148.82779, -20.27808], [148.82806, -20.27855], [148.82704, -20.28164]], ["B20", "B20", "B20", "T6", "T6", "B20"]],
+  ["Teague Island", "Whitsundays", [149.07008, -20.29985], [[149.07051, -20.29961], [149.06964, -20.30008]], ["T6", "T6"]],
+  ["Henning Island", "Whitsundays", [148.92652, -20.31173], [[148.92612, -20.31125], [148.92693, -20.31221]], ["B20", "C25"]],
+  ["Goldsmith Island (Roylen Bay)", "Mackay islands", [149.15005, -20.6707], [[149.14925, -20.67203], [149.15085, -20.66936]], ["B20", "B20"]],
+  ["Scawfell Island", "Mackay islands", [149.59684, -20.86375], [[149.60022, -20.86374], [149.59314, -20.86469], [149.60173, -20.86225], [149.59227, -20.86433]], ["B20", "B20", "C25", "C25"]],
+  ["St Bees Island (Homestead Bay)", "Mackay islands", [149.42677, -20.93099], [[149.42644, -20.93231], [149.4267, -20.93148], [149.42679, -20.93056], [149.42714, -20.92962]], ["A10", "B20", "C25", "C25"]],
+  ["Outer Rock", "Keppel Islands", [150.95198, -23.06261], [[150.95198, -23.06261]], ["A10"]],
+  ["Sloping Island", "Keppel Islands", [150.89813, -23.09761], [[150.89813, -23.09761]], ["B20"]],
+  ["Man and Wife Rocks", "Keppel Islands", [150.99159, -23.11622], [[150.99159, -23.11622]], ["B20"]],
+  ["Big Peninsula", "Keppel Islands", [150.97365, -23.14977], [[150.97365, -23.14977]], ["B20"]],
+  ["Barren Island", "Keppel Islands", [151.07312, -23.15619], [[151.0715, -23.15746], [151.07474, -23.15492]], ["B20", "A10"]],
+  ["Middle Island (Olive Point)", "Keppel Islands", [150.91943, -23.1619], [[150.91943, -23.1619]], ["A10"]],
+  ["Bald Rock", "Keppel Islands", [150.99268, -23.17017], [[150.99268, -23.17017]], ["A10"]],
+  ["Shelving Beach", "Keppel Islands", [150.93375, -23.18787], [[150.93375, -23.18787]], ["A10"]],
+  ["Monkey Beach", "Keppel Islands", [150.93631, -23.19459], [[150.93643, -23.1943], [150.93619, -23.19489]], ["A10", "B20"]],
+  ["Humpy Island", "Keppel Islands", [150.96508, -23.21205], [[150.96508, -23.21205]], ["B20"]],
+  ["Tryon Island", "Capricorn and Bunker Groups", [151.77427, -23.2448], [[151.77427, -23.2448]], ["B20"]],
+  ["Broomfield Reef", "Capricorn and Bunker Groups", [151.92733, -23.25989], [[151.92733, -23.25989]], ["C25"]],
+  ["North West Island", "Capricorn and Bunker Groups", [151.70857, -23.28621], [[151.69868, -23.28968], [151.71846, -23.28273]], ["C25", "C25"]],
+  ["Wilson Island", "Capricorn and Bunker Groups", [151.91331, -23.30242], [[151.91331, -23.30242]], ["B20"]],
+  ["Heron Island 2", "Capricorn and Bunker Groups", [151.981, -23.43742], [[151.981, -23.43742]], ["D35"]],
+  ["Heron Island (Big Bay)", "Capricorn and Bunker Groups", [151.97978, -23.43784], [[151.97978, -23.43784]], ["D35"]],
+  ["Heron Island 1", "Capricorn and Bunker Groups", [151.90987, -23.446], [[151.90987, -23.446]], ["C25"]],
+  ["Wistari Reef", "Capricorn and Bunker Groups", [151.89687, -23.44952], [[151.89561, -23.44983], [151.89783, -23.44953], [151.89718, -23.44921]], ["D35", "B20", "C25"]],
+  ["Mast Head Island", "Capricorn and Bunker Groups", [151.72254, -23.5322], [[151.72302, -23.53218], [151.72206, -23.53221]], ["C25", "C25"]],
+  ["Fitzroy Reef", "Capricorn and Bunker Groups", [152.16087, -23.61518], [[152.16101, -23.61522], [152.15988, -23.61475], [152.16173, -23.61557]], ["B20", "B20", "B20"]],
+  ["Lady Musgrave Island", "Capricorn and Bunker Groups", [152.40136, -23.90333], [[152.39885, -23.90438], [152.39899, -23.90503], [152.40216, -23.90482], [152.40149, -23.90522], [152.4008, -23.90495], [152.408, -23.89006], [152.40157, -23.90421], [152.40373, -23.90334], [152.40272, -23.90315], [152.39955, -23.90485], [152.40267, -23.90545], [152.40305, -23.90436], [152.40432, -23.90447], [152.39121, -23.90233]], ["A10", "A10", "B20", "B20", "B20", "B20", "C25", "D35", "C25", "A10", "B20", "D35", "C25", "D35"]],
+  ["Pancake Creek", "Gladstone coast", [151.74119, -24.02348], [[151.74316, -24.02849], [151.74312, -24.02946], [151.74309, -24.03032], [151.74303, -24.03136], [151.73758, -24.01023], [151.73716, -24.011]], ["A15", "A15", "A15", "A15", "A15", "A15"]],
+  ["Lady Elliot Island", "Capricorn and Bunker Groups", [152.71061, -24.11131], [[152.70886, -24.11509], [152.71236, -24.10752]], ["B20", "B20"]],
+  ["Ex-HMAS Tobruk (dive site)", "Hervey Bay", [152.8125, -24.8875], [[152.8125, -24.8875]], ["C"]],
+  ["Ex-HMAS Brisbane (dive site)", "Moreton Bay", [153.1697, -26.61562], [[153.1697, -26.61562]], ["C"]],
+  ["Flinders Reef", "Moreton Bay", [153.48653, -26.97765], [[153.488, -26.9816], [153.4904, -26.9774], [153.484, -26.9777], [153.4835, -26.9779], [153.4865, -26.9751], [153.486, -26.9759], [153.4882, -26.9799], [153.4909, -26.9786], [153.4852, -26.9767], [153.485, -26.9762], [153.4841, -26.9771]], ["C", "C", "A", "C", "C", "C", "C", "C", "A", "C", "A"]],
+  ["Flat Rock", "Moreton Bay", [153.55265, -27.391], [[153.5548, -27.3916], [153.5506, -27.3913], [153.5547, -27.3925], [153.5505, -27.3886]], ["C", "A", "C", "C"]]
+].map(([name, region, ll, buoys, cls]) => ({ id: 'qpws:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + ll[1].toFixed(2), layer: 'moor', st: 'qld', name, region, ll, buoys, cls }));
+const BARS_VQ = [   // Victoria (Gippsland Ports' bar ports and three western entrances) and Queensland (Maritime Safety Queensland's designated coastal bars); pins placed on aerial photos, December 2026
+  ["vic", "Lakes Entrance", "Gippsland Lakes", [147.97429, -37.8909], {"ag": "gp", "town": "Lakes Entrance", "gpnote": "The only Gippsland bar that is kept dredged and marked with aids to navigation; the leading lines can change after weather events."}],
+  ["vic", "Anderson Inlet", "Gippsland", [145.72381, -38.65255], {"ag": "gp", "town": "Inverloch", "gpnote": "The ocean entrance bar keeps changing shape and depth."}],
+  ["vic", "Shallow Inlet", "Gippsland", [146.19126, -38.8783], {"ag": "gp", "town": "Sandy Point", "gpnote": "The entrance stays open, with no aids to navigation."}],
+  ["vic", "Mallacoota Inlet", "East Gippsland", [149.75994, -37.5653], {"ag": "gp", "town": "Mallacoota", "gpnote": "A very shallow entrance exposed to offshore weather, with no aids to navigation; the best water can change from one day to the next."}],
+  ["vic", "Snowy River (Marlo)", "East Gippsland", [148.56057, -37.80183], {"ag": "gp", "town": "Marlo", "gpnote": "The ocean access bar keeps changing shape and depth."}],
+  ["vic", "Lake Tyers", "East Gippsland", [148.08917, -37.85792], {"ag": "gp", "town": "Lake Tyers Beach", "gpnote": "Usually closed: it opens only when enough water backs up in the lake."}],
+  ["vic", "Tamboon Inlet", "East Gippsland", [149.14118, -37.7734], {"ag": "gp", "town": "Furnell (Cann River)", "gpnote": "Usually closed: it opens only when enough water backs up in the inlet."}],
+  ["vic", "Barwon Heads", "Port Phillip and west coast", [144.5004, -38.28738], {"ag": "vic", "town": "Barwon Heads"}],
+  ["vic", "Port Fairy (Moyne River)", "Port Phillip and west coast", [142.24586, -38.3887], {"ag": "vic", "town": "Port Fairy"}],
+  ["vic", "Port Phillip Heads (The Rip)", "Port Phillip and west coast", [144.63138, -38.29608], {"ag": "vic", "town": "Queenscliff and Sorrento", "gpnote": "Not a sand bar but a narrow, deep entrance where strong tidal streams meet ocean swell."}],
+  ["qld", "Currumbin Bar", "Gold Coast", [153.48533, -28.1269], {"town": "Currumbin"}],
+  ["qld", "Tallebudgera Bar", "Gold Coast", [153.46198, -28.09506], {"town": "Burleigh Heads"}],
+  ["qld", "Gold Coast Seaway Bar", "Gold Coast", [153.43184, -27.93548], {"town": "Main Beach"}],
+  ["qld", "Jumpinpin Bar", "Gold Coast", [153.45246, -27.72782], {"town": "Jacobs Well"}],
+  ["qld", "South Passage Bar", "Moreton Bay", [153.44969, -27.37993], {"town": "Amity Point"}],
+  ["qld", "Caloundra Bar", "Sunshine Coast", [153.13285, -26.82702], {"town": "Caloundra"}],
+  ["qld", "Mooloolah Bar", "Sunshine Coast", [153.13279, -26.67992], {"town": "Mooloolaba"}],
+  ["qld", "Maroochy Bar", "Sunshine Coast", [153.10491, -26.64847], {"town": "Maroochydore"}],
+  ["qld", "Noosa Bar", "Sunshine Coast", [153.0791, -26.38192], {"town": "Noosa Heads"}],
+  ["qld", "Wide Bay Bar", "Wide Bay and Hervey Bay", [153.13962, -25.76328], {"town": "Tin Can Bay or Inskip Point", "fairway": true}],
+  ["qld", "Round Hill Creek Bar", "Central Queensland", [151.88093, -24.15643], {"town": "Seventeen Seventy"}],
+  ["qld", "Cawarral Creek Bar", "Central Queensland", [150.79621, -23.30957], {"town": "Keppel Sands"}]
+].map(([st, name, region, ll, x]) => ({ id: 'bar:' + st + '-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), layer: 'bar', st, name, region, ll, onList: true, ...x }));
+const PLACES = [...MOOR, ...MOOR_VIC, ...MOOR_NSW, ...MOOR_QLD, ...CLUBS, ...CLUBS_VIC, ...CLUBS_NSW, ...CLUBS_QLD, ...BARS, ...BARS_VQ, ...BARS_NSW];
 PLACES.forEach(p => { p.st ||= 'tas'; });
 const PL_ST = { tas: 'Tasmania', vic: 'Victoria', nsw: 'New South Wales', qld: 'Queensland' }, PL_STO = ['tas', 'vic', 'nsw', 'qld'];
 // each state's maritime agency, for the barway and mooring pages
@@ -6508,7 +6665,19 @@ const PL_AG = {
   nsw: { who: 'Transport for NSW', list: 'NSW coastal bar', radio: 'Marine Rescue NSW (VHF 16 or the MarineRescue app)', notices: 'Transport for NSW notices',
     rules: ['Check the tide times and the weather, and watch the bar in person or on its camera before you go.', 'Cross on the incoming tide: it is always safer.',
       'Everyone aboard must wear a lifejacket while crossing a NSW coastal bar.', 'Make sure everyone knows where the safety gear is and what to do in an emergency.'],
-    rulesSrc: ['nswbars'] } };
+    rulesSrc: ['nswbars'] },
+  gp: { who: 'Gippsland Ports', list: 'Gippsland Ports bar entrance', radio: 'your local Coast Guard or volunteer marine rescue on VHF 16', notices: "Gippsland Ports' notices to mariners",
+    rules: ['Bar crossings are extremely dangerous when conditions are against you: check the weather, swell and tide, and stay inside at times of heightened risk.',
+      'Only the Lakes Entrance bar is dredged and marked. The other entrances keep changing and have no marks to guide you.', 'Lifejackets on, crew briefed and gear secured before you cross.'],
+    rulesSrc: ['gpbars'] },
+  vic: { who: 'Victorian handbook', list: 'Ocean entrance', radio: 'your local Coast Guard or volunteer marine rescue on VHF 16', notices: 'local notices to mariners',
+    rules: ['Check the weather, swell and tide, watch the entrance first, and be ready to put it off.', 'Lifejackets on, crew briefed and gear secured before you cross.',
+      "Read the bar crossing advice in Victoria's Recreational Boating Safety Handbook."], rulesSrc: ['gpsafety'] },
+  qld: { who: 'Maritime Safety Queensland', list: 'Designated coastal bar', radio: 'your local volunteer marine rescue (VMR or Coast Guard) on VHF 16', notices: "Maritime Safety Queensland's notices to mariners",
+    rules: ['All bars are different: check the weather and the tides, and watch the bar before you cross.', 'Everyone must wear a lifejacket while crossing a designated coastal bar in an open boat under 4.8 m; wear one in any boat.',
+      'Maritime Safety Queensland moves its navigation aids to mark the best water as the bar changes: follow them, not old tracks.'], rulesSrc: ['msqbars'] },
+  };
+const plTZ = p => p && p.st === 'qld' ? 'Australia/Brisbane' : HOB, fmtHz = (tz, ms) => dtf(tz, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ms), fmtDz = (tz, ms) => dtf(tz, { weekday: 'short', day: 'numeric' }).format(ms);
 // the layers, in groups; each has its map icon (sea-app/icons, see icons/index.html for the catalogue). soon: listed, not yet on
 const LAYERS = [                    // (1.102.1) the kinds, in the order listed: the user's list of 21 Dec 2026, plus the clubs we have
   { group: 'Stop', items: [{ id: 'moor', name: 'Public moorings', icon: 'icons/mooring.svg' }, { id: 'anch', name: 'Anchorages', soon: true }] },
@@ -6531,7 +6700,7 @@ function plLenMsg(p) {
 // (1.139.0) Places in three steps, like the Wind and Sea panels: the kinds (each with how many and a pin button that
 // shows them on the map) -> one kind, its places by area -> one place (big readouts, the wind there, Map, Forecast, notes).
 // The back arrow goes up a step. Opening a place (from the list or the map) puts its kind on the map and highlights it.
-const PL_SUB = { moor: n => `${n} public moorings · from MAST (Tasmania) and Transport for NSW`, bar: n => `${n} bar entrances · tide, wind and each state's advice`,
+const PL_SUB = { moor: n => `${n} public moorings · from each state's agency`, bar: n => `${n} bar entrances · tide, wind and each state's advice`,
   club: n => `${n} clubs · visitor details and contacts` };
 const PL_PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 0 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 const PL_CHEV = '<svg class="plChev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
@@ -6565,7 +6734,7 @@ function plRender() {
       if (p.region !== reg) { reg = p.region; h += `<div class="plReg">${esc(reg)}</div>`; }
       const nc = PL.counts && PL.counts[p.id];
       const tags = (p.layer === 'moor' && p.st === 'tas' ? `<span class="plTag">${mT(p.len, IMP() ? 1 : 0)}</span><span class="plTag">${p.wind} kn</span>` : '')
-        + (p.layer === 'moor' && p.buoys ? `<span class="plTag">${p.buoys.length} buoy${p.buoys.length > 1 ? 's' : ''}</span><span class="plTag">${p.sail2 === p.buoys.length ? 2 : 24} h</span>` : '') + (nc ? `<span class="plTag n">${IC.note}${nc}</span>` : '')
+        + (p.layer === 'moor' && p.buoys ? `<span class="plTag">${p.buoys.length} buoy${p.buoys.length > 1 ? 's' : ''}</span>` + (p.st === 'nsw' ? `<span class="plTag">${p.sail2 === p.buoys.length ? 2 : 24} h</span>` : p.ag === 'gp' ? '<span class="plTag">48 h</span>' : '') : '') + (nc ? `<span class="plTag n">${IC.note}${nc}</span>` : '')
         + (plLenMsg(p) ? '<span class="plTag w" title="Your boat is too long for this mooring">⚠ too long</span>' : '') + (p.warn ? '<span class="plTag w">⚠ wind</span>' : '');
       h += `<button type="button" class="plRow" data-id="${esc(p.id)}"><img src="${LAYER[p.layer].icon}" alt=""><b>${esc(plNm(p))}</b><span class="plTags">${tags}</span>${PL_CHEV}</button>`;
     }
@@ -6659,9 +6828,35 @@ function plMoorNsw(p, body) {
   plBtns(p, body);
   plNotes(p, body.querySelector('.plNList'));
 }
+// ----- (1.164.0) Victorian (Parks Victoria, Gippsland Ports) and Queensland (QPWS) public moorings
+const QCLS = { A: 'class A', B: 'class B', C: 'class C', D: 'class D', T: 'tenders only' };
+function plMoorVQ(p, body) {
+  const n = p.buoys.length, msg = plLenMsg(p);
+  let tiles = plTile('Buoys', String(n), p.st === 'qld' ? 'blue' : p.ag === 'pv' ? 'red' : 'public'), chips = '', info = '';
+  if (p.ag === 'pv') {
+    tiles += plTile('Stay', 'overnight', 'short stays') + (p.len ? plTile('Boats up to', mH(p.len, IMP() ? 1 : 0), 'on the biggest') : '');
+    chips = plChip('nobook', 'Free, first come') + plChip('warn', 'Check in on the QR code or 13 1963');
+    info = `Parks Victoria destination mooring (from Parks Victoria's moorings map, December 2026): free, first come first served, for short (overnight) stays; it can't be booked. Once moored, check in by scanning the QR code on the mooring or calling the Parks Victoria Information Centre on 13 1963. See <a href="https://www.parks.vic.gov.au/water-management/moorings-and-berths/destination-moorings" target="_blank" rel="noopener">their page</a>.`;
+  } else if (p.ag === 'gp') {
+    tiles += plTile('Stay', '48<small>h</small>', 'no permit') + (p.depth ? plTile('Depth', mH(p.depth), 'shallowest buoy') : '');
+    chips = plChip('nobook', 'Free, first come') + (p.rating ? plChip('boat', esc(p.rating)) : '');
+    info = `Gippsland Ports public swing mooring (from their Waterways Online map, December 2026): up to 48 hours, no permit needed. Ratings are set per buoy: ${esc(p.rating || '')}. See <a href="https://gippslandports.vic.gov.au/boating/waterways-online/" target="_blank" rel="noopener">Waterways Online</a>.`;
+  } else {
+    const cl = [...new Set(p.cls)].sort(), lens = p.cls.map(c => +c.slice(1)).filter(v => v > 0), mx = lens.length ? Math.max(...lens) : 0;
+    tiles += (mx ? plTile('Boats up to', mH(mx, IMP() ? 1 : 0), 'on the biggest') : '') + plTile('Classes', cl.map(c => c[0]).filter((v, i, a) => a.indexOf(v) === i).join(' '), 'on the bands');
+    chips = cl.map(c => plChip('boat', `${QCLS[c[0]] || c[0]}${+c.slice(1) && c[0] !== 'T' ? ' · up to ' + mT(+c.slice(1), 0) : c[0] === 'T' ? ' · ' + mT(+c.slice(1) || 6, 0) : ''}`)).join('') + plChip('warn', 'Time limit on the band') + plChip('noraft', 'One boat per mooring');
+    info = `Queensland Parks and Wildlife Service public mooring (Queensland Government spatial data, December 2026; positions from GPS, not exact). Blue buoys carry a coloured band that gives the class (boat length), the time limit and the most wind the mooring is rated for: read it before you tie up. Only one boat on a mooring, and stay within the time limit. See <a href="https://www.qld.gov.au/environment/coasts-waterways/marine-parks/public-moorings-reef-protection-areas/public-moorings-and-reef-protection-area-maps" target="_blank" rel="noopener">the maps and GPS lists</a>.`;
+  }
+  body.innerHTML = `<p class="plSub">Public mooring · ${esc(p.region)}, ${p.st.toUpperCase()}</p>` + (msg ? `<span class="plFit no">✕ ${esc(msg)}</span>` : '')
+    + `<div class="plTiles">${tiles}</div><div class="plChips">${chips}</div>` + plActs(p)
+    + plInfo(`${info} Buoy position${n > 1 ? 's' : ''}: ${p.buoys.map(plDM).join('; ')}.`) + plNotesBox();
+  plBtns(p, body);
+  plNotes(p, body.querySelector('.plNList'));
+}
 function plMoorBody(d) {
   const p = plFind(d.dataset.id), body = d.querySelector('.plBody'), b = plBoat();
   if (p.st === 'nsw') return plMoorNsw(p, body);
+  if (p.st === 'vic' || p.st === 'qld') return plMoorVQ(p, body);
   let fit = '';
   if (b.len != null) { const max = b.multi ? p.multi : p.len, bn = ($('bName')?.value || '').trim(), who = bn ? ($('bKind')?.value === 'motor' ? 'MV ' : 'SV ') + esc(bn) : `your ${mT(b.len)} boat`;
     fit = b.len > max ? `<span class="plFit no">✕ Too long: ${who} is ${mT(b.len)}, the limit is ${mT(max)}</span>` : `<span class="plFit ok">✓ Fits ${who}</span>`; }
@@ -6683,12 +6878,16 @@ function plMoorBody(d) {
 function plBarBody(d) {
   const p = plFind(d.dataset.id), body = d.querySelector('.plBody');
   const link = k => `<a href="${BAR_SRC[k][1]}" target="_blank" rel="noopener">${esc(BAR_SRC[k][0])}</a>`;
-  const AG = PL_AG[p.st] || PL_AG.tas;
+  const AG = PL_AG[p.ag] || PL_AG[p.st] || PL_AG.tas;
   const calls = `<a class="plAct sos" href="tel:000">${IC.call}000</a>` + (p.tmr ? `<a class="plAct call" href="tel:${AG.radioTel}">${IC.radio}Radio</a>` : '')
     + (p.cam ? `<a class="plAct" href="https://widget.coastalcoms.com/video/${esc(p.cam)}" target="_blank" rel="noopener">${IC.cam}Bar camera</a>` : '')
     + (p.rescue || []).slice(0, 1).map(([k, n]) => `<a class="plAct call" href="${plTel(n)}">${IC.call}${esc(k.replace(/ Marine Rescue$/, ' rescue'))}</a>`).join('');
   if (p.st === 'nsw') { p.note ||= `The ${p.name} entrance at ${p.town}. Waves and the water running in and out keep changing the shape, depth and channels of NSW bars, and crossing one is among the most dangerous parts of boating on this coast.`;
     p.mast ||= 'Transport for NSW lists this as a coastal bar under the Marine Safety Regulation 2016, so everyone aboard a recreational boat must wear a lifejacket while crossing it.' + (p.cam ? ' It has a bar camera you can watch before you go.' : ''); p.src ||= ['nswbars', 'nswdata']; }
+  if (p.st === 'vic') { const at = `${p.name}${p.town && !p.name.includes(p.town) ? ', near ' + p.town : ''}.`; p.note ||= `${at} ${p.gpnote || 'Swell, tide and the shifting sand can make it dangerous quickly.'}`;
+    p.mast ||= p.ag === 'gp' ? 'Gippsland Ports manages this as one of its bar ports and warns that bar crossings are extremely dangerous when conditions are unfavourable, or with an inexperienced skipper.' : 'Check local notices to mariners and the bar crossing advice in the Victorian Recreational Boating Safety Handbook before you cross.'; p.src ||= p.ag === 'gp' ? ['gpbars'] : ['gpsafety']; }
+  if (p.st === 'qld') { p.note ||= `${p.name}${p.town ? ', near ' + p.town : ''}. Sand drifting along the coast builds the bar, and its channels and depths keep changing.${p.fairway ? ' The pin marks the fairway beacon outside the bar, from a 2024 notice to mariners.' : ''}`;
+    p.mast ||= 'Maritime Safety Queensland names this as a designated coastal bar. It says Queensland has many dangerous coastal bars, and that all bars are different.'; p.src ||= ['msqbars']; }
   body.innerHTML = `<div class="plSub">${esc(p.region)}${p.st !== 'tas' ? ', ' + p.st.toUpperCase() : ''} · ${p.mastList || p.onList ? AG.list : 'River entrance'}</div>`
     + (p.warn ? `<div class="plChips">${plChip('warn', esc(p.warn.why), true)}</div>` : p.q ? `<div class="plChips">${plChip('warn', AG.who + ': ' + esc(p.q), true)}</div>` : '')
     + `<div class="plTiles" id="plBarT">${plTile('Tide', '…', '')}${plTile('High water', '…', '')}${plTile('Wind', '…', 'next 24 h')}</div>`
@@ -6705,7 +6904,7 @@ function plBarBody(d) {
     + `<li>Log on with ${p.tmr || p.st !== 'tas' ? AG.radio : 'your local coast station'} before you cross.</li>`
     + `</ul><p class="plSrc">Summarised from ${AG.rulesSrc.map(link).join(' and the ')}.</p></details>`
     + plActs(p, calls)
-    + plInfo(`Not for navigation: sand bars move with every storm and flood, and the pin marks where the bar is, not a safe track. Use the chart, ${AG.notices} and local knowledge. Wind and waves: ${fmName('ecmwf')} and the marine model (about 8 km cells; the bar itself can be worse). Tide: the app's tide model (CSIRO's Australia-wide model). Sources: ${(p.src || []).map(link).join(' · ')}.`)
+    + plInfo(`Not for navigation: sand bars move with every storm and flood, and the pin marks where the bar is, not a safe track. Use the chart, ${AG.notices} and local knowledge. Wind and waves: ${fmName('ecmwf')} and the marine model (about 8 km cells; the bar itself can be worse). Tide: the app's tide model (CSIRO's Australia-wide model). Times are ${p.st === 'qld' ? 'Queensland' : 'Hobart, Melbourne and Sydney'} time. Sources: ${(p.src || []).map(link).join(' · ')}.`)
     + plNotesBox();
   plBtns(p, body);
   plBarFc(p, body);
@@ -6715,28 +6914,29 @@ const plDM = ll => [[ll[1], 'S', 'N'], [ll[0], 'W', 'E']].map(([v, n, p]) => `${
 const plArrow = d => d == null ? '' : `<svg viewBox="0 0 24 24" style="transform:rotate(${Math.round(d + 180)}deg)"><path d="M12 3v18M6 9l6-6 6 6" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 // the next 24 hours at a barway: wind and gusts, a wind MAST warns about, waves offshore, the tide (facts, never a verdict)
 async function plBarFc(p, body) {
+  const tz = plTZ(p);
   const tiles = body.querySelector('#plBarT'); if (tiles) { tiles._p = p; tiles._b = body; }
   const msg = body.querySelector('#plFc'), now = Date.now(); if (msg) msg.hidden = true;
   let td = plTideNext(p.ll, now); const t = [];
   for (let i = 0; !td && i < 8 && body.isConnected; i++) { await new Promise(r => setTimeout(r, 700)); td = plTideNext(p.ll, now); }   // (1.163.0) the tide tiles for a bar far from the map view load first
   if (td) { const fall = td.fall, hw = td.turns.find(x => x.hi);
-    t.push(plTile('Tide', `${fall ? '▼' : '▲'}<small>${fall ? 'falling' : 'rising'}</small>`, `turns ${fmtH(td.turns[0].t)}`, fall ? 'warn' : ''));
-    t.push(hw ? plTile('High water', fmtH(hw.t), fmtD(hw.t)) : plTile('High water', '–', ''));
-    plCurveDraw(body.querySelector('#plCurve'), td, now);
+    t.push(plTile('Tide', `${fall ? '▼' : '▲'}<small>${fall ? 'falling' : 'rising'}</small>`, `turns ${fmtHz(tz, td.turns[0].t)}`, fall ? 'warn' : ''));
+    t.push(hw ? plTile('High water', fmtHz(tz, hw.t), fmtDz(tz, hw.t)) : plTile('High water', '–', ''));
+    td.tz = tz; plCurveDraw(body.querySelector('#plCurve'), td, now);
   } else t.push(plTile('Tide', '–', 'no tide model here'));
   let F = null; try { F = await pointForecast(p.ll); } catch (e) {}
   if (!body.isConnected) return;
   const M = F ? plModel(F, now) : 'ecmwf', hrs = F ? (F.all || F.hours).filter(h => h.ms >= now - 3.6e6 && h.ms <= now + 24 * 3.6e6 && h[M] && h[M].w != null) : [];
   if (hrs.length) {
     const top = hrs.reduce((a, h) => h[M].w > a[M].w ? h : a), g = Math.max(...hrs.map(h => h[M].g ?? h[M].w));
-    t.push(plTile('Wind', `${plArrow(top[M].d)}${Math.round(top[M].w)}<small>kn</small>`, `${top[M].d != null ? PTS[Math.round(top[M].d / 22.5) % 16] + ' · ' : ''}gusts ${Math.round(g)} · ${fmtH(top.ms)} · ${fmName(M)}`));
+    t.push(plTile('Wind', `${plArrow(top[M].d)}${Math.round(top[M].w)}<small>kn</small>`, `${top[M].d != null ? PTS[Math.round(top[M].d / 22.5) % 16] + ' · ' : ''}gusts ${Math.round(g)} · ${fmtHz(tz, top.ms)} · ${fmName(M)}`));
     if (featOk('waves')) { const wv = hrs.filter(h => h.wv && h.wv.h != null);
       if (wv.length) { const m = wv.reduce((x, h) => h.wv.h > x.wv.h ? h : x);
         t.push(plTile('Waves', mH(m.wv.h), `${m.wv.d != null ? PTS[Math.round(m.wv.d / 22.5) % 16] + ' · ' : ''}${m.wv.p ? Math.round(m.wv.p) + ' s · ' : ''}offshore`)); } }
     if (p.warn) { const [a, b] = p.warn.from, inW = d => d != null && d >= a && d <= b, ws = hrs.filter(h => inW(h[M].d) && h[M].w >= 12);
       if (ws.length) { const m = ws.reduce((x, h) => h[M].w > x[M].w ? h : x);
         msg.hidden = false; msg.className = 'plMsg' + (m[M].w >= 18 ? ' bad' : '');
-        msg.textContent = `${m[M].w >= 18 ? '⚠ ' : ''}${p.warn.dir[0].toUpperCase() + p.warn.dir.slice(1)} wind up to ${Math.round(m[M].w)} kn around ${fmtD(m.ms)} ${fmtH(m.ms)}: ${p.warn.why}.`; } }
+        msg.textContent = `${m[M].w >= 18 ? '⚠ ' : ''}${p.warn.dir[0].toUpperCase() + p.warn.dir.slice(1)} wind up to ${Math.round(m[M].w)} kn around ${fmtDz(tz, m.ms)} ${fmtHz(tz, m.ms)}: ${p.warn.why}.`; } }
   } else t.push(plTile('Wind', '–', F ? 'no forecast' : 'offline?'));
   tiles.innerHTML = t.join('');
 }
@@ -6760,7 +6960,7 @@ function plCurveDraw(el, td, now) {
     const seg = pts.filter(([t]) => t >= a && t <= b); if (seg.length < 2) continue;
     shade += `<path d="M${X(a).toFixed(1)},${Ht}${seg.map(([t, v]) => `L${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join('')}L${X(b).toFixed(1)},${Ht}Z" fill="rgba(87,194,255,.32)"/>`;
   }
-  const labs = td.turns.filter(x => x.t <= now + H).map(x => `<text x="${Math.min(W - 18, Math.max(18, X(x.t))).toFixed(1)}" y="${x.hi ? Y(x.v) - 5 : Y(x.v) + 14}" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">${x.hi ? 'HW' : 'LW'} ${fmtH(x.t)}</text>`).join('');
+  const labs = td.turns.filter(x => x.t <= now + H).map(x => `<text x="${Math.min(W - 18, Math.max(18, X(x.t))).toFixed(1)}" y="${x.hi ? Y(x.v) - 5 : Y(x.v) + 14}" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">${x.hi ? 'HW' : 'LW'} ${fmtHz(td.tz || TZ, x.t)}</text>`).join('');
   el.innerHTML = `<div class="gh"><span>Tide · next 12 hours</span><span>${mT(hi - lo)} range</span></div>`
     + `<svg viewBox="0 0 ${W} ${Ht}" style="color:var(--mute)">${shade}<path d="${line}" fill="none" stroke="#57c2ff" stroke-width="2"/><line x1="1" y1="0" x2="1" y2="${Ht}" stroke="var(--sig)" stroke-width="2"/>${labs}</svg>`
     + `<div class="cap">Now at left. Shaded: the last 3 hours of the flood up to high water (the ebb makes a bar more dangerous).</div>`;
