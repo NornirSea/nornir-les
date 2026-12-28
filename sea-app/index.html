@@ -419,6 +419,8 @@ html.night body{background:#0a0000}
   .drawer #pBoat{display:block;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 18px 14px}
   .drawer #pBoat .field .row{flex-wrap:wrap;justify-content:flex-end}
 }
+/* (1.157.1) phones: the menu doesn't come out as far (iPad portrait keeps the wider menu) */
+@media (max-width:600px), (orientation:landscape) and (max-height:500px){.drawer{width:min(76vw,300px)}}
 .swPop{position:fixed;z-index:30;width:230px;padding:12px;border-radius:14px;background:rgba(19,26,33,.94);border:1px solid rgba(255,255,255,.14);
   box-shadow:0 8px 28px rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .swPop[hidden]{display:none}
@@ -1654,7 +1656,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.157.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.157.1', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
