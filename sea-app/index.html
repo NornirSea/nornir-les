@@ -1693,7 +1693,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.170.4', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.170.5', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3093,7 +3093,12 @@ function mapPad() {                           // the part of the map not covered
     if (r.top <= f.top + 20 && r.bottom >= f.bottom - 20) p.left = Math.max(p.left, Math.round(r.right - f.left));   // full-height column
     else if (r.bottom >= f.bottom - 150) p.bottom = Math.max(p.bottom, Math.round(f.bottom - r.top)); }             // strip along the bottom (on phones, above the Wind and Tide buttons)
   const ro = document.documentElement.style; ro.setProperty('--ml', p.left + 'px'); ro.setProperty('--mb', p.bottom + 'px');
-  if (map) map.setPadding(p);
+  // (1.170.5) the panels slide over the map without moving it: the padding still changes (so a place flown to lands in the
+  // clear part above the panel), but the map is held where it is on screen. setPadding alone shifted the map and left the
+  // tide and current streaks out of step until the next drag
+  if (map) { const o = map.getPadding(); if (o.top === p.top && o.bottom === p.bottom && o.left === p.left && o.right === p.right) return;
+    const r = fig.getBoundingClientRect(), cx = p.left + (r.width - p.left - p.right) / 2, cy = p.top + (r.height - p.top - p.bottom) / 2;
+    const ll = map.unproject([cx, cy]); map.setPadding(p); map.jumpTo({ center: ll }); }
 }
 function resize() { mapPad(); sizeInstBtn(); const r = fig.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
   for (const c of [cf, cp, ct, cc, cs, $('cw')]) { c.width = W * dpr; c.height = H * dpr; } if (map) { map.resize(); draw(); } }
