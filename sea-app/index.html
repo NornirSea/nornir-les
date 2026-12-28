@@ -1665,7 +1665,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.156.0', APP_DATE = '28 Dec 2026';
+const APP_VERSION = '1.156.1', APP_DATE = '28 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6688,7 +6688,13 @@ $('fcGrab').onclick = () => fcFold(!$('colM').classList.contains('folded'));
 // phones: Wind, Sea, Places and Saved sit at the bottom of the screen and slide their panel up over the map
 const PHONE = matchMedia(SHEETQ);
 const sheet = open => document.body.classList.toggle('sheet', !!open && PHONE.matches);
+// (1.156.1) opening another menu item closes the tool in the tool panel (an armed anchor alarm keeps watching; a route
+// being drawn is kept, so its points aren't lost)
+function toolsClose() {
+  try { if (MEAS.on && !(MEAS.route && MEAS.pts.length)) measSet(false); if (ANC.on) ancShow(false); } catch (e) {}
+}
 for (const b of $('tabs').querySelectorAll('button[data-t]')) b.onclick = () => {
+  if (b.dataset.t !== 'pTools') toolsClose();
   const same = b.getAttribute('aria-pressed') === 'true', open = document.body.classList.contains('sheet');
   for (const x of $('tabs').querySelectorAll('button[data-t]')) x.setAttribute('aria-pressed', x === b);
   for (const p of document.querySelectorAll('.panels>.card')) p.classList.toggle('show', p.id === b.dataset.t);
