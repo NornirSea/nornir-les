@@ -198,7 +198,7 @@ KEEP=(-y drval1 -y drval2 -y gap -y valdco -y depth -y valsou -y watlev -y kind 
   -y catspm -y colpat -y topshp -y catmor -y cathaf -y catrea -y restrn -y catach -y inform -y catmfa -y cattrk -y catnav -y trafic -y catpip)
 tippecanoe -o "$W/nz.pmtiles" --force -Z3 -z12 --no-feature-limit --no-tile-size-limit \
   --detect-shared-borders --simplification=4 --read-parallel --quiet "${KEEP[@]}" \
-  -L dep:"$W/merged/dep.geojsons" -L cnt:"$W/merged/cnt.geojsons" -L snd:"$W/merged/snd.geojsons" -L haz:"$W/merged/haz.geojsons" \
+  -L dep:"$W/merged/dep.geojsons" -L cnt:"$W/merged/cnt.geojsons" -L haz:"$W/merged/haz.geojsons" \
   -L nav:"$W/merged/nav.geojsons" -L are:"$W/merged/are.geojsons" -L lin:"$W/merged/lin.geojsons"
 SIZE=$(stat -c %s "$W/nz.pmtiles"); echo "all zooms in one file: $((SIZE / 1048576)) MB"
 # the website sends whole files only (no byte ranges), so the tiles go out as ~1000 small bundles, listed in nz.json
