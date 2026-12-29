@@ -1,0 +1,11 @@
+{
+ "key": "nested-wsw_day-20261228-2246-52400097822",
+ "instance": "i-099decfc7991a5d95",
+ "type": "c6a.32xlarge",
+ "market": "spot",
+ "direction": "WSW_DAY",
+ "region": "nested",
+ "scale": "1",
+ "started": "2026-12-28T22:46:21Z",
+ "github_run": "52400097822"
+}
