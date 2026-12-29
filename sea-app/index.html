@@ -7840,7 +7840,7 @@ async function stnLoad(force) {
     if (!r.ok) throw new Error(j.error || 'stations ' + r.status);
     const all = j.stations || []; STN.feedAt = j.at;
     STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length).map(s => ({ ...s, ch: stnChanges(s.obs) }));
-    stnLearn(); setTimeout(mdlCheck, 0);
+    stnConfirm(STN.data); stnLearn(); setTimeout(mdlCheck, 0);
     STN.at = Date.now(); if (!STN.data.length) STN.err = 'No readings came back from the Bureau.';
   } catch (e) { STN.err = e.message; }
   STN.busy = false; stnUI(); draw();
@@ -7849,18 +7849,44 @@ const cdiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 function cmean(arr) { let x = 0, y = 0; for (const d of arr) { x += Math.sin(d * deg); y += Math.cos(d * deg); } return arr.length ? (Math.atan2(x, y) / deg + 360) % 360 : null; }
 // every lasting swing in a station's readings: [{t (ms), from, to, dT, dP, conf}], oldest first. (1.177.1) Each swing is checked
 // against the station's temperature and pressure: a real change usually brings a sudden jump in one or both within the hour
-// (1.177.3: off the station's own trend, either way, so warm northerly changes count too: 1.5°C or 0.8 hPa); a valley's own
-// swing (drainage, a gust) usually doesn't. conf: true (confirmed), false (neither moved),
+// (1.177.3: pressure off the station's own trend, temperature against the other stations at that moment, either way, so warm
+// northerly changes count too: see stnConfirm); a valley's own swing (drainage, a gust, sunrise warming) usually doesn't. conf: true (confirmed), false (neither moved),
 // null (the station doesn't report them). Only confirmed or unknown swings are used for the change line.
 // (1.177.3) a sudden break from the station's own trend, up or down: the straight-line trend of the 2 hours before the swing,
 // carried on to the hour after, against what was measured then. Cold fronts (cooler, pressure jumps up) and warm changes
 // (warmer, pressure falls faster) both count; a valley's own swing, which just follows the normal trend, doesn't.
-function ojump(obs, k, t, a0, a1) {
-  const pre = obs.filter(o => o[0] >= t - 120 * 60e3 && o[0] < t && o[k] != null); if (pre.length < 3) return null;
-  const after = omean(obs, k, t + a0 * 60e3, t + a1 * 60e3); if (after == null) return null;
-  const n = pre.length, mx = pre.reduce((q, o) => q + o[0], 0) / n, my = pre.reduce((q, o) => q + o[k], 0) / n;
-  const sxx = pre.reduce((q, o) => q + (o[0] - mx) ** 2, 0), slope = sxx > 0 ? pre.reduce((q, o) => q + (o[0] - mx) * (o[k] - my), 0) / sxx : 0;
-  return after - (my + slope * (t + (a0 + a1) / 2 * 60e3 - mx));
+function ojump(obs, k, t) {
+  // (1.177.3) the jump can come up to an hour before or after the wind swings (at Maatsuyker on 30 Dec the pressure jumped 40 min
+  // before it): the trend is taken from 3 h to 1 h before the swing, then each break point within an hour of it is tried (10 min
+  // apart): the 45 min after it against the 45 min before it, less what the trend alone would give; the biggest jump is kept
+  const pre = obs.filter(o => o[0] >= t - 180 * 60e3 && o[0] < t - 60 * 60e3 && o[k] != null);
+  let slope = 0; if (pre.length >= 3) { const n = pre.length, mx = pre.reduce((q, o) => q + o[0], 0) / n, my = pre.reduce((q, o) => q + o[k], 0) / n;
+    const sxx = pre.reduce((q, o) => q + (o[0] - mx) ** 2, 0); if (sxx > 0) slope = pre.reduce((q, o) => q + (o[0] - mx) * (o[k] - my), 0) / sxx; }
+  let best = null;
+  for (let b = t - 60 * 60e3; b <= t + 60 * 60e3; b += 10 * 60e3) {
+    const bef = omean(obs, k, b - 45 * 60e3, b - 1), aft = omean(obs, k, b + 15 * 60e3, b + 60 * 60e3); if (bef == null || aft == null) continue;
+    const jmp = aft - bef - slope * 52.5 * 60e3; if (best == null || Math.abs(jmp) > Math.abs(best)) best = jmp;
+  }
+  return best;
+}
+// (1.177.3) temperature is judged against the other stations at the same moment: sunrise warming and evening cooling happen
+// everywhere at once, a change only where it has arrived. The station's jump (as ojump, at each break point) less the middle
+// jump of all the stations then; the biggest kept. A swing counts with a pressure jump of 0.7 hPa or a temperature jump of
+// 2°C (either way: cold fronts and warm northerly changes both count). On 30 Dec this kept the west-coast change (Maatsuyker,
+// Strahan, Cape Sorell, Low Rocky Point) and left out Fingal and Campania (sunrise warming, about 1.5°C more than the rest).
+function stnConfirm(all) {
+  const tj = (obs, b) => { const bef = omean(obs, 4, b - 45 * 60e3, b - 1), aft = omean(obs, 4, b + 15 * 60e3, b + 60 * 60e3); return bef == null || aft == null ? null : aft - bef; };
+  for (const s of all) for (const c of s.ch) {
+    let best = null;
+    for (let b = c.t - 60 * 60e3; b <= c.t + 60 * 60e3; b += 10 * 60e3) {
+      const mine = tj(s.obs, b); if (mine == null) continue;
+      const others = all.filter(x => x !== s).map(x => tj(x.obs, b)).filter(v => v != null).sort((p, q) => p - q);
+      if (others.length < 5) continue;
+      const jmp = mine - others[others.length >> 1]; if (best == null || Math.abs(jmp) > Math.abs(best)) best = jmp;
+    }
+    c.dT = best;
+    c.conf = best == null && c.dP == null ? null : (best != null && Math.abs(best) >= 2) || (c.dP != null && Math.abs(c.dP) >= .7);
+  }
 }
 const omean = (obs, k, t0, t1) => { const v = obs.filter(o => o[0] >= t0 && o[0] <= t1 && o[k] != null).map(o => o[k]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 function stnChanges(obs) {
@@ -7872,8 +7898,7 @@ function stnChanges(obs) {
     if (cdiff(a, b) < 60) continue;
     const last = out[out.length - 1];
     if (last && t - last.t < 90 * 60e3) continue;            // the same swing seen from the next readings
-    const dT = ojump(obs, 4, t, 20, 80), dP = ojump(obs, 5, t, 30, 90);
-    out.push({ t, from: b, to: a, dT, dP, conf: dT == null && dP == null ? null : (dT != null && Math.abs(dT) >= 1.5) || (dP != null && Math.abs(dP) >= .8) });
+    out.push({ t, from: b, to: a, dP: ojump(obs, 5, t), dT: null, conf: null });   // dT and conf: stnConfirm, once every station is in
   }
   return out;
 }
@@ -8042,7 +8067,7 @@ function mdlText(f) {                  // (1.177.3) the models' view, for the no
   return ` In the forecast: ${have.map(x => `${x.name} (${fmtLag(x.lag)})`).join(', ')}.` + (have.length < v.filter(x => x.ok).length ? ` Not in ${v.filter(x => x.ok && !have.includes(x)).map(x => x.name).join(', ')}.` : '');
 }
 function stnWhy(c) {      // (1.177.1) what backs up a swing
-  const bits = []; if (c.dT != null) bits.push(`temperature ${Math.abs(c.dT).toFixed(1)}°C ${c.dT < 0 ? 'below' : 'above'} its trend`); if (c.dP != null) bits.push(`pressure ${Math.abs(c.dP).toFixed(1)} hPa ${c.dP < 0 ? 'below' : 'above'} its trend`);
+  const bits = []; if (c.dT != null) bits.push(`temperature ${Math.abs(c.dT).toFixed(1)}°C ${c.dT < 0 ? 'cooler' : 'warmer'} than the other stations did`); if (c.dP != null) bits.push(`pressure ${Math.abs(c.dP).toFixed(1)} hPa ${c.dP < 0 ? 'below' : 'above'} its trend`);
   return c.conf === true ? ` (confirmed: ${bits.join(', ')})` : c.conf === false ? ` (not counted: ${bits.join(', ')}, no sudden jump)` : ' (no temperature or pressure here to check it)'; }
 function stnTap(e) {
   if (!stnOn() || !STN.data.length) return false;
