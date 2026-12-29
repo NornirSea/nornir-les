@@ -8211,7 +8211,8 @@ function stnArea(fx, T, dark) {           // the tint (wind-speed colours; provi
       let brg = go; if (isFinite(gx) && isFinite(gy) && (gx || gy)) { const loc = (Math.atan2(gx, gy) / deg + 360) % 360, dlt = ((loc - go + 540) % 360) - 180; brg = go + Math.max(-40, Math.min(40, dlt)); }
       const m = [(a.x + b.x) / 2, (a.y + b.y) / 2], Fat = (px, py) => { const ll = map.unproject([px, py]), ii = Math.floor((ll.lng - SG.x0) / SG.dx), jj = Math.floor((ll.lat - SG.y0) / SG.dx);
         return ii < 0 || jj < 0 || ii >= SG.nx || jj >= SG.ny ? -1 : S0.Fs[jj * SG.nx + ii]; }, ux = Math.sin(brg * deg), uy = -Math.cos(brg * deg);
-      if (!(Fat(m[0] - 14 * ux, m[1] - 14 * uy) > 0 && Fat(m[0] + 14 * ux, m[1] + 14 * uy) <= 0)) continue; run = 0;   // only on the leading edge
+      const Pat = (px, py) => { const ll = map.unproject([px, py]), ii = Math.floor((ll.lng - SG.x0) / SG.dx), jj = Math.floor((ll.lat - SG.y0) / SG.dx); return ii < 0 || jj < 0 || ii >= SG.nx || jj >= SG.ny ? -Infinity : ev.arrP[jj * SG.nx + ii]; };
+      if (!(Fat(m[0] - 14 * ux, m[1] - 14 * uy) > 0 && Fat(m[0] + 14 * ux, m[1] + 14 * uy) <= 0 && Pat(m[0] + 20 * ux, m[1] + 20 * uy) > T + 10 * 60e3)) continue; run = 0;   // only on the leading edge (1.180.0: where the change hasn't arrived yet ahead, not where the tint just fades out)
       fx.save(); fx.translate(m[0], m[1]); fx.rotate(brg * deg); fx.translate(0, -9);
       fx.beginPath(); fx.moveTo(0, -7); fx.lineTo(6, 4); fx.lineTo(0, 1); fx.lineTo(-6, 4); fx.closePath();
       fx.lineWidth = 3; fx.strokeStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; fx.stroke(); fx.fillStyle = dark ? '#fff' : '#14202b'; fx.fill(); fx.restore(); }
