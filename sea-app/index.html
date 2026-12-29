@@ -7823,24 +7823,22 @@ let PLSEL = null, PLGEO = null, PLBUOY = -1; const PLC = {};
 // wind and current lines; same size, anchor and labels as the map layer had (that layer stays, invisible, for tapping)
 // ---------- (1.177.0, Labs, staff only) weather stations: the Bureau's Tasmanian stations on the map, and a wind change
 // tracked as it crosses the state. Readings come through /api/stations (functions/api/stations.js), which hands them only to
-// staff accounts until the Bureau's commercial licence is in place; nothing is stored. Each station shows its reading at the
+// staff accounts until the Bureau's commercial licence is in place (a GitHub job relays the Bureau's anonymous-FTP file every
+// 10 minutes into a private store; nothing goes on the site). Each station shows its reading at the
 // time picked on the hour card (the last 72 hours are there), so dragging back replays a change. A change = the direction
 // swinging 60 deg or more and staying swung (40 min after vs the hour before, 4 kn or more). When 3 or more stations have had
 // the same change in the last 12 hours, its arrival times are fitted with a flat plane over the map (time = a + b.east + c.north);
 // if that fits well, the change line is drawn where it is now, where it was each hour, and dotted where it should be in 1 and 2 h.
 // Region pack feature when released (user, 30 Dec 2026).
-var STN = { ids: null, data: [], at: 0, busy: false, err: '', fit: null, pop: null };
+var STN = { feedAt: 0, data: [], at: 0, busy: false, err: '', fit: null, pop: null };
 function stnOn() { return typeof STN === 'object' && !!STN && document.body.classList.contains('labs') && $('lStn').checked; }   // (var/function: draw() can run before this part of the script)
 async function stnLoad(force) {
   if (!stnOn() || STN.busy || (!force && Date.now() - STN.at < 9.5 * 60e3)) return;
   STN.busy = true; STN.err = '';
   try {
-    const H = { Authorization: 'Bearer ' + await NA.bearer() };
-    const get = async q => { const r = await fetch('/api/stations?' + q, { headers: H, cache: 'no-store' }); const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'stations ' + r.status); return j; };
-    if (!STN.ids) STN.ids = (await get('list=1')).ids || [];
-    const parts = []; for (let i = 0; i < STN.ids.length; i += 40) parts.push(STN.ids.slice(i, i + 40));
-    const all = (await Promise.all(parts.map(p => get('ids=' + p.join(','))))).flatMap(j => j.stations || []);
+    const r = await fetch('/api/stations', { headers: { Authorization: 'Bearer ' + await NA.bearer() }, cache: 'no-store' }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'stations ' + r.status);
+    const all = j.stations || []; STN.feedAt = j.at;
     STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length).map(s => ({ ...s, ch: stnChanges(s.obs) }));
     STN.at = Date.now(); if (!STN.data.length) STN.err = 'No readings came back from the Bureau.';
   } catch (e) { STN.err = e.message; }
@@ -7929,7 +7927,7 @@ function stnUI() {
   if (!stnOn()) { el.textContent = ''; return; }
   if (STN.busy && !STN.data.length) { el.textContent = 'Loading stations…'; return; }
   if (STN.err) { el.textContent = STN.err; return; }
-  let t = `${STN.data.length} stations · updated ${fmtH(STN.at)}`;
+  let t = `${STN.data.length} stations · Bureau file ${STN.feedAt ? fmtH(STN.feedAt) : '–'}`;
   if (f?.good) {
     t += `. A change to ${pt(f.to)} is moving from the ${pt(f.from)} at about ${Math.round(f.kmh / 1.852)} kn (${Math.round(f.kmh)} km/h), seen at ${f.n} stations.`;
     const me = S.gps && typeof wpNow === 'function' && wpNow();

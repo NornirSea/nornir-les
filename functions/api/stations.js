@@ -1,46 +1,61 @@
-// GET /api/stations?list=1            -> {ids: [WMO numbers of the Bureau's Tasmanian weather stations]}
-// GET /api/stations?ids=95986,94962    -> {stations: [{wmo, name, lat, lon, obs: [[utc ms, from deg | null, kn, gust kn | null], ...oldest first]}]}
-// (30 Dec 2026, Nornir Sea Labs) STAFF ONLY, for testing the weather stations layer before the Bureau's commercial licence is in
-// place: nothing is stored or published, the readings are fetched from the Bureau when a staff member's app asks and handed only
-// to them. Every other caller gets 403. Only the Bureau's own station pages are ever fetched (fixed addresses, 5-digit ids),
-// so this can't be used to fetch anything else. At most 40 stations a call (Cloudflare allows 50 fetches per request).
+// /api/stations  (30 Dec 2026, Nornir Sea Labs: the weather stations layer, staff only until the Bureau's commercial licence is in place)
+//
+// POST  from the 'Stations relay' GitHub workflow only (.github/workflows/stations.yml in NornirSea/nornir-les): the latest
+//       Tasmanian station readings (Bureau anonymous FTP IDT60910, last 72 h), as compact JSON. The workflow proves who it is with a
+//       GitHub OIDC token (signed by GitHub, checked here against GitHub's public keys: this repository, this workflow, audience
+//       'nornir-stations'), so no shared secret is needed. Kept in a PRIVATE Supabase Storage bucket (staff-test), never on the site.
+// GET   for staff accounts only (Supabase user id in STAFF): hands back that file. Everyone else gets 403.
 import {json, whoIs} from '../../payments/util.js';
 
 const STAFF = ['81781d5b-2062-4ba2-80b2-8d64a4113cf6'];          // same as LABS_IDS in sea-app/index.html (Supabase user ids)
-const UA = {'User-Agent': 'Mozilla/5.0 (compatible; NornirSea-staff-test/1.0; +https://getnornir.com)', 'Accept': 'application/json,text/html'};
-const PTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-const utc = s => s && s.length >= 12 ? Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(8, 10), +s.slice(10, 12)) : null;
-const num = v => (v === null || v === undefined || v === '' || v === '-' || isNaN(+v)) ? null : +v;
+const BUCKET = 'staff-test', OBJ = 'stations/tas.json';
+const REPO = 'NornirSea/nornir-les', WF = '.github/workflows/stations.yml', AUD = 'nornir-stations', ISS = 'https://token.actions.githubusercontent.com';
 
-async function one(wmo) {
+function keyHeaders(env, extra = {}) {
+  const k = env.SUPABASE_SERVICE_KEY, h = {apikey: k, ...extra};
+  if (/^eyJ/.test(k)) h.Authorization = 'Bearer ' + k;     // older service_role key; newer sb_secret_ keys go in apikey only
+  return h;
+}
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+async function githubOk(token) {
   try {
-    const r = await fetch(`https://www.bom.gov.au/fwo/IDT60801/IDT60801.${wmo}.json`, {headers: UA, cf: {cacheTtl: 300, cacheEverything: true}});
-    if (!r.ok) return {wmo, error: r.status};
-    const d = (await r.json())?.observations?.data || [];
-    if (!d.length) return {wmo, error: 'empty'};
-    const obs = [];
-    for (const o of d) {
-      const t = utc(o.aifstime_utc); if (t == null) continue;
-      const kn = num(o.wind_spd_kt), dir = String(o.wind_dir || '').toUpperCase(), i = PTS.indexOf(dir);
-      obs.push([t, dir === 'CALM' ? null : i >= 0 ? i * 22.5 : null, dir === 'CALM' ? 0 : kn, num(o.gust_kt)]);
-    }
-    obs.sort((a, b) => a[0] - b[0]);
-    return {wmo, name: d[0].name, lat: num(d[0].lat), lon: num(d[0].lon), obs};
-  } catch (e) { return {wmo, error: String(e && e.message || e).slice(0, 100)}; }
+    const [h, p, sig] = token.split('.'); if (!sig) return false;
+    const head = JSON.parse(new TextDecoder().decode(b64u(h))), claims = JSON.parse(new TextDecoder().decode(b64u(p)));
+    if (head.alg !== 'RS256' || claims.iss !== ISS || claims.aud !== AUD || claims.repository !== REPO) return false;
+    if (!String(claims.workflow_ref || '').startsWith(`${REPO}/${WF}@`)) return false;
+    const now = Date.now() / 1000; if (!(claims.exp > now && claims.nbf <= now + 60)) return false;
+    const keys = (await (await fetch(`${ISS}/.well-known/jwks`, {cf: {cacheTtl: 3600, cacheEverything: true}})).json()).keys || [];
+    const jwk = keys.find(k => k.kid === head.kid); if (!jwk) return false;
+    const key = await crypto.subtle.importKey('jwk', jwk, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['verify']);
+    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(sig), new TextEncoder().encode(`${h}.${p}`));
+  } catch (e) { return false; }
+}
+async function upload(env, body) {
+  const put = () => fetch(`${env.SUPABASE_URL}/storage/v1/object/${BUCKET}/${OBJ}`, {method: 'POST', headers: keyHeaders(env, {'Content-Type': 'application/json', 'x-upsert': 'true'}), body});
+  let r = await put();
+  if (r.status === 404 || r.status === 400) {           // first time: make the private bucket, then try again
+    await fetch(`${env.SUPABASE_URL}/storage/v1/bucket`, {method: 'POST', headers: keyHeaders(env, {'Content-Type': 'application/json'}), body: JSON.stringify({id: BUCKET, name: BUCKET, public: false})});
+    r = await put();
+  }
+  return r;
+}
+
+export async function onRequestPost({request, env}) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return json({error: 'not set up'}, 503);
+  const t = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!await githubOk(t)) return json({error: 'Not allowed.'}, 403);
+  const body = await request.text();
+  if (body.length > 3e6) return json({error: 'too big'}, 413);
+  try { const j = JSON.parse(body); if (!Array.isArray(j.stations)) throw 0; } catch (e) { return json({error: 'bad data'}, 400); }
+  const r = await upload(env, body);
+  return r.ok ? json({ok: true}) : json({error: `storage ${r.status}: ${(await r.text()).slice(0, 200)}`}, 502);
 }
 
 export async function onRequestGet({request, env}) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return json({error: 'not set up'}, 503);
   const me = await whoIs(env, request);
   if (!me || !STAFF.includes(me.id)) return json({error: 'Staff only.'}, 403);
-  const q = new URL(request.url).searchParams;
-  if (q.get('list')) {
-    const r = await fetch('https://www.bom.gov.au/tas/observations/tasall.shtml', {headers: UA, cf: {cacheTtl: 86400, cacheEverything: true}});
-    if (!r.ok) return json({error: 'Bureau list ' + r.status}, 502);
-    const ids = [...new Set([...(await r.text()).matchAll(/IDT60801\.(\d{5})\.shtml/g)].map(m => m[1]))];
-    return json({ids});
-  }
-  const ids = [...new Set((q.get('ids') || '').split(',').filter(s => /^\d{5}$/.test(s)))].slice(0, 40);
-  if (!ids.length) return json({error: 'no ids'}, 400);
-  return json({stations: await Promise.all(ids.map(one))});
+  const r = await fetch(`${env.SUPABASE_URL}/storage/v1/object/${BUCKET}/${OBJ}`, {headers: keyHeaders(env)});
+  if (!r.ok) return json({error: r.status === 404 || r.status === 400 ? 'No station readings yet (the relay runs every 10 minutes).' : `storage ${r.status}`}, 502);
+  return new Response(r.body, {headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
 }
