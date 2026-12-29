@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.178.4', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.178.5', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8034,7 +8034,12 @@ function stnGroup(T) {                    // the stations in the newest change (
   // counting those as waiting punched holes in the area round them (Burnie, Devonport on 30 Dec)
   const to = cmean(C.map(p => p.c.to)), inC = new Set(C.map(p => p.s));
   const N = STN.data.filter(s => { if (inC.has(s) || stnW(s) < .15) return false; const o = stnAt(s, T); return o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) > 60; }).map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
-  return { C, N, to, seed };
+  // (1.178.5) stations already on the new wind (4 kn or more, within 45° of it) close to the change (within 120 km of a station that
+  // swung), but with no clean swing of their own: a light or already-westerly station the change reached quietly. They join the
+  // area (and link the changed stations across it) but give no arrival time and no ring.
+  const M = STN.data.filter(s => { if (inC.has(s) || stnW(s) < .15) return false; const o = stnAt(s, T); if (!o || o[1] == null || o[2] < 4 || cdiff(o[1], to) > 45) return false;
+    const xy = kmXY(s.lon, s.lat); return C.some(p => Math.hypot(p.xy[0] - xy[0], p.xy[1] - xy[1]) <= 120); }).map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
+  return { C, N, M, to, seed };
 }
 const SG = { x0: 142.8, y0: -44.8, dx: .03, nx: 220, ny: 194 };   // Tasmania, King and Flinders Islands, with room for the tint to fade out
 function stnSurface(T) {
@@ -8047,18 +8052,19 @@ function stnSurface(T) {
   const f = stnFit(T), plane = f && f.n >= 4 && f.kmh >= 8 && f.kmh <= 150 && f.rms <= 45 && cdiff(f.from, f.to) <= 90 ? f : null;
   const base = plane ? (x, y) => plane.t0 + (plane.a + plane.b * x + plane.c * y) * 60e3 : null;
   const pts = g.C.map(p => ({ xy: p.xy, r: base ? p.c.t - base(...p.xy) : 0 }));
-  if (base) for (const q of g.N) { const tb = base(...q.xy), lb = T + 15 * 60e3; if (tb < lb) pts.push({ xy: q.xy, r: lb - tb, rad: 30 }); }   // (1.178.3) a waiting station dents the edge close by (30 km), not a wide curl round it
-  const wind = g.C.map(p => { const o = stnAt(p.s, T); return o && o[1] != null && o[2] > 0 ? { xy: p.xy, kn: o[2], u: -Math.sin(o[1] * deg) * o[2], v: -Math.cos(o[1] * deg) * o[2] } : null; }).filter(Boolean);
+  if (base) for (const q of g.N) { const tb = base(...q.xy), lb = T + 15 * 60e3; if (tb < lb) pts.push({ xy: q.xy, r: lb - tb, rad: 30 }); }
+  if (base) for (const q of g.M) { const tb = base(...q.xy), ub = T - 10 * 60e3; if (tb > ub) pts.push({ xy: q.xy, r: ub - tb, rad: 30 }); }   // (1.178.5) on the new wind already: the area takes it in   // (1.178.3) a waiting station dents the edge close by (30 km), not a wide curl round it
+  const wind = g.C.concat(g.M).map(p => { const o = stnAt(p.s, T); return o && o[1] != null && o[2] > 0 ? { xy: p.xy, kn: o[2], u: -Math.sin(o[1] * deg) * o[2], v: -Math.cos(o[1] * deg) * o[2] } : null; }).filter(Boolean);
   // (1.178.1) neighbouring changed stations are joined by a band (up to 220 km apart), unless a station still waiting, or another
   // changed one, sits inside the circle the two span (so no band jumps over a station that hasn't had the change)
-  const segs = [], alls = g.C.map(p => p.xy).concat(g.N.map(q => q.xy));
-  for (let a1 = 0; a1 < g.C.length; a1++) for (let b1 = a1 + 1; b1 < g.C.length; b1++) {
-    const A = g.C[a1].xy, B = g.C[b1].xy, L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L > 220) continue;
+  const nodes = g.C.map(p => p.xy).concat(g.M.map(q => q.xy)), segs = [], alls = nodes.concat(g.N.map(q => q.xy));   // (1.178.5) through the stations already on the new wind too
+  for (let a1 = 0; a1 < nodes.length; a1++) for (let b1 = a1 + 1; b1 < nodes.length; b1++) {
+    const A = nodes[a1], B = nodes[b1], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L > 220) continue;
     const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; if (alls.some(q => q !== A && q !== B && Math.hypot(q[0] - m[0], q[1] - m[1]) < L / 2)) continue;
     segs.push([A, B]); }
   const segD0 = (x, y) => { let best = 1e9; for (const [A, B] of segs) { const dx = B[0] - A[0], dy = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / (dx * dx + dy * dy)));
     best = Math.min(best, Math.hypot(A[0] + t * dx - x, A[1] + t * dy - y)); } return best; };
-  const all = g.C.map(p => p.xy).concat(g.N.map(q => q.xy)), n = SG.nx * SG.ny;
+  const all = alls, n = SG.nx * SG.ny;
   const arr = new Float64Array(n), F = new Float32Array(n), fade = new Float32Array(n), KN = new Float32Array(n), U = new Float32Array(n), V = new Float32Array(n);
   for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) {
     const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx), k = j * SG.nx + i;
@@ -8070,7 +8076,7 @@ function stnSurface(T) {
     else {   // (1.178.1) no fit: smooth shapes round the changed stations (45 km), joined by bands to their neighbours, blended
       // smoothly where they meet; the edge stops about midway to any station still waiting
       const ds = [];
-      for (const p of g.C) ds.push(Math.hypot(p.xy[0] - x, p.xy[1] - y));
+      for (const q of nodes) ds.push(Math.hypot(q[0] - x, q[1] - y));
       for (const [A, B] of segs) { const dx = B[0] - A[0], dy = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / (dx * dx + dy * dy))); ds.push(Math.hypot(A[0] + t * dx - x, A[1] + t * dy - y)); }
       const k0 = 15, m0 = Math.min(...ds), d1 = m0 - k0 * Math.log(ds.reduce((q, d) => q + Math.exp(-(d - m0) / k0), 0)) + k0 * Math.log(Math.max(1, Math.min(ds.length, 2)));   // soft minimum
       let dn = 1e9; for (const q of g.N) dn = Math.min(dn, Math.hypot(q.xy[0] - x, q.xy[1] - y));
