@@ -46,8 +46,18 @@ export async function onRequestPost({request, env}) {
   if (!await githubOk(t)) return json({error: 'Not allowed.'}, 403);
   const body = await request.text();
   if (body.length > 3e6) return json({error: 'too big'}, 413);
-  try { const j = JSON.parse(body); if (!Array.isArray(j.stations)) throw 0; } catch (e) { return json({error: 'bad data'}, 400); }
-  const r = await upload(env, body);
+  let j; try { j = JSON.parse(body); if (!Array.isArray(j.stations)) throw 0; } catch (e) { return json({error: 'bad data'}, 400); }
+  // (1.179.0) keep the history: the 10-minute readings (IDT60920) only ever hold the latest reading, so each run is merged into
+  // what is already stored (same station and time: the new one wins), keeping the last 80 hours
+  try { const old = await fetch(`${env.SUPABASE_URL}/storage/v1/object/${BUCKET}/${OBJ}`, {headers: keyHeaders(env)});
+    if (old.ok) { const o = await old.json(), cut = Date.now() - 80 * 3.6e6, by = new Map();
+      for (const st of o.stations || []) by.set(st.wmo, st);
+      for (const st of j.stations) { const prev = by.get(st.wmo); if (!prev) { by.set(st.wmo, st); continue; }
+        const m = new Map(); for (const x of prev.obs || []) m.set(x[0], x); for (const x of st.obs || []) m.set(x[0], x);
+        by.set(st.wmo, {...prev, ...st, obs: [...m.values()].sort((a, b) => a[0] - b[0])}); }
+      for (const st of by.values()) st.obs = (st.obs || []).filter(x => x[0] >= cut);
+      j.stations = [...by.values()]; } } catch (e) {}
+  const r = await upload(env, JSON.stringify(j));
   return r.ok ? json({ok: true}) : json({error: `storage ${r.status}: ${(await r.text()).slice(0, 200)}`}, 502);
 }
 

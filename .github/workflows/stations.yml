@@ -1,5 +1,5 @@
 name: Stations relay (staff test)
-# (30 Dec 2026) Nornir Sea Labs: every 10 minutes, the Bureau's Tasmanian station readings (anonymous FTP) go to /api/stations,
+# (30 Dec 2026) Nornir Sea Labs: every 10 minutes, the Bureau's Tasmanian station readings (anonymous FTP: IDT60910, 72 h half-hourly, plus IDT60920, the latest 10-minute reading) go to /api/stations,
 # which keeps them in a private store for staff accounts only. Nothing is committed or published; the log shows counts only.
 on:
   schedule: [{ cron: "3,13,23,33,43,53 * * * *" }]

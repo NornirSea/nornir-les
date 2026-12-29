@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.178.5', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.179.0', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8024,11 +8024,11 @@ const stnTimeAt = (f, lon, lat) => { const [x, y] = kmXY(lon, lat); return f.t0 
 // With no sensible fit (too few stations, or out of line), only the area round the changed stations is tinted. The tint fades
 // away from the stations, where it is guessed rather than measured. Plus the expected arrival time at the boat or the spot
 // last tapped (stnEta).
-function stnGroup(T) {                    // the stations in the newest change (as stnFit picks them) and those still waiting
+function stnGroup(T, maxAge = 6 * 3.6e6) {                    // the stations in the newest change (as stnFit picks them) and those still waiting
   const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6 && c.conf !== false); if (c && stnW(s) >= .15) pts.push({ s, c, xy: kmXY(s.lon, s.lat) }); }
   if (!pts.length) return null;
   const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), C = pts.filter(p => cdiff(p.c.to, seed.c.to) <= 60 && seed.c.t - p.c.t <= 5 * 3.6e6);
-  if (T - seed.c.t > 6 * 3.6e6) return null;            // nothing changed in the last 6 hours
+  if (T - seed.c.t > maxAge) return null;            // nothing changed in the last 6 hours
   // (1.178.4) 'still waiting' only for a station clearly on the old wind: 4 kn or more and more than 60° off the new wind. A station
   // that was already close to the new wind (so it never swung 60°), or too light to have a direction, says nothing either way;
   // counting those as waiting punched holes in the area round them (Burnie, Devonport on 30 Dec)
@@ -8041,109 +8041,136 @@ function stnGroup(T) {                    // the stations in the newest change (
     const xy = kmXY(s.lon, s.lat); return C.some(p => Math.hypot(p.xy[0] - xy[0], p.xy[1] - xy[1]) <= 120); }).map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
   return { C, N, M, to, seed };
 }
+// ---------- (1.179.0, Labs) the change as ONE event with an arrival time at each station, so the area only ever grows as the
+// time moves on (it used to be worked out afresh for every moment, and jumped about as stations flickered in and out).
+// Worked out once each time the readings load (stnEvent), from the newest change:
+//   - stations that swung (as before): arrival = the time of the swing;
+//   - stations the change reached quietly (light, or already near the new wind): arrival = the first of two readings in a row on
+//     the new wind (4 kn or more, within 45°) that it then keeps, within 120 km of a station that swung; one already on the new
+//     wind before the change began takes the arrival of the nearest station that swung;
+//   - provisional (live only): a station whose latest reading is on the new wind but which has only one reading on it so far;
+//   - waiting: no arrival, and clearly on the old wind at the latest reading.
+// Any reading interval works (half-hourly now, 10-minute or one-minute later): the hold is two readings, not a fixed time.
+// At any time T the area is round the stations reached by T, joined to their neighbours, and stops midway to stations not
+// reached by T: so as T moves on stations are only ever added. The fit through the arrival times (when it makes sense) gives
+// the direction and speed, the arrows on the edge, the +1 h / +2 h lines and the arrival at the boat or tapped spot.
 const SG = { x0: 142.8, y0: -44.8, dx: .03, nx: 220, ny: 194 };   // Tasmania, King and Flinders Islands, with room for the tint to fade out
-function stnSurface(T) {
-  // (1.178.1) F > 0 where the change has arrived: with a fit, from the arrival time (+1 at 30 min after it); without one, from how
-  // much the nearby stations have had it (inverse-distance share of changed stations, so neighbouring changed stations join up
-  // and the edge falls about midway to the stations still waiting). Also the measured wind behind the change (speed and
-  // direction, from the changed stations' readings at T) for the colour and the arrows.
-  const key = Math.round(T / 120e3) + ':' + STN.at; if (STN.surf?.key === key) return STN.surf;
-  const g = stnGroup(T); if (!g) return STN.surf = { key, none: true };
-  const f = stnFit(T), plane = f && f.n >= 4 && f.kmh >= 8 && f.kmh <= 150 && f.rms <= 45 && cdiff(f.from, f.to) <= 90 ? f : null;
-  const base = plane ? (x, y) => plane.t0 + (plane.a + plane.b * x + plane.c * y) * 60e3 : null;
-  const pts = g.C.map(p => ({ xy: p.xy, r: base ? p.c.t - base(...p.xy) : 0 }));
-  if (base) for (const q of g.N) { const tb = base(...q.xy), lb = T + 15 * 60e3; if (tb < lb) pts.push({ xy: q.xy, r: lb - tb, rad: 30 }); }
-  if (base) for (const q of g.M) { const tb = base(...q.xy), ub = T - 10 * 60e3; if (tb > ub) pts.push({ xy: q.xy, r: ub - tb, rad: 30 }); }   // (1.178.5) on the new wind already: the area takes it in   // (1.178.3) a waiting station dents the edge close by (30 km), not a wide curl round it
-  const wind = g.C.concat(g.M).map(p => { const o = stnAt(p.s, T); return o && o[1] != null && o[2] > 0 ? { xy: p.xy, kn: o[2], u: -Math.sin(o[1] * deg) * o[2], v: -Math.cos(o[1] * deg) * o[2] } : null; }).filter(Boolean);
-  // (1.178.1) neighbouring changed stations are joined by a band (up to 220 km apart), unless a station still waiting, or another
-  // changed one, sits inside the circle the two span (so no band jumps over a station that hasn't had the change)
-  const nodes = g.C.map(p => p.xy).concat(g.M.map(q => q.xy)), segs = [], alls = nodes.concat(g.N.map(q => q.xy));   // (1.178.5) through the stations already on the new wind too
-  for (let a1 = 0; a1 < nodes.length; a1++) for (let b1 = a1 + 1; b1 < nodes.length; b1++) {
-    const A = nodes[a1], B = nodes[b1], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L > 220) continue;
-    const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; if (alls.some(q => q !== A && q !== B && Math.hypot(q[0] - m[0], q[1] - m[1]) < L / 2)) continue;
-    segs.push([A, B]); }
-  const segD0 = (x, y) => { let best = 1e9; for (const [A, B] of segs) { const dx = B[0] - A[0], dy = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / (dx * dx + dy * dy)));
-    best = Math.min(best, Math.hypot(A[0] + t * dx - x, A[1] + t * dy - y)); } return best; };
-  const all = alls, n = SG.nx * SG.ny;
-  const arr = new Float64Array(n), F = new Float32Array(n), fade = new Float32Array(n), KN = new Float32Array(n), U = new Float32Array(n), V = new Float32Array(n);
-  for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) {
-    const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx), k = j * SG.nx + i;
-    let dmin = 1e9; for (const a of all) { const d = Math.hypot(a[0] - x, a[1] - y); if (d < dmin) dmin = d; }
-    const bd = Math.min(i, j, SG.nx - 1 - i, SG.ny - 1 - j);    // fades out by about 110 km from any station (none over the open ocean), and at the grid's own edges
-    fade[k] = (dmin < 40 ? 1 : Math.exp(-(((dmin - 40) / 38) ** 2))) * Math.min(1, bd / 6);
-    if (base) { let sw = .3, sr = 0; for (const p of pts) { const w = Math.exp(-((Math.hypot(p.xy[0] - x, p.xy[1] - y) / (p.rad || 50)) ** 2)); sw += w; sr += w * p.r; }
-      arr[k] = base(x, y) + sr / sw; F[k] = Math.max(-1, Math.min(1, (T - arr[k]) / (30 * 60e3))); }
-    else {   // (1.178.1) no fit: smooth shapes round the changed stations (45 km), joined by bands to their neighbours, blended
-      // smoothly where they meet; the edge stops about midway to any station still waiting
-      const ds = [];
-      for (const q of nodes) ds.push(Math.hypot(q[0] - x, q[1] - y));
-      for (const [A, B] of segs) { const dx = B[0] - A[0], dy = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / (dx * dx + dy * dy))); ds.push(Math.hypot(A[0] + t * dx - x, A[1] + t * dy - y)); }
-      const k0 = 15, m0 = Math.min(...ds), d1 = m0 - k0 * Math.log(ds.reduce((q, d) => q + Math.exp(-(d - m0) / k0), 0)) + k0 * Math.log(Math.max(1, Math.min(ds.length, 2)));   // soft minimum
-      let dn = 1e9; for (const q of g.N) dn = Math.min(dn, Math.hypot(q.xy[0] - x, q.xy[1] - y));
-      arr[k] = Infinity; F[k] = Math.max(-1, Math.min(1, (45 - d1) / 20, (dn - m0) / 20)); }
-    if (wind.length) { let sw = 1e-9, sk = 0, su = 0, sv = 0; for (const w of wind) { const d = Math.hypot(w.xy[0] - x, w.xy[1] - y), q = Math.exp(-((d / 60) ** 2)) + 1e-6 / (1 + d); sw += q; sk += q * w.kn; su += q * w.u; sv += q * w.v; }   // smooth blend between stations
-      KN[k] = sk / sw; U[k] = su / sw; V[k] = sv / sw; }
+function stnEvent() {
+  if (STN.ev?.at === STN.at) return STN.ev;
+  const now = Date.now(), g = stnGroup(now, 12 * 3.6e6), ev = STN.ev = { at: STN.at, none: !g };   // the newest change of the last 12 hours
+  if (!g) return ev;
+  const to = g.to, arr = new Map();          // wmo -> {t, kind: 'swing' | 'quiet' | 'prov', s}
+  for (const p of g.C) arr.set(p.s.wmo, { t: p.c.t, kind: 'swing', s: p.s, c: p.c });
+  const start = Math.min(...g.C.map(p => p.c.t)), Cxy = g.C.map(p => ({ xy: p.xy, t: p.c.t }));
+  const on = o => o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) <= 45;
+  for (const s of STN.data) {
+    if (arr.has(s.wmo) || stnW(s) < .15) continue;
+    const xy = kmXY(s.lon, s.lat), near = Cxy.map(c => ({ ...c, d: Math.hypot(c.xy[0] - xy[0], c.xy[1] - xy[1]) })).sort((a, b) => a.d - b.d)[0];
+    if (!near || near.d > 120) continue;
+    const ob = s.obs.filter(o => o[0] >= start - 3 * 3.6e6);
+    let first = -1; for (let i = 0; i + 1 < ob.length; i++) if (on(ob[i]) && on(ob[i + 1])) { first = i; break; }
+    if (first >= 0) { const rest = ob.slice(first), held = rest.filter(on).length / rest.length; if (held >= .7) {
+        arr.set(s.wmo, { t: ob[first][0] < start - 30 * 60e3 ? near.t : ob[first][0], kind: 'quiet', s }); continue; } }
+    const last = ob[ob.length - 1], prev = ob[ob.length - 2];
+    if (on(last) && !on(prev) && now - last[0] < 90 * 60e3) arr.set(s.wmo, { t: last[0], kind: 'prov', s });
   }
-  return STN.surf = { key, arr, F, fade, KN, U, V, plane, g, wind: wind.length };
+  // waiting: no arrival, clearly on the old wind at its latest reading
+  ev.wait = STN.data.filter(s => !arr.has(s.wmo) && stnW(s) >= .15 && (() => { const o = s.obs[s.obs.length - 1]; return o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) > 60 && now - o[0] < 90 * 60e3; })())
+    .map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
+  Object.assign(ev, { to, arr, start, list: [...arr.values()].map(a => ({ ...a, xy: kmXY(a.s.lon, a.s.lat) })) });
+  // the fit through the arrival times (stations that swung count fully, quiet ones half), for the direction, speed and projections
+  const f = stnFit(now); ev.fit = f;
+  const plane = f && f.n >= 4 && f.kmh >= 8 && f.kmh <= 150 && f.rms <= 45 && cdiff(f.from, f.to) <= 90 ? f : null; ev.plane = plane;
+  if (plane) {                              // a projected arrival time on the grid: the fit, bent to each station's own time nearby
+    const base = (x, y) => plane.t0 + (plane.a + plane.b * x + plane.c * y) * 60e3;
+    const pts = ev.list.filter(a => a.kind !== 'prov').map(a => ({ xy: a.xy, r: a.t - base(...a.xy), rad: a.kind === 'swing' ? 50 : 30 }));
+    for (const q of ev.wait) { const tb = base(...q.xy), lb = now + 15 * 60e3; if (tb < lb) pts.push({ xy: q.xy, r: lb - tb, rad: 30 }); }
+    const P = ev.arrP = new Float64Array(SG.nx * SG.ny);
+    for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) { const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx);
+      let sw = .3, sr = 0; for (const p of pts) { const w = Math.exp(-((Math.hypot(p.xy[0] - x, p.xy[1] - y) / p.rad) ** 2)); sw += w; sr += w * p.r; } P[j * SG.nx + i] = base(x, y) + sr / sw; }
+  }
+  return ev;
+}
+function stnSurface(T) {                   // the area at time T (see above): F > 0 inside; Fs for confirmed only (no provisional)
+  const ev = stnEvent(); if (ev.none) return { none: true };
+  const key = Math.round(T / 60e3) + ':' + STN.at; if (STN.surf?.key === key) return STN.surf;
+  if (T < ev.start - 60e3) return STN.surf = { key, none: true };
+  const live = !stnPast(), nodesS = ev.list.filter(a => a.kind !== 'prov' && a.t <= T), nodesP = live ? ev.list.filter(a => a.kind === 'prov' && a.t <= T) : [];
+  if (!nodesS.length && !nodesP.length) return STN.surf = { key, none: true };
+  const block = ev.wait.map(q => q.xy).concat(ev.list.filter(a => a.t > T).map(a => a.xy));   // not reached by T
+  const allSt = STN.data.filter(s => stnW(s) >= .15).map(s => kmXY(s.lon, s.lat)), n = SG.nx * SG.ny;
+  const shape = nodes => {                 // smooth shapes round the stations reached (45 km), joined by bands to their neighbours
+    const xy = nodes.map(a => a.xy), segs = [], others = xy.concat(block);
+    for (let a1 = 0; a1 < xy.length; a1++) for (let b1 = a1 + 1; b1 < xy.length; b1++) { const A = xy[a1], B = xy[b1], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L > 220) continue;
+      const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; if (others.some(q => q !== A && q !== B && Math.hypot(q[0] - m[0], q[1] - m[1]) < L / 2)) continue; segs.push([A, B]); }
+    const F = new Float32Array(n);
+    for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) { const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx), ds = [];
+      for (const q of xy) ds.push(Math.hypot(q[0] - x, q[1] - y));
+      for (const [A, B] of segs) { const dx = B[0] - A[0], dy = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / (dx * dx + dy * dy))); ds.push(Math.hypot(A[0] + t * dx - x, A[1] + t * dy - y)); }
+      const k0 = 15, m0 = Math.min(...ds), d1 = m0 - k0 * Math.log(ds.reduce((q, d) => q + Math.exp(-(d - m0) / k0), 0)) + k0 * Math.log(Math.max(1, Math.min(ds.length, 2)));
+      let dn = 1e9; for (const q of block) dn = Math.min(dn, Math.hypot(q[0] - x, q[1] - y));
+      F[j * SG.nx + i] = Math.max(-1, Math.min(1, (45 - d1) / 20, (dn - m0) / 20)); }
+    return F; };
+  const Fs = nodesS.length ? shape(nodesS) : new Float32Array(n).fill(-1), F = nodesP.length ? shape(nodesS.concat(nodesP)) : Fs;
+  const wind = nodesS.concat(nodesP).map(a => { const o = stnAt(a.s, T); return o && o[1] != null && o[2] > 0 ? { xy: a.xy, kn: o[2] } : null; }).filter(Boolean);
+  const fade = new Float32Array(n), KN = new Float32Array(n);
+  for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) { const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx), k = j * SG.nx + i;
+    let dmin = 1e9; for (const a of allSt) { const d = Math.hypot(a[0] - x, a[1] - y); if (d < dmin) dmin = d; }
+    fade[k] = (dmin < 40 ? 1 : Math.exp(-(((dmin - 40) / 38) ** 2))) * Math.min(1, Math.min(i, j, SG.nx - 1 - i, SG.ny - 1 - j) / 6);
+    if (wind.length) { let sw = 1e-9, sk = 0; for (const w of wind) { const d = Math.hypot(w.xy[0] - x, w.xy[1] - y), q = Math.exp(-((d / 60) ** 2)) + 1e-6 / (1 + d); sw += q; sk += q * w.kn; } KN[k] = sk / sw; } }
+  return STN.surf = { key, F, Fs, fade, KN, wind: wind.length, ev, prov: nodesP.length };
 }
 function stnEta(ll) {                     // -> {t, pm (min)} expected arrival at a spot, or {passed: true}, or null
-  const S0 = STN.surf; if (!S0 || S0.none) return null;
+  const S0 = STN.surf, ev = stnEvent(); if (!S0 || S0.none || ev.none) return null;
   const i = Math.floor((ll[0] - SG.x0) / SG.dx), j = Math.floor((ll[1] - SG.y0) / SG.dx); if (i < 0 || j < 0 || i >= SG.nx || j >= SG.ny) return null;
-  const k = j * SG.nx + i; if (S0.F[k] > 0) return { passed: true }; if (!S0.plane) return null;
-  const t = S0.arr[k]; const [x, y] = kmXY(...ll); let dmin = 1e9; for (const p of S0.g.C) dmin = Math.min(dmin, Math.hypot(p.xy[0] - x, p.xy[1] - y));
-  return { t, pm: Math.max(20, Math.round((1.5 * S0.plane.rms + 10 * dmin / 50) / 10) * 10) };
+  const k = j * SG.nx + i; if (S0.Fs[k] > 0) return { passed: true }; if (!ev.plane) return null;
+  const t = ev.arrP[k]; if (t <= Date.now()) return null; const [x, y] = kmXY(...ll); let dmin = 1e9; for (const a of ev.list) dmin = Math.min(dmin, Math.hypot(a.xy[0] - x, a.xy[1] - y));
+  return { t, pm: Math.max(20, Math.round((1.5 * ev.plane.rms + 10 * dmin / 50) / 10) * 10) };
 }
-function stnArea(fx, T, dark) {           // (1.178.1) the tint in the wind-speed colours and a smooth edge; (1.178.2) arrows along the leading edge and where it should be in 1 and 2 h (no arrows inside)
-  const S0 = stnSurface(T); if (S0.none) return;
+function stnArea(fx, T, dark) {           // the tint (wind-speed colours; provisional parts lighter), the edge, arrows and projections
+  const S0 = stnSurface(T); if (S0.none) return; const ev = S0.ev;
   const c = STN.cv || (STN.cv = document.createElement('canvas')); c.width = SG.nx; c.height = SG.ny;
   const g = c.getContext('2d'), img = g.createImageData(SG.nx, SG.ny), d = img.data;
   for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) { const k = j * SG.nx + i, o = ((SG.ny - 1 - j) * SG.nx + i) * 4, e = S0.F[k];
-    if (e <= -.25) continue; const s = Math.min(1, (e + .25) / .5), sm = s * s * (3 - 2 * s);        // soft edge, a few km wide
-    const cl = S0.wind ? col(S0.KN[k]) : [80, 175, 255]; d[o] = cl[0]; d[o + 1] = cl[1]; d[o + 2] = cl[2]; d[o + 3] = Math.round(255 * .45 * S0.fade[k] * sm); }
+    if (e <= -.25) continue; const s = Math.min(1, (e + .25) / .5), sm = s * s * (3 - 2 * s), conf = S0.Fs[k] > -.25 ? 1 : .45;   // provisional: lighter
+    const cl = S0.wind ? col(S0.KN[k]) : [80, 175, 255]; d[o] = cl[0]; d[o + 1] = cl[1]; d[o + 2] = cl[2]; d[o + 3] = Math.round(255 * .45 * S0.fade[k] * sm * conf); }
   g.putImageData(img, 0, 0);
   fx.save(); fx.imageSmoothingEnabled = true; fx.imageSmoothingQuality = 'high';
   const strips = 16, h = SG.ny / strips, x0 = map.project([SG.x0, -42]).x, x1 = map.project([SG.x0 + SG.nx * SG.dx, -42]).x;
   const yb = []; for (let k = 0; k <= strips; k++) yb.push(Math.round(map.project([SG.x0, SG.y0 + (SG.ny - k * h) * SG.dx]).y));   // shared strip edges: no gaps, no overlaps
   for (let k = 0; k < strips; k++) if (yb[k + 1] > yb[k]) fx.drawImage(c, 0, k * h, SG.nx, h, Math.round(x0), yb[k], Math.round(x1 - x0), yb[k + 1] - yb[k]);
-  // the edge, and (1.178.2) the projections: marching squares on a field, each crossing placed where the field crosses zero along
-  // the cell side (smooth, not stepped). Returns the segments (screen points and the grid cell) for arrows and labels.
   const P = (i, j) => map.project([SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx]);
   const contour = (val, minFade = .7) => { const segs = [];
     const cut = (i0, j0, i1, j1) => { const a = val(i0, j0), b = val(i1, j1), t = a / (a - b); return P(i0 + (i1 - i0) * t, j0 + (j1 - j0) * t); };
     for (let j = 0; j < SG.ny - 1; j++) for (let i = 0; i < SG.nx - 1; i++) {
       const a = val(i, j) > 0, b = val(i + 1, j) > 0, cc = val(i + 1, j + 1) > 0, dd = val(i, j + 1) > 0; if (a === b && b === cc && cc === dd) continue;
-      if (S0.fade[j * SG.nx + i] < minFade) continue;     // (1.178.3) only near stations, where it is measured, not guessed out over open water
+      if (S0.fade[j * SG.nx + i] < minFade) continue;     // only near stations, where it is measured, not guessed out over open water
       const e = []; if (a !== b) e.push(cut(i, j, i + 1, j)); if (b !== cc) e.push(cut(i + 1, j, i + 1, j + 1)); if (cc !== dd) e.push(cut(i + 1, j + 1, i, j + 1)); if (dd !== a) e.push(cut(i, j + 1, i, j));
       for (let q = 0; q + 1 < e.length; q += 2) segs.push([e[q], e[q + 1], i, j]); }
     return segs; };
   const stroke = (segs, w, dash) => { fx.beginPath(); for (const [a, b] of segs) { fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); } fx.setLineDash(dash || []); fx.lineWidth = w; fx.stroke(); fx.setLineDash([]); };
   fx.lineJoin = fx.lineCap = 'round'; const ink = dark ? 'rgba(255,255,255,.85)' : 'rgba(20,30,40,.75)';
-  const edge = contour((i, j) => S0.F[j * SG.nx + i]); fx.strokeStyle = ink; stroke(edge, 1.6);
-  if (S0.plane) {
-    // where it should be in 1 and 2 hours: dashed lines of the arrival time, labelled
-    const T0 = stnT();
-    for (const [hrs, al] of [[1, .8], [2, .55]]) {
-      const segs = contour((i, j) => (T0 + hrs * 3.6e6 - S0.arr[j * SG.nx + i]) / 60e3); if (!segs.length) continue;
+  const edge = contour((i, j) => S0.Fs[j * SG.nx + i]); fx.strokeStyle = ink; stroke(edge, 1.6);
+  if (S0.prov) stroke(contour((i, j) => S0.F[j * SG.nx + i]).filter(([a, b, i, j]) => S0.Fs[j * SG.nx + i] <= 0), 1.4, [4, 4]);   // provisional edge: dashed
+  if (ev.plane) {
+    for (const [hrs, al] of [[1, .8], [2, .55]]) {        // where it should be in 1 and 2 hours (ahead of the edge only)
+      const segs = contour((i, j) => (T + hrs * 3.6e6 - ev.arrP[j * SG.nx + i]) / 60e3).filter(([a, b, i, j]) => S0.Fs[j * SG.nx + i] <= 0); if (!segs.length) continue;
       fx.globalAlpha = al; fx.strokeStyle = ink; stroke(segs, 1.4, [7, 6]); fx.globalAlpha = 1;
-      // one label, on the piece of line nearest the middle of the screen
       const cx = fx.canvas.width / dpr / 2, cy = fx.canvas.height / dpr / 2; let best = null, bd = 1e9;
-      for (const [a, b] of segs) { const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(mx - cx, my - cy); if (d < bd) { bd = d; best = [mx, my]; } }
-      if (best) { const txt = `+${hrs} h · ${fmtH(T0 + hrs * 3.6e6)}`; fx.font = '700 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'middle';
+      for (const [a, b] of segs) { const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dd = Math.hypot(mx - cx, my - cy); if (dd < bd) { bd = dd; best = [mx, my]; } }
+      if (best) { const txt = `+${hrs} h · ${fmtH(T + hrs * 3.6e6)}`; fx.font = '700 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'middle';
         const w = fx.measureText(txt).width + 10; fx.fillStyle = 'rgba(11,15,19,.82)'; fx.fillRect(best[0] - w / 2, best[1] - 9, w, 18); fx.fillStyle = '#fff'; fx.fillText(txt, best[0], best[1]); }
     }
-    // small arrows along the leading edge, about every 70 px, pointing the way it is travelling there (the way the arrival time
-    // grows on the grid, so they follow the edge as it bends)
-    // (1.178.3) the arrows show the change's overall direction of travel (from the fit), turned with the edge only up to 40°:
-    // the local slope of the arrival time bends round each station still waiting, which pointed some arrows the wrong way
-    let run = 35; const kx = SG.dx * 111.32 * Math.cos(42 * deg), ky = SG.dx * 110.57, go = (S0.plane.from + 180) % 360;
+    // arrows on the leading edge: the overall direction of travel, turned with the edge by at most 40°
+    let run = 35; const kx = SG.dx * 111.32 * Math.cos(42 * deg), ky = SG.dx * 110.57, go = (ev.plane.from + 180) % 360;
     for (const [a, b, i, j] of edge) { run += Math.hypot(b.x - a.x, b.y - a.y); if (run < 80) continue;
-      if (i < 1 || j < 1 || i >= SG.nx - 2 || j >= SG.ny - 2 || S0.fade[j * SG.nx + i] < .85) continue; run = 0; const A = (ii, jj) => S0.arr[jj * SG.nx + ii];
+      if (i < 1 || j < 1 || i >= SG.nx - 2 || j >= SG.ny - 2 || S0.fade[j * SG.nx + i] < .85) continue; const A = (ii, jj) => ev.arrP[jj * SG.nx + ii];
       const gx = (A(i + 1, j) - A(i - 1, j)) / (2 * kx), gy = (A(i, j + 1) - A(i, j - 1)) / (2 * ky);
       let brg = go; if (isFinite(gx) && isFinite(gy) && (gx || gy)) { const loc = (Math.atan2(gx, gy) / deg + 360) % 360, dlt = ((loc - go + 540) % 360) - 180; brg = go + Math.max(-40, Math.min(40, dlt)); }
       const m = [(a.x + b.x) / 2, (a.y + b.y) / 2], Fat = (px, py) => { const ll = map.unproject([px, py]), ii = Math.floor((ll.lng - SG.x0) / SG.dx), jj = Math.floor((ll.lat - SG.y0) / SG.dx);
-        return ii < 0 || jj < 0 || ii >= SG.nx || jj >= SG.ny ? -1 : S0.F[jj * SG.nx + ii]; }, ux = Math.sin(brg * deg), uy = -Math.cos(brg * deg);
-      if (!(Fat(m[0] - 14 * ux, m[1] - 14 * uy) > 0 && Fat(m[0] + 14 * ux, m[1] + 14 * uy) <= 0)) continue;   // (1.178.4) only on the leading edge (changed behind, not yet ahead)
-      fx.save(); fx.translate(m[0], m[1]); fx.rotate(brg * deg); fx.translate(0, -9);   // just ahead of the edge
+        return ii < 0 || jj < 0 || ii >= SG.nx || jj >= SG.ny ? -1 : S0.Fs[jj * SG.nx + ii]; }, ux = Math.sin(brg * deg), uy = -Math.cos(brg * deg);
+      if (!(Fat(m[0] - 14 * ux, m[1] - 14 * uy) > 0 && Fat(m[0] + 14 * ux, m[1] + 14 * uy) <= 0)) continue; run = 0;   // only on the leading edge
+      fx.save(); fx.translate(m[0], m[1]); fx.rotate(brg * deg); fx.translate(0, -9);
       fx.beginPath(); fx.moveTo(0, -7); fx.lineTo(6, 4); fx.lineTo(0, 1); fx.lineTo(-6, 4); fx.closePath();
       fx.lineWidth = 3; fx.strokeStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; fx.stroke(); fx.fillStyle = dark ? '#fff' : '#14202b'; fx.fill(); fx.restore(); }
   }
@@ -8151,7 +8178,7 @@ function stnArea(fx, T, dark) {           // (1.178.1) the tint in the wind-spee
 }
 function stnDraw() {
   if (!map || !stnOn() || !STN.data.length) { const tl = $('stnTime'); if (tl) tl.hidden = true; return; }
-  const fx = WX(), T = stnT(), z = map.getZoom(), dark = darkMap(), b = map.getBounds(), f = STN.fit = stnFit(T);
+  const fx = WX(), T = stnT(), z = map.getZoom(), dark = darkMap(), b = map.getBounds(), ev = stnEvent(), f = STN.fit = ev.none ? null : ev.fit;   // (1.179.0) the event's, not worked out afresh per moment
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.lineJoin = fx.lineCap = 'round';
   stnArea(fx, T, dark);                 // (1.178.0) the area the change has reached, in place of the straight lines
   // (1.177.4) the time the stations show: the hour card's time when it is in the past (a replay, labelled, dots faded), otherwise
@@ -8165,7 +8192,7 @@ function stnDraw() {
   const r = z < 6 ? 9 : z < 8 ? 12 : 15;
   for (const s of STN.data) {
     if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
-    const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ch = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 3 * 3.6e6 && c.conf !== false);
+    const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ea = !ev.none && ev.arr.get(s.wmo), ch = ea && ea.kind === 'swing' && ea.t <= T && T - ea.t <= 3 * 3.6e6 ? ea.c : null;   // ring: swung in the event, within 3 h
     if (ch) { fx.beginPath(); fx.arc(p.x, p.y, r + 5, 0, 2 * Math.PI); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.setLineDash(ch.conf ? [] : [4, 4]);   // dashed: no temperature or pressure to confirm it
       fx.globalAlpha = (past ? .7 : 1) * (f?.dropped?.some(d => d.wmo === s.wmo) ? .45 : 1); fx.stroke(); fx.setLineDash([]); fx.globalAlpha = past ? .7 : 1; }
     fx.beginPath(); fx.arc(p.x, p.y, r, 0, 2 * Math.PI); fx.fillStyle = o ? 'rgba(11,15,19,.82)' : 'rgba(11,15,19,.4)'; fx.fill();
