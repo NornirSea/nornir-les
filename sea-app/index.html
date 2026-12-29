@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.177.4', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.177.5', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3137,6 +3137,7 @@ function mapPad() {                           // the part of the map not covered
   // (1.170.5) the panels slide over the map without moving it: the padding still changes (so a place flown to lands in the
   // clear part above the panel), but the map is held where it is on screen. setPadding alone shifted the map and left the
   // tide and current streaks out of step until the next drag
+  if (map && (f.height < 120 || f.width < 120 || p.top + p.bottom >= f.height - 60 || p.left + p.right >= f.width - 60)) return;   // (1.177.5) the map not laid out yet (0 px tall while the app opens or comes back): leave it
   if (map) { const o = map.getPadding(); if (o.top === p.top && o.bottom === p.bottom && o.left === p.left && o.right === p.right) return;
     const r = fig.getBoundingClientRect(), cx = p.left + (r.width - p.left - p.right) / 2, cy = p.top + (r.height - p.top - p.bottom) / 2;
     const ll = map.unproject([cx, cy]); map.setPadding(p); map.jumpTo({ center: ll }); }
@@ -3562,7 +3563,13 @@ function makeMap() {
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
   map.on('error', e => { if (mapStyle() === 'dark' && !NIGHT && /style/i.test(String(e?.error?.message || ''))) setStyle('positron'); });
   map.on('move', () => { draw(); px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, W, H); FW.P = []; WARM = 1; OF.clear = 1; });
-  map.on('moveend', () => { fwUpdate(); draw(); auView(); const cv = map.getCanvas(), c = map.unproject([cv.clientWidth / 2, cv.clientHeight / 2]);   // the middle of the screen (the map opens with no padding; the panel's padding then keeps it still)
+  map.on('moveend', () => { fwUpdate(); draw(); auView(); const cv = map.getCanvas(), w = cv.clientWidth, h = cv.clientHeight;
+    // (1.177.5) only a real view is kept: while the app opens or comes back from the background the phone can report the map as
+    // 0 px tall for a moment, and the 'middle' worked out then (with the panel's padding bigger than the map) landed far out
+    // in the Southern Ocean, which the next opening then showed
+    if (w < 120 || h < 120) return; const pd = map.getPadding(); if (pd.top + pd.bottom >= h - 60 || pd.left + pd.right >= w - 60) return;
+    const c = map.unproject([w / 2, h / 2]);   // the middle of the screen (the map opens with no padding; the panel's padding then keeps it still)
+    if (!isFinite(c.lng) || !isFinite(c.lat) || Math.abs(c.lat) > 85) return;
     store('mapView', { c: [+c.lng.toFixed(5), +c.lat.toFixed(5)], z: +map.getZoom().toFixed(2) }); });   // redraw with the coastline for where the map stopped     // tide lines are tied to the map, so they just move with it
   let wmT = 0;
   map.on('data', e => { if (e.dataType !== 'source' || !e.tile || e.sourceId !== waterSrc()) return;
