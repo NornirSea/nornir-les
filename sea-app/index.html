@@ -179,7 +179,7 @@ html.night .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale{color:#e9eef2;bo
 .fmMenu button[aria-selected=true]{background:rgba(255,255,255,.08)}.fmMenu button[aria-selected=true]::after{content:"✓";color:var(--sig)}
 .fmMenu button:disabled{color:var(--mute);cursor:default}.fmMenu button small{font:500 12px var(--txt);color:var(--mute)}
 .svH{font:600 12px var(--num);letter-spacing:.06em;color:var(--mute);margin:14px 0 4px;display:flex;justify-content:space-between}.svH:first-of-type{margin-top:2px}
-#svTabs{margin:2px 0 10px}#svTabs button{font-size:13px;min-height:28px;white-space:nowrap;padding-left:3px;padding-right:3px;min-width:0}.svPane{animation:svDrop .18s ease-out}@keyframes svDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#svTabs{margin:2px 0 10px}#svTabs button{font-size:12.5px;min-height:28px;white-space:nowrap;padding-left:3px;padding-right:3px;min-width:0}.svPane{animation:svDrop .18s ease-out}@keyframes svDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .svItem{border-top:1px solid var(--line);padding:9px 0 8px}.svItem.on b{color:var(--cur)}
 .svTop{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.svTop b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .svTop span,.svSub{color:var(--mute);font-size:12.5px;white-space:nowrap}.svSub{margin-top:2px}
@@ -939,6 +939,7 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
 body:not(.labs) .rtL{display:none!important}
+body:not(.labs) .trL{display:none!important}body.labs .trOld{display:none!important}
 /* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
 body.anchoring #colM .card.fc > :not(#anc){display:none}
 body.anchoring #colM .card.fc{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
@@ -985,6 +986,17 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 .rtBar{height:10px;margin:4px 2px 0}.rtBar button{display:block;border:0;padding:0;border-radius:5px;background:var(--sig);min-width:6px;cursor:pointer;position:relative}.rtBar button::after{content:'';position:absolute;left:0;right:0;top:-12px;bottom:-12px}
 .rtBar button:nth-child(3n+2){background:#ff9a5e}.rtBar button:nth-child(3n){background:#ffb98d}.rtBar button.on{box-shadow:0 0 0 2px var(--ink)}#rtView .mBarL{margin:5px 2px 0;font-size:12px}.rtBrg{margin:10px 2px 4px}
 .rtAct .rtGo{flex:1;justify-content:center;height:44px;border-radius:12px;font-size:15px}.rtAct .rtIb{width:44px;height:44px;border-radius:12px}.rtAct{margin:14px 0 4px;align-items:center}.rtAct svg{width:17px;height:17px}
+.trLive{background:linear-gradient(rgba(255,106,26,.1),rgba(255,106,26,.1)),var(--panel2);border:1px solid rgba(255,106,26,.45);border-radius:14px;padding:10px 12px 4px;margin:0 0 10px}.trLive[hidden]{display:none}
+.trLh{display:flex;align-items:center;justify-content:space-between}.trLh span{font:600 13px var(--txt);color:var(--sig);display:flex;align-items:center}.trLh .pill{height:28px;padding:0 12px;font-size:12.5px;color:var(--ink)}
+.trDot{width:9px;height:9px;border-radius:5px;background:#ff4d4d;margin-right:7px;box-shadow:0 0 0 3px rgba(255,77,77,.25)}.trLive .wpRd{margin:6px 0 4px}.trLive .wst:first-child b{font-size:34px}
+.trMo{margin-top:10px}.trMo:first-of-type{margin-top:0}.trMo[hidden],.wpRows[hidden]{display:none}.trRow .wD{font-size:16px}
+#trView .trRd{gap:6px 14px;flex-wrap:nowrap}#trView .trRd .wst b,#trView .trRd .wst:first-child b{font-size:28px}#trView .trRd .wst b small,#trView .trRd .wst:first-child b small{font-size:12px}.trG{margin:6px 2px 0}.trGh{display:flex;align-items:center;gap:8px;font:500 12px var(--txt);color:var(--mute)}.trKey{display:block;width:70px;height:6px;border-radius:3px}
+.trG svg{display:block;width:100%;height:64px;margin-top:4px;border-bottom:1px solid var(--line)}.trGx{display:flex;justify-content:space-between;font:500 11px var(--txt);color:var(--mute);margin-top:3px}
+.trB{flex:1;justify-content:center;height:44px!important;border-radius:12px!important;font-size:14px!important;gap:6px;white-space:nowrap;padding:0 8px!important;min-width:0}.rtAct .pill.trB{color:var(--ink)}.trB svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chBox{padding:0 12px}.chHead,.chRow{display:flex;align-items:center;gap:10px;min-height:56px;border-top:1px solid var(--line)}.chHead{border-top:0;min-height:64px}.chRow:first-child{border-top:0}
+.chHead .pill,.chRow .pill{height:30px;padding:0 11px;font-size:12.5px;color:var(--ink);flex:none}.chHead .pill.on{border-color:rgba(255,106,26,.55);background:rgba(255,106,26,.12);color:var(--sig)}.chRow .rtIb{width:30px;height:30px}
+.chSt{width:22px;height:22px;flex:none;fill:none;stroke:var(--sig);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.chSt.ok{stroke:#3fcf7a}.chOk{font:600 13px var(--txt);color:#3fcf7a}.chTo{font:600 13px var(--txt);color:var(--sig)}
+.chMap{width:22px;height:22px;flex:none;fill:none;stroke:#4aa8ff;stroke-width:1.8;stroke-linejoin:round}.chMap.off{stroke:var(--mute)}.chSoon{color:var(--mute)!important}.chA{padding-left:32px}
 .wpMenu[hidden]{display:none}.wpMenu button{border:0;background:none;color:var(--ink);font:500 14px var(--txt);text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer}.wpMenu button:hover{background:var(--panel2)}
 .wpFrom{margin-left:auto;font:500 12px var(--txt);color:var(--mute)}
 .wpRow{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:6px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}.wpRow:first-child{border-top:0}
@@ -1486,11 +1498,11 @@ body.labs .plPop .maplibregl-popup-content{padding:12px 12px 10px;width:min(318p
       <section class="card tp" id="pSaved">
         <div class="lbl">Saved</div>
         <div class="seg" id="svTabs" role="tablist"><button type="button" data-s="svpTracks" aria-pressed="true">Tracks</button><button type="button" data-s="svpWpts" aria-pressed="false">Waypoints</button><button type="button" class="rtL" data-s="svpRoutes" aria-pressed="false">Routes</button><button type="button" data-s="svpCharts" aria-pressed="false" aria-label="Offline charts">Charts</button></div>
-        <div class="svPane" id="svpTracks"><div id="svTracks"><p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p></div></div>
+        <div class="svPane" id="svpTracks"><div id="svTracks" class="trOld"><p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p></div><div class="wpL trL" id="trView"></div></div>
         <div class="svPane" id="svpWpts" hidden>
           <div class="wpL" id="wpView"></div><input type="file" id="wpImp" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></div>
         <div class="svPane rtL" id="svpRoutes" hidden><div class="wpL" id="rtView"></div></div>
-        <div class="svPane" id="svpCharts" hidden><div class="svH">Offline charts</div><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div>
+        <div class="svPane" id="svpCharts" hidden><div class="trOld"><div class="svH">Offline charts</div><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div><div class="wpL trL" id="chView"></div></div>
       </section>
       <!-- (1.147.0) Tools: each tool opens in the forecast card at the bottom (the tool panel) -->
       <section class="card tp" id="pTools">
@@ -1704,7 +1716,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.174.0', APP_DATE = '29 Dec 2026';
+const APP_VERSION = '1.175.0', APP_DATE = '29 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3025,7 +3037,8 @@ function draw() {
   sx.font = '600 12px "Barlow Condensed",sans-serif'; sx.lineWidth = 3; sx.strokeStyle = '#0b0f13'; sx.strokeText('REF', rx + 10, ry + 4); sx.fillStyle = '#fff'; sx.fillText('REF', rx + 10, ry + 4); }
   if (S.pll) { const q = map.project(S.pll), X = q.x, Y = q.y; sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 2.5;
     sx.beginPath(); sx.arc(X, Y, 9, 0, 7); sx.moveTo(X - 15, Y); sx.lineTo(X - 5, Y); sx.moveTo(X + 5, Y); sx.lineTo(X + 15, Y); sx.moveTo(X, Y - 15); sx.lineTo(X, Y - 5); sx.moveTo(X, Y + 5); sx.lineTo(X, Y + 15); sx.stroke(); }
-  if (SHOWN && SHOWN.pts.length > 1) {         // a saved track picked under Saved > Tracks: blue, with start (hollow) and end (filled) dots
+  if (SHOWN && SHOWN.pts.length > 1 && document.body.classList.contains('labs')) trkLine(sx, SHOWN);   // (1.175.0) coloured by boat speed
+  else if (SHOWN && SHOWN.pts.length > 1) {    // a saved track picked under Saved > Tracks: blue, with start (hollow) and end (filled) dots
     sx.lineCap = 'round'; sx.lineJoin = 'round'; sx.beginPath(); let lx = null, ly = null;
     for (const q of SHOWN.pts) { const p = map.project([q[0], q[1]]);
       if (lx == null) sx.moveTo(p.x, p.y); else if (Math.abs(p.x - lx) + Math.abs(p.y - ly) < 1.5) continue; else sx.lineTo(p.x, p.y); lx = p.x; ly = p.y; }
@@ -5228,7 +5241,8 @@ $('d3Btn').onclick = () => { set3D(!D3); if (D3) logUse('d3'); };
 // Labs (1.134.0): the switch shows for staff only; in-testing features show when it's on
 function labsUI() { const on = labsOn(); document.body.classList.toggle('labs', on); $('labsBox').hidden = !isStaff(); $('useBox').hidden = !isStaff(); $('labsOn').checked = on;
   try { tideModeSync(); } catch (e) {} try { chartMarks(); } catch (e) {}
-  try { if (!on && !$('svpRoutes').hidden) svShow('svpWpts'); } catch (e) {} }   // (1.174.0) Routes is a Labs tab   // (1.160.0) 3D is released: Labs no longer turns it off; (1.172.0) chart marks are in Labs
+  try { if (!on && !$('svpRoutes').hidden) svShow('svpWpts'); } catch (e) {}
+  setTimeout(() => { try { svList(); if (on && !$('svpCharts').hidden) chList(); } catch (e) {} }, 0); }   // after the rest of the script has loaded   // (1.174.0) Routes is a Labs tab   // (1.160.0) 3D is released: Labs no longer turns it off; (1.172.0) chart marks are in Labs
 $('labsOn').onchange = () => { store('labsOff', !$('labsOn').checked); labsUI(); };
 labsUI();
 
@@ -6088,6 +6102,7 @@ function svShow(id) {
   for (const b of $('svTabs').children) b.setAttribute('aria-pressed', b.dataset.s === id);
   for (const p of document.querySelectorAll('#pSaved .svPane')) p.hidden = p.id !== id;
   store('svTab', id || '');
+  if (id === 'svpCharts') setTimeout(() => { try { if (document.body.classList.contains('labs')) chList(); } catch (e) {} }, 0);
   if (typeof WPT !== 'undefined' && WPT && WPT.rview && map) draw();   // (1.174.0) an open route shows only with Routes open
 }
 // (1.94.0) Sea: Tide, Waves and Currents along the top; each shows its own section (the map layers stay as they are set)
@@ -6117,14 +6132,15 @@ function trkStats(pts) { let m = 0;
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function durTxt(ms) { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; }
 async function svList() { const box = $('svTracks'); let L = [];
-  try { L = await svAll(); } catch (e) { box.innerHTML = '<p class="note" style="margin-top:0">Saved tracks are not available in this browser.</p>'; return; }
+  try { L = await svAll(); } catch (e) { box.innerHTML = '<p class="note" style="margin-top:0">Saved tracks are not available in this browser.</p>'; box._L = []; trList(); return; }
   L.sort((a, b) => b.t0 - a.t0);
-  if (!L.length) { box.innerHTML = '<p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p>'; return; }
+  if (SHOWN) { const nw = L.find(x => x.id === SHOWN.id); if (nw) SHOWN = nw; }   // (1.175.0) the shown track follows its latest copy
+  if (!L.length) { box.innerHTML = '<p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p>'; box._L = L; trList(); return; }
   box.innerHTML = L.map(t => `<div class="svItem${SHOWN && SHOWN.id === t.id ? ' on' : ''}" data-id="${esc(t.id)}">
     <div class="svTop"><b>${esc(t.name)}</b></div>
     <div class="svSub">${new Date(t.t0).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}<br>${t.nm.toFixed(1)} nm · ${durTxt(t.t1 - t.t0)} · avg ${t.kn.toFixed(1)} kn</div>
     <div class="svBtns"><button class="btn${SHOWN && SHOWN.id === t.id ? ' on' : ''}" data-a="show" type="button">${SHOWN && SHOWN.id === t.id ? 'Hide' : 'Show'}</button><button class="btn" data-a="gpx" type="button">GPX</button><button class="btn" data-a="ren" type="button">Rename</button><button class="btn" data-a="del" type="button">Delete</button></div></div>`).join('');
-  box._L = L; }
+  box._L = L; trList(); }
 $('svTracks').onclick = async e => { const b = e.target.closest('button[data-a]'), it = e.target.closest('.svItem'); if (!b || !it) return;
   const t = ($('svTracks')._L || []).find(x => x.id === it.dataset.id); if (!t) return;
   if (b.dataset.a === 'show') {
@@ -6147,6 +6163,162 @@ $('svTracks').onclick = async e => { const b = e.target.closest('button[data-a]'
     if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = 'Delete?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('warn'); b.textContent = 'Delete'; } }, 4000); return; }
     if (t.id === TRK.id) TRK.skip = true; try { await svDel(t.id); } catch (e) {} if (SHOWN && SHOWN.id === t.id) { SHOWN = null; draw(); } svList(); } };
 svList();
+// ----- (1.175.0, in Labs) Saved › Tracks and Charts in the new style. Tracks: a card for the track being recorded, a search
+// box, your tracks by month (shape, date, time, distance, average speed); open one for its line on the map coloured by
+// boat speed (a smooth blend, blue slow to orange fast), big readouts (distance, time, average, top speed), a speed graph,
+// Share GPX, Show on map, and ··· (Rename, Delete). Charts: what Save for offline keeps (each wind model and the tides,
+// saved or not, Save / Update), and chart areas: Save area keeps the NZ charts on screen on this device (region pack).
+const TRV = { id: null, q: '' };
+const TRCOL = [[74, 168, 255], [63, 207, 122], [245, 210, 58], [255, 106, 26]];   // blue, green, yellow, orange
+function trCol(f) { f = Math.max(0, Math.min(1, f)) * 3; const i = Math.min(2, Math.floor(f)), k = f - i, a = TRCOL[i], b = TRCOL[i + 1];
+  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`; }
+function trkSpd(t) {                                        // boat speed (kn) at each point, over the 20 s before it; top speed; the colour scale
+  if (t._spd) return t._spd; const P = t.pts, n = P.length, cd = new Float64Array(n), v = new Float32Array(n);
+  for (let i = 1; i < n; i++) { const a = P[i - 1], b = P[i]; cd[i] = cd[i - 1] + Math.hypot((b[0] - a[0]) * 111320 * Math.cos(b[1] * deg), (b[1] - a[1]) * 110540); }
+  let j = 0; for (let i = 1; i < n; i++) { while (j < i - 1 && P[i][2] - P[j + 1][2] >= 20000) j++; const dt = (P[i][2] - P[j][2]) / 1000; v[i] = dt > 0 ? (cd[i] - cd[j]) / 1852 / (dt / 3600) : 0; }
+  if (n > 1) v[0] = v[1];
+  const s = Array.from(v).filter(x => isFinite(x)).sort((a, b) => a - b), q = p => s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0;
+  const top = q(.995), lo = Math.max(0, Math.floor(q(.05))), hi = Math.max(lo + 2, Math.ceil(q(.98)));
+  return (t._spd = { v, top, lo, hi });
+}
+function trkLine(sx, t) {                                   // the opened track: its colour follows the boat speed, blended along the line
+  const S2 = trkSpd(t); let lp = null, lc = null; const seg = [];
+  for (let i = 0; i < t.pts.length; i++) { const q = t.pts[i], p = map.project([q[0], q[1]]); if (lp && Math.abs(p.x - lp.x) + Math.abs(p.y - lp.y) < 1.5 && i < t.pts.length - 1) continue;
+    const c = trCol((S2.v[i] - S2.lo) / (S2.hi - S2.lo)); if (lp) seg.push([lp, p, lc, c]); lp = p; lc = c; }
+  sx.lineCap = 'round'; sx.lineJoin = 'round';
+  sx.beginPath(); seg.forEach(([a, b], k) => { if (!k) sx.moveTo(a.x, a.y); sx.lineTo(b.x, b.y); }); sx.strokeStyle = 'rgba(11,15,19,.55)'; sx.lineWidth = 7; sx.stroke();
+  sx.lineWidth = 3.6; for (const [a, b, ca, cb] of seg) { const g = sx.createLinearGradient(a.x, a.y, b.x, b.y); g.addColorStop(0, ca); g.addColorStop(1, cb); sx.strokeStyle = g; sx.beginPath(); sx.moveTo(a.x, a.y); sx.lineTo(b.x, b.y); sx.stroke(); }
+  const a = map.project(t.pts[0].slice(0, 2)), b = map.project(t.pts[t.pts.length - 1].slice(0, 2));
+  sx.lineWidth = 2; sx.fillStyle = '#fff'; sx.strokeStyle = '#0b0f13'; sx.beginPath(); sx.arc(a.x, a.y, 6, 0, 7); sx.fill(); sx.stroke();
+  sx.fillStyle = '#0b0f13'; sx.strokeStyle = '#fff'; sx.beginPath(); sx.arc(b.x, b.y, 6, 0, 7); sx.fill(); sx.stroke();
+}
+function trThumb(pts) {
+  const P = pts.length > 300 ? pts.filter((q, i) => i % Math.ceil(pts.length / 300) === 0 || i === pts.length - 1) : pts; if (P.length < 2) return '<span class="rtTh"></span>';
+  const k = Math.cos(P[0][1] * deg), X = P.map(p => p[0] * k), Y = P.map(p => -p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y);
+  const W = 46, H = 40, pad = 7, s = Math.min((W - 2 * pad) / Math.max(x1 - x0, 1e-9), (H - 2 * pad) / Math.max(y1 - y0, 1e-9)), ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2;
+  const pl = X.map((x, i) => `${(ox + (x - x0) * s).toFixed(1)},${(oy + (Y[i] - y0) * s).toFixed(1)}`).join(' ');
+  return `<span class="rtTh"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${pl}" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pl}" fill="none" stroke="#4aa8ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></span>`;
+}
+const trWhen = (ms, o) => new Date(ms).toLocaleString('en-AU', o);
+const trDur = ms => { const m = Math.round(ms / 60000); return m < 60 ? `${m}<small>min</small>` : `${Math.floor(m / 60)}<small>h</small>${String(m % 60).padStart(2, '0')}`; };
+const trDurT = ms => trDur(ms).replace(/<small>min<\/small>/, ' min').replace(/<small>h<\/small>/, ' h ');
+function trLive() {                                          // the card for the track being recorded
+  const el = $('trLive'); if (!el) return; const on = watch != null && TRK.pts.length > 0; el.hidden = !on; if (!on) return;
+  const st = TRK.pts.length > 1 ? trkStats(TRK.pts) : { nm: 0, t0: Date.now(), t1: Date.now() }, sog = S.gps && S.gps.sog != null ? S.gps.sog : null;
+  el.innerHTML = `<div class="trLh"><span><i class="trDot"></i>Recording now</span><button type="button" class="pill" data-a="tstop">Stop</button></div>`
+    + `<div class="wpRd"><div class="wst"><span>Distance</span><b>${wpNm(st.nm)}</b></div><div class="wst"><span>Time</span><b>${trDur(st.t1 - st.t0)}</b></div><div class="wst"><span>Speed now</span><b>${sog == null ? '–' : sog.toFixed(1) + '<small>kn</small>'}</b></div></div>`;
+}
+function trList() {
+  const box = $('trView'); if (!box) return; const L = $('svTracks')._L || [];
+  const t = TRV.id && L.find(x => x.id === TRV.id); if (TRV.id && !t) { TRV.id = null; }
+  if (t) return trOpen(box, t);
+  let h = '<div class="trLive" id="trLive" hidden></div>'
+    + `<div class="svTop"><label class="svQ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" class="trIn" placeholder="Search tracks" aria-label="Search tracks" value="${esc(TRV.q)}" autocomplete="off"></label>`
+    + `<span class="wpG"><button type="button" class="pill svMore" data-a="tmore" aria-label="More" aria-expanded="false">${RT_DOTS}</button><span class="wpMenu" hidden><button type="button" data-a="texp">Export all tracks as GPX</button></span></span></div>`;
+  if (!L.length) h += '<p class="note" style="margin-top:4px">Your tracks save here by themselves while you track.</p>';
+  else { let mo = '';
+    for (const x of L) { const m = trWhen(x.t0, { month: 'long', year: 'numeric' });
+      if (m !== mo) { h += (mo ? '</div>' : '') + `<p class="svSub trMo">${m}</p><div class="plKinds wpRows">`; mo = m; }
+      h += `<button type="button" class="rtRow trRow" data-tid="${esc(x.id)}" data-n="${esc(x.name.toLowerCase())}">${trThumb(x.pts)}<span class="wN"><b>${esc(x.name)}</b><small>${x.id === TRK.id && watch != null ? '<span class="rtOn">Recording</span> · ' : ''}${trWhen(x.t0, { weekday: 'short', day: 'numeric', month: 'short' })} · ${trDurT(x.t1 - x.t0)}</small></span><span class="wD">${wpNm(x.nm)}<small>avg ${x.kn.toFixed(1)} kn</small></span>${PL_CHEV}</button>`; }
+    h += '</div><p class="src svNone" hidden>No tracks match.</p><p class="src" style="margin:8px 2px 0">Tracks save here by themselves while you track, kept on this device.</p>'; }
+  box.innerHTML = h; trLive(); trFilter();
+}
+function trFilter() { const box = $('trView'), inp = box && box.querySelector('.trIn'); if (!inp) return; const q = inp.value.trim().toLowerCase(); let n = 0;
+  for (const r of box.querySelectorAll('.trRow')) { const ok = !q || r.dataset.n.includes(q); r.hidden = !ok; n += ok; }
+  for (const g of box.querySelectorAll('.wpRows')) g.hidden = ![...g.children].some(r => !r.hidden);
+  for (const m of box.querySelectorAll('.trMo')) m.hidden = m.nextElementSibling.hidden;
+  const none = box.querySelector('.svNone'); if (none) none.hidden = !!n; }
+function trGraph(t) {                                        // boat speed through the track, as a filled line
+  const S2 = trkSpd(t), P = t.pts, n = P.length, W = 320, H = 64, t0 = P[0][2], dt = Math.max(1, P[n - 1][2] - t0), mx = Math.max(1, Math.ceil(S2.top));
+  const N = Math.min(160, n), pts = []; for (let k = 0; k < N; k++) { const i = Math.round(k / (N - 1 || 1) * (n - 1)); let s = 0, c = 0; for (let j = Math.max(0, i - 3); j <= Math.min(n - 1, i + 3); j++) { s += S2.v[j]; c++; }
+    pts.push([((P[i][2] - t0) / dt * W).toFixed(1), (H - 4 - Math.min(1, s / c / mx) * (H - 14)).toFixed(1)]); }
+  const d = 'M' + pts.map(p => p.join(',')).join(' L'), tm = ms => trWhen(ms, { hour: 'numeric', minute: '2-digit' });
+  return `<div class="trG"><div class="trGh"><span>Boat speed</span><i class="trKey" style="background:linear-gradient(90deg,${trCol(0)},${trCol(.33)},${trCol(.66)},${trCol(1)})"></i><span>${S2.lo}–${S2.hi} kn</span></div>`
+    + `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Boat speed through the track, top ${S2.top.toFixed(1)} knots"><path d="${d} L${W},${H} L0,${H} Z" fill="rgba(255,106,26,.16)"/><path d="${d}" fill="none" stroke="#ff6a1a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`
+    + `<div class="trGx"><span>${tm(t0)}</span><span>top of graph ${mx} kn</span><span>${tm(P[n - 1][2])}</span></div></div>`;
+}
+function trOpen(box, t) {
+  const S2 = trkSpd(t), rec = t.id === TRK.id && watch != null;
+  box.innerHTML = `<div class="plHead rtTop"><button type="button" class="plBack" data-a="tback" aria-label="Back to tracks">${PL_BACK}</button><span class="rtTt"><input class="rtName trName" maxlength="60" value="${esc(t.name)}" aria-label="Track name"><small>${rec ? '<span class="rtOn">Recording</span> · ' : ''}${trWhen(t.t0, { weekday: 'short', day: 'numeric', month: 'short' })} · ${trWhen(t.t0, { hour: 'numeric', minute: '2-digit' })} – ${trWhen(t.t1, { hour: 'numeric', minute: '2-digit' })}</small></span></div>`
+    + `<div class="wpRd trRd"><div class="wst"><span>Distance</span><b>${wpNm(t.nm)}</b></div><div class="wst"><span>Time</span><b>${trDur(t.t1 - t.t0)}</b></div><div class="wst"><span>Average</span><b>${t.kn.toFixed(1)}<small>kn</small></b></div><div class="wst"><span>Top</span><b>${S2.top.toFixed(1)}<small>kn</small></b></div></div>`
+    + (t.pts.length > 2 ? trGraph(t) : '')
+    + `<div class="rtAct"><button type="button" class="pill trB" data-a="tgpx">${WPI.share}Share GPX</button><button type="button" class="rtGo trB" data-a="tshow">${WPI.pin}Show on map</button>`
+    + `<span class="wpG"><button type="button" class="pill rtIb" data-a="tmore" aria-label="More: rename, delete" aria-expanded="false">${RT_DOTS}</button><span class="wpMenu up" hidden><button type="button" data-a="tren">Rename</button><button type="button" class="rtRm" data-a="tdel">Delete track</button></span></span></div>`;
+}
+function trFit(t) { let x0 = 180, x1 = -180, y0 = 90, y1 = -90; for (const q of t.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  if (map) { if (watch != null) trkAway(); map.fitBounds([[x0, y0], [x1, y1]], { padding: 50, maxZoom: 15, duration: 600 }); } }
+const trGpx = L => `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Nornir Sea" xmlns="http://www.topografix.com/GPX/1/1">\n` + L.map(t => `<trk><name>${esc(t.name)}</name><trkseg>\n`
+  + t.pts.map(q => `<trkpt lat="${q[1]}" lon="${q[0]}"><time>${new Date(q[2]).toISOString()}</time></trkpt>`).join('\n') + '\n</trkseg></trk>').join('\n') + '\n</gpx>\n';
+$('trView').addEventListener('input', e => { if (e.target.closest('.trIn')) { TRV.q = e.target.value; trFilter(); } });
+$('trView').addEventListener('change', async e => { const inp = e.target.closest('.trName'), t = TRV.id && ($('svTracks')._L || []).find(x => x.id === TRV.id); if (!inp || !t) return;
+  const v = inp.value.trim().slice(0, 60); if (v && v !== t.name) { t.name = v; if (t.id === TRK.id) TRK.name = v; try { await svPut({ id: t.id, name: t.name, pts: t.pts, t0: t.t0, t1: t.t1, nm: t.nm, kn: t.kn }); } catch (er) {} svList(); } else inp.value = t.name; });
+$('trView').addEventListener('click', async e => {
+  const box = $('trView'), row = e.target.closest('.trRow'), bt = e.target.closest('[data-a]'), menu = box.querySelector('.wpMenu');
+  if (menu && !e.target.closest('.wpG')) menu.hidden = true;
+  const L = $('svTracks')._L || [];
+  if (row) { const t = L.find(x => x.id === row.dataset.tid); if (!t) return; TRV.id = t.id; SHOWN = t; trList(); plTop(); if (!PHONE.matches) trFit(t); draw(); return; }
+  if (!bt) return; const a = bt.dataset.a, t = TRV.id && L.find(x => x.id === TRV.id);
+  if (a === 'tmore') { svMenuToggle(box, bt); return; }
+  if (a === 'tstop') { askStop(); return; }
+  if (a === 'texp') { menu.hidden = true; if (!L.length) return toast('No tracks to export yet.'); wpFile('Nornir tracks.gpx', trGpx(L)); return; }
+  if (!t) return;
+  if (a === 'tback') { TRV.id = null; if (SHOWN && SHOWN.id === t.id) SHOWN = null; trList(); draw(); }
+  else if (a === 'tshow') { SHOWN = t; if (PHONE.matches) sheet(false); trFit(t); draw(); }
+  else if (a === 'tgpx') wpShareGpx(t.name, trGpx([t]));
+  else if (a === 'tren') { menu.hidden = true; const inp = box.querySelector('.trName'); inp.focus(); inp.select(); }
+  else if (a === 'tdel') { if (!bt.classList.contains('warn')) { bt.classList.add('warn'); bt.textContent = 'Tap again to delete'; return; }
+    if (t.id === TRK.id) TRK.skip = true; try { await svDel(t.id); } catch (er) {} TRV.id = null; if (SHOWN && SHOWN.id === t.id) SHOWN = null; draw(); svList(); }
+});
+setInterval(() => { if (!$('svpTracks').hidden && document.body.classList.contains('labs')) trLive(); }, 5000);
+// Charts: Saved for offline (what Save for offline keeps) and chart areas
+const CHA = { busy: false, done: 0, total: 0 }, CHSAVE = 'wf-chart-saved';
+async function chList() {
+  const box = $('chView'); if (!box) return; let st = OFF.st;
+  try { if (!st && !OFF.busy) st = OFF.st = await offStatus(); } catch (e) {}
+  const items = st ? st.items : [], gs = new Map(); for (const it of items) { const g = gs.get(it.g) || { n: 0, miss: 0, mb: 0 }; g.n++; g.mb += it.bytes / 1e6; if (st.missing.includes(it)) g.miss++; gs.set(it.g, g); }
+  const miss = st ? st.missing.length : 0, totMb = items.reduce((a, x) => a + x.bytes, 0) / 1e6;
+  let h = '<p class="svSub">Saved for offline</p>';
+  if (!items.length) h += '<p class="note" style="margin-top:0">Nothing to save yet: wind models and tides you have will show here.</p>';
+  else h += `<div class="plKinds chBox"><div class="chHead">${miss ? '<svg class="chSt" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>' : '<svg class="chSt ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>'}`
+    + `<span class="wN"><b>${OFF.busy ? `Saving… ${Math.round(OFF.done / Math.max(1, OFF.total) * 100)}%` : miss ? 'Not all saved' : 'Offline ready'}</b><small>${miss ? `${miss} file${miss === 1 ? '' : 's'} to save, about ${Math.max(1, Math.round(st.mb))} MB` : `Works with no signal · about ${Math.round(totMb)} MB on this device`}</small></span>`
+    + `<button type="button" class="pill${miss ? ' on' : ''}" data-a="osave"${OFF.busy ? ' disabled' : ''}>${miss ? 'Save' : 'Update'}</button></div>`
+    + [...gs].map(([k, g]) => `<div class="chRow"><span class="wN"><b>${esc(k)}</b><small>${g.n} file${g.n === 1 ? '' : 's'} · about ${Math.max(1, Math.round(g.mb))} MB</small></span><span class="${g.miss ? 'chTo' : 'chOk'}">${!g.miss ? 'Saved' : g.miss === g.n ? 'Not saved' : `${g.miss} to save`}</span></div>`).join('') + '</div>';
+  const A = (store('chAreas') || []).filter(x => x && x.bbox), cur = CHARTS && CHARTS.v, can = typeof featOk !== 'function' || featOk('chartsave');
+  h += '<p class="svSub" style="margin-top:14px">Chart areas</p><div class="plKinds chBox">'
+    + `<div class="chRow"><svg class="chMap" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span class="wN"><b>New Zealand charts</b><small>${CHA.busy ? `Saving the area… ${Math.round(CHA.done / Math.max(1, CHA.total) * 100)}%` : can ? 'LINZ · Save area keeps the charts on screen on this device' : 'Saving areas for offline comes with a region pack'}</small></span>`
+    + (can ? `<button type="button" class="pill" data-a="csave"${CHA.busy ? ' disabled' : ''}>Save area</button>` : '') + '</div>'
+    + A.map((x, i) => `<div class="chRow chA"><span class="wN"><b>${esc(x.name)}</b><small>${trWhen(x.t, { day: 'numeric', month: 'short' })} · about ${Math.max(1, Math.round(x.mb))} MB${cur && x.v !== cur ? ' · <span class="chTo">new charts out: save again</span>' : ''}</small></span><button type="button" class="pill" data-a="cshow" data-i="${i}">Show</button><button type="button" class="pill rtIb" data-a="cdel" data-i="${i}" aria-label="Remove this saved area"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')
+    + `<div class="chRow"><svg class="chMap off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span class="wN"><b class="chSoon">Australian charts</b><small>Coming</small></span></div></div>`;
+  box.innerHTML = h;
+}
+async function chSave() {                                    // the chart bundles under the map now, at every chart zoom, kept until removed
+  if (CHA.busy || !map) return;
+  if (!CHARTS) { try { const c = await (await fetch(CHART_IDX)).json(); c.has = {}; for (const z in c.bundles) c.has[z] = new Set(c.bundles[z]); CHARTS = c; } catch (e) { return toast('The charts can\'t be reached right now.'); } }
+  const b = map.getBounds(), W = b.getWest(), E = b.getEast(), N = b.getNorth(), S3 = b.getSouth(), urls = [];
+  const tx = (lo, z) => Math.floor((lo + 180) / 360 * 2 ** z), ty = (la, z) => Math.floor((1 - Math.log(Math.tan(la * deg) + 1 / Math.cos(la * deg)) / Math.PI) / 2 * 2 ** z);
+  for (let z = CHARTS.minzoom; z <= CHARTS.maxzoom; z++) { const g = Math.max(0, z - CHARTS.group), s = z - g, keys = new Set();
+    for (let x = tx(W, z); x <= tx(E, z); x++) for (let y = ty(N, z); y <= ty(S3, z); y++) keys.add(`${x >> s}-${y >> s}`);
+    for (const k of keys) if (CHARTS.has[z]?.has(k)) urls.push(new URL(`z${z}/${k}.bin?v=${CHARTS.v}`, CHART_IDX).href); }
+  if (!urls.length) return toast('No NZ charts on screen. Move the map over New Zealand waters first.');
+  if (urls.length > 400) return toast('That area is too big to save in one go. Zoom in a little and try again.');
+  CHA.busy = true; CHA.done = 0; CHA.total = urls.length; chList();
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  const c = await caches.open(CHSAVE); let bytes = 0, failed = 0;
+  for (const u of urls) { try { let r = await c.match(u); if (!r) { r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); await c.put(u, r.clone()); } bytes += +(r.headers.get('content-length') || 0) || (await r.clone().arrayBuffer()).byteLength; }
+    catch (e) { failed++; if (!navigator.onLine) break; } CHA.done++; if (CHA.done % 5 === 0) chList(); }
+  CHA.busy = false;
+  const ctr = map.getCenter(), A = store('chAreas') || [];
+  if (CHA.done - failed > 0) { A.unshift({ name: 'Around ' + plDM([ctr.lng, ctr.lat]), bbox: [W, S3, E, N], urls, v: CHARTS.v, mb: bytes / 1e6, t: Date.now() }); store('chAreas', A.slice(0, 30)); }
+  chList(); toast(failed ? 'Not all of the area saved. Tap Save area again when you have signal.' : 'Saved: the charts on screen now work with no signal.');
+}
+$('chView').addEventListener('click', async e => {
+  const bt = e.target.closest('[data-a]'); if (!bt) return; const a = bt.dataset.a, i = +bt.dataset.i, A = store('chAreas') || [];
+  if (a === 'osave') { await offSave(); chList(); }
+  else if (a === 'csave') chSave();
+  else if (a === 'cshow' && A[i] && map) { if (PHONE.matches) sheet(false); if (watch != null) trkAway(); map.fitBounds([[A[i].bbox[0], A[i].bbox[1]], [A[i].bbox[2], A[i].bbox[3]]], { padding: 20 }); }
+  else if (a === 'cdel' && A[i]) { const keep = new Set(A.filter((x, k) => k !== i).flatMap(x => x.urls || [])); try { const c = await caches.open(CHSAVE); for (const u of A[i].urls || []) if (!keep.has(u)) await c.delete(u); } catch (er) {}
+    A.splice(i, 1); store('chAreas', A); chList(); }
+});
 $('gpsBtn').onclick = () => watch == null ? (gpsStart(), trkBack()) : askStop();
 // tracking keeps the boat in the middle of the screen itself (beside the panel column on wide screens), not shifted up by the cards or left by the buttons
 function followBoat(ms) { if (!S.gps || !map) return; const p = map.getPadding();
@@ -7940,6 +8112,7 @@ function offUI() {
   const st = OFF.st, has = !!(st && st.items.length), ready = has && !st.missing.length;
   const t = OFF.busy ? `Saving for offline… ${Math.round(OFF.done / Math.max(1, OFF.total) * 100)}%` : ready ? 'Offline ready ✓' : 'Save for offline';
   for (const id of ['dOff', 'tlOff']) { const b = $(id); if (!b) continue; b.hidden = !has; b.querySelector('.offT').textContent = t; }
+  try { if (document.body.classList.contains('labs') && !$('svpCharts').hidden) chList(); } catch (e) {}   // (1.175.0) Saved › Charts shows the same
 }
 function offBar() { $('offBar').firstElementChild.style.width = (OFF.total ? OFF.done / OFF.total * 100 : 0) + '%'; }
 async function offOpen(auto) {

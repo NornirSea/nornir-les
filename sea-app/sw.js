@@ -2,7 +2,7 @@
 // Keeps the app, its packs, the last live forecast and the map tiles you have looked at, so the app still works
 // when the signal drops. Esri satellite imagery is never stored (its terms don't allow offline copies).
 // Mapbox maps (getnornir.com) are kept on this device only, for at most 30 days, as Mapbox's terms allow.
-const VERSION = '1.174.0';                    // keep in step with APP_VERSION in index.html
+const VERSION = '1.175.0';                    // keep in step with APP_VERSION in index.html
 const APP = 'wf-app-' + VERSION;            // the app itself: replaced with each version
 const DATA = 'wf-data';                     // packs and forecasts: kept across versions (pack URLs carry ?v=)
 const MAP = 'wf-map';                       // basemap, sea marks and terrain tiles you have viewed
@@ -11,6 +11,7 @@ const WIND = 'wf-wind';                     // worldwide wind forecast tiles you
 const WIND_MAX = 600;
 const CHART = 'wf-chart';                   // NZ chart bundles you have viewed
 const CHART_MAX = 400;
+const CHART_SAVED = 'wf-chart-saved';         // (1.175.0) chart areas saved under Saved › Charts: kept until removed there
 const TIDES = 'wf-tides';                   // (1.154.0) tide tiles (Australia-wide and worldwide) for every area you have looked at
 const TIDES_MAX = 900;
 
@@ -104,7 +105,7 @@ self.addEventListener('fetch', e => {
     else e.respondWith(cacheFirst(req, MAP, MAP_MAX));
     return;
   }
-  if (/\/charts\/z\d+\/\d+-\d+\.bin$/.test(u.pathname)) { e.respondWith(cacheFirst(req, CHART, CHART_MAX)); return; }   // chart bundles you have looked at (?v= changes with new data)
+  if (/\/charts\/z\d+\/\d+-\d+\.bin$/.test(u.pathname)) { e.respondWith(caches.open(CHART_SAVED).then(c => c.match(req)).then(h => h || cacheFirst(req, CHART, CHART_MAX))); return; }   // chart bundles you have looked at (?v= changes with new data)
   if (u.origin === self.location.origin) {
     // Windfield model files (one per wind direction), versioned by publish time: kept once downloaded
     if (/\/windfield\/orders\/[^/]+\/\d+\.json$/.test(u.pathname) && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, DATA)); return; }

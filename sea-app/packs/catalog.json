@@ -49,6 +49,7 @@
    "level": "venue",
    "name": "Places (public moorings, anchorages, barways, marinas, jetties and ramps, bunkering, yacht and sailing clubs) and their notes"
   },
+  "chartsave": {"level":"venue","name":"Save NZ chart areas for offline"},
   "chartmarks": {
    "level": "venue",
    "name": "NZ chart marks (lights, buoys, beacons, anchorages, restricted areas, tracks, cables)"
