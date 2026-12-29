@@ -200,7 +200,7 @@ body.measuring #colM .card.fc{display:flex;flex-direction:column;justify-content
 .mBarL{display:flex;gap:3px;font:500 11px var(--num);color:var(--mute);font-variant-numeric:tabular-nums;min-height:14px;min-width:0}.mBarL span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip}.mBarL span b{color:var(--sig);font-weight:700;margin-right:3px}
 .mBrgR{font:500 12.5px var(--num);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mBrgR b{font:700 15px var(--num);color:var(--ink);margin:0 3px}.mBrgR b small{font-size:11px;color:var(--mute)}
 .mFoot{display:flex;align-items:flex-end;gap:6px;min-width:0}.mFoot .pill{height:34px;padding:0 14px;font-size:13px;border-radius:11px;color:var(--ink)}.mFoot .apGo{color:var(--sig);border-color:rgba(255,106,26,.6);background:rgba(255,106,26,.14)}
-.mFoot .pill:disabled{opacity:.35;cursor:default}
+.mFoot .pill:disabled{opacity:.35;cursor:default}.mFoot .pill[hidden]{display:none}
 .mSpdW{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:6px}.mSpdL{grid-column:1/3;font:500 11.5px var(--txt);color:var(--mute);margin:0 0 3px 2px}
 .mSpd{display:flex;align-items:center;height:34px;border:1px solid rgba(255,255,255,.14);border-radius:999px;font:700 13px var(--num);font-variant-numeric:tabular-nums}
 .mSpd button{width:32px;height:32px;border:0;background:none;color:var(--ink);font:700 16px/1 var(--num);cursor:pointer;padding:0}
@@ -1525,7 +1525,7 @@ body.labs .plPop .maplibregl-popup-content{padding:12px 12px 10px;width:min(318p
         <div class="mMain" aria-live="polite"><div class="mHero"><div class="mBig" id="mTot">–</div><div class="mSide"><span><b id="mTime">–</b> <span id="mAt"></span></span><span><span id="mTimeA"></span><span id="mTotK"></span></span></div></div>
           <div class="mBar" id="mBar" aria-hidden="true"></div><div class="mBarL" id="mBarL"></div>
           <div class="mBrgR"><span>Last leg</span> <b id="mBrg">–</b> <span id="mBrgP"></span></div></div>
-        <div class="mFoot"><div class="mSpdW"><span class="mSpdL" id="mSpdL">Select boat speed</span><span class="mSpd" role="group" aria-labelledby="mSpdL"><button type="button" id="spdDn" aria-label="Slower">−</button><span id="spdV">6.0<small>kn</small></span><button type="button" id="spdUp" aria-label="Faster">+</button></span><button type="button" class="mSog" id="spdSog" hidden>SOG</button></div><span class="apSp"></span><button type="button" class="pill" id="measClr">Clear</button><button type="button" class="pill apGo" id="measDone">Done</button></div>
+        <div class="mFoot"><div class="mSpdW"><span class="mSpdL" id="mSpdL">Select boat speed</span><span class="mSpd" role="group" aria-labelledby="mSpdL"><button type="button" id="spdDn" aria-label="Slower">−</button><span id="spdV">6.0<small>kn</small></span><button type="button" id="spdUp" aria-label="Faster">+</button></span><button type="button" class="mSog" id="spdSog" hidden>SOG</button></div><span class="apSp"></span><button type="button" class="pill rtL" id="measRt" hidden>Save as route</button><button type="button" class="pill" id="measClr">Clear</button><button type="button" class="pill apGo" id="measDone">Done</button></div>
       </div>   <!-- (1.107.1) the distance readout takes the place of the hour cards while measuring -->
       <!-- (1.148.0) the anchor alarm, in the tool panel -->
       <div class="ancP" id="anc" hidden>
@@ -1693,7 +1693,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.172.1', APP_DATE = '29 Dec 2026';
+const APP_VERSION = '1.173.0', APP_DATE = '29 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4457,6 +4457,7 @@ function measText() {
   $('mBarL').innerHTML = L.map(x => { const f = x.nm / tot, full = f > .22 ? `${measF(x.nm, 2)}${f > .32 ? ' nm' : ''}` : f > .09 ? measF(x.nm, 1) : '';
     return `<span style="flex:${Math.max(x.nm, tot * .01).toFixed(4)}"${x.nx ? ' class="nx"' : ''}>${f > .045 ? `<b>${x.k}</b>` : ''}${full}</span>`; }).join('');
   $('measUndo').disabled = !MEAS.hist.length; $('measClr').disabled = !n;
+  $('measRt').hidden = !!MEAS.route || n < 2;   // (1.173.0) keep a measurement as a route
 }
 function measDraw() {
   if (!MEAS.on || !MEAS.pts.length || !map) return;
@@ -4508,6 +4509,8 @@ $('measBtn').onclick = e => { e.stopPropagation(); measSet(!MEAS.on); if (MEAS.o
 $('measUndo').onclick = () => { const h = MEAS.hist.pop(); if (h) { MEAS.pts = h.pts; MEAS.open = h.open; } measText(); draw(); };
 $('measClr').onclick = () => { if (MEAS.route) { measSet(false); return; } measKeep(); MEAS.pts = []; MEAS.open = true; measText(); draw(); };   // (1.144.0) drawing a route: Cancel
 $('measDone').onclick = () => { if (MEAS.route && !rtSaveDrawn()) return; measSet(false); };
+// (1.173.0) Save as route: the measured line becomes a new route (its points as turning points), opened under Saved
+$('measRt').onclick = () => { if (MEAS.route || MEAS.pts.length < 2) return; MEAS.route = { id: null }; if (rtSaveDrawn()) { logUse('route', 'from-measure'); measSet(false); } else MEAS.route = null; };
 $('measX').onclick = () => measSet(false);      // (1.157.0) close (a route being drawn isn't saved)
 const measKn = v => { MEAS.kn = Math.max(.5, Math.min(40, Math.round(v * 10) / 10)); store('measKn', MEAS.kn); measSpd(); measText(); draw(); };
 $('spdDn').onclick = () => measKn(Math.ceil(MEAS.kn * 2 - 1e-9) / 2 - .5);
