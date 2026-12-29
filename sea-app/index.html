@@ -1730,7 +1730,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.177.0', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.177.1', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -7830,7 +7830,7 @@ let PLSEL = null, PLGEO = null, PLBUOY = -1; const PLC = {};
 // the same change in the last 12 hours, its arrival times are fitted with a flat plane over the map (time = a + b.east + c.north);
 // if that fits well, the change line is drawn where it is now, where it was each hour, and dotted where it should be in 1 and 2 h.
 // Region pack feature when released (user, 30 Dec 2026).
-var STN = { feedAt: 0, data: [], at: 0, busy: false, err: '', fit: null, pop: null };
+var STN = { feedAt: 0, rel: {}, data: [], at: 0, busy: false, err: '', fit: null, pop: null };
 function stnOn() { return typeof STN === 'object' && !!STN && document.body.classList.contains('labs') && $('lStn').checked; }   // (var/function: draw() can run before this part of the script)
 async function stnLoad(force) {
   if (!stnOn() || STN.busy || (!force && Date.now() - STN.at < 9.5 * 60e3)) return;
@@ -7840,13 +7840,18 @@ async function stnLoad(force) {
     if (!r.ok) throw new Error(j.error || 'stations ' + r.status);
     const all = j.stations || []; STN.feedAt = j.at;
     STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length).map(s => ({ ...s, ch: stnChanges(s.obs) }));
+    stnLearn();
     STN.at = Date.now(); if (!STN.data.length) STN.err = 'No readings came back from the Bureau.';
   } catch (e) { STN.err = e.message; }
   STN.busy = false; stnUI(); draw();
 }
 const cdiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 function cmean(arr) { let x = 0, y = 0; for (const d of arr) { x += Math.sin(d * deg); y += Math.cos(d * deg); } return arr.length ? (Math.atan2(x, y) / deg + 360) % 360 : null; }
-// every lasting swing in a station's readings: [{t (ms), from, to}], oldest first
+// every lasting swing in a station's readings: [{t (ms), from, to, dT, dP, conf}], oldest first. (1.177.1) Each swing is checked
+// against the station's temperature and pressure: a real change usually brings a temperature drop and/or a pressure rise within
+// the hour; a valley's own swing (drainage, a sea breeze, a gust) usually doesn't. conf: true (confirmed), false (neither moved),
+// null (the station doesn't report them). Only confirmed or unknown swings are used for the change line.
+const omean = (obs, k, t0, t1) => { const v = obs.filter(o => o[0] >= t0 && o[0] <= t1 && o[k] != null).map(o => o[k]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 function stnChanges(obs) {
   const ok = obs.filter(o => o[1] != null && o[2] >= 4), out = [];
   for (let i = 0; i < ok.length; i++) {
@@ -7856,7 +7861,10 @@ function stnChanges(obs) {
     if (cdiff(a, b) < 60) continue;
     const last = out[out.length - 1];
     if (last && t - last.t < 90 * 60e3) continue;            // the same swing seen from the next readings
-    out.push({ t, from: b, to: a });
+    const T0 = omean(obs, 4, t - 60 * 60e3, t - 1), T1 = omean(obs, 4, t + 20 * 60e3, t + 80 * 60e3);
+    const P0 = omean(obs, 5, t - 60 * 60e3, t - 1), P1 = omean(obs, 5, t + 30 * 60e3, t + 90 * 60e3);
+    const dT = T0 != null && T1 != null ? T1 - T0 : null, dP = P0 != null && P1 != null ? P1 - P0 : null;
+    out.push({ t, from: b, to: a, dT, dP, conf: dT == null && dP == null ? null : (dT != null && dT <= -1.5) || (dP != null && dP >= 1) });
   }
   return out;
 }
@@ -7864,26 +7872,54 @@ const stnT = () => Math.min(S.t || Date.now(), Date.now());
 function stnAt(s, T) { let best = null; for (const o of s.obs) { if (o[0] > T) break; best = o; } return best && T - best[0] <= 75 * 60e3 ? best : null; }
 // local km from a middle point (good enough across Tasmania)
 const STN0 = [146.6, -42.0], kmXY = (lon, lat) => [(lon - STN0[0]) * 111.32 * Math.cos(STN0[1] * deg), (lat - STN0[1]) * 110.57], xyLL = (x, y) => [STN0[0] + x / (111.32 * Math.cos(STN0[1] * deg)), STN0[1] + y / 110.57];
-function stnFit(T) {
-  const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6); if (c) pts.push({ s, c, xy: kmXY(s.lon, s.lat) }); }
+// (1.177.1) how much each station is trusted: exposed stations (islands, capes, points, heads, lighthouses) start at 1, the rest
+// (valleys, inland, harbours) at 0.6; then it is learned from the last 72 hours: a station whose change times usually sit well off
+// the fitted lines counts for less (STN.rel, worked out in stnLearn after each load)
+const STN_EXP = /island|cape|point|head|lighthouse|maatsuyker|grim|sorell|hogan|swan|low rocky|tasman|bruny|flinders|king is|hunter|deal|wickham|currie/i;
+const stnW = s => (STN_EXP.test(s.name) ? 1 : .6) * (STN.rel?.[s.wmo] ?? 1);
+// weighted least squares, t (min) = a + b x + c y; then (1.177.1) the station that misses by the most is left out and the fit
+// tried again, while the fit is poor and more than 3 stations remain
+function stnSolve(same) {
+  const t0 = Math.min(...same.map(p => p.c.t)); let W0 = 0, Sx = 0, Sy = 0, St = 0, Sxx = 0, Syy = 0, Sxy = 0, Sxt = 0, Syt = 0;
+  for (const p of same) { const w = p.w, [x, y] = p.xy, t = (p.c.t - t0) / 60e3; W0 += w; Sx += w * x; Sy += w * y; St += w * t; Sxx += w * x * x; Syy += w * y * y; Sxy += w * x * y; Sxt += w * x * t; Syt += w * y * t; }
+  const M = [[W0, Sx, Sy], [Sx, Sxx, Sxy], [Sy, Sxy, Syy]], v = [St, Sxt, Syt];
+  const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D0 = det(M); if (Math.abs(D0) < 1e-6) return null;
+  const [a, b, c] = [0, 1, 2].map(k => det(M.map((r, i) => r.map((x, j) => j === k ? v[i] : x))) / D0), g = Math.hypot(b, c);
+  if (!(g > 0)) return null;
+  for (const p of same) p.res = (p.c.t - t0) / 60e3 - (a + b * p.xy[0] + c * p.xy[1]);
+  const rms = Math.sqrt(same.reduce((q, p) => q + p.w * p.res ** 2, 0) / W0);
+  return { a, b, c, t0, rms, g, kmh: 60 / g };
+}
+function stnFit(T, learning) {
+  const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6 && c.conf !== false); if (c) pts.push({ s, c, xy: kmXY(s.lon, s.lat), w: learning ? (STN_EXP.test(s.name) ? 1 : .6) : stnW(s) }); }
   if (pts.length < 3) return null;
   // the newest change and the stations that swung to much the same wind within 5 hours before it (an older, different swing,
   // eg the evening before, is left out)
-  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), same = pts.filter(p => cdiff(p.c.to, seed.c.to) <= 60 && seed.c.t - p.c.t <= 5 * 3.6e6), to = cmean(same.map(p => p.c.to));
+  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a); let same = pts.filter(p => cdiff(p.c.to, seed.c.to) <= 60 && seed.c.t - p.c.t <= 5 * 3.6e6);
   if (same.length < 3) return null;
-  // least squares: t (min) = a + b x + c y
-  const t0 = Math.min(...same.map(p => p.c.t)), n = same.length; let Sx = 0, Sy = 0, St = 0, Sxx = 0, Syy = 0, Sxy = 0, Sxt = 0, Syt = 0;
-  for (const p of same) { const [x, y] = p.xy, t = (p.c.t - t0) / 60e3; Sx += x; Sy += y; St += t; Sxx += x * x; Syy += y * y; Sxy += x * y; Sxt += x * t; Syt += y * t; }
-  const M = [[n, Sx, Sy], [Sx, Sxx, Sxy], [Sy, Sxy, Syy]], v = [St, Sxt, Syt];
-  const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-  const D0 = det(M); if (Math.abs(D0) < 1e-6) return null;
-  const sol = [0, 1, 2].map(k => det(M.map((r, i) => r.map((x, j) => j === k ? v[i] : x))) / D0), [a, b, c] = sol, g = Math.hypot(b, c);
-  if (!(g > 0)) return null;
-  const rms = Math.sqrt(same.reduce((q, p) => q + ((p.c.t - t0) / 60e3 - (a + b * p.xy[0] + c * p.xy[1])) ** 2, 0) / n);
-  const kmh = 60 / g, toward = (Math.atan2(b, c) / deg + 360) % 360;     // it moves the way time grows
+  const dropped = [];
+  if (!learning) { for (const p of same) if (p.w < .15) dropped.push({ wmo: p.s.wmo, name: p.s.name, miss: null }); same = same.filter(p => p.w >= .15);   // usually out of step: not counted
+    if (same.length < 3) return null; }
+  let F = stnSolve(same);
+  const bad = F => !F || F.rms > 30 || F.kmh < 8 || F.kmh > 150;
+  while (bad(F) && same.length > 3 && F) {
+    const worst = same.reduce((a, p) => Math.abs(p.res) * p.w > Math.abs(a.res) * a.w ? p : a);
+    dropped.push({ wmo: worst.s.wmo, name: worst.s.name, miss: Math.round(worst.res) }); same = same.filter(p => p !== worst); F = stnSolve(same);
+  }
+  if (!F) return null;
+  const to = cmean(same.map(p => p.c.to)), toward = (Math.atan2(F.b, F.c) / deg + 360) % 360;     // it moves the way time grows
   const spread = Math.max(...same.map(p => p.xy[0])) - Math.min(...same.map(p => p.xy[0])) + Math.max(...same.map(p => p.xy[1])) - Math.min(...same.map(p => p.xy[1]));
-  const good = rms <= 30 && kmh >= 8 && kmh <= 150 && spread >= 60;
-  return { a, b, c, t0, rms, kmh, from: (toward + 180) % 360, to, n, good, stations: same.map(p => p.s.wmo) };
+  const good = !bad(F) && spread >= 60;
+  return { ...F, from: (toward + 180) % 360, to, n: same.length, good, stations: same.map(p => p.s.wmo), res: Object.fromEntries(same.map(p => [p.s.wmo, p.res])), dropped };
+}
+// (1.177.1) learn each station's trust from the last 72 hours: fit the change line every hour (exposure weights only) and see how
+// far each station's change time sat from it; a typical miss of 20 min halves its weight. Fewer than 2 samples: no change.
+function stnLearn() {
+  const miss = {}, now = Date.now();
+  for (let T = now - 70 * 3.6e6; T <= now; T += 3.6e6) { const f = stnFit(T, true); if (!f?.good) continue;
+    for (const [w, r] of Object.entries(f.res)) (miss[w] = miss[w] || []).push(Math.abs(r)); for (const d of f.dropped) (miss[d.wmo] = miss[d.wmo] || []).push(Math.abs(d.miss)); }
+  STN.rel = {}; for (const [w, m] of Object.entries(miss)) { if (m.length < 2) continue; m.sort((a, b) => a - b); const med = m[m.length >> 1]; STN.rel[w] = 1 / (1 + (med / 20) ** 2); }
 }
 const stnTimeAt = (f, lon, lat) => { const [x, y] = kmXY(lon, lat); return f.t0 + (f.a + f.b * x + f.c * y) * 60e3; };
 // the change line for time t: where a + b x + c y = minutes since t0, across the box around Tasmania
@@ -7911,8 +7947,9 @@ function stnDraw() {
   const r = z < 6 ? 9 : z < 8 ? 12 : 15;
   for (const s of STN.data) {
     if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
-    const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ch = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 3 * 3.6e6);
-    if (ch) { fx.beginPath(); fx.arc(p.x, p.y, r + 5, 0, 2 * Math.PI); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.stroke(); }
+    const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ch = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 3 * 3.6e6 && c.conf !== false);
+    if (ch) { fx.beginPath(); fx.arc(p.x, p.y, r + 5, 0, 2 * Math.PI); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.setLineDash(ch.conf ? [] : [4, 4]);   // dashed: no temperature or pressure to confirm it
+      fx.globalAlpha = f?.dropped?.some(d => d.wmo === s.wmo) ? .45 : 1; fx.stroke(); fx.setLineDash([]); fx.globalAlpha = 1; }
     fx.beginPath(); fx.arc(p.x, p.y, r, 0, 2 * Math.PI); fx.fillStyle = o ? 'rgba(11,15,19,.82)' : 'rgba(11,15,19,.4)'; fx.fill();
     fx.strokeStyle = 'rgba(255,255,255,.5)'; fx.lineWidth = 1; fx.stroke();
     if (o && o[1] != null && o[2] > 0) {             // arrow going the way the wind blows, coloured by its speed
@@ -7932,11 +7969,15 @@ function stnUI() {
   let t = `${STN.data.length} stations · Bureau file ${STN.feedAt ? fmtH(STN.feedAt) : '–'}`;
   if (f?.good) {
     t += `. A change to ${pt(f.to)} is moving from the ${pt(f.from)} at about ${Math.round(f.kmh / 1.852)} kn (${Math.round(f.kmh)} km/h), seen at ${f.n} stations.`;
+    if (f.dropped.length) t += ` Left out (out of step with the rest, probably sheltered): ${f.dropped.map(d => d.name).join(', ')}.`;
     const me = S.gps && typeof wpNow === 'function' && wpNow();
     if (me) { const eta = stnTimeAt(f, me[0], me[1]); t += eta > Date.now() ? ` Due at the boat about ${fmtH(eta)}.` : ' It has passed the boat.'; }
   } else if (f) t += `. ${f.n} stations swung to ${pt(f.to)}, but not in a clear line yet.`;
   el.textContent = t;
 }
+function stnWhy(c) {      // (1.177.1) what backs up a swing
+  const bits = []; if (c.dT != null) bits.push(`temperature ${c.dT > 0 ? '+' : ''}${c.dT.toFixed(1)}°C`); if (c.dP != null) bits.push(`pressure ${c.dP > 0 ? '+' : ''}${c.dP.toFixed(1)} hPa`);
+  return c.conf === true ? ` (confirmed: ${bits.join(', ')})` : c.conf === false ? ` (not counted: ${bits.join(', ')}, no front-like jump)` : ' (no temperature or pressure here to check it)'; }
 function stnTap(e) {
   if (!stnOn() || !STN.data.length) return false;
   let hit = null, bd = 22; for (const s of STN.data) { const p = map.project([s.lon, s.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; hit = s; } }
@@ -7945,7 +7986,9 @@ function stnTap(e) {
   const cur = stnAt(hit, T), ch = [...hit.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6);
   const fmt = o => o[2] === 0 ? 'calm' : `${o[1] != null ? pt(o[1]) : '–'} ${Math.round(o[2])}${o[3] != null ? ` g${Math.round(o[3])}` : ''} kn`;
   const html = `<div class="pt">${esc(hit.name)}</div><div class="ps">${cur ? `${fmtH(cur[0])}: ${fmt(cur)}` : 'No reading near this time'}</div>`
-    + (ch ? `<div class="pa">Change at ${fmtH(ch.t)}: ${pt(ch.from)} → ${pt(ch.to)}</div>` : '')
+    + (ch ? `<div class="pa">Change at ${fmtH(ch.t)}: ${pt(ch.from)} → ${pt(ch.to)}${stnWhy(ch)}</div>` : '')
+    + (STN.fit?.dropped?.find(d => d.wmo === hit.wmo) ? `<div class="ps">Left out of the change line: ${STN.fit.dropped.find(d => d.wmo === hit.wmo).miss == null ? 'its changes are usually well out of step with the other stations' : Math.abs(STN.fit.dropped.find(d => d.wmo === hit.wmo).miss) + ' min out of step with the other stations'}.</div>` : '')
+    + `<div class="ps">${STN_EXP.test(hit.name) ? 'Exposed station' : 'Sheltered or inland station'} · trusted ${Math.round(stnW(hit) * 100)}%</div>`
     + `<table class="stnT">${rows.map(o => `<tr><td>${fmtH(o[0])}</td><td>${fmt(o)}</td></tr>`).join('')}</table><div class="ps">Bureau of Meteorology · staff test</div>`;
   if (STN.pop) STN.pop.remove();
   STN.pop = new maplibregl.Popup({ className: 'wpop plPop', maxWidth: '240px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);

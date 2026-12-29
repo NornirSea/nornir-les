@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """(30 Dec 2026, Nornir Sea Labs, staff test) Tasmanian weather station readings for the stations layer.
 Takes the Bureau's anonymous-FTP file IDT60910.tgz (every Tasmanian station, last 72 hours) and writes a compact JSON:
-{at, stations: [{wmo, name, lat, lon, obs: [[utc ms, from deg or null, kn, gust kn or null], ... oldest first]}]}.
+{at, stations: [{wmo, name, lat, lon, obs: [[utc ms, from deg or null, kn, gust kn or null, air temp C or null, MSL pressure hPa or null], ... oldest first]}]}.
 usage: stations_relay.py OUT.json [--file IDT60910.tgz]   (prints counts only: the readings themselves are never logged)"""
 import calendar, ftplib, io, json, sys, tarfile, time
 PTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
@@ -28,7 +28,8 @@ def build(tgz):
             tm = utc(o.get('aifstime_utc'))
             if tm is None: continue
             d = str(o.get('wind_dir') or '').upper(); kn = num(o.get('wind_spd_kt'))
-            obs.append([tm, None if d == 'CALM' or d not in PTS else PTS.index(d) * 22.5, 0 if d == 'CALM' else kn, num(o.get('gust_kt'))])
+            obs.append([tm, None if d == 'CALM' or d not in PTS else PTS.index(d) * 22.5, 0 if d == 'CALM' else kn, num(o.get('gust_kt')),
+                        num(o.get('air_temp')), num(o.get('press_msl'))])   # (1.177.1) temperature and pressure, to confirm a change
         obs.sort(key=lambda x: x[0])
         if obs: out.append({'wmo': n.split('.')[-2], 'name': data[0].get('name'), 'lat': lat, 'lon': lon, 'obs': obs})
     return out
