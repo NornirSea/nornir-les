@@ -940,6 +940,8 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
 body:not(.labs) .rtL{display:none!important}
 body:not(.labs) .stL{display:none!important}
+.stnTime{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--mb,0px) + 46px);z-index:3;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:600 13px var(--num);color:var(--ink);pointer-events:none;white-space:nowrap}
+.stnTime.past{border-color:#ff6a1a;color:#ffb27f}
 .stnT{width:100%;border-collapse:collapse;font:500 12.5px var(--num);margin:4px 0}.stnT td{padding:1px 4px}.stnT td:first-child{color:var(--mute);width:3.2em}
 .trOld{display:none!important}   /* (1.176.0) the new Tracks and Charts panels are out of Labs: the old list is no longer shown */
 /* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
@@ -1622,6 +1624,7 @@ body.labs .plPop .maplibregl-popup-content{padding:12px 12px 10px;width:min(318p
       <label class="tog">Show warning zones on the map<input type="checkbox" id="lWarn" checked></label>
       <div id="wList"></div>
     </div>
+    <div class="stnTime stL" id="stnTime" hidden></div>
     <div class="probe" id="probe">Tap the map to read the wind and current there</div>
     <div class="legs"><div class="leg" id="legTide" hidden><div>Current, knots</div><div class="ramp" id="tramp"></div><div class="ticks" id="tticks"></div></div>
       <div class="leg" id="legWind"><div id="legT">Wind, knots</div><div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div></div></div>
@@ -1730,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.177.3', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.177.4', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -7903,7 +7906,9 @@ function stnChanges(obs) {
   }
   return out;
 }
-const stnT = () => Math.min(S.t || Date.now(), Date.now());
+// (1.177.4) the stations' time: the hour card's when it is more than 45 min back (a replay); otherwise now. The 'Now' card is
+// on the hour, so up to an hour behind the clock: that still counts as now
+const stnPast = () => (S.t || Date.now()) < Date.now() - 45 * 60e3, stnT = () => stnPast() ? S.t : Date.now();
 function stnAt(s, T) { let best = null; for (const o of s.obs) { if (o[0] > T) break; best = o; } return best && T - best[0] <= 75 * 60e3 ? best : null; }
 // local km from a middle point (good enough across Tasmania)
 const STN0 = [146.6, -42.0], kmXY = (lon, lat) => [(lon - STN0[0]) * 111.32 * Math.cos(STN0[1] * deg), (lat - STN0[1]) * 110.57], xyLL = (x, y) => [STN0[0] + x / (111.32 * Math.cos(STN0[1] * deg)), STN0[1] + y / 110.57];
@@ -8012,7 +8017,7 @@ function stnLine(f, t) {
   return P.length >= 2 ? [xyLL(...P[0]), xyLL(...P[1])] : null;
 }
 function stnDraw() {
-  if (!map || !stnOn() || !STN.data.length) return;
+  if (!map || !stnOn() || !STN.data.length) { const tl = $('stnTime'); if (tl) tl.hidden = true; return; }
   const fx = WX(), T = stnT(), z = map.getZoom(), dark = darkMap(), b = map.getBounds(), f = STN.fit = stnFit(T);
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.lineJoin = fx.lineCap = 'round';
   if (f?.good) {
@@ -8026,12 +8031,18 @@ function stnDraw() {
       fx.fillStyle = '#ffb27f'; fx.fillText(txt, q[0], q[1]); }
     fx.globalAlpha = 1; fx.setLineDash([]);
   }
+  // (1.177.4) the time the stations show: the hour card's time when it is in the past (a replay, labelled, dots faded), otherwise
+  // the latest readings (the future has none, so they stay put)
+  const past = stnPast(), tl = $('stnTime');
+  if (tl) { const last = Math.max(...STN.data.map(s => s.obs[s.obs.length - 1][0])); tl.hidden = false; tl.classList.toggle('past', past);
+    tl.textContent = past ? `Station readings at ${fmtH(T)} · replay` : `Latest station readings · ${fmtH(Math.min(last, Date.now()))}`; }
+  fx.globalAlpha = past ? .7 : 1;
   const r = z < 6 ? 9 : z < 8 ? 12 : 15;
   for (const s of STN.data) {
     if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
     const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ch = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 3 * 3.6e6 && c.conf !== false);
     if (ch) { fx.beginPath(); fx.arc(p.x, p.y, r + 5, 0, 2 * Math.PI); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.setLineDash(ch.conf ? [] : [4, 4]);   // dashed: no temperature or pressure to confirm it
-      fx.globalAlpha = f?.dropped?.some(d => d.wmo === s.wmo) ? .45 : 1; fx.stroke(); fx.setLineDash([]); fx.globalAlpha = 1; }
+      fx.globalAlpha = (past ? .7 : 1) * (f?.dropped?.some(d => d.wmo === s.wmo) ? .45 : 1); fx.stroke(); fx.setLineDash([]); fx.globalAlpha = past ? .7 : 1; }
     fx.beginPath(); fx.arc(p.x, p.y, r, 0, 2 * Math.PI); fx.fillStyle = o ? 'rgba(11,15,19,.82)' : 'rgba(11,15,19,.4)'; fx.fill();
     fx.strokeStyle = 'rgba(255,255,255,.5)'; fx.lineWidth = 1; fx.stroke();
     if (o && o[1] != null && o[2] > 0) {             // arrow going the way the wind blows, coloured by its speed
@@ -8041,7 +8052,7 @@ function stnDraw() {
     if (o && z >= 7) { fx.font = '700 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; const t = `${Math.round(o[2])}${o[3] != null ? '/' + Math.round(o[3]) : ''}`;
       fx.lineWidth = 3; fx.strokeStyle = dark ? 'rgba(0,0,0,.8)' : 'rgba(255,255,255,.9)'; fx.strokeText(t, p.x + r + 4, p.y); fx.fillStyle = dark ? '#fff' : '#111'; fx.fillText(t, p.x + r + 4, p.y); }
   }
-  fx.restore(); stnUI();
+  fx.globalAlpha = 1; fx.restore(); stnUI();
 }
 function stnUI() {
   const el = $('stnNote'); if (!el) return; const f = STN.fit;
