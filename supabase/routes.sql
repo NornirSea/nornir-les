@@ -1,8 +1,9 @@
 -- Nornir Sea waypoint routes (Supabase project "Nornir", Sydney). Run in the Supabase SQL editor. Safe to run again.
 --
--- Each account's own routes: a name and its waypoints in order (the waypoints' ids, from public.waypoints). Kept on the
--- device too and synced like the waypoints (newest change wins); a deleted route is kept as deleted (deleted = true) so
--- the account's other devices drop it too. A route skips any of its waypoints that has been deleted.
+-- Each account's own routes: a name and its points in order. Since app 1.174.0 each point is {"lon", "lat", "name"?}
+-- (no table change: points is jsonb); routes saved by older versions listed waypoint ids (from public.waypoints), and the
+-- app turns those into points the first time it sees them. Kept on the device too and synced like the waypoints (newest
+-- change wins); a deleted route is kept as deleted (deleted = true) so the account's other devices drop it too.
 --
 -- Who can do what: a signed-in account can see, add, change and delete its own routes only. They go with the account.
 
