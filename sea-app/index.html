@@ -1730,7 +1730,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.177.1', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.177.2', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -7897,20 +7897,21 @@ function stnFit(T, learning) {
   // the newest change and the stations that swung to much the same wind within 5 hours before it (an older, different swing,
   // eg the evening before, is left out)
   const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a); let same = pts.filter(p => cdiff(p.c.to, seed.c.to) <= 60 && seed.c.t - p.c.t <= 5 * 3.6e6);
-  if (same.length < 3) return null;
+  if (same.length < 4) return null;
   const dropped = [];
   if (!learning) { for (const p of same) if (p.w < .15) dropped.push({ wmo: p.s.wmo, name: p.s.name, miss: null }); same = same.filter(p => p.w >= .15);   // usually out of step: not counted
-    if (same.length < 3) return null; }
+    if (same.length < 4) return null; }
   let F = stnSolve(same);
   const bad = F => !F || F.rms > 30 || F.kmh < 8 || F.kmh > 150;
-  while (bad(F) && same.length > 3 && F) {
+  while (bad(F) && same.length > 4 && F) {      // (1.177.2) at least 4 stay: any 3 stations fit a line exactly, which proves nothing
     const worst = same.reduce((a, p) => Math.abs(p.res) * p.w > Math.abs(a.res) * a.w ? p : a);
     dropped.push({ wmo: worst.s.wmo, name: worst.s.name, miss: Math.round(worst.res) }); same = same.filter(p => p !== worst); F = stnSolve(same);
   }
   if (!F) return null;
   const to = cmean(same.map(p => p.c.to)), toward = (Math.atan2(F.b, F.c) / deg + 360) % 360;     // it moves the way time grows
   const spread = Math.max(...same.map(p => p.xy[0])) - Math.min(...same.map(p => p.xy[0])) + Math.max(...same.map(p => p.xy[1])) - Math.min(...same.map(p => p.xy[1]));
-  const good = !bad(F) && spread >= 60;
+  // (1.177.2) and it must come from roughly where the new wind comes from (a change to a westerly comes from the west), within 90°
+  const good = !bad(F) && spread >= 60 && cdiff((toward + 180) % 360, to) <= 90;
   return { ...F, from: (toward + 180) % 360, to, n: same.length, good, stations: same.map(p => p.s.wmo), res: Object.fromEntries(same.map(p => [p.s.wmo, p.res])), dropped };
 }
 // (1.177.1) learn each station's trust from the last 72 hours: fit the change line every hour (exposure weights only) and see how
@@ -7973,6 +7974,7 @@ function stnUI() {
     const me = S.gps && typeof wpNow === 'function' && wpNow();
     if (me) { const eta = stnTimeAt(f, me[0], me[1]); t += eta > Date.now() ? ` Due at the boat about ${fmtH(eta)}.` : ' It has passed the boat.'; }
   } else if (f) t += `. ${f.n} stations swung to ${pt(f.to)}, but not in a clear line yet.`;
+  else if (STN.data.some(s => s.ch.some(c => c.conf !== false && stnT() - c.t <= 6 * 3.6e6 && c.t <= stnT()))) t += '. Some stations have swung, too few to draw a change line yet (it needs 4).';
   el.textContent = t;
 }
 function stnWhy(c) {      // (1.177.1) what backs up a swing
