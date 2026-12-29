@@ -1693,7 +1693,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.173.0', APP_DATE = '29 Dec 2026';
+const APP_VERSION = '1.173.1', APP_DATE = '29 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5616,9 +5616,16 @@ function rtDraw(fx) {
     fx.lineJoin = 'round'; fx.lineCap = 'round'; fx.strokeStyle = 'rgba(11,15,19,.55)'; fx.lineWidth = 5; fx.beginPath(); pp.forEach((p, k) => k ? fx.lineTo(p.x, p.y) : fx.moveTo(p.x, p.y)); fx.stroke();
     fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 2.6; fx.stroke();
     P.forEach((w, k) => { if (w.sym !== 'rpt') return; fx.beginPath(); fx.arc(pp[k].x, pp[k].y, 4.5, 0, 2 * Math.PI); fx.fillStyle = '#ff6a1a'; fx.fill(); fx.lineWidth = 1.6; fx.strokeStyle = '#0b0f13'; fx.stroke(); });
-    fx.font = '700 11px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'middle';   // leg numbers, at the middle of each leg
-    for (let k = 1; k < pp.length; k++) { const x = (pp[k - 1].x + pp[k].x) / 2, y = (pp[k - 1].y + pp[k].y) / 2; if (Math.hypot(pp[k].x - pp[k - 1].x, pp[k].y - pp[k - 1].y) < 40) continue;
-      fx.beginPath(); fx.arc(x, y, 8, 0, 2 * Math.PI); fx.fillStyle = '#ff6a1a'; fx.fill(); fx.fillStyle = '#fff'; fx.fillText(String(k), x, y + .5); } }
+    // (1.173.1) at the middle of each leg: its number and its length in nm (number only where the leg is short on screen)
+    fx.textBaseline = 'middle';
+    for (let k = 1; k < pp.length; k++) { const x = (pp[k - 1].x + pp[k].x) / 2, y = (pp[k - 1].y + pp[k].y) / 2, len = Math.hypot(pp[k].x - pp[k - 1].x, pp[k].y - pp[k - 1].y); if (len < 24) continue;
+      const nm = wpDB([P[k - 1].lon, P[k - 1].lat], [P[k].lon, P[k].lat]).nm, t = len < 50 ? '' : `${measF(nm, nm < 10 ? 2 : 1)} nm`;
+      fx.font = '700 11px "Barlow Condensed",sans-serif'; const tw = t ? (fx.font = '600 12px "Barlow Condensed",sans-serif', fx.measureText(t).width + 8) : 0;
+      const w = 18 + tw, x0 = x - w / 2;
+      if (t) { fx.beginPath(); fx.roundRect ? fx.roundRect(x0, y - 9, w, 18, 9) : fx.rect(x0, y - 9, w, 18); fx.fillStyle = 'rgba(11,15,19,.88)'; fx.fill(); }
+      fx.beginPath(); fx.arc(x0 + 9, y, 8, 0, 2 * Math.PI); fx.fillStyle = '#ff6a1a'; fx.fill();
+      fx.font = '700 11px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.fillStyle = '#fff'; fx.fillText(String(k), x0 + 9, y + .5);
+      if (t) { fx.font = '600 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'left'; fx.fillText(t, x0 + 21, y + .5); } } }
 }
 $('wpView').addEventListener('click', e => {
   const rr = e.target.closest('.rtRow'), pk = e.target.closest('.rtPick'), bt = e.target.closest('[data-a]');
