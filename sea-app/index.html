@@ -1730,7 +1730,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.177.0', APP_DATE = '29 Dec 2026';
+const APP_VERSION = '1.177.0', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -7867,7 +7867,9 @@ const STN0 = [146.6, -42.0], kmXY = (lon, lat) => [(lon - STN0[0]) * 111.32 * Ma
 function stnFit(T) {
   const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6); if (c) pts.push({ s, c, xy: kmXY(s.lon, s.lat) }); }
   if (pts.length < 3) return null;
-  const to = cmean(pts.map(p => p.c.to)), same = pts.filter(p => cdiff(p.c.to, to) <= 60);   // the stations that swung to much the same wind
+  // the newest change and the stations that swung to much the same wind within 5 hours before it (an older, different swing,
+  // eg the evening before, is left out)
+  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), same = pts.filter(p => cdiff(p.c.to, seed.c.to) <= 60 && seed.c.t - p.c.t <= 5 * 3.6e6), to = cmean(same.map(p => p.c.to));
   if (same.length < 3) return null;
   // least squares: t (min) = a + b x + c y
   const t0 = Math.min(...same.map(p => p.c.t)), n = same.length; let Sx = 0, Sy = 0, St = 0, Sxx = 0, Syy = 0, Sxy = 0, Sxt = 0, Syt = 0;
