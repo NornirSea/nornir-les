@@ -8101,6 +8101,7 @@ function stnArea(fx, T, dark) {           // (1.178.1) the tint in the wind-spee
   fx.beginPath();
   for (let j = 0; j < SG.ny - 1; j++) for (let i = 0; i < SG.nx - 1; i++) {
     const a = val(i, j) > 0, b = val(i + 1, j) > 0, cc = val(i + 1, j + 1) > 0, dd = val(i, j + 1) > 0; if (a === b && b === cc && cc === dd) continue;
+    if (S0.fade[j * SG.nx + i] < .35) continue;          // the edge only where the tint shows (not out over the open sea)
     const e = []; if (a !== b) e.push(cut(i, j, i + 1, j)); if (b !== cc) e.push(cut(i + 1, j, i + 1, j + 1)); if (cc !== dd) e.push(cut(i + 1, j + 1, i, j + 1)); if (dd !== a) e.push(cut(i, j + 1, i, j));
     for (let q = 0; q + 1 < e.length; q += 2) { fx.moveTo(e[q].x, e[q].y); fx.lineTo(e[q + 1].x, e[q + 1].y); }
   }
