@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.177.5', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.178.0', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8016,33 +8016,82 @@ async function mdlCheck() {               // after the stations load: fetch what
   await Promise.all(MDL.map(([b]) => mdlLoad(b, ts))); stnUI(); draw();
 }
 const stnTimeAt = (f, lon, lat) => { const [x, y] = kmXY(lon, lat); return f.t0 + (f.a + f.b * x + f.c * y) * 60e3; };
-// the change line for time t: where a + b x + c y = minutes since t0, across the box around Tasmania
-function stnLine(f, t) {
-  const m = (t - f.t0) / 60e3, B = [kmXY(143.4, -44.2), kmXY(149.2, -39.2)], [x0, y0] = B[0], [x1, y1] = B[1], P = [];
-  if (Math.abs(f.c) > 1e-9) for (const x of [x0, x1]) { const y = (m - f.a - f.b * x) / f.c; if (y >= y0 && y <= y1) P.push([x, y]); }
-  if (Math.abs(f.b) > 1e-9) for (const y of [y0, y1]) { const x = (m - f.a - f.c * y) / f.b; if (x >= x0 && x <= x1) P.push([x, y]); }
-  return P.length >= 2 ? [xyLL(...P[0]), xyLL(...P[1])] : null;
+// ---------- (1.178.0, Labs) the change drawn as an area: everything the change has already reached is tinted, with a bending
+// edge, instead of a straight line (a change bends round the mountains and runs along the coasts first). Built as an arrival
+// time for every point on a 0.04° grid over Tasmania: the flat fit through the stations' change times (when it makes sense),
+// bent to agree with each station near it: changed stations pull it to their own time, stations still waiting push it later.
+// With no sensible fit (too few stations, or out of line), only the area round the changed stations is tinted. The tint fades
+// away from the stations, where it is guessed rather than measured. Plus the expected arrival time at the boat or the spot
+// last tapped (stnEta).
+const SG = { x0: 143.4, y0: -44.2, dx: .04, nx: 140, ny: 120 };
+function stnGroup(T) {                    // the stations in the newest change (as stnFit picks them) and those still waiting
+  const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6 && c.conf !== false); if (c && stnW(s) >= .15) pts.push({ s, c, xy: kmXY(s.lon, s.lat) }); }
+  if (!pts.length) return null;
+  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), C = pts.filter(p => cdiff(p.c.to, seed.c.to) <= 60 && seed.c.t - p.c.t <= 5 * 3.6e6);
+  if (T - seed.c.t > 6 * 3.6e6) return null;            // nothing changed in the last 6 hours
+  const inC = new Set(C.map(p => p.s)), N = STN.data.filter(s => !inC.has(s) && stnAt(s, T) && stnW(s) >= .15).map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
+  return { C, N, to: cmean(C.map(p => p.c.to)), seed };
+}
+function stnSurface(T) {
+  const key = Math.round(T / 120e3) + ':' + STN.at; if (STN.surf?.key === key) return STN.surf;
+  const g = stnGroup(T); if (!g) return STN.surf = { key, none: true };
+  const f = stnFit(T), plane = f && f.n >= 4 && f.kmh >= 8 && f.kmh <= 150 && f.rms <= 45 && cdiff(f.from, f.to) <= 90 ? f : null;
+  const base = plane ? (x, y) => plane.t0 + (plane.a + plane.b * x + plane.c * y) * 60e3 : null;
+  // corrections: changed stations to their own time; waiting stations at least 15 min after T where the fit says they've had it
+  const pts = g.C.map(p => ({ xy: p.xy, r: base ? p.c.t - base(...p.xy) : 0, t: p.c.t, ch: 1 }));
+  if (base) for (const q of g.N) { const tb = base(...q.xy), lb = T + 15 * 60e3; if (tb < lb) pts.push({ xy: q.xy, r: lb - tb, ch: 0 }); }
+  const all = g.C.map(p => p.xy).concat(g.N.map(q => q.xy)), arr = new Float64Array(SG.nx * SG.ny), fade = new Float32Array(SG.nx * SG.ny);
+  for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) {
+    const lon = SG.x0 + (i + .5) * SG.dx, lat = SG.y0 + (j + .5) * SG.dx, [x, y] = kmXY(lon, lat), k = j * SG.nx + i;
+    let dmin = 1e9; for (const a of all) { const d = Math.hypot(a[0] - x, a[1] - y); if (d < dmin) dmin = d; }
+    fade[k] = dmin < 40 ? 1 : Math.max(.25, Math.exp(-(((dmin - 40) / 70) ** 2)));
+    if (base) { let sw = .3, sr = 0; for (const p of pts) { const w = Math.exp(-((Math.hypot(p.xy[0] - x, p.xy[1] - y) / 50) ** 2)); sw += w; sr += w * p.r; } arr[k] = base(x, y) + sr / sw; }
+    else {                                 // no fit: changed if nearer a changed station (within 35 km) than any waiting one
+      let dc = 1e9, dn = 1e9; for (const p of g.C) dc = Math.min(dc, Math.hypot(p.xy[0] - x, p.xy[1] - y)); for (const q of g.N) dn = Math.min(dn, Math.hypot(q.xy[0] - x, q.xy[1] - y));
+      arr[k] = dc <= 35 && dc < dn ? T - 1 : Infinity; }
+  }
+  return STN.surf = { key, arr, fade, plane, g };
+}
+function stnEta(ll) {                     // -> {t, pm (min)} expected arrival at a spot, or {passed: true}, or null
+  const S0 = STN.surf; if (!S0 || S0.none || !S0.plane) return null;
+  const i = Math.floor((ll[0] - SG.x0) / SG.dx), j = Math.floor((ll[1] - SG.y0) / SG.dx); if (i < 0 || j < 0 || i >= SG.nx || j >= SG.ny) return null;
+  const t = S0.arr[j * SG.nx + i], T = stnT(); if (t <= T) return { passed: true };
+  const [x, y] = kmXY(...ll); let dmin = 1e9; for (const p of S0.g.C) dmin = Math.min(dmin, Math.hypot(p.xy[0] - x, p.xy[1] - y));
+  return { t, pm: Math.max(20, Math.round((1.5 * S0.plane.rms + 10 * dmin / 50) / 10) * 10) };
+}
+function stnArea(fx, T, dark) {           // the tint and its edge, drawn in 12 strips so it follows the map's projection
+  const S0 = stnSurface(T); if (S0.none) return;
+  const c = STN.cv || (STN.cv = document.createElement('canvas')); c.width = SG.nx; c.height = SG.ny;
+  const g = c.getContext('2d'), img = g.createImageData(SG.nx, SG.ny), d = img.data;
+  for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) { const k = j * SG.nx + i, row = (SG.ny - 1 - j) * SG.nx + i, done = S0.arr[k] <= T;
+    if (!done) continue; const a = Math.round(255 * (dark ? .26 : .22) * S0.fade[k]);
+    d[row * 4] = 80; d[row * 4 + 1] = 175; d[row * 4 + 2] = 255; d[row * 4 + 3] = a; }
+  g.putImageData(img, 0, 0);
+  fx.save(); fx.imageSmoothingEnabled = true; fx.globalCompositeOperation = 'source-over';
+  const strips = 12, h = SG.ny / strips, x0 = Math.round(map.project([SG.x0, -42]).x), x1 = Math.round(map.project([SG.x0 + SG.nx * SG.dx, -42]).x);
+  const yb = []; for (let k = 0; k <= strips; k++) yb.push(Math.round(map.project([SG.x0, SG.y0 + (SG.ny - k * h) * SG.dx]).y));   // shared strip edges: no gaps, no overlaps
+  for (let k = 0; k < strips; k++) if (yb[k + 1] > yb[k]) fx.drawImage(c, 0, k * h, SG.nx, h, x0, yb[k], x1 - x0, yb[k + 1] - yb[k]);
+  // the edge: where the arrival time crosses T (marching squares on the grid), a thin line in the same blue
+  fx.beginPath(); const P = (i, j) => map.project([SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx]);
+  for (let j = 0; j < SG.ny - 1; j++) for (let i = 0; i < SG.nx - 1; i++) {
+    const v = [S0.arr[j * SG.nx + i] <= T, S0.arr[j * SG.nx + i + 1] <= T, S0.arr[(j + 1) * SG.nx + i + 1] <= T, S0.arr[(j + 1) * SG.nx + i] <= T];
+    const e = []; if (v[0] !== v[1]) e.push([i + .5, j]); if (v[1] !== v[2]) e.push([i + 1, j + .5]); if (v[2] !== v[3]) e.push([i + .5, j + 1]); if (v[3] !== v[0]) e.push([i, j + .5]);
+    if (e.length >= 2) { const a = P(...e[0]), b = P(...e[1]); fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); if (e.length === 4) { const c2 = P(...e[2]), d2 = P(...e[3]); fx.moveTo(c2.x, c2.y); fx.lineTo(d2.x, d2.y); } }
+  }
+  fx.strokeStyle = dark ? 'rgba(140,205,255,.9)' : 'rgba(30,110,200,.85)'; fx.lineWidth = 2; fx.stroke(); fx.restore();
 }
 function stnDraw() {
   if (!map || !stnOn() || !STN.data.length) { const tl = $('stnTime'); if (tl) tl.hidden = true; return; }
   const fx = WX(), T = stnT(), z = map.getZoom(), dark = darkMap(), b = map.getBounds(), f = STN.fit = stnFit(T);
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.lineJoin = fx.lineCap = 'round';
-  if (f?.good) {
-    const lines = [[T, 1, 'now'], [T - 3.6e6, .55, '−1 h'], [T - 2 * 3.6e6, .35, '−2 h'], [T + 3.6e6, .8, '+1 h'], [T + 2 * 3.6e6, .6, '+2 h']];
-    for (const [t, al, lab] of lines) { const L = stnLine(f, t); if (!L) continue;
-      const p0 = map.project(L[0]), p1 = map.project(L[1]); fx.globalAlpha = al; fx.setLineDash(t > T ? [10, 8] : []);
-      fx.strokeStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.75)'; fx.lineWidth = lab === 'now' ? 7 : 5; fx.beginPath(); fx.moveTo(p0.x, p0.y); fx.lineTo(p1.x, p1.y); fx.stroke();
-      fx.strokeStyle = '#ff6a1a'; fx.lineWidth = lab === 'now' ? 3.5 : 2; fx.stroke();
-      const q = [(p0.x + p1.x) / 2, (p0.y + p1.y) / 2]; fx.setLineDash([]); fx.font = '700 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'middle';
-      const txt = lab === 'now' ? 'change now' : lab, w = fx.measureText(txt).width + 10; fx.fillStyle = 'rgba(11,15,19,.85)'; fx.fillRect(q[0] - w / 2, q[1] - 9, w, 18);
-      fx.fillStyle = '#ffb27f'; fx.fillText(txt, q[0], q[1]); }
-    fx.globalAlpha = 1; fx.setLineDash([]);
-  }
+  stnArea(fx, T, dark);                 // (1.178.0) the area the change has reached, in place of the straight lines
   // (1.177.4) the time the stations show: the hour card's time when it is in the past (a replay, labelled, dots faded), otherwise
   // the latest readings (the future has none, so they stay put)
   const past = stnPast(), tl = $('stnTime');
   if (tl) { const last = Math.max(...STN.data.map(s => s.obs[s.obs.length - 1][0])); tl.hidden = false; tl.classList.toggle('past', past);
-    tl.textContent = past ? `Station readings at ${fmtH(T)} · replay` : `Latest station readings · ${fmtH(Math.min(last, Date.now()))}`; }
+    tl.textContent = past ? `Station readings at ${fmtH(T)} · replay` : `Latest station readings · ${fmtH(Math.min(last, Date.now()))}`;
+    const me = S.gps ? [S.gps.lon, S.gps.lat] : S.pll, e = me && !past && stnEta(me);       // (1.178.0) when it reaches the boat, or the spot last tapped
+    if (e) tl.textContent += e.passed ? ` · the change has reached ${S.gps ? 'the boat' : 'your spot'}` : ` · change due ${S.gps ? 'at the boat' : 'at your spot'} about ${fmtH(e.t)} (±${e.pm} min)`; }
   fx.globalAlpha = past ? .7 : 1;
   const r = z < 6 ? 9 : z < 8 ? 12 : 15;
   for (const s of STN.data) {
@@ -8072,10 +8121,9 @@ function stnUI() {
     t += `. A change to ${pt(f.to)} is moving from the ${pt(f.from)} at about ${Math.round(f.kmh / 1.852)} kn (${Math.round(f.kmh)} km/h), seen at ${f.n} stations.`;
     if (f.dropped.length) t += ` Left out (out of step with the rest, probably sheltered): ${f.dropped.map(d => d.name).join(', ')}.`;
     t += mdlText(f);
-    const me = S.gps && typeof wpNow === 'function' && wpNow();
-    if (me) { const eta = stnTimeAt(f, me[0], me[1]); t += eta > Date.now() ? ` Due at the boat about ${fmtH(eta)}.` : ' It has passed the boat.'; }
-  } else if (f) t += `. ${f.n} stations swung to ${pt(f.to)}, but not in a clear line yet.` + mdlText(f);
-  else if (STN.data.some(s => s.ch.some(c => c.conf !== false && stnT() - c.t <= 6 * 3.6e6 && c.t <= stnT()))) t += '. Some stations have swung, too few to draw a change line yet (it needs 4).';
+
+  } else if (f) t += `. ${f.n} stations swung to ${pt(f.to)}; they're not in step enough yet to say where it goes next (the tint shows round them).` + mdlText(f);
+  else if (STN.data.some(s => s.ch.some(c => c.conf !== false && stnT() - c.t <= 6 * 3.6e6 && c.t <= stnT()))) t += '. Some stations have swung: the tint shows round them; it needs 4 in step to estimate where the change goes next.';
   el.textContent = t;
 }
 function mdlText(f) {                  // (1.177.3) the models' view, for the note under the Layers switch
