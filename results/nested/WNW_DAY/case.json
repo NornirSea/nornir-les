@@ -1,0 +1,241 @@
+{
+ "run": "hobart_wnw_day",
+ "case": "WNW_DAY",
+ "direction": 292.5,
+ "nested": true,
+ "source": "real",
+ "frame": {
+  "lat0": -42.877,
+  "lon0": 147.348,
+  "L": 48000.0,
+  "W": 38400.0,
+  "Xc": 18100.0,
+  "Yc": 27100.0,
+  "xh": [
+   0.9238795325112866,
+   -0.38268343236509
+  ],
+  "yh": [
+   0.38268343236509,
+   0.9238795325112866
+  ]
+ },
+ "root": {
+  "dx": 100.0,
+  "dz": 40.0,
+  "nx": 480,
+  "ny": 384
+ },
+ "child": {
+  "dx": 50.0,
+  "dz": 20.0,
+  "nx": 640,
+  "ny": 576,
+  "x0": 6400.0,
+  "y0": 4800.0,
+  "L": 32000.0,
+  "W": 28800.0
+ },
+ "dx": 50.0,
+ "dz": 20.0,
+ "stats_root": {
+  "nx": 480,
+  "ny": 384,
+  "zt_max": 1261.8491235351562,
+  "edges": {
+   "upwind": 0.0,
+   "downwind": 0.0,
+   "side0": 46.45805474175347,
+   "side1": 36.4415185546875
+  },
+  "lidar_share": 0.4956597222222222,
+  "water_share": 0.43119574652777776,
+  "lake_cells": 467,
+  "lake_max_height": 686.4194104003906,
+  "tree_share": 0.46735568576388886,
+  "building_cells": 22694,
+  "building_frontal_m2": 6068101.752858098,
+  "bridge": {
+   "length": 1354.3223790886157,
+   "piers": 29,
+   "top_max": 49.90134900955636,
+   "cells": 18
+  },
+  "canopy_levels": 2,
+  "z0_land_median": 0.08649334735668328,
+  "paved_share": 0.1227756076388889
+ },
+ "stats_child": {
+  "nx": 640,
+  "ny": 576,
+  "zt_max": 1264.353984375,
+  "edges": {
+   "upwind": 1080.6118798828124,
+   "downwind": 0.0,
+   "side0": 711.6503442382813,
+   "side1": 377.9376123046875
+  },
+  "lidar_share": 0.5979790581597222,
+  "water_share": 0.40906846788194445,
+  "lake_cells": 352,
+  "lake_max_height": 298.846484375,
+  "tree_share": 0.5005696614583334,
+  "building_cells": 41595,
+  "building_frontal_m2": 5159586.173352725,
+  "bridge": {
+   "length": 1354.3223790886157,
+   "piers": 29,
+   "top_max": 49.90134900955636,
+   "cells": 35
+  },
+  "canopy_levels": 3,
+  "z0_land_median": 0.09999999680245637,
+  "paved_share": 0.11758626302083333
+ },
+ "vertical": {
+  "nz_root": 96,
+  "nz_child": 96,
+  "child_top": 1920.0,
+  "root_stretch_start": 2000.0,
+  "root_top": 5086.084557099135,
+  "turning": null,
+  "gust_masks": null
+ },
+ "sensors": [
+  {
+   "id": 612,
+   "name": "Newtown Beacon",
+   "lat": -42.84194,
+   "lon": 147.32949,
+   "height": 6,
+   "height_range": [
+    4,
+    10
+   ],
+   "X": 15214.627680873125,
+   "Y": 30124.53929012607,
+   "Xc": 8814.627680873125,
+   "Yc": 25324.53929012607,
+   "ks": [
+    1,
+    2,
+    3
+   ],
+   "inside": true,
+   "mask": 2
+  },
+  {
+   "id": 602,
+   "name": "Port Tower",
+   "lat": -42.88181,
+   "lon": 147.33817,
+   "height": 25,
+   "height_range": [
+    15,
+    35
+   ],
+   "X": 17564.64814591973,
+   "Y": 26299.335133887012,
+   "Xc": 11164.648145919731,
+   "Yc": 21499.335133887012,
+   "ks": [
+    1,
+    2,
+    3
+   ],
+   "inside": true,
+   "mask": 3
+  },
+  {
+   "id": 607,
+   "name": "Tasman Bridge South",
+   "lat": -42.86472,
+   "lon": 147.34583,
+   "height": 50,
+   "height_range": [
+    46,
+    61
+   ],
+   "X": 17414.092328798448,
+   "Y": 28293.86582176633,
+   "Xc": 11014.092328798448,
+   "Yc": 23493.86582176633,
+   "ks": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "inside": true,
+   "mask": 4
+  },
+  {
+   "id": 601,
+   "name": "Tasman Bridge North",
+   "lat": -42.8645,
+   "lon": 147.344,
+   "height": 50,
+   "height_range": [
+    46,
+    61
+   ],
+   "X": 17266.963405110822,
+   "Y": 28259.401460846082,
+   "Xc": 10866.963405110822,
+   "Yc": 23459.401460846082,
+   "ks": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "inside": true,
+   "mask": 5
+  },
+  {
+   "id": 613,
+   "name": "John Garrow",
+   "lat": -42.91497,
+   "lon": 147.36657,
+   "height": 6,
+   "height_range": [
+    4,
+    10
+   ],
+   "X": 21113.71693002411,
+   "Y": 23778.385311347545,
+   "Xc": 14713.716930024111,
+   "Yc": 18978.385311347545,
+   "ks": [
+    1,
+    2,
+    3
+   ],
+   "inside": true,
+   "mask": 6
+  }
+ ],
+ "inflow_profile": {
+  "u10": 3.0,
+  "z0": 0.05,
+  "cap_height": 600.0
+ },
+ "thermal": {
+  "note": "sunny December afternoon: light ESE wind, sun heating the land, estuary held at 15.5 C - sea breeze and daytime heating (the light-afternoon gap in the light-air check)",
+  "u10": 3.0,
+  "pt_surface": 291.15,
+  "lapse_above": 0.6,
+  "inversion": 600.0,
+  "q_surface": 0.007,
+  "water_temperature": 288.65,
+  "soil_temperature": 292.15,
+  "origin": "2026-12-15 00:00:00 +00",
+  "end_time": 18000.0
+ },
+ "cores": [
+  32,
+  96
+ ]
+}
