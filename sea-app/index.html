@@ -1719,7 +1719,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.176.4', APP_DATE = '29 Dec 2026';
+const APP_VERSION = '1.176.5', APP_DATE = '29 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8168,14 +8168,12 @@ async function offSave() {
   offUI(); if ($('offDlg').open) offOpen();
   toast(OFF.st.missing.length ? 'Not everything saved. Tap Save for offline again when you have signal.' : 'Saved: the wind models and tides now work with no signal.');
 }
-// offered once after sign-in, and again when new model directions are published (not over another open window)
+// (1.176.5) no longer pops up by itself when the app opens (not good for new users): this only refreshes what the
+// Save for offline window and its menu items show; people open it from the menu or Tools when they want it
 function offSig() { return WF.mine.map(o => o.id + '@' + (o.done || '')).sort().join(','); }
 async function offPrompt() {
   if (typeof NA === 'undefined' || !NA.user() || !('caches' in window) || OFF.busy) return;
-  OFF.st = await offStatus(); offUI(); if (!OFF.st.missing.length || store('offAsk') === offSig()) return;
-  (function again() {
-    if (document.querySelector('dialog[open]') || document.body.classList.contains('measuring')) { setTimeout(again, 15000); return; }
-    store('offAsk', offSig()); offOpen(true); })();
+  OFF.st = await offStatus(); offUI();
 }
 $('offGo').onclick = () => offSave();
 $('offX').onclick = $('offLater').onclick = () => $('offDlg').close();
