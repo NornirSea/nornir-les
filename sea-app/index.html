@@ -7915,7 +7915,8 @@ function stnChanges(obs) {
 }
 // (1.177.4) the stations' time: the hour card's when it is more than 45 min back (a replay); otherwise now. The 'Now' card is
 // on the hour, so up to an hour behind the clock: that still counts as now
-const stnPast = () => (S.t || Date.now()) < Date.now() - 45 * 60e3, stnT = () => stnPast() ? S.t : Date.now();
+// (1.178.1) the Now card counts as now, however far past the hour it is
+const stnPast = () => (S.t || Date.now()) < Date.now() - 45 * 60e3 && !(typeof nowIdx === 'function' && S.sel === nowIdx() && S.t >= Date.now() - 75 * 60e3), stnT = () => stnPast() ? S.t : Date.now();
 function stnAt(s, T) { let best = null; for (const o of s.obs) { if (o[0] > T) break; best = o; } return best && T - best[0] <= 75 * 60e3 ? best : null; }
 // local km from a middle point (good enough across Tasmania)
 const STN0 = [146.6, -42.0], kmXY = (lon, lat) => [(lon - STN0[0]) * 111.32 * Math.cos(STN0[1] * deg), (lat - STN0[1]) * 110.57], xyLL = (x, y) => [STN0[0] + x / (111.32 * Math.cos(STN0[1] * deg)), STN0[1] + y / 110.57];
@@ -8031,7 +8032,7 @@ function stnGroup(T) {                    // the stations in the newest change (
   const inC = new Set(C.map(p => p.s)), N = STN.data.filter(s => !inC.has(s) && stnAt(s, T) && stnW(s) >= .15).map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
   return { C, N, to: cmean(C.map(p => p.c.to)), seed };
 }
-const SG = { x0: 143.4, y0: -44.2, dx: .03, nx: 187, ny: 160 };
+const SG = { x0: 142.8, y0: -44.8, dx: .03, nx: 220, ny: 194 };   // Tasmania, King and Flinders Islands, with room for the tint to fade out
 function stnSurface(T) {
   // (1.178.1) F > 0 where the change has arrived: with a fit, from the arrival time (+1 at 30 min after it); without one, from how
   // much the nearby stations have had it (inverse-distance share of changed stations, so neighbouring changed stations join up
@@ -8058,8 +8059,8 @@ function stnSurface(T) {
   for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) {
     const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx), k = j * SG.nx + i;
     let dmin = 1e9; for (const a of all) { const d = Math.hypot(a[0] - x, a[1] - y); if (d < dmin) dmin = d; }
-    const bd = Math.min(i, j, SG.nx - 1 - i, SG.ny - 1 - j);    // fades out by about 170 km from any station, and at the grid's own edges
-    fade[k] = (dmin < 60 ? 1 : Math.exp(-(((dmin - 60) / 60) ** 2))) * Math.min(1, bd / 6);
+    const bd = Math.min(i, j, SG.nx - 1 - i, SG.ny - 1 - j);    // fades out by about 110 km from any station (none over the open ocean), and at the grid's own edges
+    fade[k] = (dmin < 40 ? 1 : Math.exp(-(((dmin - 40) / 38) ** 2))) * Math.min(1, bd / 6);
     if (base) { let sw = .3, sr = 0; for (const p of pts) { const w = Math.exp(-((Math.hypot(p.xy[0] - x, p.xy[1] - y) / 50) ** 2)); sw += w; sr += w * p.r; }
       arr[k] = base(x, y) + sr / sw; F[k] = Math.max(-1, Math.min(1, (T - arr[k]) / (30 * 60e3))); }
     else {   // (1.178.1) no fit: smooth shapes round the changed stations (45 km), joined by bands to their neighbours, blended
@@ -8108,7 +8109,7 @@ function stnArea(fx, T, dark) {           // (1.178.1) the tint in the wind-spee
   if (S0.wind) { const sp = 48, Wd = fx.canvas.width / dpr, Hd = fx.canvas.height / dpr;
     for (let py = sp / 2; py < Hd; py += sp) for (let px = sp / 2; px < Wd; px += sp) {
       const ll = map.unproject([px, py]), i = Math.floor((ll.lng - SG.x0) / SG.dx), j = Math.floor((ll.lat - SG.y0) / SG.dx);
-      if (i < 0 || j < 0 || i >= SG.nx || j >= SG.ny) continue; const k = j * SG.nx + i; if (S0.F[k] < .3 || S0.fade[k] < .5) continue;
+      if (i < 0 || j < 0 || i >= SG.nx || j >= SG.ny) continue; const k = j * SG.nx + i; if (S0.F[k] < .3 || S0.fade[k] < .6) continue;
       const u = S0.U[k], v = S0.V[k], m = Math.hypot(u, v); if (m < 1) continue;
       fx.save(); fx.translate(px, py); fx.rotate(Math.atan2(u, v)); const L = 13;
       fx.beginPath(); fx.moveTo(0, L / 2); fx.lineTo(0, -L / 2); fx.moveTo(-4, -L / 2 + 5); fx.lineTo(0, -L / 2); fx.lineTo(4, -L / 2 + 5);
