@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.178.2', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.178.3', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8043,7 +8043,7 @@ function stnSurface(T) {
   const f = stnFit(T), plane = f && f.n >= 4 && f.kmh >= 8 && f.kmh <= 150 && f.rms <= 45 && cdiff(f.from, f.to) <= 90 ? f : null;
   const base = plane ? (x, y) => plane.t0 + (plane.a + plane.b * x + plane.c * y) * 60e3 : null;
   const pts = g.C.map(p => ({ xy: p.xy, r: base ? p.c.t - base(...p.xy) : 0 }));
-  if (base) for (const q of g.N) { const tb = base(...q.xy), lb = T + 15 * 60e3; if (tb < lb) pts.push({ xy: q.xy, r: lb - tb }); }
+  if (base) for (const q of g.N) { const tb = base(...q.xy), lb = T + 15 * 60e3; if (tb < lb) pts.push({ xy: q.xy, r: lb - tb, rad: 30 }); }   // (1.178.3) a waiting station dents the edge close by (30 km), not a wide curl round it
   const wind = g.C.map(p => { const o = stnAt(p.s, T); return o && o[1] != null && o[2] > 0 ? { xy: p.xy, kn: o[2], u: -Math.sin(o[1] * deg) * o[2], v: -Math.cos(o[1] * deg) * o[2] } : null; }).filter(Boolean);
   // (1.178.1) neighbouring changed stations are joined by a band (up to 220 km apart), unless a station still waiting, or another
   // changed one, sits inside the circle the two span (so no band jumps over a station that hasn't had the change)
@@ -8061,7 +8061,7 @@ function stnSurface(T) {
     let dmin = 1e9; for (const a of all) { const d = Math.hypot(a[0] - x, a[1] - y); if (d < dmin) dmin = d; }
     const bd = Math.min(i, j, SG.nx - 1 - i, SG.ny - 1 - j);    // fades out by about 110 km from any station (none over the open ocean), and at the grid's own edges
     fade[k] = (dmin < 40 ? 1 : Math.exp(-(((dmin - 40) / 38) ** 2))) * Math.min(1, bd / 6);
-    if (base) { let sw = .3, sr = 0; for (const p of pts) { const w = Math.exp(-((Math.hypot(p.xy[0] - x, p.xy[1] - y) / 50) ** 2)); sw += w; sr += w * p.r; }
+    if (base) { let sw = .3, sr = 0; for (const p of pts) { const w = Math.exp(-((Math.hypot(p.xy[0] - x, p.xy[1] - y) / (p.rad || 50)) ** 2)); sw += w; sr += w * p.r; }
       arr[k] = base(x, y) + sr / sw; F[k] = Math.max(-1, Math.min(1, (T - arr[k]) / (30 * 60e3))); }
     else {   // (1.178.1) no fit: smooth shapes round the changed stations (45 km), joined by bands to their neighbours, blended
       // smoothly where they meet; the edge stops about midway to any station still waiting
@@ -8098,11 +8098,11 @@ function stnArea(fx, T, dark) {           // (1.178.1) the tint in the wind-spee
   // the edge, and (1.178.2) the projections: marching squares on a field, each crossing placed where the field crosses zero along
   // the cell side (smooth, not stepped). Returns the segments (screen points and the grid cell) for arrows and labels.
   const P = (i, j) => map.project([SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx]);
-  const contour = val => { const segs = [];
+  const contour = (val, minFade = .7) => { const segs = [];
     const cut = (i0, j0, i1, j1) => { const a = val(i0, j0), b = val(i1, j1), t = a / (a - b); return P(i0 + (i1 - i0) * t, j0 + (j1 - j0) * t); };
     for (let j = 0; j < SG.ny - 1; j++) for (let i = 0; i < SG.nx - 1; i++) {
       const a = val(i, j) > 0, b = val(i + 1, j) > 0, cc = val(i + 1, j + 1) > 0, dd = val(i, j + 1) > 0; if (a === b && b === cc && cc === dd) continue;
-      if (S0.fade[j * SG.nx + i] < .35) continue;          // only where the tint shows (not out over the open sea)
+      if (S0.fade[j * SG.nx + i] < minFade) continue;     // (1.178.3) only near stations, where it is measured, not guessed out over open water
       const e = []; if (a !== b) e.push(cut(i, j, i + 1, j)); if (b !== cc) e.push(cut(i + 1, j, i + 1, j + 1)); if (cc !== dd) e.push(cut(i + 1, j + 1, i, j + 1)); if (dd !== a) e.push(cut(i, j + 1, i, j));
       for (let q = 0; q + 1 < e.length; q += 2) segs.push([e[q], e[q + 1], i, j]); }
     return segs; };
@@ -8123,12 +8123,15 @@ function stnArea(fx, T, dark) {           // (1.178.1) the tint in the wind-spee
     }
     // small arrows along the leading edge, about every 70 px, pointing the way it is travelling there (the way the arrival time
     // grows on the grid, so they follow the edge as it bends)
-    let run = 35; const kx = SG.dx * 111.32 * Math.cos(42 * deg), ky = SG.dx * 110.57;
-    for (const [a, b, i, j] of edge) { run += Math.hypot(b.x - a.x, b.y - a.y); if (run < 70) continue; run = 0;
-      if (i < 1 || j < 1 || i >= SG.nx - 2 || j >= SG.ny - 2) continue; const A = (ii, jj) => S0.arr[jj * SG.nx + ii];
-      const gx = (A(i + 1, j) - A(i - 1, j)) / (2 * kx), gy = (A(i, j + 1) - A(i, j - 1)) / (2 * ky); if (!isFinite(gx) || !isFinite(gy) || (gx === 0 && gy === 0)) continue;
+    // (1.178.3) the arrows show the change's overall direction of travel (from the fit), turned with the edge only up to 40°:
+    // the local slope of the arrival time bends round each station still waiting, which pointed some arrows the wrong way
+    let run = 35; const kx = SG.dx * 111.32 * Math.cos(42 * deg), ky = SG.dx * 110.57, go = (S0.plane.from + 180) % 360;
+    for (const [a, b, i, j] of edge) { run += Math.hypot(b.x - a.x, b.y - a.y); if (run < 80) continue;
+      if (i < 1 || j < 1 || i >= SG.nx - 2 || j >= SG.ny - 2 || S0.fade[j * SG.nx + i] < .85) continue; run = 0; const A = (ii, jj) => S0.arr[jj * SG.nx + ii];
+      const gx = (A(i + 1, j) - A(i - 1, j)) / (2 * kx), gy = (A(i, j + 1) - A(i, j - 1)) / (2 * ky);
+      let brg = go; if (isFinite(gx) && isFinite(gy) && (gx || gy)) { const loc = (Math.atan2(gx, gy) / deg + 360) % 360, dlt = ((loc - go + 540) % 360) - 180; brg = go + Math.max(-40, Math.min(40, dlt)); }
       const m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
-      fx.save(); fx.translate(m[0], m[1]); fx.rotate(Math.atan2(gx, gy)); fx.translate(0, -9);   // just ahead of the edge
+      fx.save(); fx.translate(m[0], m[1]); fx.rotate(brg * deg); fx.translate(0, -9);   // just ahead of the edge
       fx.beginPath(); fx.moveTo(0, -7); fx.lineTo(6, 4); fx.lineTo(0, 1); fx.lineTo(-6, 4); fx.closePath();
       fx.lineWidth = 3; fx.strokeStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; fx.stroke(); fx.fillStyle = dark ? '#fff' : '#14202b'; fx.fill(); fx.restore(); }
   }
