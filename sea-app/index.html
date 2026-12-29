@@ -939,7 +939,7 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
 body:not(.labs) .rtL{display:none!important}
-body:not(.labs) .trL{display:none!important}body.labs .trOld{display:none!important}
+.trOld{display:none!important}   /* (1.176.0) the new Tracks and Charts panels are out of Labs: the old list is no longer shown */
 /* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
 body.anchoring #colM .card.fc > :not(#anc){display:none}
 body.anchoring #colM .card.fc{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
@@ -1716,7 +1716,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.175.0', APP_DATE = '29 Dec 2026';
+const APP_VERSION = '1.176.0', APP_DATE = '29 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3037,7 +3037,7 @@ function draw() {
   sx.font = '600 12px "Barlow Condensed",sans-serif'; sx.lineWidth = 3; sx.strokeStyle = '#0b0f13'; sx.strokeText('REF', rx + 10, ry + 4); sx.fillStyle = '#fff'; sx.fillText('REF', rx + 10, ry + 4); }
   if (S.pll) { const q = map.project(S.pll), X = q.x, Y = q.y; sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 2.5;
     sx.beginPath(); sx.arc(X, Y, 9, 0, 7); sx.moveTo(X - 15, Y); sx.lineTo(X - 5, Y); sx.moveTo(X + 5, Y); sx.lineTo(X + 15, Y); sx.moveTo(X, Y - 15); sx.lineTo(X, Y - 5); sx.moveTo(X, Y + 5); sx.lineTo(X, Y + 15); sx.stroke(); }
-  if (SHOWN && SHOWN.pts.length > 1 && document.body.classList.contains('labs')) trkLine(sx, SHOWN);   // (1.175.0) coloured by boat speed
+  if (SHOWN && SHOWN.pts.length > 1) trkLine(sx, SHOWN);   // (1.175.0) coloured by boat speed
   else if (SHOWN && SHOWN.pts.length > 1) {    // a saved track picked under Saved > Tracks: blue, with start (hollow) and end (filled) dots
     sx.lineCap = 'round'; sx.lineJoin = 'round'; sx.beginPath(); let lx = null, ly = null;
     for (const q of SHOWN.pts) { const p = map.project([q[0], q[1]]);
@@ -5242,7 +5242,7 @@ $('d3Btn').onclick = () => { set3D(!D3); if (D3) logUse('d3'); };
 function labsUI() { const on = labsOn(); document.body.classList.toggle('labs', on); $('labsBox').hidden = !isStaff(); $('useBox').hidden = !isStaff(); $('labsOn').checked = on;
   try { tideModeSync(); } catch (e) {} try { chartMarks(); } catch (e) {}
   try { if (!on && !$('svpRoutes').hidden) svShow('svpWpts'); } catch (e) {}
-  setTimeout(() => { try { svList(); if (on && !$('svpCharts').hidden) chList(); } catch (e) {} }, 0); }   // after the rest of the script has loaded   // (1.174.0) Routes is a Labs tab   // (1.160.0) 3D is released: Labs no longer turns it off; (1.172.0) chart marks are in Labs
+  setTimeout(() => { try { svList(); if (!$('svpCharts').hidden) chList(); } catch (e) {} }, 0); }   // after the rest of the script has loaded   // (1.174.0) Routes is a Labs tab   // (1.160.0) 3D is released: Labs no longer turns it off; (1.172.0) chart marks are in Labs
 $('labsOn').onchange = () => { store('labsOff', !$('labsOn').checked); labsUI(); };
 labsUI();
 
@@ -6102,7 +6102,7 @@ function svShow(id) {
   for (const b of $('svTabs').children) b.setAttribute('aria-pressed', b.dataset.s === id);
   for (const p of document.querySelectorAll('#pSaved .svPane')) p.hidden = p.id !== id;
   store('svTab', id || '');
-  if (id === 'svpCharts') setTimeout(() => { try { if (document.body.classList.contains('labs')) chList(); } catch (e) {} }, 0);
+  if (id === 'svpCharts') setTimeout(() => { try { chList(); } catch (e) {} }, 0);
   if (typeof WPT !== 'undefined' && WPT && WPT.rview && map) draw();   // (1.174.0) an open route shows only with Routes open
 }
 // (1.94.0) Sea: Tide, Waves and Currents along the top; each shows its own section (the map layers stay as they are set)
@@ -6163,7 +6163,7 @@ $('svTracks').onclick = async e => { const b = e.target.closest('button[data-a]'
     if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = 'Delete?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('warn'); b.textContent = 'Delete'; } }, 4000); return; }
     if (t.id === TRK.id) TRK.skip = true; try { await svDel(t.id); } catch (e) {} if (SHOWN && SHOWN.id === t.id) { SHOWN = null; draw(); } svList(); } };
 svList();
-// ----- (1.175.0, in Labs) Saved › Tracks and Charts in the new style. Tracks: a card for the track being recorded, a search
+// ----- (1.175.0; released to everyone 1.176.0) Saved › Tracks and Charts in the new style. Tracks: a card for the track being recorded, a search
 // box, your tracks by month (shape, date, time, distance, average speed); open one for its line on the map coloured by
 // boat speed (a smooth blend, blue slow to orange fast), big readouts (distance, time, average, top speed), a speed graph,
 // Share GPX, Show on map, and ··· (Rename, Delete). Charts: what Save for offline keeps (each wind model and the tides,
@@ -6269,7 +6269,7 @@ $('trView').addEventListener('click', async e => {
   else if (a === 'tdel') { if (!bt.classList.contains('warn')) { bt.classList.add('warn'); bt.textContent = 'Tap again to delete'; return; }
     if (t.id === TRK.id) TRK.skip = true; try { await svDel(t.id); } catch (er) {} TRV.id = null; if (SHOWN && SHOWN.id === t.id) SHOWN = null; draw(); svList(); }
 });
-setInterval(() => { if (!$('svpTracks').hidden && document.body.classList.contains('labs')) trLive(); }, 5000);
+setInterval(() => { if (!$('svpTracks').hidden) trLive(); }, 5000);
 // Charts: Saved for offline (what Save for offline keeps) and chart areas
 const CHA = { busy: false, done: 0, total: 0 }, CHSAVE = 'wf-chart-saved';
 async function chList() {
@@ -8112,7 +8112,7 @@ function offUI() {
   const st = OFF.st, has = !!(st && st.items.length), ready = has && !st.missing.length;
   const t = OFF.busy ? `Saving for offline… ${Math.round(OFF.done / Math.max(1, OFF.total) * 100)}%` : ready ? 'Offline ready ✓' : 'Save for offline';
   for (const id of ['dOff', 'tlOff']) { const b = $(id); if (!b) continue; b.hidden = !has; b.querySelector('.offT').textContent = t; }
-  try { if (document.body.classList.contains('labs') && !$('svpCharts').hidden) chList(); } catch (e) {}   // (1.175.0) Saved › Charts shows the same
+  try { if (!$('svpCharts').hidden) chList(); } catch (e) {}   // (1.175.0) Saved › Charts shows the same
 }
 function offBar() { $('offBar').firstElementChild.style.width = (OFF.total ? OFF.done / OFF.total * 100 : 0) + '%'; }
 async function offOpen(auto) {
