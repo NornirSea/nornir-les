@@ -939,6 +939,8 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
 body:not(.labs) .rtL{display:none!important}
+body:not(.labs) .stL{display:none!important}
+.stnT{width:100%;border-collapse:collapse;font:500 12.5px var(--num);margin:4px 0}.stnT td{padding:1px 4px}.stnT td:first-child{color:var(--mute);width:3.2em}
 .trOld{display:none!important}   /* (1.176.0) the new Tracks and Charts panels are out of Labs: the old list is no longer shown */
 /* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
 body.anchoring #colM .card.fc > :not(#anc){display:none}
@@ -1611,6 +1613,8 @@ body.labs .plPop .maplibregl-popup-content{padding:12px 12px 10px;width:min(318p
       <label class="tog">Place names<input type="checkbox" id="lNames" checked></label>
       <label class="tog">Sea marks<input type="checkbox" id="lSea" checked></label>
       <label class="tog wpL">Waypoints<input type="checkbox" id="lWpt" checked></label>
+      <label class="tog stL">Weather stations (Labs)<input type="checkbox" id="lStn"></label>
+      <p class="note stL" id="stnNote" style="margin:2px 0 6px;font-size:12.5px;color:var(--mute)"></p>
       <input type="checkbox" id="lChart" checked hidden>   <!-- (1.131.3) NZ charts are always on: they only draw over NZ waters. Credit (LINZ, not for navigation) is in the map credits -->
     </div>
     <div class="lpop" id="wpop" hidden>
@@ -1624,7 +1628,7 @@ body.labs .plPop .maplibregl-popup-content{padding:12px 12px 10px;width:min(318p
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="nornir-auth.js?a=5"></script>   <!-- ?a=: raise when nornir-auth.js changes, so no browser keeps an old copy -->
+<script src="nornir-auth.js?a=6"></script>   <!-- ?a=: raise when nornir-auth.js changes, so no browser keeps an old copy -->
 <script src="mapbox.js"></script>
 <script>
 {
@@ -1726,7 +1730,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.176.6', APP_DATE = '29 Dec 2026';
+const APP_VERSION = '1.177.0', APP_DATE = '29 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3005,7 +3009,7 @@ function draw() {
   fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
   fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = C[S.cur];
-  fwDraw(); glDraw(); wDraw(); plDraw(); wpDraw(); measDraw(); if (typeof ANC !== 'undefined') ancDraw();      // (1.125.0) places on the warnings canvas, over the warning zones                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
+  fwDraw(); glDraw(); wDraw(); plDraw(); stnDraw(); wpDraw(); measDraw(); if (typeof ANC !== 'undefined') ancDraw();      // (1.125.0) places on the warnings canvas, over the warning zones                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
   if (D && $('lArrows').checked) {
     const step = Math.max(2, Math.round(46 / sc)); fx.lineWidth = 1.6; fx.strokeStyle = darkMap() ? 'rgba(255,255,255,.85)' : 'rgba(20,33,43,.8)';
     for (let y = step >> 1; y < ny; y += step) for (let x = step >> 1; x < nx; x += step) { const g = y * nx + x; if (isNaN(c.rel[g])) continue;
@@ -3566,6 +3570,7 @@ function makeMap() {
     if (WPT && Date.now() - (WPT.le || 0) < 450) return;   // (1.140.1) the click from lifting a press and hold (it opened the box)
     if (WPP && WPP.hold) { WPP.remove(); return; }       // (1.140.2) a tap away closes the press-and-hold box
     if (wpTap(e)) return;                          // (1.140.0) a tap on a waypoint opens its box
+    if (stnTap(e)) return;                         // (1.177.0, Labs) a tap on a weather station
     if (plTap(e)) return;                          // a tap on a mooring (Places) opens its box
     plDeselect(); if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }   // a tap anywhere else lets go of it   // a tap that closes a menu only closes it; tap again for the wind and current box
     S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
@@ -7816,6 +7821,140 @@ async function plMap() {
 let PLSEL = null, PLGEO = null, PLBUOY = -1; const PLC = {};
 // (1.125.0) the places (moorings, anchorages, clubs ...) drawn on the warnings canvas, so they sit over the warning zones and the
 // wind and current lines; same size, anchor and labels as the map layer had (that layer stays, invisible, for tapping)
+// ---------- (1.177.0, Labs, staff only) weather stations: the Bureau's Tasmanian stations on the map, and a wind change
+// tracked as it crosses the state. Readings come through /api/stations (functions/api/stations.js), which hands them only to
+// staff accounts until the Bureau's commercial licence is in place; nothing is stored. Each station shows its reading at the
+// time picked on the hour card (the last 72 hours are there), so dragging back replays a change. A change = the direction
+// swinging 60 deg or more and staying swung (40 min after vs the hour before, 4 kn or more). When 3 or more stations have had
+// the same change in the last 12 hours, its arrival times are fitted with a flat plane over the map (time = a + b.east + c.north);
+// if that fits well, the change line is drawn where it is now, where it was each hour, and dotted where it should be in 1 and 2 h.
+// Region pack feature when released (user, 30 Dec 2026).
+var STN = { ids: null, data: [], at: 0, busy: false, err: '', fit: null, pop: null };
+function stnOn() { return typeof STN === 'object' && !!STN && document.body.classList.contains('labs') && $('lStn').checked; }   // (var/function: draw() can run before this part of the script)
+async function stnLoad(force) {
+  if (!stnOn() || STN.busy || (!force && Date.now() - STN.at < 9.5 * 60e3)) return;
+  STN.busy = true; STN.err = '';
+  try {
+    const H = { Authorization: 'Bearer ' + await NA.bearer() };
+    const get = async q => { const r = await fetch('/api/stations?' + q, { headers: H, cache: 'no-store' }); const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'stations ' + r.status); return j; };
+    if (!STN.ids) STN.ids = (await get('list=1')).ids || [];
+    const parts = []; for (let i = 0; i < STN.ids.length; i += 40) parts.push(STN.ids.slice(i, i + 40));
+    const all = (await Promise.all(parts.map(p => get('ids=' + p.join(','))))).flatMap(j => j.stations || []);
+    STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length).map(s => ({ ...s, ch: stnChanges(s.obs) }));
+    STN.at = Date.now(); if (!STN.data.length) STN.err = 'No readings came back from the Bureau.';
+  } catch (e) { STN.err = e.message; }
+  STN.busy = false; stnUI(); draw();
+}
+const cdiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+function cmean(arr) { let x = 0, y = 0; for (const d of arr) { x += Math.sin(d * deg); y += Math.cos(d * deg); } return arr.length ? (Math.atan2(x, y) / deg + 360) % 360 : null; }
+// every lasting swing in a station's readings: [{t (ms), from, to}], oldest first
+function stnChanges(obs) {
+  const ok = obs.filter(o => o[1] != null && o[2] >= 4), out = [];
+  for (let i = 0; i < ok.length; i++) {
+    const t = ok[i][0], before = ok.filter(o => o[0] >= t - 60 * 60e3 && o[0] < t).map(o => o[1]), after = ok.filter(o => o[0] >= t && o[0] <= t + 40 * 60e3).map(o => o[1]);
+    if (before.length < 2 || after.length < 2) continue;
+    const b = cmean(before), a = cmean(after);
+    if (cdiff(a, b) < 60) continue;
+    const last = out[out.length - 1];
+    if (last && t - last.t < 90 * 60e3) continue;            // the same swing seen from the next readings
+    out.push({ t, from: b, to: a });
+  }
+  return out;
+}
+const stnT = () => Math.min(S.t || Date.now(), Date.now());
+function stnAt(s, T) { let best = null; for (const o of s.obs) { if (o[0] > T) break; best = o; } return best && T - best[0] <= 75 * 60e3 ? best : null; }
+// local km from a middle point (good enough across Tasmania)
+const STN0 = [146.6, -42.0], kmXY = (lon, lat) => [(lon - STN0[0]) * 111.32 * Math.cos(STN0[1] * deg), (lat - STN0[1]) * 110.57], xyLL = (x, y) => [STN0[0] + x / (111.32 * Math.cos(STN0[1] * deg)), STN0[1] + y / 110.57];
+function stnFit(T) {
+  const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6); if (c) pts.push({ s, c, xy: kmXY(s.lon, s.lat) }); }
+  if (pts.length < 3) return null;
+  const to = cmean(pts.map(p => p.c.to)), same = pts.filter(p => cdiff(p.c.to, to) <= 60);   // the stations that swung to much the same wind
+  if (same.length < 3) return null;
+  // least squares: t (min) = a + b x + c y
+  const t0 = Math.min(...same.map(p => p.c.t)), n = same.length; let Sx = 0, Sy = 0, St = 0, Sxx = 0, Syy = 0, Sxy = 0, Sxt = 0, Syt = 0;
+  for (const p of same) { const [x, y] = p.xy, t = (p.c.t - t0) / 60e3; Sx += x; Sy += y; St += t; Sxx += x * x; Syy += y * y; Sxy += x * y; Sxt += x * t; Syt += y * t; }
+  const M = [[n, Sx, Sy], [Sx, Sxx, Sxy], [Sy, Sxy, Syy]], v = [St, Sxt, Syt];
+  const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D0 = det(M); if (Math.abs(D0) < 1e-6) return null;
+  const sol = [0, 1, 2].map(k => det(M.map((r, i) => r.map((x, j) => j === k ? v[i] : x))) / D0), [a, b, c] = sol, g = Math.hypot(b, c);
+  if (!(g > 0)) return null;
+  const rms = Math.sqrt(same.reduce((q, p) => q + ((p.c.t - t0) / 60e3 - (a + b * p.xy[0] + c * p.xy[1])) ** 2, 0) / n);
+  const kmh = 60 / g, toward = (Math.atan2(b, c) / deg + 360) % 360;     // it moves the way time grows
+  const spread = Math.max(...same.map(p => p.xy[0])) - Math.min(...same.map(p => p.xy[0])) + Math.max(...same.map(p => p.xy[1])) - Math.min(...same.map(p => p.xy[1]));
+  const good = rms <= 30 && kmh >= 8 && kmh <= 150 && spread >= 60;
+  return { a, b, c, t0, rms, kmh, from: (toward + 180) % 360, to, n, good, stations: same.map(p => p.s.wmo) };
+}
+const stnTimeAt = (f, lon, lat) => { const [x, y] = kmXY(lon, lat); return f.t0 + (f.a + f.b * x + f.c * y) * 60e3; };
+// the change line for time t: where a + b x + c y = minutes since t0, across the box around Tasmania
+function stnLine(f, t) {
+  const m = (t - f.t0) / 60e3, B = [kmXY(143.4, -44.2), kmXY(149.2, -39.2)], [x0, y0] = B[0], [x1, y1] = B[1], P = [];
+  if (Math.abs(f.c) > 1e-9) for (const x of [x0, x1]) { const y = (m - f.a - f.b * x) / f.c; if (y >= y0 && y <= y1) P.push([x, y]); }
+  if (Math.abs(f.b) > 1e-9) for (const y of [y0, y1]) { const x = (m - f.a - f.c * y) / f.b; if (x >= x0 && x <= x1) P.push([x, y]); }
+  return P.length >= 2 ? [xyLL(...P[0]), xyLL(...P[1])] : null;
+}
+function stnDraw() {
+  if (!map || !stnOn() || !STN.data.length) return;
+  const fx = WX(), T = stnT(), z = map.getZoom(), dark = darkMap(), b = map.getBounds(), f = STN.fit = stnFit(T);
+  fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.lineJoin = fx.lineCap = 'round';
+  if (f?.good) {
+    const lines = [[T, 1, 'now'], [T - 3.6e6, .55, '−1 h'], [T - 2 * 3.6e6, .35, '−2 h'], [T + 3.6e6, .8, '+1 h'], [T + 2 * 3.6e6, .6, '+2 h']];
+    for (const [t, al, lab] of lines) { const L = stnLine(f, t); if (!L) continue;
+      const p0 = map.project(L[0]), p1 = map.project(L[1]); fx.globalAlpha = al; fx.setLineDash(t > T ? [10, 8] : []);
+      fx.strokeStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.75)'; fx.lineWidth = lab === 'now' ? 7 : 5; fx.beginPath(); fx.moveTo(p0.x, p0.y); fx.lineTo(p1.x, p1.y); fx.stroke();
+      fx.strokeStyle = '#ff6a1a'; fx.lineWidth = lab === 'now' ? 3.5 : 2; fx.stroke();
+      const q = [(p0.x + p1.x) / 2, (p0.y + p1.y) / 2]; fx.setLineDash([]); fx.font = '700 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'middle';
+      const txt = lab === 'now' ? 'change now' : lab, w = fx.measureText(txt).width + 10; fx.fillStyle = 'rgba(11,15,19,.85)'; fx.fillRect(q[0] - w / 2, q[1] - 9, w, 18);
+      fx.fillStyle = '#ffb27f'; fx.fillText(txt, q[0], q[1]); }
+    fx.globalAlpha = 1; fx.setLineDash([]);
+  }
+  const r = z < 6 ? 9 : z < 8 ? 12 : 15;
+  for (const s of STN.data) {
+    if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
+    const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ch = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 3 * 3.6e6);
+    if (ch) { fx.beginPath(); fx.arc(p.x, p.y, r + 5, 0, 2 * Math.PI); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.stroke(); }
+    fx.beginPath(); fx.arc(p.x, p.y, r, 0, 2 * Math.PI); fx.fillStyle = o ? 'rgba(11,15,19,.82)' : 'rgba(11,15,19,.4)'; fx.fill();
+    fx.strokeStyle = 'rgba(255,255,255,.5)'; fx.lineWidth = 1; fx.stroke();
+    if (o && o[1] != null && o[2] > 0) {             // arrow going the way the wind blows, coloured by its speed
+      fx.save(); fx.translate(p.x, p.y); fx.rotate((o[1] + 180) * deg); fx.fillStyle = css(col(o[2]));
+      fx.beginPath(); fx.moveTo(0, -r * .85); fx.lineTo(r * .55, r * .6); fx.lineTo(0, r * .3); fx.lineTo(-r * .55, r * .6); fx.closePath(); fx.fill(); fx.restore();
+    } else if (o) { fx.fillStyle = '#9bb'; fx.font = '700 10px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText('calm', p.x, p.y); }
+    if (o && z >= 7) { fx.font = '700 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; const t = `${Math.round(o[2])}${o[3] != null ? '/' + Math.round(o[3]) : ''}`;
+      fx.lineWidth = 3; fx.strokeStyle = dark ? 'rgba(0,0,0,.8)' : 'rgba(255,255,255,.9)'; fx.strokeText(t, p.x + r + 4, p.y); fx.fillStyle = dark ? '#fff' : '#111'; fx.fillText(t, p.x + r + 4, p.y); }
+  }
+  fx.restore(); stnUI();
+}
+function stnUI() {
+  const el = $('stnNote'); if (!el) return; const f = STN.fit;
+  if (!stnOn()) { el.textContent = ''; return; }
+  if (STN.busy && !STN.data.length) { el.textContent = 'Loading stations…'; return; }
+  if (STN.err) { el.textContent = STN.err; return; }
+  let t = `${STN.data.length} stations · updated ${fmtH(STN.at)}`;
+  if (f?.good) {
+    t += `. A change to ${pt(f.to)} is moving from the ${pt(f.from)} at about ${Math.round(f.kmh / 1.852)} kn (${Math.round(f.kmh)} km/h), seen at ${f.n} stations.`;
+    const me = S.gps && typeof wpNow === 'function' && wpNow();
+    if (me) { const eta = stnTimeAt(f, me[0], me[1]); t += eta > Date.now() ? ` Due at the boat about ${fmtH(eta)}.` : ' It has passed the boat.'; }
+  } else if (f) t += `. ${f.n} stations swung to ${pt(f.to)}, but not in a clear line yet.`;
+  el.textContent = t;
+}
+function stnTap(e) {
+  if (!stnOn() || !STN.data.length) return false;
+  let hit = null, bd = 22; for (const s of STN.data) { const p = map.project([s.lon, s.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; hit = s; } }
+  if (!hit) return false;
+  const T = stnT(), rows = hit.obs.filter(o => o[0] <= T && o[0] > T - 6 * 3.6e6 && new Date(o[0]).getUTCMinutes() % 30 === 0).slice(-12).reverse();
+  const cur = stnAt(hit, T), ch = [...hit.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6);
+  const fmt = o => o[2] === 0 ? 'calm' : `${o[1] != null ? pt(o[1]) : '–'} ${Math.round(o[2])}${o[3] != null ? ` g${Math.round(o[3])}` : ''} kn`;
+  const html = `<div class="pt">${esc(hit.name)}</div><div class="ps">${cur ? `${fmtH(cur[0])}: ${fmt(cur)}` : 'No reading near this time'}</div>`
+    + (ch ? `<div class="pa">Change at ${fmtH(ch.t)}: ${pt(ch.from)} → ${pt(ch.to)}</div>` : '')
+    + `<table class="stnT">${rows.map(o => `<tr><td>${fmtH(o[0])}</td><td>${fmt(o)}</td></tr>`).join('')}</table><div class="ps">Bureau of Meteorology · staff test</div>`;
+  if (STN.pop) STN.pop.remove();
+  STN.pop = new maplibregl.Popup({ className: 'wpop plPop', maxWidth: '240px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);
+  return true;
+}
+$('lStn').onchange = () => { store('stnOn', $('lStn').checked); if ($('lStn').checked) stnLoad(true); stnUI(); draw(); };
+$('lStn').checked = !!store('stnOn');
+setInterval(() => stnLoad(false), 60e3);
+setTimeout(() => stnLoad(true), 3000);
 function plDraw() {
   if (!map || !PLGEO || !PLGEO.features.length || !map.getLayer('pl_pts')) return;
   const fx = WX(), z = map.getZoom(), k = z <= 5 ? .4 : z >= 12 ? .8 : z < 9 ? .4 + (z - 5) * .05 : .6 + (z - 9) * .2 / 3;
