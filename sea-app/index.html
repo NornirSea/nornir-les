@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.178.1', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.178.2', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8083,7 +8083,7 @@ function stnEta(ll) {                     // -> {t, pm (min)} expected arrival a
   const t = S0.arr[k]; const [x, y] = kmXY(...ll); let dmin = 1e9; for (const p of S0.g.C) dmin = Math.min(dmin, Math.hypot(p.xy[0] - x, p.xy[1] - y));
   return { t, pm: Math.max(20, Math.round((1.5 * S0.plane.rms + 10 * dmin / 50) / 10) * 10) };
 }
-function stnArea(fx, T, dark) {           // (1.178.1) the tint in the wind-speed colours, a smooth edge, and wind arrows inside
+function stnArea(fx, T, dark) {           // (1.178.1) the tint in the wind-speed colours and a smooth edge; (1.178.2) arrows along the leading edge and where it should be in 1 and 2 h (no arrows inside)
   const S0 = stnSurface(T); if (S0.none) return;
   const c = STN.cv || (STN.cv = document.createElement('canvas')); c.width = SG.nx; c.height = SG.ny;
   const g = c.getContext('2d'), img = g.createImageData(SG.nx, SG.ny), d = img.data;
@@ -8095,26 +8095,43 @@ function stnArea(fx, T, dark) {           // (1.178.1) the tint in the wind-spee
   const strips = 16, h = SG.ny / strips, x0 = map.project([SG.x0, -42]).x, x1 = map.project([SG.x0 + SG.nx * SG.dx, -42]).x;
   const yb = []; for (let k = 0; k <= strips; k++) yb.push(Math.round(map.project([SG.x0, SG.y0 + (SG.ny - k * h) * SG.dx]).y));   // shared strip edges: no gaps, no overlaps
   for (let k = 0; k < strips; k++) if (yb[k + 1] > yb[k]) fx.drawImage(c, 0, k * h, SG.nx, h, Math.round(x0), yb[k], Math.round(x1 - x0), yb[k + 1] - yb[k]);
-  // the edge: marching squares on F = 0, each crossing placed where F crosses zero along the cell side (smooth, not stepped)
-  const val = (i, j) => S0.F[j * SG.nx + i], P = (i, j) => map.project([SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx]);
-  const cut = (i0, j0, i1, j1) => { const a = val(i0, j0), b = val(i1, j1), t = a / (a - b); return P(i0 + (i1 - i0) * t, j0 + (j1 - j0) * t); };
-  fx.beginPath();
-  for (let j = 0; j < SG.ny - 1; j++) for (let i = 0; i < SG.nx - 1; i++) {
-    const a = val(i, j) > 0, b = val(i + 1, j) > 0, cc = val(i + 1, j + 1) > 0, dd = val(i, j + 1) > 0; if (a === b && b === cc && cc === dd) continue;
-    if (S0.fade[j * SG.nx + i] < .35) continue;          // the edge only where the tint shows (not out over the open sea)
-    const e = []; if (a !== b) e.push(cut(i, j, i + 1, j)); if (b !== cc) e.push(cut(i + 1, j, i + 1, j + 1)); if (cc !== dd) e.push(cut(i + 1, j + 1, i, j + 1)); if (dd !== a) e.push(cut(i, j + 1, i, j));
-    for (let q = 0; q + 1 < e.length; q += 2) { fx.moveTo(e[q].x, e[q].y); fx.lineTo(e[q + 1].x, e[q + 1].y); }
+  // the edge, and (1.178.2) the projections: marching squares on a field, each crossing placed where the field crosses zero along
+  // the cell side (smooth, not stepped). Returns the segments (screen points and the grid cell) for arrows and labels.
+  const P = (i, j) => map.project([SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx]);
+  const contour = val => { const segs = [];
+    const cut = (i0, j0, i1, j1) => { const a = val(i0, j0), b = val(i1, j1), t = a / (a - b); return P(i0 + (i1 - i0) * t, j0 + (j1 - j0) * t); };
+    for (let j = 0; j < SG.ny - 1; j++) for (let i = 0; i < SG.nx - 1; i++) {
+      const a = val(i, j) > 0, b = val(i + 1, j) > 0, cc = val(i + 1, j + 1) > 0, dd = val(i, j + 1) > 0; if (a === b && b === cc && cc === dd) continue;
+      if (S0.fade[j * SG.nx + i] < .35) continue;          // only where the tint shows (not out over the open sea)
+      const e = []; if (a !== b) e.push(cut(i, j, i + 1, j)); if (b !== cc) e.push(cut(i + 1, j, i + 1, j + 1)); if (cc !== dd) e.push(cut(i + 1, j + 1, i, j + 1)); if (dd !== a) e.push(cut(i, j + 1, i, j));
+      for (let q = 0; q + 1 < e.length; q += 2) segs.push([e[q], e[q + 1], i, j]); }
+    return segs; };
+  const stroke = (segs, w, dash) => { fx.beginPath(); for (const [a, b] of segs) { fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); } fx.setLineDash(dash || []); fx.lineWidth = w; fx.stroke(); fx.setLineDash([]); };
+  fx.lineJoin = fx.lineCap = 'round'; const ink = dark ? 'rgba(255,255,255,.85)' : 'rgba(20,30,40,.75)';
+  const edge = contour((i, j) => S0.F[j * SG.nx + i]); fx.strokeStyle = ink; stroke(edge, 1.6);
+  if (S0.plane) {
+    // where it should be in 1 and 2 hours: dashed lines of the arrival time, labelled
+    const T0 = stnT();
+    for (const [hrs, al] of [[1, .8], [2, .55]]) {
+      const segs = contour((i, j) => (T0 + hrs * 3.6e6 - S0.arr[j * SG.nx + i]) / 60e3); if (!segs.length) continue;
+      fx.globalAlpha = al; fx.strokeStyle = ink; stroke(segs, 1.4, [7, 6]); fx.globalAlpha = 1;
+      // one label, on the piece of line nearest the middle of the screen
+      const cx = fx.canvas.width / dpr / 2, cy = fx.canvas.height / dpr / 2; let best = null, bd = 1e9;
+      for (const [a, b] of segs) { const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(mx - cx, my - cy); if (d < bd) { bd = d; best = [mx, my]; } }
+      if (best) { const txt = `+${hrs} h · ${fmtH(T0 + hrs * 3.6e6)}`; fx.font = '700 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'middle';
+        const w = fx.measureText(txt).width + 10; fx.fillStyle = 'rgba(11,15,19,.82)'; fx.fillRect(best[0] - w / 2, best[1] - 9, w, 18); fx.fillStyle = '#fff'; fx.fillText(txt, best[0], best[1]); }
+    }
+    // small arrows along the leading edge, about every 70 px, pointing the way it is travelling there (the way the arrival time
+    // grows on the grid, so they follow the edge as it bends)
+    let run = 35; const kx = SG.dx * 111.32 * Math.cos(42 * deg), ky = SG.dx * 110.57;
+    for (const [a, b, i, j] of edge) { run += Math.hypot(b.x - a.x, b.y - a.y); if (run < 70) continue; run = 0;
+      if (i < 1 || j < 1 || i >= SG.nx - 2 || j >= SG.ny - 2) continue; const A = (ii, jj) => S0.arr[jj * SG.nx + ii];
+      const gx = (A(i + 1, j) - A(i - 1, j)) / (2 * kx), gy = (A(i, j + 1) - A(i, j - 1)) / (2 * ky); if (!isFinite(gx) || !isFinite(gy) || (gx === 0 && gy === 0)) continue;
+      const m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+      fx.save(); fx.translate(m[0], m[1]); fx.rotate(Math.atan2(gx, gy)); fx.translate(0, -9);   // just ahead of the edge
+      fx.beginPath(); fx.moveTo(0, -7); fx.lineTo(6, 4); fx.lineTo(0, 1); fx.lineTo(-6, 4); fx.closePath();
+      fx.lineWidth = 3; fx.strokeStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; fx.stroke(); fx.fillStyle = dark ? '#fff' : '#14202b'; fx.fill(); fx.restore(); }
   }
-  fx.lineJoin = fx.lineCap = 'round'; fx.strokeStyle = dark ? 'rgba(255,255,255,.85)' : 'rgba(20,30,40,.75)'; fx.lineWidth = 1.6; fx.stroke();
-  // wind arrows inside the area: the measured wind behind the change, about every 48 px
-  if (S0.wind) { const sp = 48, Wd = fx.canvas.width / dpr, Hd = fx.canvas.height / dpr;
-    for (let py = sp / 2; py < Hd; py += sp) for (let px = sp / 2; px < Wd; px += sp) {
-      const ll = map.unproject([px, py]), i = Math.floor((ll.lng - SG.x0) / SG.dx), j = Math.floor((ll.lat - SG.y0) / SG.dx);
-      if (i < 0 || j < 0 || i >= SG.nx || j >= SG.ny) continue; const k = j * SG.nx + i; if (S0.F[k] < .3 || S0.fade[k] < .6) continue;
-      const u = S0.U[k], v = S0.V[k], m = Math.hypot(u, v); if (m < 1) continue;
-      fx.save(); fx.translate(px, py); fx.rotate(Math.atan2(u, v)); const L = 13;
-      fx.beginPath(); fx.moveTo(0, L / 2); fx.lineTo(0, -L / 2); fx.moveTo(-4, -L / 2 + 5); fx.lineTo(0, -L / 2); fx.lineTo(4, -L / 2 + 5);
-      fx.lineWidth = 4; fx.strokeStyle = dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.75)'; fx.stroke(); fx.lineWidth = 1.8; fx.strokeStyle = dark ? '#fff' : '#14202b'; fx.stroke(); fx.restore(); } }
   fx.restore();
 }
 function stnDraw() {
