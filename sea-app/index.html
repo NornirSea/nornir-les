@@ -1057,6 +1057,13 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 #wbX{width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:none;color:var(--mute);flex:none;cursor:pointer;padding:0}
 .wbS{font:500 12.5px var(--txt);color:var(--mute);margin-top:2px}.wbS b{color:var(--ink);font-weight:600}
 .wpBar.arr{border-color:#4fd08a}
+/* (1.176.6) phones and upright tablets: the waypoint bar and the short messages sit below the status bar and notch (they were
+   tucked under it, behind its dark fade), the bar level with the menu button, messages just below the bar, clear of the side buttons */
+@media (max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
+  .wpBar{top:calc(22px + env(safe-area-inset-top))}
+  .inst:not([hidden])~.wpBar{top:calc(76px + env(safe-area-inset-top))}
+  #toast{top:calc(104px + env(safe-area-inset-top));width:max-content;max-width:calc(100vw - 128px);text-align:center}
+}
 .wpHold .pb{display:flex;gap:6px}.wpHold .pb .btn{flex:1 1 auto;white-space:nowrap;padding-left:12px;padding-right:12px}
 .wpF{display:block;font:500 13px var(--txt);color:var(--mute);margin-top:10px}
 
@@ -1719,7 +1726,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.176.5', APP_DATE = '29 Dec 2026';
+const APP_VERSION = '1.176.6', APP_DATE = '29 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5473,7 +5480,7 @@ function wpPop(w) {
 }
 // ----- go to
 function wpGoto(w, leg) { if (!leg) { WPT.rt = null; store('rtGo', null); } WPT.go = w.id; WPT.pin = w.id === 'pin' ? w : null; WPT.from = wpNow(); WPT.arr = false; if (leg) WPT.from = leg.from || WPT.from; store('wpGo', { id: WPT.go, from: WPT.from, pin: WPT.pin }); if (!leg) logUse('wpt', 'goto'); wpUI();
-  if (!S.gps) toast('Turn on Track for the distance and bearing from the boat.'); }
+  }   // (1.176.6) no message: the waypoint bar already says to turn on Track
 function wpStop(quiet) { WPT.go = null; WPT.pin = null; WPT.from = null; WPT.rt = null; store('wpGo', null); store('rtGo', null); if (!quiet) wpUI(); }
 function wpBarUpd() {
   if (!WPT) return; wpDist(); const bar = $('wpBar'), w = wpTarget();
