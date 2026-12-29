@@ -57,5 +57,17 @@ export async function onRequestGet({request, env}) {
   if (!me || !STAFF.includes(me.id)) return json({error: 'Staff only.'}, 403);
   const r = await fetch(`${env.SUPABASE_URL}/storage/v1/object/${BUCKET}/${OBJ}`, {headers: keyHeaders(env)});
   if (!r.ok) return json({error: r.status === 404 || r.status === 400 ? 'No station readings yet (the relay runs every 10 minutes).' : `storage ${r.status}`}, 502);
-  return new Response(r.body, {headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
+  // (1.177.3) GitHub runs scheduled jobs late (hours late at busy times), so when the file is over 10 minutes old the relay is
+  // started now (needs GH_DISPATCH_TOKEN: a GitHub token allowed to run Actions on nornir-les, set in the Pages project's settings)
+  const body = await r.text(); let relay = 'fresh';
+  try { const at = JSON.parse(body).at || 0;
+    if (Date.now() - at > 10 * 60e3) relay = await kick(env); } catch (e) { relay = 'error'; }
+  return new Response(body, {headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Relay': relay}});
+}
+async function kick(env) {
+  if (!env.GH_DISPATCH_TOKEN) return 'no-token';
+  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/stations.yml/dispatches`, {method: 'POST',
+    headers: {Authorization: 'Bearer ' + env.GH_DISPATCH_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'nornir-stations', 'Content-Type': 'application/json'},
+    body: JSON.stringify({ref: 'main'})});
+  return r.status === 204 ? 'started' : 'refused-' + r.status;
 }

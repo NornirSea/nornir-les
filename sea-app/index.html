@@ -7839,6 +7839,7 @@ async function stnLoad(force) {
     const r = await fetch('/api/stations', { headers: { Authorization: 'Bearer ' + await NA.bearer() }, cache: 'no-store' }), j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'stations ' + r.status);
     const all = j.stations || []; STN.feedAt = j.at;
+    STN.relay = r.headers.get('X-Relay'); if (STN.relay === 'started') setTimeout(() => stnLoad(true), 75e3);   // (1.177.3) fresh readings asked for: fetch again once the relay has run
     STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length).map(s => ({ ...s, ch: stnChanges(s.obs) }));
     stnConfirm(STN.data); stnLearn(); setTimeout(mdlCheck, 0);
     STN.at = Date.now(); if (!STN.data.length) STN.err = 'No readings came back from the Bureau.';
@@ -8048,6 +8049,7 @@ function stnUI() {
   if (STN.busy && !STN.data.length) { el.textContent = 'Loading stations…'; return; }
   if (STN.err) { el.textContent = STN.err; return; }
   let t = `${STN.data.length} stations · Bureau file ${STN.feedAt ? fmtH(STN.feedAt) : '–'}`;
+  if (STN.relay === 'started') t += ' (newer readings on the way)'; else if (STN.relay === 'no-token' && Date.now() - STN.feedAt > 30 * 60e3) t += ' (readings are old: the relay can\'t be started from here yet)';
   if (f?.good) {
     t += `. A change to ${pt(f.to)} is moving from the ${pt(f.from)} at about ${Math.round(f.kmh / 1.852)} kn (${Math.round(f.kmh)} km/h), seen at ${f.n} stations.`;
     if (f.dropped.length) t += ` Left out (out of step with the rest, probably sheltered): ${f.dropped.map(d => d.name).join(', ')}.`;
