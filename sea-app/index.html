@@ -7947,7 +7947,7 @@ function stnFit(T, learning) {
   if (pts.length < 3) return null;
   // the newest change and the stations that swung to much the same wind within 5 hours before it (an older, different swing,
   // eg the evening before, is left out)
-  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a); let same = pts.filter(p => cdiff(p.c.to, seed.c.to) <= 60 && seed.c.t - p.c.t <= 5 * 3.6e6);
+  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a); let same = pts.filter(p => (FRONT && !learning ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT && !learning ? 8 : 5) * 3.6e6);   // (1.180.0) as stnGroup
   if (same.length < 4) return null;
   const dropped = [];
   if (!learning) { for (const p of same) if (p.w < .15) dropped.push({ wmo: p.s.wmo, name: p.s.name, miss: null }); same = same.filter(p => p.w >= .15);   // usually out of step: not counted
@@ -8027,7 +8027,9 @@ async function mdlCheck() {               // after the stations load: fetch what
 // breeze or a valley wind, which swings another way, is never taken for the front. With no front in the forecast, the newest
 // change is followed as before. The forecast is used for what to look for, not when: the stations decide the timing.
 var FRONT = null;
-const frontOk = c => !FRONT || cdiff(c.to, FRONT.to) <= 60;
+// (1.180.0) a swing is the front's if it turned towards the front's new wind (ending at least 30° nearer it than it started) and
+// ended within 75° of it: behind a front the wind settles differently round the state (SW on the west coast, W-WNW on the north coast)
+const frontOk = c => !FRONT || (cdiff(c.to, FRONT.to) <= 75 && cdiff(c.to, FRONT.to) <= cdiff(c.from, FRONT.to) - 30);
 const FRONT_AT = [['the west coast', 145.3, -42.15], ['Smithton', 145.1, -40.85], ['Devonport', 146.36, -41.18], ['Hobart', 147.33, -42.88], ['St Helens', 148.25, -41.3]];
 async function frontLoad() {
   if (!FW.ok) return; const now = Date.now();
@@ -8066,7 +8068,8 @@ const stnTimeAt = (f, lon, lat) => { const [x, y] = kmXY(lon, lat); return f.t0 
 function stnGroup(T, maxAge = 6 * 3.6e6) {                    // the stations in the newest change (as stnFit picks them) and those still waiting
   const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6 && c.conf !== false && frontOk(c)); if (c && stnW(s) >= .15) pts.push({ s, c, xy: kmXY(s.lon, s.lat) }); }
   if (!pts.length) return null;
-  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), C = pts.filter(p => cdiff(p.c.to, seed.c.to) <= 60 && seed.c.t - p.c.t <= 5 * 3.6e6);
+  // (1.180.0) following a forecast front: every swing that fits it, over up to 8 h (a front can take 5-6 h to cross the state)
+  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), C = pts.filter(p => (FRONT ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT ? 8 : 5) * 3.6e6);
   if (T - seed.c.t > maxAge) return null;            // nothing changed in the last 6 hours
   // (1.178.4) 'still waiting' only for a station clearly on the old wind: 4 kn or more and more than 60° off the new wind. A station
   // that was already close to the new wind (so it never swung 60°), or too light to have a direction, says nothing either way;
@@ -8101,7 +8104,7 @@ function stnEvent() {
   const to = g.to, arr = new Map();          // wmo -> {t, kind: 'swing' | 'quiet' | 'prov', s}
   for (const p of g.C) arr.set(p.s.wmo, { t: p.c.t, kind: 'swing', s: p.s, c: p.c });
   const start = Math.min(...g.C.map(p => p.c.t)), Cxy = g.C.map(p => ({ xy: p.xy, t: p.c.t }));
-  const on = o => o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) <= 45;
+  const on = o => o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) <= 50;
   for (const s of STN.data) {
     if (arr.has(s.wmo) || stnW(s) < .15) continue;
     const xy = kmXY(s.lon, s.lat), near = Cxy.map(c => ({ ...c, d: Math.hypot(c.xy[0] - xy[0], c.xy[1] - xy[1]) })).sort((a, b) => a.d - b.d)[0];
@@ -8114,7 +8117,7 @@ function stnEvent() {
     if (on(last) && !on(prev) && now - last[0] < 90 * 60e3) arr.set(s.wmo, { t: last[0], kind: 'prov', s });
   }
   // waiting: no arrival, clearly on the old wind at its latest reading
-  ev.wait = STN.data.filter(s => !arr.has(s.wmo) && stnW(s) >= .15 && (() => { const o = s.obs[s.obs.length - 1]; return o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) > 60 && now - o[0] < 90 * 60e3; })())
+  ev.wait = STN.data.filter(s => !arr.has(s.wmo) && stnW(s) >= .15 && (() => { const o = s.obs[s.obs.length - 1]; return o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) > 75 && now - o[0] < 90 * 60e3; })())   // (1.180.0) clearly on the old wind: over 75° off
     .map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
   Object.assign(ev, { to, arr, start, list: [...arr.values()].map(a => ({ ...a, xy: kmXY(a.s.lon, a.s.lat) })) });
   // the fit through the arrival times (stations that swung count fully, quiet ones half), for the direction, speed and projections
