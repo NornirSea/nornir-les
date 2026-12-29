@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.178.3', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.178.4', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8029,8 +8029,12 @@ function stnGroup(T) {                    // the stations in the newest change (
   if (!pts.length) return null;
   const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), C = pts.filter(p => cdiff(p.c.to, seed.c.to) <= 60 && seed.c.t - p.c.t <= 5 * 3.6e6);
   if (T - seed.c.t > 6 * 3.6e6) return null;            // nothing changed in the last 6 hours
-  const inC = new Set(C.map(p => p.s)), N = STN.data.filter(s => !inC.has(s) && stnAt(s, T) && stnW(s) >= .15).map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
-  return { C, N, to: cmean(C.map(p => p.c.to)), seed };
+  // (1.178.4) 'still waiting' only for a station clearly on the old wind: 4 kn or more and more than 60° off the new wind. A station
+  // that was already close to the new wind (so it never swung 60°), or too light to have a direction, says nothing either way;
+  // counting those as waiting punched holes in the area round them (Burnie, Devonport on 30 Dec)
+  const to = cmean(C.map(p => p.c.to)), inC = new Set(C.map(p => p.s));
+  const N = STN.data.filter(s => { if (inC.has(s) || stnW(s) < .15) return false; const o = stnAt(s, T); return o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) > 60; }).map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
+  return { C, N, to, seed };
 }
 const SG = { x0: 142.8, y0: -44.8, dx: .03, nx: 220, ny: 194 };   // Tasmania, King and Flinders Islands, with room for the tint to fade out
 function stnSurface(T) {
@@ -8130,7 +8134,9 @@ function stnArea(fx, T, dark) {           // (1.178.1) the tint in the wind-spee
       if (i < 1 || j < 1 || i >= SG.nx - 2 || j >= SG.ny - 2 || S0.fade[j * SG.nx + i] < .85) continue; run = 0; const A = (ii, jj) => S0.arr[jj * SG.nx + ii];
       const gx = (A(i + 1, j) - A(i - 1, j)) / (2 * kx), gy = (A(i, j + 1) - A(i, j - 1)) / (2 * ky);
       let brg = go; if (isFinite(gx) && isFinite(gy) && (gx || gy)) { const loc = (Math.atan2(gx, gy) / deg + 360) % 360, dlt = ((loc - go + 540) % 360) - 180; brg = go + Math.max(-40, Math.min(40, dlt)); }
-      const m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+      const m = [(a.x + b.x) / 2, (a.y + b.y) / 2], Fat = (px, py) => { const ll = map.unproject([px, py]), ii = Math.floor((ll.lng - SG.x0) / SG.dx), jj = Math.floor((ll.lat - SG.y0) / SG.dx);
+        return ii < 0 || jj < 0 || ii >= SG.nx || jj >= SG.ny ? -1 : S0.F[jj * SG.nx + ii]; }, ux = Math.sin(brg * deg), uy = -Math.cos(brg * deg);
+      if (!(Fat(m[0] - 14 * ux, m[1] - 14 * uy) > 0 && Fat(m[0] + 14 * ux, m[1] + 14 * uy) <= 0)) continue;   // (1.178.4) only on the leading edge (changed behind, not yet ahead)
       fx.save(); fx.translate(m[0], m[1]); fx.rotate(brg * deg); fx.translate(0, -9);   // just ahead of the edge
       fx.beginPath(); fx.moveTo(0, -7); fx.lineTo(6, 4); fx.lineTo(0, 1); fx.lineTo(-6, 4); fx.closePath();
       fx.lineWidth = 3; fx.strokeStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; fx.stroke(); fx.fillStyle = dark ? '#fff' : '#14202b'; fx.fill(); fx.restore(); }
