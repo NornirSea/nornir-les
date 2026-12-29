@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.180.0', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.180.1', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -7897,9 +7897,10 @@ function stnConfirm(all) {
       const jmp = mine - others[others.length >> 1]; if (best == null || Math.abs(jmp) > Math.abs(best)) best = jmp;
     }
     c.dT = best;
-    // (1.180.0) fronts: the pressure jumps up (0.7 hPa off its trend); a station with no pressure needs a temperature drop of 2°C
-    // against the others. (Up-or-down jumps, 1.177.3, let warm changes and sea breezes through; this layer watches for fronts.)
-    c.conf = best == null && c.dP == null ? null : c.dP != null ? c.dP >= .7 : best <= -2;
+    // (1.180.1) cold front: pressure up 0.7 hPa (or, with no pressure, 2°C cooler than the others); hot northerly: 2°C warmer than
+    // the others with the pressure flat or falling. A sea breeze cools without a pressure jump, so it is neither.
+    c.kind = (c.dP != null && c.dP >= .7) || (c.dP == null && best != null && best <= -2) ? 'cold' : best != null && best >= 2 && (c.dP == null || c.dP <= .2) ? 'hot' : null;
+    c.conf = best == null && c.dP == null ? null : !!c.kind;
   }
 }
 const omean = (obs, k, t0, t1) => { const v = obs.filter(o => o[0] >= t0 && o[0] <= t1 && o[k] != null).map(o => o[k]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
@@ -7947,7 +7948,7 @@ function stnFit(T, learning) {
   if (pts.length < 3) return null;
   // the newest change and the stations that swung to much the same wind within 5 hours before it (an older, different swing,
   // eg the evening before, is left out)
-  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a); let same = pts.filter(p => (FRONT && !learning ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT && !learning ? 8 : 5) * 3.6e6);   // (1.180.0) as stnGroup
+  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a); let same = pts.filter(p => (FRONT && !learning ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT && !learning ? 8 : 5) * 3.6e6 && (!p.c.kind || !seed.c.kind || p.c.kind === seed.c.kind));   // (1.180.0) as stnGroup
   if (same.length < 4) return null;
   const dropped = [];
   if (!learning) { for (const p of same) if (p.w < .15) dropped.push({ wmo: p.s.wmo, name: p.s.name, miss: null }); same = same.filter(p => p.w >= .15);   // usually out of step: not counted
@@ -8041,15 +8042,21 @@ async function frontLoad() {
       const sw = cdiff(q.d, p.d); if (sw < 60 || (want != null && cdiff(q.d, want) > 60)) continue;
       if (!best || sw > best.sw) best = { t: m.base_ms + (k - .5) * 3 * 3.6e6, to: q.d, sw }; }
     return best; };
-  const tos = [];
-  for (const [base] of MDL) for (let lon = 144.5; lon <= 148.5; lon += .5) for (let lat = -43.5; lat <= -40.5; lat += .5) {
-    const s = swingAt(base, lon, lat, now - 18 * 3.6e6, now + 15 * 3.6e6); if (s) tos.push(s.to); }
-  if (tos.length < 12) { FRONT = null; return; }            // no front across the state in any model
-  // the wind most changes agree on: the 45° sector with the most, then their mean
-  let bestC = null; for (let d = 0; d < 360; d += 15) { const n = tos.filter(x => cdiff(x, d) <= 45).length; if (!bestC || n > bestC.n) bestC = { d, n }; }
-  const to = cmean(tos.filter(x => cdiff(x, bestC.d) <= 45));
+  // (1.180.1) every forecast swing (a hot northerly and the cold change behind it can both be in the window), grouped by new wind;
+  // the front followed is the current or next one: the earliest group whose middle time is no more than 2 h ago, else the latest
+  const sw = [];
+  for (const [base] of MDL) { const m = MDLD[base]?.meta; if (!m) continue;
+    const k0 = Math.max(1, Math.ceil((now - 18 * 3.6e6 - m.base_ms) / 3.6e6 / 3)), k1 = Math.min(m.steps.length - 1, Math.floor((now + 15 * 3.6e6 - m.base_ms) / 3.6e6 / 3));
+    for (let lon = 144.5; lon <= 148.5; lon += .5) for (let lat = -43.5; lat <= -40.5; lat += .5) for (let k = k0; k <= k1; k++) {
+      const p = mdlAt(base, k - 1, lon, lat), q = mdlAt(base, k, lon, lat); if (p && q && q.sp >= 2 && cdiff(q.d, p.d) >= 60) sw.push({ to: q.d, t: m.base_ms + (k - .5) * 3 * 3.6e6 }); } }
+  const groups = []; let left = sw.slice();
+  while (left.length >= 12) { let bestC = null; for (let d = 0; d < 360; d += 15) { const n = left.filter(x => cdiff(x.to, d) <= 45).length; if (!bestC || n > bestC.n) bestC = { d, n }; }
+    if (bestC.n < 12) break; const mem = left.filter(x => cdiff(x.to, bestC.d) <= 45); left = left.filter(x => cdiff(x.to, bestC.d) > 45);
+    const ts = mem.map(x => x.t).sort((a, b) => a - b); groups.push({ to: cmean(mem.map(x => x.to)), mid: ts[ts.length >> 1], n: mem.length }); }
+  if (!groups.length) { FRONT = null; return; }            // no front across the state in any model
+  groups.sort((a, b) => a.mid - b.mid); const cur = groups.find(g => g.mid >= now - 2 * 3.6e6) || groups[groups.length - 1], to = cur.to;
   const when = FRONT_AT.map(([name, lon, lat]) => ({ name, lon, lat, t: MDL.map(([b, mn]) => { const s = swingAt(b, lon, lat, now - 18 * 3.6e6, now + 15 * 3.6e6, to); return s ? { m: mn, t: s.t } : null; }).filter(Boolean) }));
-  FRONT = { to, when, at: now };
+  FRONT = { to, when, at: now, groups: groups.map(g => ({ to: Math.round(g.to), mid: g.mid })) };
 }
 function frontText() {                    // before the front reaches the stations: where and when the forecasts have it
   if (!FRONT) return ''; const now = Date.now(), ahead = FRONT.when.map(w => ({ ...w, ts: w.t.map(x => x.t).filter(t => t > now - 30 * 60e3) })).filter(w => w.ts.length);
@@ -8069,7 +8076,7 @@ function stnGroup(T, maxAge = 6 * 3.6e6) {                    // the stations in
   const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6 && c.conf !== false && frontOk(c)); if (c && stnW(s) >= .15) pts.push({ s, c, xy: kmXY(s.lon, s.lat) }); }
   if (!pts.length) return null;
   // (1.180.0) following a forecast front: every swing that fits it, over up to 8 h (a front can take 5-6 h to cross the state)
-  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), C = pts.filter(p => (FRONT ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT ? 8 : 5) * 3.6e6);
+  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), C = pts.filter(p => (FRONT ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT ? 8 : 5) * 3.6e6 && (!p.c.kind || !seed.c.kind || p.c.kind === seed.c.kind));   // (1.180.1) one kind of front at a time
   if (T - seed.c.t > maxAge) return null;            // nothing changed in the last 6 hours
   // (1.178.4) 'still waiting' only for a station clearly on the old wind: 4 kn or more and more than 60° off the new wind. A station
   // that was already close to the new wind (so it never swung 60°), or too light to have a direction, says nothing either way;
@@ -8257,7 +8264,7 @@ function stnUI() {
   let t = `${STN.data.length} stations · Bureau file ${STN.feedAt ? fmtH(STN.feedAt) : '–'}`;
   if (STN.relay === 'started') t += ' (newer readings on the way)'; else if (STN.relay === 'no-token' && Date.now() - STN.feedAt > 30 * 60e3) t += ' (readings are old: the relay can\'t be started from here yet)';
   if (f?.good) {
-    t += `. A change to ${pt(f.to)} is moving from the ${pt(f.from)} at about ${Math.round(f.kmh / 1.852)} kn (${Math.round(f.kmh)} km/h), seen at ${f.n} stations.`;
+    t += `. ${stnKindName()} to ${pt(f.to)} is moving from the ${pt(f.from)} at about ${Math.round(f.kmh / 1.852)} kn (${Math.round(f.kmh)} km/h), seen at ${f.n} stations.`;
     if (f.dropped.length) t += ` Left out (out of step with the rest, probably sheltered): ${f.dropped.map(d => d.name).join(', ')}.`;
     t += mdlText(f);
 
@@ -8266,6 +8273,9 @@ function stnUI() {
   if (!f?.good) t += frontText();         // (1.180.0) until the stations show its path: where and when the forecasts have the front
   el.textContent = t;
 }
+function stnKindName() {               // (1.180.1) 'A cold change' / 'A hot northerly change' / 'A change', from the stations' swings
+  const ev = stnEvent(); if (ev.none) return 'A change'; const k = ev.list.filter(a => a.kind === 'swing' && a.c?.kind).map(a => a.c.kind);
+  const hot = k.filter(x => x === 'hot').length, cold = k.length - hot; return !k.length ? 'A change' : hot > cold ? 'A hot northerly change' : 'A cold change'; }
 function mdlText(f) {                  // (1.177.3) the models' view, for the note under the Layers switch
   const v = mdlVerdict(f); if (!v || !v.some(x => x.ok)) return '';
   const fmtLag = l => { const a = Math.abs(l), h = Math.floor(a / 60), mm = Math.round(a % 60 / 10) * 10, d = (h ? h + ' h' : '') + (mm ? (h ? ' ' : '') + mm + ' min' : '');
