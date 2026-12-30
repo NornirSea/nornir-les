@@ -8043,7 +8043,6 @@ async function frontLoad() {
       if (!best || sw > best.sw) best = { t: m.base_ms + (k - .5) * 3 * 3.6e6, to: q.d, sw }; }
     return best; };
   // (1.180.1) every forecast swing (a hot northerly and the cold change behind it can both be in the window), grouped by new wind;
-  // the front followed is the current or next one: the earliest group whose middle time is no more than 2 h ago, else the latest
   const sw = [];
   for (const [base] of MDL) { const m = MDLD[base]?.meta; if (!m) continue;
     const k0 = Math.max(1, Math.ceil((now - 18 * 3.6e6 - m.base_ms) / 3.6e6 / 3)), k1 = Math.min(m.steps.length - 1, Math.floor((now + 15 * 3.6e6 - m.base_ms) / 3.6e6 / 3));
@@ -8054,7 +8053,11 @@ async function frontLoad() {
     if (bestC.n < 12) break; const mem = left.filter(x => cdiff(x.to, bestC.d) <= 45); left = left.filter(x => cdiff(x.to, bestC.d) > 45);
     const ts = mem.map(x => x.t).sort((a, b) => a - b); groups.push({ to: cmean(mem.map(x => x.to)), mid: ts[ts.length >> 1], n: mem.length }); }
   if (!groups.length) { FRONT = null; return; }            // no front across the state in any model
-  groups.sort((a, b) => a.mid - b.mid); const cur = groups.find(g => g.mid >= now - 2 * 3.6e6) || groups[groups.length - 1], to = cur.to;
+  // the front still crossing the state (its middle time within the last 8 h: a front takes 5-6 h to cross) stays followed until
+  // the next one is within 3 h; otherwise the next one coming
+  groups.sort((a, b) => a.mid - b.mid);
+  const last = [...groups].reverse().find(g => g.mid <= now + 3.6e6), next = groups.find(g => g.mid > now + 3.6e6);
+  const cur = last && now - last.mid <= 8 * 3.6e6 && !(next && next.mid - now <= 3 * 3.6e6) ? last : next || last, to = cur.to;
   const when = FRONT_AT.map(([name, lon, lat]) => ({ name, lon, lat, t: MDL.map(([b, mn]) => { const s = swingAt(b, lon, lat, now - 18 * 3.6e6, now + 15 * 3.6e6, to); return s ? { m: mn, t: s.t } : null; }).filter(Boolean) }));
   FRONT = { to, when, at: now, groups: groups.map(g => ({ to: Math.round(g.to), mid: g.mid })) };
 }
