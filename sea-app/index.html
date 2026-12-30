@@ -1734,7 +1734,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.181.5', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.181.6', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8215,7 +8215,7 @@ function stnSurface(T) {                   // the area at time T (see above): F 
   const ev = stnEvent(); if (ev.none) return { none: true };
   // (1.181.5) in a replay the area is worked out for 10-minute steps (the readings come every 10 to 30 min) and the last 12 are
   // kept, so dragging the slider through the past doesn't redo the whole map at every minute (it took over 100 ms each time)
-  if (stnPast()) T = Math.round(T / 6e5) * 6e5;
+  if (T < Date.now() - 45 * 60e3) T = Math.round(T / 6e5) * 6e5;
   const key = Math.round(T / 60e3) + ':' + STN.at; if (STN.surf?.key === key) return STN.surf;
   const memo = STN.memo && STN.memo.at === STN.at && STN.memo.ev === ev ? STN.memo : (STN.memo = { at: STN.at, ev, m: new Map() });   // a new event (new readings or front) starts afresh
   if (memo.m.has(key)) { const r = memo.m.get(key); memo.m.delete(key); memo.m.set(key, r); return STN.surf = r; }
