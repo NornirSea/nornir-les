@@ -8168,13 +8168,22 @@ function stnSurface(T) {                   // the area at time T (see above): F 
     const xy = nodes.map(a => a.xy), segs = [], others = xy.concat(block);
     for (let a1 = 0; a1 < xy.length; a1++) for (let b1 = a1 + 1; b1 < xy.length; b1++) { const A = xy[a1], B = xy[b1], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L > 220) continue;
       const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; if (others.some(q => q !== A && q !== B && Math.hypot(q[0] - m[0], q[1] - m[1]) < L / 2)) continue; segs.push([A, B]); }
+    // (1.180.2) the exposed stations are all round the coast, so the middle of the state is filled when the stations round it are
+    // reached: the convex ring (hull) of the reached stations, inside it measured from its edge (km, + inside)
+    let hull = null; if (xy.length >= 3) { const P = xy.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const lo = [], up = []; for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (const p of P.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+      hull = lo.slice(0, -1).concat(up.slice(0, -1)); if (hull.length < 3) hull = null; }
+    const hullIn = (x, y) => { let m = 1e9; for (let k = 0; k < hull.length; k++) { const A = hull[k], B = hull[(k + 1) % hull.length], ex = B[0] - A[0], ey = B[1] - A[1], L = Math.hypot(ex, ey) || 1;
+      const d = ((x - A[0]) * ey - (y - A[1]) * ex) / L; m = Math.min(m, -d); } return m; };   // counter-clockwise ring: inside is +
     const F = new Float32Array(n);
     for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) { const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx), ds = [];
       for (const q of xy) ds.push(Math.hypot(q[0] - x, q[1] - y));
       for (const [A, B] of segs) { const dx = B[0] - A[0], dy = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / (dx * dx + dy * dy))); ds.push(Math.hypot(A[0] + t * dx - x, A[1] + t * dy - y)); }
       const k0 = 15, m0 = Math.min(...ds), d1 = m0 - k0 * Math.log(ds.reduce((q, d) => q + Math.exp(-(d - m0) / k0), 0)) + k0 * Math.log(Math.max(1, Math.min(ds.length, 2)));
       let dn = 1e9; for (const q of block) dn = Math.min(dn, Math.hypot(q[0] - x, q[1] - y));
-      F[j * SG.nx + i] = Math.max(-1, Math.min(1, (45 - d1) / 20, (dn - m0) / 20)); }
+      let fh = -1; if (hull) { const hd = hullIn(x, y); if (hd > -1e8) fh = Math.min(1, (hd + 10) / 20); }   // (1.180.2) inside the ring of reached stations
+      F[j * SG.nx + i] = Math.max(-1, Math.min(1, Math.max((45 - d1) / 20, fh), (dn - m0) / 20)); }
     return F; };
   const Fs = nodesS.length ? shape(nodesS) : new Float32Array(n).fill(-1), F = nodesP.length ? shape(nodesS.concat(nodesP)) : Fs;
   const wind = nodesS.concat(nodesP).map(a => { const o = stnAt(a.s, T); return o && o[1] != null && o[2] > 0 ? { xy: a.xy, kn: o[2] } : null; }).filter(Boolean);
