@@ -1656,7 +1656,7 @@ if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) do
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('wf.' + k)); localStorage.setItem('wf.' + k, JSON.stringify(v)); } catch (e) { return null; } };
 // (1.158.0) units: metric or imperial for heights, depths, lengths and distances on land (wind and boat speed stay in knots,
 // distances at sea in nautical miles). Values are kept in metres / km everywhere; these only turn them into what's shown.
-let UNITS = store('units') === 'imperial' ? 'imperial' : 'metric';
+let UNITS = store('units') === 'imperial' ? 'imperial' : 'metric', SCALE1 = null;
 const IMP = () => UNITS === 'imperial', FT = 3.28084, MI = .621371;
 const uM = () => IMP() ? 'ft' : 'm';
 const fM = (v, d = 1) => IMP() ? (v * FT).toFixed(d ? 1 : 0) : v.toFixed(d);           // a height or length, as a number
@@ -1744,7 +1744,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.183.1', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.183.2', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3541,9 +3541,10 @@ function makeMap() {
   map = new maplibregl.Map({ container: 'map', style: MB.on ? MB.blank(MBNAME[mapStyle()] || 'light') : STYLES[mapStyle()],
     transformRequest: (u, t) => { if (t === 'Tile' && u.includes('mapbox-terrain-dem')) mbDemCount(); return MB.transformRequest(u); }, validateStyle: false, center: MV0 ? MV0.c : D ? G2LL(nx / 2, ny / 2) : [CAT.home.lon, CAT.home.lat], zoom: MV0 ? MV0.z : 11,
     maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true } });
-  // (1.89.2) a scale in metric and imperial, bottom right; dark lines and text, no backing
-  map.addControl(new maplibregl.ScaleControl({ maxWidth: 80, unit: 'metric' }), 'bottom-right');
-  map.addControl(new maplibregl.ScaleControl({ maxWidth: 80, unit: 'imperial' }), 'bottom-right');
+  // (1.89.2) two scales bottom right; dark lines and text, no backing. (1.183.2) km (miles with Imperial units in Settings) and
+  // nautical miles, in place of km and land miles
+  SCALE1 = new maplibregl.ScaleControl({ maxWidth: 80, unit: IMP() ? 'imperial' : 'metric' }); map.addControl(SCALE1, 'bottom-right');
+  map.addControl(new maplibregl.ScaleControl({ maxWidth: 80, unit: 'nautical' }), 'bottom-right');
   // the map credits sit behind a small (i) under the night-mode button on every device, closed until tapped
   // (1.183.1) moved straight away (it used to wait for the map to finish loading, so with a slow map it sat open at the bottom),
   // and kept closed whenever the map updates its credits, until it's tapped
@@ -6378,7 +6379,7 @@ function unitsUI() {                      // show everything again in the chosen
   const fns = [() => glUI(), () => wBtn(), () => { if (!$('wpop').hidden) wList(); }, () => updateReadouts(), () => renderHours(), () => windCurve(), () => tidePanel(), () => seaWaves(), () => measText(), () => ancUI(), () => plRender(), () => htUI(), () => draw()];
   for (const f of fns) try { f(); } catch (e) {}
 }
-segOn('unitSeg', v => { UNITS = v === 'imperial' ? 'imperial' : 'metric'; store('units', UNITS); unitsUI(); logUse('units', UNITS); });
+segOn('unitSeg', v => { UNITS = v === 'imperial' ? 'imperial' : 'metric'; store('units', UNITS); unitsUI(); logUse('units', UNITS); if (SCALE1) SCALE1.setUnit(IMP() ? 'imperial' : 'metric'); });
 unitsUI();
 // ---------- Places: layers of places (MAST public cruising moorings first; anchorages, marinas and ramps to come). Each layer
 // shows its places on the map (a yellow dot and the name) and in the Places panel, where each opens to its details, a check of
