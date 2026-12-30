@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.182.0', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.182.1', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4648,8 +4648,8 @@ function windCurve() {                      // the Wind panel's graph, and the h
 // (1.181.0, Labs) on the graphs: the time already gone is hatched (no fading: a past forecast is still a forecast) and a Now line
 // marks the real time, so past and future read at a glance. Behind the curves; nothing if now is off the graph.
 function pastMark(id, t0, span, VW, H) {
-  // (1.181.7) while the Now card is selected the Now line sits under the orange line (the card's hour), until the slider is moved
-  const nowT = typeof nowIdx === 'function' && S.sel === nowIdx() && S.t ? S.t : Date.now();
+    // (1.182.1) the Now line always marks the Now card's hour, so it stays put when the slider moves off it (it used to jump to the exact time)
+  const nowT = (typeof nowIdx === 'function' && FC.hours?.[nowIdx()]?.ms) || Date.now();
   const x = (nowT - t0) / span * VW; if (x <= 0) return '';
   const xc = Math.min(VW, x).toFixed(1);
   return `<g class="pastH"><defs><pattern id="${id}PH" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V11" style="stroke:var(--mute)" stroke-width="4" opacity=".4"/></pattern></defs>`
