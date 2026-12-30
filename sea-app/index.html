@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.180.5', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.180.6', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8211,6 +8211,16 @@ function stnSurface(T) {                   // the area at time T (see above): F 
       const fh = ev.arrI ? Math.max(-1, Math.min(1, (T - ev.arrI[j * SG.nx + i]) / (20 * 60e3))) : -1;   // (1.180.4) the arrival sweep (replaces the 1.180.2 ring fill)
       let dh = 1e9; for (const q of holdT) dh = Math.min(dh, Math.hypot(q[0] - x, q[1] - y));
       F[j * SG.nx + i] = Math.max(-1, Math.min(1, Math.max(Math.min((45 - d1) / 20, (dn - m0) / 20), fh), (dh - 20) / 15)); }
+    // (1.180.6) no holes: a gap the area surrounds completely is filled, so a sheltered station still on the old wind only holds back
+    // the leading edge and can't punch a hole once the front has gone round it. Gaps round an exposed station not yet reached stay.
+    { const seen = new Uint8Array(n), nx = SG.nx, ny = SG.ny, keep = new Set();
+      for (const s of ev.wait.map(q => q.s).concat(ev.list.filter(a => a.t > T).map(a => a.s))) { const i = Math.floor((s.lon - SG.x0) / SG.dx), j = Math.floor((s.lat - SG.y0) / SG.dx); if (i >= 0 && j >= 0 && i < nx && j < ny) keep.add(j * nx + i); }
+      for (let k0 = 0; k0 < n; k0++) { if (seen[k0] || F[k0] > 0) continue;
+        const comp = [k0]; seen[k0] = 1; let edge = false, kept = false;
+        for (let q = 0; q < comp.length; q++) { const k = comp[q], i = k % nx, j = (k - i) / nx;
+          if (i === 0 || j === 0 || i === nx - 1 || j === ny - 1) edge = true; if (keep.has(k)) kept = true;
+          for (const m of [i > 0 ? k - 1 : -1, i < nx - 1 ? k + 1 : -1, j > 0 ? k - nx : -1, j < ny - 1 ? k + nx : -1]) if (m >= 0 && !seen[m] && F[m] <= 0) { seen[m] = 1; comp.push(m); } }
+        if (!edge && !kept) for (const k of comp) F[k] = .5; } }
     return F; };
   const Fs = nodesS.length ? shape(nodesS) : new Float32Array(n).fill(-1), F = nodesP.length ? shape(nodesS.concat(nodesP)) : Fs;
   const wind = nodesS.concat(nodesP).map(a => { const o = stnAt(a.s, T); return o && o[1] != null && o[2] > 0 ? { xy: a.xy, kn: o[2] } : null; }).filter(Boolean);
