@@ -1734,7 +1734,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.181.1', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.181.2', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8128,6 +8128,15 @@ function stnGroup(T, maxAge = 6 * 3.6e6) {                    // the stations in
 // reached by T: so as T moves on stations are only ever added. The fit through the arrival times (when it makes sense) gives
 // the direction and speed, the arrows on the edge, the +1 h / +2 h lines and the arrival at the boat or tapped spot.
 const SG = { x0: 142.8, y0: -44.8, dx: .03, nx: 220, ny: 207 };   // Tasmania, King and Flinders Islands, with room for the tint to fade out
+// (1.180.7) the time a front's signs show at a station with no swing: within 40 min the temperature drops 1.5 °C or more (rises,
+// for a hot northerly) or the wind at least doubles to 15 kn or more, on the new wind; the first such reading, or null
+function stnSig(ob, kind, start, on) {
+  for (let i = 0; i < ob.length; i++) { if (ob[i][0] < start - 60 * 60e3) continue;
+    for (let j = i + 1; j < ob.length && ob[j][0] - ob[i][0] <= 40 * 60e3; j++) { const a = ob[i], b = ob[j]; if (!on(b)) continue;
+      const dT = a[4] != null && b[4] != null ? b[4] - a[4] : null, temp = dT != null && (kind === 'hot' ? dT >= 1.5 : dT <= -1.5), wind = b[2] >= 15 && b[2] >= 2 * Math.max(a[2], 3);
+      if (temp || wind) { for (let k = i + 1; k <= j; k++) if (on(ob[k]) && (wind || (ob[k][4] != null && Math.abs(ob[k][4] - a[4]) >= 1))) return ob[k][0]; return b[0]; } } }
+  return null;
+}
 function stnEvent() {
   if (STN.ev?.at === STN.at) return STN.ev;
   const now = Date.now(), g = stnGroup(now, 12 * 3.6e6), ev = STN.ev = { at: STN.at, none: !g };   // the newest change of the last 12 hours
@@ -8135,6 +8144,7 @@ function stnEvent() {
   const to = g.to, arr = new Map();          // wmo -> {t, kind: 'swing' | 'quiet' | 'prov', s}
   for (const p of g.C) arr.set(p.s.wmo, { t: p.c.t, kind: 'swing', s: p.s, c: p.c });
   const start = Math.min(...g.C.map(p => p.c.t)), Cxy = g.C.map(p => ({ xy: p.xy, t: p.c.t }));
+  const kv = g.C.map(p => p.c.kind).filter(Boolean), kind = kv.filter(k => k === 'hot').length > kv.length / 2 ? 'hot' : 'cold';
   // (1.180.2) exposed stations are far apart, and behind a front the wind settles W-WNW on the north coast (a turn too small to be a
   // 'swing'), so quiet stations join in a chain: within 200 km of a station already reached, on a wind within 60° of the front's
   const on = o => o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) <= 60, reached = Cxy.slice();
@@ -8146,7 +8156,11 @@ function stnEvent() {
       const ob = s.obs.filter(o => o[0] >= start - 3 * 3.6e6);
       let first = -1; for (let i = 0; i + 1 < ob.length; i++) if (on(ob[i]) && on(ob[i + 1])) { first = i; break; }
       if (first >= 0) { const rest = ob.slice(first), held = rest.filter(on).length / rest.length; if (held >= .7) {
-          const t = ob[first][0] < start - 30 * 60e3 ? near.t : ob[first][0];
+          // (1.180.7) a station already blowing from about the new direction (pre-frontal westerly) shows no swing: time its
+          // arrival by the front's other signs (a sharp temperature drop, or rise for a hot northerly, or the wind jumping up),
+          // and only borrow the nearest station's time when it shows none
+          const sig = stnSig(ob, kind, start, on);
+          const t = sig ?? (ob[first][0] < start - 30 * 60e3 ? near.t : ob[first][0]);
           arr.set(s.wmo, { t, kind: 'quiet', s }); reached.push({ xy, t }); grew = true; continue; } }
       if (pass === 0) { const last = ob[ob.length - 1], prev = ob[ob.length - 2];
         if (on(last) && !on(prev) && now - last[0] < 90 * 60e3) arr.set(s.wmo, { t: last[0], kind: 'prov', s }); }
