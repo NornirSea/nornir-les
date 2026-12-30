@@ -1,7 +1,10 @@
 {
+ "id": "/sea/app/",
  "name": "Nornir Sea",
  "short_name": "Nornir Sea",
+ "description": "Wind, tide, sea and places for boating in Australia and New Zealand.",
  "start_url": ".",
+ "scope": "./",
  "display": "standalone",
  "orientation": "any",
  "background_color": "#0b0f13",
@@ -10,12 +13,20 @@
   {
    "src": "icon-180.png",
    "sizes": "180x180",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
   },
   {
    "src": "icon-512.png",
    "sizes": "512x512",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
   }
  ]
 }

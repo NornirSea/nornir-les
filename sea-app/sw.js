@@ -2,7 +2,7 @@
 // Keeps the app, its packs, the last live forecast and the map tiles you have looked at, so the app still works
 // when the signal drops. Esri satellite imagery is never stored (its terms don't allow offline copies).
 // Mapbox maps (getnornir.com) are kept on this device only, for at most 30 days, as Mapbox's terms allow.
-const VERSION = '1.182.1';                    // keep in step with APP_VERSION in index.html
+const VERSION = '1.183.0';                    // keep in step with APP_VERSION in index.html
 const APP = 'wf-app-' + VERSION;            // the app itself: replaced with each version
 const DATA = 'wf-data';                     // packs and forecasts: kept across versions (pack URLs carry ?v=)
 const MAP = 'wf-map';                       // basemap, sea marks and terrain tiles you have viewed
@@ -16,6 +16,7 @@ const TIDES = 'wf-tides';                   // (1.154.0) tide tiles (Australia-w
 const TIDES_MAX = 900;
 
 const SHELL = ['./', 'index.html', 'maplibre-gl.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'favicon.svg', 'splash.jpg', 'icons/map-light.jpg', 'icons/map-dark.jpg', 'icons/map-satellite.jpg', 'nornir-auth.js', 'mapbox.js',
+  'fonts/barlow-condensed-latin-500-normal.woff2', 'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2', 'fonts/barlow-condensed-latin-ext-500-normal.woff2', 'fonts/barlow-condensed-latin-ext-600-normal.woff2', 'fonts/barlow-condensed-latin-ext-700-normal.woff2', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-latin-ext-400-normal.woff2', 'fonts/barlow-latin-ext-500-normal.woff2', 'fonts/barlow-latin-ext-600-normal.woff2',   // (1.183.0) the fonts, so the app looks the same offline
   'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js'];
 
 self.addEventListener('install', e => {

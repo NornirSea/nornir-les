@@ -12,9 +12,22 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Nornir Sea</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="maplibre-gl.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Barlow and Barlow Condensed (SIL Open Font License, see fonts/OFL.txt), served from getnornir.com so they work offline (1.183.0) */
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1D4, U+1E5, U+1E7, U+1E9, U+1EF, U+1FF, U+218-21B, U+21F, U+228-229, U+237, U+259, U+292, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+326-328, U+1E80-1E85, U+1EF2-1EF9, U+2020, U+20A3, U+20BA, U+20BD, U+2113}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1D4, U+1E5, U+1E7, U+1E9, U+1EF, U+1FF, U+218-21B, U+21F, U+228-229, U+237, U+259, U+292, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+326-328, U+1E80-1E85, U+1EF2-1EF9, U+2020, U+20A3, U+20BA, U+20BD, U+2113}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1D4, U+1E5, U+1E7, U+1E9, U+1EF, U+1FF, U+218-21B, U+21F, U+228-229, U+237, U+259, U+292, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+326-328, U+1E80-1E85, U+1EF2-1EF9, U+2020, U+20A3, U+20BA, U+20BD, U+2113}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-condensed-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1D4, U+1E5, U+1E7, U+1E9, U+1EF, U+1FF, U+218-21B, U+21F, U+228-229, U+237, U+259, U+292, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+326-328, U+1E80-1E85, U+1EF2-1EF9, U+2020, U+20A3, U+20BA, U+20BD, U+2113}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-condensed-latin-500-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1D4, U+1E5, U+1E7, U+1E9, U+1EF, U+1FF, U+218-21B, U+21F, U+228-229, U+237, U+259, U+292, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+326-328, U+1E80-1E85, U+1EF2-1EF9, U+2020, U+20A3, U+20BA, U+20BD, U+2113}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1D4, U+1E5, U+1E7, U+1E9, U+1EF, U+1FF, U+218-21B, U+21F, U+228-229, U+237, U+259, U+292, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+326-328, U+1E80-1E85, U+1EF2-1EF9, U+2020, U+20A3, U+20BA, U+20BD, U+2113}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
+</style>
 <style>
 /* VOICE: a race-boat nav station - terse, numeric, readable at a glance in spray and at night.
    IDEA: the instrument displays at the mast and the nav table; big condensed numerals in dark tiles.
@@ -256,7 +269,7 @@ body.measuring #map .maplibregl-canvas{cursor:crosshair}
 .tp .seg{padding:3px;border-radius:9px;gap:3px}
 .tp .seg.pills button,.tp .seg button{min-height:28px;font-size:13px;border-radius:6px;padding:0 4px;white-space:nowrap}
 .tp .seg.pills+.seg.pills,.tp .seg.pills+.pkey{margin-top:6px}
-.tp .pkey{margin-top:7px;font-size:10.5px}.tp .ramp{height:6px;margin-top:3px}.tp .ticks{font-size:10.5px;margin-top:1px}
+.tp .pkey{margin-top:7px;font-size:11px}.tp .ramp{height:6px;margin-top:3px}.tp .ticks{font-size:11px;margin-top:1px}
 .tp .mcTitle{font-size:11.5px;letter-spacing:.14em;padding-top:8px;margin:10px 0 6px}
 .tp .tog{min-height:28px;font-size:13px;margin-top:8px}
 .tp .tog input{width:34px;height:20px;border-radius:10px}.tp .tog input::after{top:3px;left:3px;width:14px;height:14px}.tp .tog input:checked::after{transform:translateX(14px)}
@@ -265,7 +278,7 @@ body.measuring #map .maplibregl-canvas{cursor:crosshair}
 .tp .row{gap:8px}.tp input[type=range]{height:24px}
 .tp .note,.tp .src{font-size:11.5px}.tp .note{margin-top:6px}
 .tp details.info{margin-top:10px}.tp details.info>summary{font-size:12px;padding:3px 9px}
-.tp .wcKey{text-align:center;font-size:10.5px;margin-top:-1px}
+.tp .wcKey{text-align:center;font-size:11px;margin-top:-1px}
 .tp .btn{min-height:32px;font-size:13.5px;border-radius:8px}
 .tp .field{min-height:34px;font-size:13.5px}.tp .field input{padding:4px 8px}.tp .field .sel{min-height:28px;width:130px;font-size:13.5px}
 /* the Wind panel's own parts */
@@ -274,7 +287,7 @@ body.measuring #map .maplibregl-canvas{cursor:crosshair}
 #pWind .wfRead{gap:7px}#pWind .wfRead b{font-size:26px}#pWind .wfRead b small{font-size:12px}
 #pWind .wfSub{font-size:12px;line-height:1.2}
 #pWind .wfWhen{gap:3px;font-size:12.5px}#pWind .wfWhen #selHour{font-size:12.5px}
-#pWind .fcNow{min-height:17px;padding:1px 7px;font-size:9.5px;border-radius:8px}
+#pWind .fcNow{min-height:17px;padding:1px 7px;font-size:10.5px;border-radius:8px}
 #windCurve,#tideCurve{display:block;width:100%;height:auto;margin-top:2px}
 #pWind #windPills,#pTide #tidePills{margin-top:6px}   /* no heading above Flow / Shade: they sit just under the graph */
 #pWind #dirv{min-width:84px}
@@ -579,8 +592,8 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 @media (orientation:landscape) and (max-height:500px){
   .inst{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1.6fr) minmax(0,1.1fr);gap:5px}
   .inst .tile,.inst .tile.cur{grid-column:auto;order:0}
-  .tile{padding:3px 8px 4px}.tile b{font-size:10.5px}.tile span{font-size:19px}.tile span small{font-size:11px}
-  .tile.rel span svg{width:14px;height:14px}.tile.rel span em{font-size:10.5px}
+  .tile{padding:3px 8px 4px}.tile b{font-size:11px}.tile span{font-size:19px}.tile span small{font-size:11px}
+  .tile.rel span svg{width:14px;height:14px}.tile.rel span em{font-size:11px}
 }
 @media (min-width:1280px) and (orientation:portrait){
   #colM{position:fixed;left:320px;top:10px;bottom:10px;width:236px;z-index:20}
@@ -806,11 +819,11 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
   #colM .hr{flex:0 0 var(--hw);scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px 4px;border-left-width:6px;opacity:.75;text-align:center;position:relative;will-change:transform}
   #colM .hr[aria-current=true]{border-color:var(--line);border-left-color:var(--c);box-shadow:none}
   html.night #colM .hr[aria-current=true]{border-color:var(--line)!important;border-left-color:var(--c)!important}
-  #colM .hr .t{font-size:13px;grid-row:auto}#colM .hr .t small{font-size:10px}
+  #colM .hr .t{font-size:13px;grid-row:auto}#colM .hr .t small{font-size:11px}
   #colM .hr .dy{position:absolute;top:0;left:0;right:0;font:700 8.5px/9px var(--num);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
   #colM .hr .d{justify-self:auto}#colM .hr .d svg{width:16px;height:16px}#colM .hr .d .dg{display:none}
   #colM .hr .w{font-size:20px;margin:0}#colM .hr .w small{font-size:11px}
-  #colM .hr .m{margin:0;gap:0;font-size:10px;justify-content:center}#colM .hr .m .chip:not(.tide):not(.wave){display:none}#colM .hr .m .chip{padding:0 2px;white-space:nowrap;font-size:min(10px,calc(var(--hw) / 6.2))}
+  #colM .hr .m{margin:0;gap:0;font-size:11px;justify-content:center}#colM .hr .m .chip:not(.tide):not(.wave){display:none}#colM .hr .m .chip{padding:0 2px;white-space:nowrap;font-size:min(10px,calc(var(--hw) / 6.2))}
   #colM .hday{display:none}
   .hframe{display:block;position:absolute;pointer-events:none;border:2px solid var(--sig);border-radius:11px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 14px rgba(0,0,0,.35);z-index:2}
   #colM.folded .hframe{display:none}
@@ -910,11 +923,11 @@ html.night #tabs button svg{stroke:currentColor}
 .inst .tile span{font-size:22px;line-height:1}.inst .tile span small{font-size:11px}
 .inst .tile.rel span svg{width:17px;height:17px;margin-right:3px}.inst .tile.rel span em{font-size:11px;margin-left:4px}
 .inst .tile.rel{container-type:inline-size}@container (max-width:120px){.tile.rel span em{display:none}}
-@container (max-width:150px){.inst .tLaps{top:3px}.inst .tLaps li{font-size:10px;line-height:1}}
+@container (max-width:150px){.inst .tLaps{top:3px}.inst .tLaps li{font-size:10.5px;line-height:1}}
 .instBtn{height:44px}
 @media (max-width:600px), (max-width:1100px) and (orientation:portrait), (orientation:landscape) and (max-height:500px){
   .inst{gap:5px}.inst .tile{padding:3px 7px}.inst .tile b{letter-spacing:.02em}   /* (1.131.1) 'TIDE vs COG' clear of the tile's edge */
-  .inst .tile span{font-size:17px}.inst .tile span small{font-size:9.5px;margin-left:1px}
+  .inst .tile span{font-size:17px}.inst .tile span small{font-size:10.5px;margin-left:1px}
   .inst .tile.rel span svg{width:13px;height:13px;margin-right:1px}
   .tile.rel .ang{display:none}
 }
@@ -938,12 +951,10 @@ html.night .styleTiles img{filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-
 body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
-body:not(.labs) .rtL{display:none!important}
 body:not(.labs) .stL{display:none!important}
 .stnTime{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--mb,0px) + 46px);z-index:3;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:600 13px var(--num);color:var(--ink);pointer-events:none;white-space:nowrap}
 .stnTime.past{border-color:#ff6a1a;color:#ffb27f}
 .stnT{width:100%;border-collapse:collapse;font:500 12.5px var(--num);margin:4px 0}.stnT td{padding:1px 4px}.stnT td:first-child{color:var(--mute);width:3.2em}
-.trOld{display:none!important}   /* (1.176.0) the new Tracks and Charts panels are out of Labs: the old list is no longer shown */
 /* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
 body.anchoring #colM .card.fc > :not(#anc){display:none}
 body.anchoring #colM .card.fc{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
@@ -1183,7 +1194,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 #mcBody.fcMode .mcDials{opacity:.35;pointer-events:none;filter:grayscale(.7)}
 .kKey{display:flex;align-items:center;justify-content:center;gap:7px;margin:4px 0 0;font:500 12px var(--txt);color:var(--mute)}.kKey i{flex:none;width:18px;height:4px;border-radius:2px;background:rgba(155,227,109,.55)}
 .mcCase{text-align:center;margin:2px 0 0}.mcCase:empty{display:none}
-#mcBody #hts{margin-top:0}.hLbl{margin-top:10px!important}#refLbl[hidden],#windNote[hidden],#mcDirs[hidden]{display:none!important}.knDial .kTxt{font-size:9px}
+#mcBody #hts{margin-top:0}.hLbl{margin-top:10px!important}#refLbl[hidden],#windNote[hidden],#mcDirs[hidden]{display:none!important}.knDial .kTxt{font-size:10.5px}
 .mcDirs{margin:8px 0 6px;font:400 12.5px/1.4 var(--txt);color:var(--mute)}.mcDirs b{font-weight:600;color:var(--ink)}
 #pWind .mcGrid{margin-top:6px}
 .hRow{display:flex}.hRow button{flex:1}
@@ -1197,7 +1208,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 .vlist.vSheet .vopt{min-height:52px}
 .vpShade{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.35)}
 .vpShade[hidden]{display:none}
-body.labs .plPop .maplibregl-popup-content{padding:12px 12px 10px;width:min(318px,calc(100vw - 48px));box-sizing:border-box}   /* (1.170.0, Labs) new place boxes */
+/* (1.170.0; released 1.183.0) place boxes */ .plPop .maplibregl-popup-content{padding:12px 12px 10px;width:min(318px,calc(100vw - 48px));box-sizing:border-box}   /* (1.170.0, Labs) new place boxes */
 .plPop .ph{display:flex;align-items:center;gap:9px;margin:0 22px 1px 0}.plPop .ph img{width:24px;height:30px;flex:none}
 .plPop .ph b{font:700 17px/1.15 var(--num)}.plPop .pk{color:var(--mute);font:500 12px/1.3 var(--num);margin:2px 0 8px}
 .plPop .pq{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;container-type:inline-size}.plPop .pq.two{grid-template-columns:repeat(2,1fr)}
@@ -1512,11 +1523,11 @@ body.labs .plPop .maplibregl-popup-content{padding:12px 12px 10px;width:min(318p
       <section class="card tp" id="pSaved">
         <div class="lbl">Saved</div>
         <div class="seg" id="svTabs" role="tablist"><button type="button" data-s="svpTracks" aria-pressed="true">Tracks</button><button type="button" data-s="svpWpts" aria-pressed="false">Waypoints</button><button type="button" class="rtL" data-s="svpRoutes" aria-pressed="false">Routes</button><button type="button" data-s="svpCharts" aria-pressed="false" aria-label="Offline charts">Charts</button></div>
-        <div class="svPane" id="svpTracks"><div id="svTracks" class="trOld"><p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p></div><div class="wpL trL" id="trView"></div></div>
+        <div class="svPane" id="svpTracks"><div id="svTracks" hidden></div><div class="wpL trL" id="trView"></div></div>
         <div class="svPane" id="svpWpts" hidden>
           <div class="wpL" id="wpView"></div><input type="file" id="wpImp" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></div>
         <div class="svPane rtL" id="svpRoutes" hidden><div class="wpL" id="rtView"></div></div>
-        <div class="svPane" id="svpCharts" hidden><div class="trOld"><div class="svH">Offline charts</div><p class="note" style="margin-top:0">Chart areas you download to use without signal will show here.</p></div><div class="wpL trL" id="chView"></div></div>
+        <div class="svPane" id="svpCharts" hidden><div class="wpL trL" id="chView"></div></div>
       </section>
       <!-- (1.147.0) Tools: each tool opens in the forecast card at the bottom (the tool panel) -->
       <section class="card tp" id="pTools">
@@ -1733,7 +1744,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.182.1', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.183.0', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -2561,28 +2572,6 @@ const sbCell = (lon, lat) => { const tx = Math.floor((lon - TD.lon0) / TD.dlon),
   return tx >= 0 && ty >= 0 && tx < TD.nx && ty < TD.ny ? ty * TD.nx + tx : -1; };
 // statewide tide (CSIRO AUSTEn): Greenwich phase lags, nodal corrections (Schureman), nearest model cell
 let TT = null;
-async function loadTas() {
-  if (wtOn()) return;
-  const pk = CAT.packs.find(p => p.kind === 'tides-state' && allowed(p)); if (!pk) return;
-  try { const M = await (await fetch(pk.file + '?v=' + APP_VERSION)).json(); KEEP.push(pk.file + '?v=' + APP_VERSION); keepOffline();
-    const zb = Uint8Array.from(atob(M.bin), c => c.charCodeAt(0));
-    const raw = new Uint8Array(await new Response(new Blob([zb]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-    const P = k => new Uint8Array(raw.buffer, M.parts[k][0], M.parts[k][1]), nc = M.ncell, nk4 = M.names.length * 4;
-    const abP = unpack16(P('ab'), nk4), ab = new Int16Array(nc * nk4);
-    for (let r = 0; r < nk4; r++) for (let j = 0; j < nc; j++) ab[j * nk4 + r] = abP[r * nc + j];
-    const llP = unpack16(P('ll'), 2), lon = new Float64Array(nc), lat = new Float64Array(nc), B = M.box;
-    for (let j = 0; j < nc; j++) { lon[j] = B.W + (llP[j] & 0xffff) / 65535 * (B.E - B.W); lat[j] = B.N - (llP[nc + j] & 0xffff) / 65535 * (B.N - B.S); }
-    const tP = unpack16(P('tri'), 3), nt = M.ntri, tri = new Uint32Array(nt * 3);
-    for (let i = 0; i < nt; i++) { const a = tP[i] & 0xffff; tri[3 * i] = a; tri[3 * i + 1] = a + tP[nt + i]; tri[3 * i + 2] = a + tP[2 * nt + i]; }
-    let h = null;                                     // tide heights (packs from Dec 2026 on): per cell a1 b1 a2 b2 ... in mm
-    if (M.parts.h) { const hP = unpack16(P('h'), M.names.length * 2), n2 = M.names.length * 2; h = new Int16Array(nc * n2);
-      for (let r = 0; r < n2; r++) for (let j = 0; j < nc; j++) h[j * n2 + r] = hP[r * nc + j]; }
-    if (wtOn()) return;                            // (1.154.0) Labs: the national tiles are used instead
-    TT = { ...M, cellAt(x, y) { return this.idx[y * this.nx + x] - 1; }, idx: new Uint16Array(raw.buffer, M.parts.idx[0], M.parts.idx[1] / 2), ab, h, cache: {}, lon, lat, tri, tg: triGrid(lon, lat, tri, B),
-      mesh: meshFrom(lon, lat, Int32Array.from({ length: nc }, (_, j) => j), tri) };
-    draw(); updateReadouts();
-  } catch (e) { console.warn('statewide tide not loaded', e); }
-}
 function tasArgs(ms) {                 // [V+u in radians, f] per constituent at time ms
   if (TT.cache.ms === ms) return TT.cache.a;
   const A = harmA(ms), a = TT.names.map(n => [A[n][0] * deg, A[n][1]]); TT.cache = { ms, a }; return a;
@@ -2650,7 +2639,10 @@ var WT = { idx: null, have: null, tiles: {}, busy: {}, cache: { ms: null } };
 const wtOn = () => true;                          // (1.155.0) released to everyone: worldwide and Australia-wide tides
 function wtIndex() {
   if (WT.idx || WT.busy.idx) return; WT.busy.idx = 1;
-  fetch('tides/index.json?v=' + APP_VERSION).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; WT.idx = j; WT.have = new Set(j.tiles.map(t => t[0] + '_' + t[1])); wtRefresh(); }).catch(() => {});
+  const wtIdx = () => fetch('tides/index.json?v=' + APP_VERSION).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { WT.idx = j; WT.have = new Set(j.tiles.map(t => t[0] + '_' + t[1])); wtRefresh(); })
+    .catch(() => { if (!WT.told) { WT.told = true; toast("Worldwide tides couldn't load (no signal?). They'll load when you're back online."); }   // (1.183.0) say so, and try again with signal
+      addEventListener('online', wtIdx, { once: true }); });
+  wtIdx();
 }
 const wetAt = ll => { if (!map) return false; const q = map.project(ll); return q.x >= 0 && q.y >= 0 && q.x < W && q.y < H && isWater(q.x, q.y); };
 function wtRefresh() { try {                     // a tile came in: the Sea panel takes up a tapped spot on the water, and the tap box redraws
@@ -2778,7 +2770,6 @@ function auEta(lon, lat, ms) {                    // m above mean sea level, or 
 function tideModeSync() {                         // Labs on: the national tiles replace the Tasmania pack; off: the pack again
   const nat = wtOn();
   if (nat && TT && !TT.national) { ttFree(); TT = null; }
-  if (!nat && TT?.national) { ttFree(); TT = null; loadTas(); }
   if (nat) { auIndex(); auView(); }
   const o = $('tModel')?.querySelector('option[value=tas]'); if (o) o.textContent = nat ? 'Australia · about 2 km' : 'TAS statewide · about 2 km';
   try { tModelLock(); draw(); updateReadouts(); } catch (e) {}
@@ -3350,7 +3341,7 @@ async function addCharts() {
 // named nzm|kind|colours|extra), simplified from the paper-chart symbols. IALA region A (NZ): port red, starboard green.
 // With them on, OpenSeaMap's marks are left out over NZ waters so nothing shows twice.
 const MCOL = { 1: '#ffffff', 2: '#151515', 3: '#e0262b', 4: '#1f9d48', 5: '#2a62d6', 6: '#f2c400', 7: '#8a8a8a', 8: '#8a5a2b', 9: '#ffb000', 10: '#8e44ad', 11: '#ff7a00' };
-const marksOn = () => document.body.classList.contains('labs') && featOk('chartmarks') && $('lChart').checked;
+const marksOn = () => featOk('chartmarks') && $('lChart').checked;   // (1.183.0) released from Labs
 function drawMark(id) {
   const [, cls, cs, ex] = id.split('|'), S2 = 2, W2 = 44, cv = document.createElement('canvas'); cv.width = cv.height = W2;
   const g = cv.getContext('2d'), cols = (cs || '').split(',').filter(Boolean).map(k => MCOL[k] || '#c4006b'), ink = '#151515';
@@ -4184,13 +4175,21 @@ const WRNLV = { strong: ['Strong wind warning', '#ffd23a', '#c98f00'], gale: ['G
   storm: ['Storm force wind warning', '#ff3b5c', '#d6002a'], hurricane: ['Hurricane force wind warning', '#cf6bff', '#9a2bd6'] };
 const wCol = lv => (WRNLV[lv] || WRNLV.strong)[darkMap() ? 1 : 2];
 const wWhen = ms => new Date(ms).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+function wTake(j) {
+  WARN.w = (j.warnings || []).map(w => ({ ...w, t0: Date.parse(w.effective) || 0, t1: Date.parse(w.expires) || Infinity })); WARN.issued = j.issued;
+  for (const w of WARN.w) for (const f of w.zones || []) { f.bb = wBB(f); WARN.z[f.properties.aac] = f; }   // (1.110.0) high seas warnings bring their own shapes
+}
 async function wLoad() {
   try {
     if (!WARN.idx) { const r = await fetch('warnings/zones/index.json?v=' + APP_VERSION); if (r.ok) WARN.idx = await r.json(); }
     const r = await fetch('warnings/marine.json?t=' + Math.floor(Date.now() / 3e5));
-    if (r.ok) { const j = await r.json(); WARN.w = (j.warnings || []).map(w => ({ ...w, t0: Date.parse(w.effective) || 0, t1: Date.parse(w.expires) || Infinity })); WARN.issued = j.issued;
-      for (const w of WARN.w) for (const f of w.zones || []) { f.bb = wBB(f); WARN.z[f.properties.aac] = f; } }   // (1.110.0) high seas warnings bring their own shapes
-  } catch (e) {}
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(); wTake(j); WARN.fail = false; WARN.at = Date.now();
+    try { localStorage.setItem('wf.warn', JSON.stringify({ at: WARN.at, j })); } catch (e) {}
+  } catch (e) {                     // (1.183.0) no signal: say so, and show the last warnings this device saw (with their time) rather than "no warnings"
+    WARN.fail = true;
+    if (!WARN.at) { try { const o = JSON.parse(localStorage.getItem('wf.warn') || 'null'); if (o && o.j) { wTake(o.j); WARN.at = o.at; } } catch (e2) {} }
+  }
   wList(); wBtn(); wZoneLoad(); if (map && W) { draw(); updateReadouts(); }
 }
 // (1.105.0) a state's zone shapes, downloaded once when first needed
@@ -4366,8 +4365,9 @@ function wList() {                   // the warnings panel: only your map area a
   const el = $('wList'); if (!el) return; const t = Date.now();
   const ws = wMine().sort((p, q) => q.near - p.near || p.km - q.km || q.w.rank - p.w.rank || p.w.t0 - q.w.t0);
   const tag = o => [o.near ? 'In your map area' : '', o.km < 1 ? 'Where you are' : o.km <= WKM ? `${kmT(o.km)} from you` : ''].filter(Boolean).join(' · ');
-  el.innerHTML = (ws.length ? ws.map(o => wCard(o.w, t >= o.w.t0, wPlace(o.w), tag(o), o.i)).join('')
-      : `<p class="src" style="margin:4px 0 0">No marine wind warnings for your map area${wMe() ? ` or within ${kmT(WKM)} of you` : ''}.</p>`)
+  const stale = WARN.fail ? `<p class="src" style="margin:0 0 8px;color:var(--sig);font-weight:600">⚠ Couldn't check for new warnings (no signal?). ${WARN.at ? `Showing the warnings this device last saw, at ${wWhen(WARN.at)}.` : 'None saved on this device yet.'} Check the Bureau before heading out.</p>` : '';
+  el.innerHTML = stale + (ws.length ? ws.map(o => wCard(o.w, t >= o.w.t0, wPlace(o.w), tag(o), o.i)).join('')
+      : WARN.fail && !WARN.at ? '' : `<p class="src" style="margin:4px 0 0">No marine wind warnings for your map area${wMe() ? ` or within ${kmT(WKM)} of you` : ''}.</p>`)
     + '<p class="src" style="margin:4px 0 0">Coastal and high seas wind warnings from the Bureau of Meteorology, and high seas warnings for the ocean round New Zealand from MetService (through the WMO), checked every few minutes. High seas areas are drawn where the warning puts them at the time it gives, and move as it says. Check the official warning before you go.</p>'
     + wLegend();
 }
@@ -5726,7 +5726,6 @@ function rtNextLeg(arrived) {
 // (1.174.0) a route on the map is one line: a white dot at the start, small dots at each turn, a flag at the end, and
 // each leg's number and length (1.173.1) at its middle
 function rtDraw(fx) {
-  if (!document.body.classList.contains('labs')) return;
   const rv = WPT.rview && !$('svpRoutes').hidden ? WPT.rview : null;   // the open route shows while the Routes tab is open (the one you follow always)
   for (const id of new Set([WPT.rt && WPT.rt.id, rv].filter(x => x && !(MEAS.on && MEAS.route && MEAS.route.id === x)))) { const r = rtLive().find(x => x.id === id); if (!r) continue; const P = rtPts(r); if (P.length < 2) continue;
     const pp = P.map(w => map.project([w.lon, w.lat])), n = pp.length;
@@ -5841,7 +5840,7 @@ $('wpMark').onclick = () => {
 // ----- GPX
 $('wpImp').onchange = async () => { const f = $('wpImp').files[0]; $('wpImp').value = ''; if (!f) return;
   let doc; try { doc = new DOMParser().parseFromString(await f.text(), 'application/xml'); } catch (e) {}
-  const labs = document.body.classList.contains('labs'), rtes = doc && labs ? [...doc.getElementsByTagName('rte')] : [];
+  const labs = true, rtes = doc ? [...doc.getElementsByTagName('rte')] : [];   // (1.183.0) routes released
   const pts = doc ? [...doc.getElementsByTagName('wpt'), ...(labs ? [] : doc.getElementsByTagName('rtept'))] : [];   // (1.174.0) a route's points stay in the route
   if (!pts.length && !rtes.length) return toast("No waypoints or routes found in that file.");
   const kid = (el, n) => { const c = [...el.children].find(x => x.localName === n); return c ? c.textContent.trim() : ''; };
@@ -6172,37 +6171,12 @@ function trkStats(pts) { let m = 0;
   const s = (pts[pts.length - 1][2] - pts[0][2]) / 1000; return { t0: pts[0][2], t1: pts[pts.length - 1][2], nm: m / 1852, kn: s > 0 ? m / 1852 / (s / 3600) : 0 }; }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function durTxt(ms) { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; }
-async function svList() { const box = $('svTracks'); let L = [];
-  try { L = await svAll(); } catch (e) { box.innerHTML = '<p class="note" style="margin-top:0">Saved tracks are not available in this browser.</p>'; box._L = []; trList(); return; }
+async function svList() {                 // (1.183.0) loads the saved tracks for the Tracks panel (trList); the old list it used to draw is gone
+  const box = $('svTracks'); let L = [];
+  try { L = await svAll(); } catch (e) {}
   L.sort((a, b) => b.t0 - a.t0);
   if (SHOWN) { const nw = L.find(x => x.id === SHOWN.id); if (nw) SHOWN = nw; }   // (1.175.0) the shown track follows its latest copy
-  if (!L.length) { box.innerHTML = '<p class="note" style="margin-top:0">Your tracks save here by themselves while you track.</p>'; box._L = L; trList(); return; }
-  box.innerHTML = L.map(t => `<div class="svItem${SHOWN && SHOWN.id === t.id ? ' on' : ''}" data-id="${esc(t.id)}">
-    <div class="svTop"><b>${esc(t.name)}</b></div>
-    <div class="svSub">${new Date(t.t0).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}<br>${t.nm.toFixed(1)} nm · ${durTxt(t.t1 - t.t0)} · avg ${t.kn.toFixed(1)} kn</div>
-    <div class="svBtns"><button class="btn${SHOWN && SHOWN.id === t.id ? ' on' : ''}" data-a="show" type="button">${SHOWN && SHOWN.id === t.id ? 'Hide' : 'Show'}</button><button class="btn" data-a="gpx" type="button">GPX</button><button class="btn" data-a="ren" type="button">Rename</button><button class="btn" data-a="del" type="button">Delete</button></div></div>`).join('');
   box._L = L; trList(); }
-$('svTracks').onclick = async e => { const b = e.target.closest('button[data-a]'), it = e.target.closest('.svItem'); if (!b || !it) return;
-  const t = ($('svTracks')._L || []).find(x => x.id === it.dataset.id); if (!t) return;
-  if (b.dataset.a === 'show') {
-    if (SHOWN && SHOWN.id === t.id) SHOWN = null;
-    else { SHOWN = t; let x0 = 180, x1 = -180, y0 = 90, y1 = -90; for (const q of t.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
-      if (map) { if (watch != null) trkAway(); map.fitBounds([[x0, y0], [x1, y1]], { padding: 40, maxZoom: 15, duration: 600 }); } }
-    draw(); svList();
-  } else if (b.dataset.a === 'gpx') {
-    const iso = ms => new Date(ms).toISOString();
-    const x = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Nornir Sea" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${esc(t.name)}</name><trkseg>\n`
-      + t.pts.map(q => `<trkpt lat="${q[1]}" lon="${q[0]}"><time>${iso(q[2])}</time></trkpt>`).join('\n') + '\n</trkseg></trk>\n</gpx>\n';
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x], { type: 'application/gpx+xml' }));
-    a.download = t.name.replace(/[^\w .-]+/g, '').trim().replace(/\s+/g, '_') + '.gpx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  } else if (b.dataset.a === 'ren') {
-    const top = it.querySelector('.svTop'), inp = document.createElement('input'); inp.value = t.name; inp.maxLength = 60; inp.setAttribute('aria-label', 'Track name');
-    top.replaceChild(inp, top.querySelector('b')); inp.focus(); inp.select(); let done = false;
-    const fin = async ok => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v && v !== t.name) { t.name = v; if (t.id === TRK.id) TRK.name = v; try { await svPut(t); } catch (e) {} } svList(); };
-    inp.onkeydown = k => { if (k.key === 'Enter') fin(true); else if (k.key === 'Escape') fin(false); }; inp.onblur = () => fin(true);
-  } else if (b.dataset.a === 'del') {
-    if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = 'Delete?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('warn'); b.textContent = 'Delete'; } }, 4000); return; }
-    if (t.id === TRK.id) TRK.skip = true; try { await svDel(t.id); } catch (e) {} if (SHOWN && SHOWN.id === t.id) { SHOWN = null; draw(); } svList(); } };
 svList();
 // ----- (1.175.0; released to everyone 1.176.0) Saved › Tracks and Charts in the new style. Tracks: a card for the track being recorded, a search
 // box, your tracks by month (shape, date, time, distance, average speed); open one for its line on the map coloured by
@@ -8482,29 +8456,9 @@ function plPop(id, bi = -1) {
   const p = plFind(id); if (!p) return; PLBUOY = bi;
   if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }       // swapping boxes doesn't count as closing
   PL.open = id; plSel();
-  const w = plLenMsg(p), row = (k, v) => `<div class="wr">${k}<span>${v}</span></div>`;
-  const AGp = PL_AG[p.ag] || PL_AG[p.st] || PL_AG.tas, sx = p.st !== 'tas' ? ', ' + p.st.toUpperCase() : '';
-  let html = p.layer === 'club' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.addr || p.region)}${sx}</div>`
-    + (p.about ? `<div class="pa">${esc(p.about)}</div>` : '')
-    + (p.phone || []).slice(0, 2).map(([k, n]) => row(esc(k[0].toUpperCase() + k.slice(1)), `<a href="${plTel(n)}">${esc(n)}</a>`)).join('')
-    + (p.web ? row('Website', `<a href="${esc(p.web)}" target="_blank" rel="noopener">Open</a>`) : '')
-    + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
-    : p.layer === 'bar' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)}${sx} · ${p.mastList || p.onList ? (p.st === 'tas' ? 'MAST-listed barway' : AGp.list) : 'river entrance'}</div>`
-    + (p.note ? `<div class="pa">${esc(p.note)}</div>` : '') + (p.warn ? `<div class="pw">⚠ ${esc(p.warn.why)}</div>` : '') + (p.cam || p.cams ? row('Live camera', `<a href="${esc(p.cam ? 'https://widget.coastalcoms.com/video/' + p.cam : p.cams[0][1])}" target="_blank" rel="noopener">Open</a>`) : '') + row('Not for navigation', `chart · ${esc(AGp.who)} · locals`)
-    + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
-    : p.st !== 'tas' ? `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(plNm(p))}</div><div class="ps">${esc(p.region)}${sx} · ${esc(MOWNF[MOWN(p)] || '')} ${p.st === 'nsw' ? 'courtesy' : 'public'} mooring</div>`
-    + row('Buoys', String(p.buoys.length)) + (p.st === 'nsw' ? row('Stay', p.sail2 === p.buoys.length ? '2 h · sailing boats' : '24 h') + row('Boats up to', '20 t') : p.ag === 'gp' ? row('Stay', '48 h, no permit') : p.ag === 'pv' ? row('Stay', 'overnight · check in') : p.ag === 'orc' ? row('Stay', '48 h · book first') + row('Book', '<a href="https://onlineservices.orc.govt.nz/facilities/facility/visitor-moorings" target="_blank" rel="noopener">Online</a>') : p.ag === 'dbca' ? row('Stay', p.cols.includes('orange') ? (p.cb ? 'day · overnight: book' : 'day · overnight (orange)') : 'day use') : '')
-    + (p.len ? row('Boats up to', mT(p.len, IMP() ? 1 : 0)) : p.cls ? row('Boats up to', mT(Math.max(...p.cls.map(c => +c.slice(1) || 0)) || 6, 0)) : '') + (p.st === 'qld' ? row('Rules', 'on the buoy band') : '') + (p.ag === 'dbca' && p.cb && p.cols.includes('orange') ? row('Book overnight', '<a href="tel:+61899478000">(08) 9947 8000</a>') : '')
-    + (w ? `<div class="pw">⚠ Your boat is too long for this mooring</div>` : '')
-    + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`
-    : `<div class="pt"><img src="${LAYER[p.layer].icon}" alt="">${esc(p.name)}</div><div class="ps">${esc(p.region)} · MAST public mooring</div>`
-    + row('Boats up to', p.len === p.multi ? mT(p.len, IMP() ? 1 : 0) : `${mT(p.len, IMP() ? 1 : 0)} mono · ${mT(p.multi, IMP() ? 1 : 0)} multi`) + row('Wind rating', `${p.wind} kn`)
-    + (p.depth ? row('Depth at low tide', `about ${mT(p.depth)}`) : '') + row('Stay', '4 h · overnight from 1 pm')
-    + (w ? `<div class="pw">⚠ Your boat is too long for this mooring</div>` : '')
-    + `<div class="pb"><button type="button" class="btn" data-a="more">More details</button><button type="button" class="btn" data-a="note">Add a note</button></div>`;
-  if (document.body.classList.contains('labs')) html = plPopNew(p);   // (1.170.0) Labs: the new place boxes (big readouts, chips, icon buttons)
+  let html = plPopNew(p);   // (1.170.0; released 1.183.0) the place boxes (big readouts, chips, icon buttons)
   const bq = bi >= 0 && p.buoys && p.buoys[bi], bh = bq && p.buoys.length > 1 ? `<div class="pBuoy"><b>Buoy ${bi + 1} of ${p.buoys.length}</b><span>${plDM(bq)}</span><button type="button" class="btn" data-a="bgo">Go to this buoy</button></div>` : '';   // (1.176.3) the buoy you tapped
-  const pop = PLPOP = new maplibregl.Popup({ className: 'wpop plPop', maxWidth: document.body.classList.contains('labs') ? '340px' : '290px',   // (1.170.1) the new boxes get a fixed width so three tiles fit focusAfterOpen: false, closeOnClick: true,
+  const pop = PLPOP = new maplibregl.Popup({ className: 'wpop plPop', maxWidth: '340px',   // (1.170.1) the new boxes get a fixed width so three tiles fit focusAfterOpen: false, closeOnClick: true,
     offset: { bottom: [0, -28], 'bottom-left': [0, -28], 'bottom-right': [0, -28], top: [0, 2], 'top-left': [0, 2], 'top-right': [0, 2], left: [12, -15], right: [-12, -15] } }).setLngLat(bq || p.ll).setHTML(html + bh).addTo(map);
   pop.on('close', () => { if (PLPOP === pop) { PLPOP = null; plDeselect(); } });   // closed with ×, or by a tap elsewhere on the map
   const el = pop.getElement();
