@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.180.3', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.180.4', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -7934,8 +7934,11 @@ const STN_EXP = /island|cape|point|head|lighthouse|maatsuyker|grim|sorell|hogan|
 // Larapuna (Eddystone Point), Friendly Beaches, Kennaook / Cape Grim, Low Rocky Point, Low Head, Cape Bruny, Swan Island,
 // Tasman Island, Maria Island, PWS E (northern Flinders Island)
 const STN_FRONT = new Set(['94850', '94950', '94962', '94974', '94980', '94983', '94987', '95954', '95961', '95964', '95967', '95985', '95986', '95988', '99951']);
+// (1.180.4) and three open high stations to fill the middle (they count half in the timing: high up the wind swings a little ahead
+// of sea level): Mount Read, kunanyi / Mount Wellington, Liawenee
+const STN_HILL = new Set(['95952', '95979', '95959']); for (const w of STN_HILL) STN_FRONT.add(w);
 const stnFront = s => STN_FRONT.has(String(s.wmo));
-const stnW = s => (STN_EXP.test(s.name) ? 1 : .6) * (STN.rel?.[s.wmo] ?? 1);
+const stnW = s => (STN_HILL.has(String(s.wmo)) ? .5 : STN_EXP.test(s.name) ? 1 : .6) * (STN.rel?.[s.wmo] ?? 1);
 // weighted least squares, t (min) = a + b x + c y; then (1.177.1) the station that misses by the most is left out and the fit
 // tried again, while the fit is poor and more than 3 stations remain
 function stnSolve(same) {
@@ -8146,6 +8149,15 @@ function stnEvent() {
   // the fit through the arrival times (stations that swung count fully, quiet ones half), for the direction, speed and projections
   const f = stnFit(now); ev.fit = f;
   const plane = f && f.n >= 4 && f.kmh >= 8 && f.kmh <= 150 && f.rms <= 45 && cdiff(f.from, f.to) <= 90 ? f : null; ev.plane = plane;
+  // (1.180.4) an arrival time for every point from the stations' own arrival times (inverse distance), so the middle of the state
+  // fills as a steady sweep instead of all at once when the stations round it are reached. Stations not reached yet stand in at
+  // their projected time (or 2 h from now): the edge stays between them and the reached ones.
+  { const P0 = ev.list.filter(a => a.kind !== 'prov').map(a => ({ xy: a.xy, t: a.t, w: a.kind === 'swing' ? (STN_HILL.has(String(a.s.wmo)) ? .5 : 1) : .7 }));
+    const later = q => { if (plane) { const tb = plane.t0 + (plane.a + plane.b * q.xy[0] + plane.c * q.xy[1]) * 60e3; return Math.max(tb, now + 15 * 60e3); } return now + 2 * 3.6e6; };
+    for (const q of ev.wait) P0.push({ xy: q.xy, t: later(q), w: 1 });
+    const A = ev.arrI = new Float64Array(SG.nx * SG.ny);
+    for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) { const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx);
+      let sw = 0, st = 0; for (const p of P0) { const d2 = (p.xy[0] - x) ** 2 + (p.xy[1] - y) ** 2, w = p.w / (d2 + 400); sw += w; st += w * p.t; } A[j * SG.nx + i] = sw ? st / sw : Infinity; } }
   if (plane) {                              // a projected arrival time on the grid: the fit, bent to each station's own time nearby
     const base = (x, y) => plane.t0 + (plane.a + plane.b * x + plane.c * y) * 60e3;
     const pts = ev.list.filter(a => a.kind !== 'prov').map(a => ({ xy: a.xy, r: a.t - base(...a.xy), rad: a.kind === 'swing' ? 50 : 30 }));
@@ -8182,8 +8194,8 @@ function stnSurface(T) {                   // the area at time T (see above): F 
       for (const [A, B] of segs) { const dx = B[0] - A[0], dy = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / (dx * dx + dy * dy))); ds.push(Math.hypot(A[0] + t * dx - x, A[1] + t * dy - y)); }
       const k0 = 15, m0 = Math.min(...ds), d1 = m0 - k0 * Math.log(ds.reduce((q, d) => q + Math.exp(-(d - m0) / k0), 0)) + k0 * Math.log(Math.max(1, Math.min(ds.length, 2)));
       let dn = 1e9; for (const q of block) dn = Math.min(dn, Math.hypot(q[0] - x, q[1] - y));
-      let fh = -1; if (hull) { const hd = hullIn(x, y); if (hd > -1e8) fh = Math.min(1, (hd + 10) / 20); }   // (1.180.2) inside the ring of reached stations
-      F[j * SG.nx + i] = Math.max(-1, Math.min(1, Math.max((45 - d1) / 20, fh), (dn - m0) / 20)); }
+      const fh = ev.arrI ? Math.max(-1, Math.min(1, (T - ev.arrI[j * SG.nx + i]) / (20 * 60e3))) : -1;   // (1.180.4) the arrival sweep (replaces the 1.180.2 ring fill)
+      F[j * SG.nx + i] = Math.max(-1, Math.min(1, Math.max(Math.min((45 - d1) / 20, (dn - m0) / 20), fh))); }
     return F; };
   const Fs = nodesS.length ? shape(nodesS) : new Float32Array(n).fill(-1), F = nodesP.length ? shape(nodesS.concat(nodesP)) : Fs;
   const wind = nodesS.concat(nodesP).map(a => { const o = stnAt(a.s, T); return o && o[1] != null && o[2] > 0 ? { xy: a.xy, kn: o[2] } : null; }).filter(Boolean);
