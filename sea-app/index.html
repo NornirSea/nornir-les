@@ -940,7 +940,6 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
 body:not(.labs) .rtL{display:none!important}
 body:not(.labs) .stL{display:none!important}
-body:not(.labs) .pastH{display:none!important}   /* (1.181.0) Labs: the past hatched and the Now line on the graphs */
 .stnTime{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--mb,0px) + 46px);z-index:3;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:600 13px var(--num);color:var(--ink);pointer-events:none;white-space:nowrap}
 .stnTime.past{border-color:#ff6a1a;color:#ffb27f}
 .stnT{width:100%;border-collapse:collapse;font:500 12.5px var(--num);margin:4px 0}.stnT td{padding:1px 4px}.stnT td:first-child{color:var(--mute);width:3.2em}
@@ -1734,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.181.7', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.182.0', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
