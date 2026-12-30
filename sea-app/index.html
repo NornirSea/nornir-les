@@ -1744,7 +1744,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.183.2', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.183.3', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4645,6 +4645,14 @@ function fcLerp(t, k) {                      // forecast wind (k: 'w' or 'g') at
   const a = hs[i - 1], b = hs[i], va = a[S.model]?.[k], vb = b[S.model]?.[k]; if (va == null || vb == null) return null;
   return va + (vb - va) * (t - a.ms) / (b.ms - a.ms);
 }
+// (1.183.3) the graphs are drawn to their width at the time: when that changes (the phone turned sideways or back, the panel
+// resized) they're drawn again straight away, instead of keeping the old width until the slider moved
+{ let raf = 0; const seen = new WeakMap();
+  const redo = () => { raf = 0; try { windCurve(); tidePanel(); } catch (e) {} };
+  if (window.ResizeObserver) { const ro = new ResizeObserver(es => { let ch = false;
+      for (const e of es) { const w = Math.round(e.contentRect.width); if (Math.abs((seen.get(e.target) ?? -9) - w) > 2) { seen.set(e.target, w); ch = true; } }
+      if (ch && !raf) raf = requestAnimationFrame(redo); });
+    ['stripCurve', 'windCurve', 'tideCurve', 'wvCurve'].forEach(id => { const el = document.getElementById(id); if (el) ro.observe(el); }); } }
 function windCurve() {                      // the Wind panel's graph, and the hour strip's graph (with the tide) when it's showing
   if (!$('windFree').hidden) windGraph($('windCurve'), 'wc', false);
   if (FCVIEW === 'graph' && !$('colM').classList.contains('folded')) windGraph($('stripCurve'), 'sc', true);
