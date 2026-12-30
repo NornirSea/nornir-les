@@ -1706,7 +1706,7 @@ let D3 = false;                                    // (1.133.0) the 3D map is on
 // (1.134.0) Labs: features still being built show only for staff accounts listed here (Supabase user ids, not emails,
 // as this file is public), on their devices, unless they switch Labs off in the account box. Beta users never see them.
 // To release a feature, take its body.labs rule out of the CSS. Not a lock (the code is public), just out of sight.
-const LABS_IDS = ['81781d5b-2062-4ba2-80b2-8d64a4113cf6'];          // hello@jurimegarrity.com
+const LABS_IDS = ['81781d5b-2062-4ba2-80b2-8d64a4113cf6', 'effef1ee-293f-43ee-8652-4f8e4da6f98b'];          // hello@jurimegarrity.com, info@tassafe.com.au (1.180.3)
 const isStaff = () => typeof NA !== 'undefined' && !!NA.user() && LABS_IDS.includes(NA.user().id);
 const labsOn = () => isStaff() && store('labsOff') !== true;
 const SHADE_ZOOM = 1;   // (1.151.2) the same at every zoom (was full to zoom 12, half by 15)
@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.180.2', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.180.3', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store

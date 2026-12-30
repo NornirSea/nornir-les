@@ -7,7 +7,7 @@
 // GET   for staff accounts only (Supabase user id in STAFF): hands back that file. Everyone else gets 403.
 import {json, whoIs} from '../../payments/util.js';
 
-const STAFF = ['81781d5b-2062-4ba2-80b2-8d64a4113cf6'];          // same as LABS_IDS in sea-app/index.html (Supabase user ids)
+const STAFF = ['81781d5b-2062-4ba2-80b2-8d64a4113cf6', 'effef1ee-293f-43ee-8652-4f8e4da6f98b'];          // same as LABS_IDS in sea-app/index.html (Supabase user ids)
 const BUCKET = 'staff-test', OBJ = 'stations/tas.json';
 const REPO = 'NornirSea/nornir-les', WF = '.github/workflows/stations.yml', AUD = 'nornir-stations', ISS = 'https://token.actions.githubusercontent.com';
 
