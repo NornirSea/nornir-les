@@ -1744,7 +1744,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.183.0', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.183.1', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3545,10 +3545,13 @@ function makeMap() {
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 80, unit: 'metric' }), 'bottom-right');
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 80, unit: 'imperial' }), 'bottom-right');
   // the map credits sit behind a small (i) under the night-mode button on every device, closed until tapped
-  const attrib = () => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (!a) return;
-    if (a.parentElement !== document.querySelector('.rail')) document.querySelector('.rail').appendChild(a);
-    a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); };
-  map.once('load', attrib); map.once('idle', attrib);
+  // (1.183.1) moved straight away (it used to wait for the map to finish loading, so with a slow map it sat open at the bottom),
+  // and kept closed whenever the map updates its credits, until it's tapped
+  const attrib = () => { const a = document.querySelector('.maplibregl-ctrl-attrib'), rail = document.querySelector('.rail'); if (!a || !rail) return;
+    if (a.parentElement !== rail) rail.appendChild(a);
+    if (!a._wf) { a._wf = 1; const b = a.querySelector('.maplibregl-ctrl-attrib-button'); if (b) b.addEventListener('click', () => { a._tapped = 1; }); }
+    if (!a._tapped) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } };
+  attrib(); map.on('styledata', attrib); map.on('resize', attrib); map.once('load', attrib); map.once('idle', attrib);
   map.touchZoomRotate.disableRotation();
   map.on('style.load', () => { WMgen++; noRoadNumbers(); NAMES_HID = new Set(); placeNames(); satWater(); addTerrain(); addWindLayer(); addContours(); addCoast(); redWater(); addSeamarks(); addCharts(); plMap(); if (D3) d3Apply(); });
   if (MB.on) { map.once('style.load', applyStyle); MB.logo(fig); fig.classList.add('mb'); }      // starts blank; the Mapbox style loads straight after
