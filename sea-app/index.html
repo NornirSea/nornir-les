@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.180.4', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.180.5', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8130,7 +8130,7 @@ function stnEvent() {
   const on = o => o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) <= 60, reached = Cxy.slice();
   for (let pass = 0, grew = true; grew && pass < 6; pass++) { grew = false;
     for (const s of STN.data) {
-      if (arr.has(s.wmo) || stnW(s) < .15 || !stnFront(s)) continue;
+      if (arr.has(s.wmo) || stnW(s) < .15 || !stnFront(s) || STN_HILL.has(String(s.wmo))) continue;   // (1.180.5) high stations only count by a real swing: up there it is often westerly before the front
       const xy = kmXY(s.lon, s.lat), near = reached.map(c => ({ ...c, d: Math.hypot(c.xy[0] - xy[0], c.xy[1] - xy[1]) })).sort((a, b) => a.d - b.d)[0];
       if (!near || near.d > 200) continue;
       const ob = s.obs.filter(o => o[0] >= start - 3 * 3.6e6);
@@ -8145,6 +8145,15 @@ function stnEvent() {
   // waiting: no arrival, clearly on the old wind at its latest reading
   ev.wait = STN.data.filter(s => !arr.has(s.wmo) && stnW(s) >= .15 && stnFront(s) && (() => { const o = s.obs[s.obs.length - 1]; return o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) > 75 && now - o[0] < 90 * 60e3; })())   // (1.180.0) clearly on the old wind: over 75° off
     .map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
+  // (1.180.5) every other station (inland too) that is clearly on the old wind (more than 75° off, 6 kn or more) holds the area back
+  // near it until it turns (two readings on the new wind); it never sets the timing, it only stops the area running ahead of it
+  const old = o => o && o[1] != null && o[2] >= 6 && cdiff(o[1], to) > 75;
+  ev.hold = [];
+  for (const s of STN.data) { if (arr.has(s.wmo) || stnW(s) < .15) continue;
+    const ob = s.obs.filter(o => o[0] >= start - 60 * 60e3); let i0 = ob.findIndex(old); if (i0 < 0) continue;
+    let turn = Infinity; for (let i = i0 + 1; i + 1 < ob.length; i++) if (on(ob[i]) && on(ob[i + 1])) { turn = ob[i][0]; break; }
+    if (turn === Infinity && now - ob[ob.length - 1][0] > 90 * 60e3) continue;   // gone quiet: no say
+    ev.hold.push({ s, xy: kmXY(s.lon, s.lat), until: turn }); }
   Object.assign(ev, { to, arr, start, list: [...arr.values()].map(a => ({ ...a, xy: kmXY(a.s.lon, a.s.lat) })) });
   // the fit through the arrival times (stations that swung count fully, quiet ones half), for the direction, speed and projections
   const f = stnFit(now); ev.fit = f;
@@ -8157,7 +8166,12 @@ function stnEvent() {
     for (const q of ev.wait) P0.push({ xy: q.xy, t: later(q), w: 1 });
     const A = ev.arrI = new Float64Array(SG.nx * SG.ny);
     for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) { const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx);
-      let sw = 0, st = 0; for (const p of P0) { const d2 = (p.xy[0] - x) ** 2 + (p.xy[1] - y) ** 2, w = p.w / (d2 + 400); sw += w; st += w * p.t; } A[j * SG.nx + i] = sw ? st / sw : Infinity; } }
+      let sw = 0, st = 0; for (const p of P0) { const d2 = (p.xy[0] - x) ** 2 + (p.xy[1] - y) ** 2, w = p.w / (d2 + 400); sw += w; st += w * p.t; } A[j * SG.nx + i] = sw ? st / sw : Infinity; }
+    // (1.180.5) holders that turn later than the sweep says at their spot pull the sweep back round them (never earlier)
+    const at = s => { const i = Math.floor((s.lon - SG.x0) / SG.dx), j = Math.floor((s.lat - SG.y0) / SG.dx); return i >= 0 && j >= 0 && i < SG.nx && j < SG.ny ? A[j * SG.nx + i] : -Infinity; };
+    const H = ev.hold.map(h => ({ ...h, t: h.until === Infinity ? later(h) : h.until })).filter(h => h.t > at(h.s));
+    if (H.length) for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) { const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx), k = j * SG.nx + i;
+      let sw = 1, st = A[k]; for (const h of H) { const w = Math.exp(-((Math.hypot(h.xy[0] - x, h.xy[1] - y) / 35) ** 2)) * 4; sw += w; st += w * Math.max(h.t, A[k]); } A[k] = st / sw; } }
   if (plane) {                              // a projected arrival time on the grid: the fit, bent to each station's own time nearby
     const base = (x, y) => plane.t0 + (plane.a + plane.b * x + plane.c * y) * 60e3;
     const pts = ev.list.filter(a => a.kind !== 'prov').map(a => ({ xy: a.xy, r: a.t - base(...a.xy), rad: a.kind === 'swing' ? 50 : 30 }));
@@ -8175,7 +8189,7 @@ function stnSurface(T) {                   // the area at time T (see above): F 
   const live = !stnPast(), nodesS = ev.list.filter(a => a.kind !== 'prov' && a.t <= T), nodesP = live ? ev.list.filter(a => a.kind === 'prov' && a.t <= T) : [];
   if (!nodesS.length && !nodesP.length) return STN.surf = { key, none: true };
   const block = ev.wait.map(q => q.xy).concat(ev.list.filter(a => a.t > T).map(a => a.xy));   // not reached by T
-  const allSt = STN.data.filter(s => stnW(s) >= .15).map(s => kmXY(s.lon, s.lat)), n = SG.nx * SG.ny;
+  const allSt = STN.data.filter(s => stnW(s) >= .15).map(s => kmXY(s.lon, s.lat)), n = SG.nx * SG.ny, holdT = (ev.hold || []).filter(h => h.until > T).map(h => h.xy);
   const shape = nodes => {                 // smooth shapes round the stations reached (45 km), joined by bands to their neighbours
     const xy = nodes.map(a => a.xy), segs = [], others = xy.concat(block);
     for (let a1 = 0; a1 < xy.length; a1++) for (let b1 = a1 + 1; b1 < xy.length; b1++) { const A = xy[a1], B = xy[b1], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L > 220) continue;
@@ -8195,7 +8209,8 @@ function stnSurface(T) {                   // the area at time T (see above): F 
       const k0 = 15, m0 = Math.min(...ds), d1 = m0 - k0 * Math.log(ds.reduce((q, d) => q + Math.exp(-(d - m0) / k0), 0)) + k0 * Math.log(Math.max(1, Math.min(ds.length, 2)));
       let dn = 1e9; for (const q of block) dn = Math.min(dn, Math.hypot(q[0] - x, q[1] - y));
       const fh = ev.arrI ? Math.max(-1, Math.min(1, (T - ev.arrI[j * SG.nx + i]) / (20 * 60e3))) : -1;   // (1.180.4) the arrival sweep (replaces the 1.180.2 ring fill)
-      F[j * SG.nx + i] = Math.max(-1, Math.min(1, Math.max(Math.min((45 - d1) / 20, (dn - m0) / 20), fh))); }
+      let dh = 1e9; for (const q of holdT) dh = Math.min(dh, Math.hypot(q[0] - x, q[1] - y));
+      F[j * SG.nx + i] = Math.max(-1, Math.min(1, Math.max(Math.min((45 - d1) / 20, (dn - m0) / 20), fh), (dh - 20) / 15)); }
     return F; };
   const Fs = nodesS.length ? shape(nodesS) : new Float32Array(n).fill(-1), F = nodesP.length ? shape(nodesS.concat(nodesP)) : Fs;
   const wind = nodesS.concat(nodesP).map(a => { const o = stnAt(a.s, T); return o && o[1] != null && o[2] > 0 ? { xy: a.xy, kn: o[2] } : null; }).filter(Boolean);
