@@ -7948,7 +7948,7 @@ function stnFit(T, learning) {
   if (pts.length < 3) return null;
   // the newest change and the stations that swung to much the same wind within 5 hours before it (an older, different swing,
   // eg the evening before, is left out)
-  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a); let same = pts.filter(p => (FRONT && !learning ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT && !learning ? 8 : 5) * 3.6e6 && (!p.c.kind || !seed.c.kind || p.c.kind === seed.c.kind));   // (1.180.0) as stnGroup
+  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a); let same = pts.filter(p => (FRONT && !learning ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT && !learning ? 8 : 5) * 3.6e6 && (learning || !p.c.kind || p.c.kind === domKind(pts)));   // (1.180.0) as stnGroup
   if (same.length < 4) return null;
   const dropped = [];
   if (!learning) { for (const p of same) if (p.w < .15) dropped.push({ wmo: p.s.wmo, name: p.s.name, miss: null }); same = same.filter(p => p.w >= .15);   // usually out of step: not counted
@@ -8075,11 +8075,12 @@ const stnTimeAt = (f, lon, lat) => { const [x, y] = kmXY(lon, lat); return f.t0 
 // With no sensible fit (too few stations, or out of line), only the area round the changed stations is tinted. The tint fades
 // away from the stations, where it is guessed rather than measured. Plus the expected arrival time at the boat or the spot
 // last tapped (stnEta).
+const domKind = pts => { let h = 0, c = 0; for (const p of pts) { if (p.c.kind === 'hot') h++; else if (p.c.kind === 'cold') c++; } return h > c ? 'hot' : 'cold'; };   // (1.180.1) the stations vote
 function stnGroup(T, maxAge = 6 * 3.6e6) {                    // the stations in the newest change (as stnFit picks them) and those still waiting
   const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6 && c.conf !== false && frontOk(c)); if (c && stnW(s) >= .15) pts.push({ s, c, xy: kmXY(s.lon, s.lat) }); }
   if (!pts.length) return null;
   // (1.180.0) following a forecast front: every swing that fits it, over up to 8 h (a front can take 5-6 h to cross the state)
-  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), C = pts.filter(p => (FRONT ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT ? 8 : 5) * 3.6e6 && (!p.c.kind || !seed.c.kind || p.c.kind === seed.c.kind));   // (1.180.1) one kind of front at a time
+  const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), C = pts.filter(p => (FRONT ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT ? 8 : 5) * 3.6e6 && (!p.c.kind || p.c.kind === domKind(pts)));   // (1.180.1) one kind of front at a time: the kind most of its swings show
   if (T - seed.c.t > maxAge) return null;            // nothing changed in the last 6 hours
   // (1.178.4) 'still waiting' only for a station clearly on the old wind: 4 kn or more and more than 60° off the new wind. A station
   // that was already close to the new wind (so it never swung 60°), or too light to have a direction, says nothing either way;
