@@ -1733,7 +1733,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.180.1', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.180.2', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -7928,6 +7928,13 @@ const STN0 = [146.6, -42.0], kmXY = (lon, lat) => [(lon - STN0[0]) * 111.32 * Ma
 // (valleys, inland, harbours) at 0.6; then it is learned from the last 72 hours: a station whose change times usually sit well off
 // the fitted lines counts for less (STN.rel, worked out in stnLearn after each load)
 const STN_EXP = /island|cape|point|head|lighthouse|maatsuyker|grim|sorell|hogan|swan|low rocky|tasman|bruny|flinders|king is|hunter|deal|wickham|currie/i;
+// (1.180.2) only exposed stations shape the front (user, 30 Dec 2026: the sheltered and inland ones made it messy): islands, capes,
+// lighthouses and open-coast points; every other station stays on the map with its wind but doesn't decide where or what the
+// front is. By Bureau WMO number: King Island Airport, Marrawah, Maatsuyker Island, Cape Sorell, Flinders Island Airport,
+// Larapuna (Eddystone Point), Friendly Beaches, Kennaook / Cape Grim, Low Rocky Point, Low Head, Cape Bruny, Swan Island,
+// Tasman Island, Maria Island, PWS E (northern Flinders Island)
+const STN_FRONT = new Set(['94850', '94950', '94962', '94974', '94980', '94983', '94987', '95954', '95961', '95964', '95967', '95985', '95986', '95988', '99951']);
+const stnFront = s => STN_FRONT.has(String(s.wmo));
 const stnW = s => (STN_EXP.test(s.name) ? 1 : .6) * (STN.rel?.[s.wmo] ?? 1);
 // weighted least squares, t (min) = a + b x + c y; then (1.177.1) the station that misses by the most is left out and the fit
 // tried again, while the fit is poor and more than 3 stations remain
@@ -7944,7 +7951,7 @@ function stnSolve(same) {
   return { a, b, c, t0, rms, g, kmh: 60 / g };
 }
 function stnFit(T, learning) {
-  const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6 && c.conf !== false && (learning || frontOk(c))); if (c) pts.push({ s, c, xy: kmXY(s.lon, s.lat), w: learning ? (STN_EXP.test(s.name) ? 1 : .6) : stnW(s) }); }
+  const pts = []; for (const s of STN.data) { if (!stnFront(s)) continue; const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6 && c.conf !== false && (learning || frontOk(c))); if (c) pts.push({ s, c, xy: kmXY(s.lon, s.lat), w: learning ? (STN_EXP.test(s.name) ? 1 : .6) : stnW(s) }); }
   if (pts.length < 3) return null;
   // the newest change and the stations that swung to much the same wind within 5 hours before it (an older, different swing,
   // eg the evening before, is left out)
@@ -8077,7 +8084,7 @@ const stnTimeAt = (f, lon, lat) => { const [x, y] = kmXY(lon, lat); return f.t0 
 // last tapped (stnEta).
 const domKind = pts => { let h = 0, c = 0; for (const p of pts) { if (p.c.kind === 'hot') h++; else if (p.c.kind === 'cold') c++; } return h > c ? 'hot' : 'cold'; };   // (1.180.1) the stations vote
 function stnGroup(T, maxAge = 6 * 3.6e6) {                    // the stations in the newest change (as stnFit picks them) and those still waiting
-  const pts = []; for (const s of STN.data) { const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6 && c.conf !== false && frontOk(c)); if (c && stnW(s) >= .15) pts.push({ s, c, xy: kmXY(s.lon, s.lat) }); }
+  const pts = []; for (const s of STN.data) { if (!stnFront(s)) continue; const c = [...s.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6 && c.conf !== false && frontOk(c)); if (c && stnW(s) >= .15) pts.push({ s, c, xy: kmXY(s.lon, s.lat) }); }
   if (!pts.length) return null;
   // (1.180.0) following a forecast front: every swing that fits it, over up to 8 h (a front can take 5-6 h to cross the state)
   const seed = pts.reduce((a, p) => p.c.t > a.c.t ? p : a), C = pts.filter(p => (FRONT ? true : cdiff(p.c.to, seed.c.to) <= 60) && seed.c.t - p.c.t <= (FRONT ? 8 : 5) * 3.6e6 && (!p.c.kind || p.c.kind === domKind(pts)));   // (1.180.1) one kind of front at a time: the kind most of its swings show
@@ -8086,11 +8093,11 @@ function stnGroup(T, maxAge = 6 * 3.6e6) {                    // the stations in
   // that was already close to the new wind (so it never swung 60°), or too light to have a direction, says nothing either way;
   // counting those as waiting punched holes in the area round them (Burnie, Devonport on 30 Dec)
   const to = cmean(C.map(p => p.c.to)), inC = new Set(C.map(p => p.s));
-  const N = STN.data.filter(s => { if (inC.has(s) || stnW(s) < .15) return false; const o = stnAt(s, T); return o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) > 60; }).map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
+  const N = STN.data.filter(s => { if (inC.has(s) || stnW(s) < .15 || !stnFront(s)) return false; const o = stnAt(s, T); return o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) > 60; }).map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
   // (1.178.5) stations already on the new wind (4 kn or more, within 45° of it) close to the change (within 120 km of a station that
   // swung), but with no clean swing of their own: a light or already-westerly station the change reached quietly. They join the
   // area (and link the changed stations across it) but give no arrival time and no ring.
-  const M = STN.data.filter(s => { if (inC.has(s) || stnW(s) < .15) return false; const o = stnAt(s, T); if (!o || o[1] == null || o[2] < 4 || cdiff(o[1], to) > 45) return false;
+  const M = STN.data.filter(s => { if (inC.has(s) || stnW(s) < .15 || !stnFront(s)) return false; const o = stnAt(s, T); if (!o || o[1] == null || o[2] < 4 || cdiff(o[1], to) > 45) return false;
     const xy = kmXY(s.lon, s.lat); return C.some(p => Math.hypot(p.xy[0] - xy[0], p.xy[1] - xy[1]) <= 120); }).map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
   return { C, N, M, to, seed };
 }
@@ -8107,7 +8114,7 @@ function stnGroup(T, maxAge = 6 * 3.6e6) {                    // the stations in
 // At any time T the area is round the stations reached by T, joined to their neighbours, and stops midway to stations not
 // reached by T: so as T moves on stations are only ever added. The fit through the arrival times (when it makes sense) gives
 // the direction and speed, the arrows on the edge, the +1 h / +2 h lines and the arrival at the boat or tapped spot.
-const SG = { x0: 142.8, y0: -44.8, dx: .03, nx: 220, ny: 194 };   // Tasmania, King and Flinders Islands, with room for the tint to fade out
+const SG = { x0: 142.8, y0: -44.8, dx: .03, nx: 220, ny: 207 };   // Tasmania, King and Flinders Islands, with room for the tint to fade out
 function stnEvent() {
   if (STN.ev?.at === STN.at) return STN.ev;
   const now = Date.now(), g = stnGroup(now, 12 * 3.6e6), ev = STN.ev = { at: STN.at, none: !g };   // the newest change of the last 12 hours
@@ -8117,7 +8124,7 @@ function stnEvent() {
   const start = Math.min(...g.C.map(p => p.c.t)), Cxy = g.C.map(p => ({ xy: p.xy, t: p.c.t }));
   const on = o => o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) <= 50;
   for (const s of STN.data) {
-    if (arr.has(s.wmo) || stnW(s) < .15) continue;
+    if (arr.has(s.wmo) || stnW(s) < .15 || !stnFront(s)) continue;
     const xy = kmXY(s.lon, s.lat), near = Cxy.map(c => ({ ...c, d: Math.hypot(c.xy[0] - xy[0], c.xy[1] - xy[1]) })).sort((a, b) => a.d - b.d)[0];
     if (!near || near.d > 120) continue;
     const ob = s.obs.filter(o => o[0] >= start - 3 * 3.6e6);
@@ -8128,7 +8135,7 @@ function stnEvent() {
     if (on(last) && !on(prev) && now - last[0] < 90 * 60e3) arr.set(s.wmo, { t: last[0], kind: 'prov', s });
   }
   // waiting: no arrival, clearly on the old wind at its latest reading
-  ev.wait = STN.data.filter(s => !arr.has(s.wmo) && stnW(s) >= .15 && (() => { const o = s.obs[s.obs.length - 1]; return o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) > 75 && now - o[0] < 90 * 60e3; })())   // (1.180.0) clearly on the old wind: over 75° off
+  ev.wait = STN.data.filter(s => !arr.has(s.wmo) && stnW(s) >= .15 && stnFront(s) && (() => { const o = s.obs[s.obs.length - 1]; return o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) > 75 && now - o[0] < 90 * 60e3; })())   // (1.180.0) clearly on the old wind: over 75° off
     .map(s => ({ s, xy: kmXY(s.lon, s.lat) }));
   Object.assign(ev, { to, arr, start, list: [...arr.values()].map(a => ({ ...a, xy: kmXY(a.s.lon, a.s.lat) })) });
   // the fit through the arrival times (stations that swung count fully, quiet ones half), for the direction, speed and projections
