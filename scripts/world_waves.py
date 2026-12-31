@@ -115,7 +115,8 @@ def main():
         def get_fields(s):
             h = 1.5 + 1.2 * np.sin(np.radians(lo * 3 + s)) * np.cos(np.radians(la)) + 0 * la
             h[land] = np.nan
-            return {"swh": h, "mwd": 200 + 40 * np.sin(np.radians(lo * 4 + la * 3)) + 0 * h, "mwp": 9 + 0 * h}
+            h[np.broadcast_to(la < -65, h.shape)] = 0.06                                                    # made-up sea ice: tiny, very long waves
+            return {"swh": h, "mwd": 200 + 40 * np.sin(np.radians(lo * 4 + la * 3)) + 0 * h, "mwp": np.where(la < -65, 22.0, 9.0) + 0 * h}
     else:
         pool = ThreadPoolExecutor(8)
         futs = {s: pool.submit(fetch_step, run, s) for s in steps}
@@ -149,14 +150,19 @@ def main():
         # inner Storm Bay, the Derwent, the Channel and the like were blank. The nearest sea value (height, direction and
         # period, unchanged - the user chose not to reduce them towards sheltered water) is carried up to FILL cells in;
         # the app cuts the result to the map's own water. Worked out each step (sea ice can move the edge)
-        from scipy.ndimage import distance_transform_edt
+        from scipy.ndimage import distance_transform_edt, binary_dilation
+        # (1 Jan 2027) under sea ice the wave model keeps a tiny leftover value with a very long period (Ross Sea on 1 Jan:
+        # 0.06 m, 22 s), which the app showed as a calm sea. No real sea is that small with waves that long: count it as ice,
+        # no data, and don't carry the open sea's values in over the ice either
+        with np.errstate(invalid="ignore"): ice = np.isfinite(h) & (h < 0.25) & (p >= 18)
+        h = h.copy(); h[ice] = np.nan
         land = ~np.isfinite(h)
         dist, (iy, ix) = distance_transform_edt(land, return_indices=True)
-        m = land & (dist <= FILL)
+        m = land & (dist <= FILL) & ~binary_dilation(ice, iterations=FILL + 1)
         if SEA is not None: m &= SEA                     # only into cells that touch the real sea, not lakes (sea_mask.py)
         fy, fx = iy[m], ix[m]; del dist, iy, ix
-        h = h.copy(); dg = dg.copy(); p = p.copy(); h[m] = h[fy, fx]; dg[m] = dg[fy, fx]; p[m] = p[fy, fx]
-        if i == 0: print(f"  filling {int(m.sum())} coastal cells from the nearest sea (up to {FILL} cells)", flush=True)
+        dg = dg.copy(); p = p.copy(); h[m] = h[fy, fx]; dg[m] = dg[fy, fx]; p[m] = p[fy, fx]
+        if i == 0: print(f"  filling {int(m.sum())} coastal cells from the nearest sea (up to {FILL} cells); {int(ice.sum())} sea-ice cells left blank", flush=True)
         full = fields(h, dg, p)
         half = [x[::2, ::2] for x in full]          # 0.5 degree: every second point (waves are smooth at this scale)
         for lv, tl, grid in (("L1", L1_tiles, half), ("L2", L2_tiles, full)):

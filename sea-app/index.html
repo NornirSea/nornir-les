@@ -1778,7 +1778,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.187.3', APP_DATE = '31 Dec 2026';
+const APP_VERSION = '1.187.4', APP_DATE = '31 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4141,6 +4141,9 @@ function popWaves(row, dir3, wet) {
     return out;
   }
   const L = GL.waves, k = L.meta ? glStep(L, S.t) : -1, v = k >= 0 ? glAt(L, ll[0], ll[1], k, true) : null;
+  // (1.187.4) under sea ice the wave model keeps a tiny leftover with a very long period (Ross Sea, 1 Jan: 0.1 m, 21 s), and
+  // since that day's tiles it has no value there at all: far south or north with no waves on open water, say it's likely ice
+  if (v ? v[0] < .25 && v[2] >= 18 : Math.abs(ll[1]) > 55 && L.meta && k >= 0) return row('Waves', 'none · likely sea ice');
   return v ? row('Waves', fmt(v[0], v[2], v[1])) : '';
 }
 // (1.145.0) the tap box, restyled like the Wind panel: the time and model on top, wind / gusts / from across, then current,
