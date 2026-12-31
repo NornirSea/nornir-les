@@ -850,6 +850,8 @@ html.night .tlItem .tlIc{background:var(--tc);box-shadow:none}
   #colM .fcGrab{align-items:flex-start;padding-top:3px}#colM .fcGrab i{height:4px;width:36px}   /* the middle column keeps the handle clear of the words */
   #colM .fcL{grid-column:1;justify-self:start;min-width:0;max-width:100%}
   #colM .fcView span{display:none}#colM .fcView{padding:1px 6px}       /* just the icon on the slim header */#colM .fcR{grid-column:3;justify-self:end}
+  .fcLoc{display:none}#colM .fchead .lbl{display:none!important}   /* (1.192.0) the place sits under the buttons: drawn in the slider's top row, or its own line over the cards */
+  #colM:not(.graph) .fcLoc{display:block;font:700 11px var(--num);letter-spacing:.03em;color:var(--ink);padding:3px 2px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #colM .fchead .lbl{flex:none;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#colM .fcW{display:none}
   .fcMod{font:600 11px var(--num);letter-spacing:.04em;color:var(--mute);white-space:nowrap;text-transform:uppercase;background:none;
     border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:1px 4px 1px 7px;cursor:pointer;display:inline-flex;align-items:center;gap:2px}
@@ -1601,6 +1603,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         <span class="fcL"><button class="fcView qsB" id="qsWind" type="button" aria-pressed="true" aria-label="Wind on the map (the layers on in the Wind panel)" title="Wind on/off"><svg viewBox="0 0 16 16"><path d="M1 5h8a2 2 0 1 0-2-2M1 8h11a2 2 0 1 1-2 2M1 11h5"/></svg><span>Wind</span></button><button class="fcView qsB" id="qsTide" type="button" aria-pressed="true" aria-label="Tide on the map (the layers on in the Tide panel)" title="Tide on/off"><svg viewBox="0 0 16 16"><path d="M1 6c1.7 0 1.7-1.5 3.5-1.5S6.2 6 8 6s1.7-1.5 3.5-1.5S13.3 6 15 6M1 11c1.7 0 1.7-1.5 3.5-1.5S6.2 11 8 11s1.7-1.5 3.5-1.5S13.3 11 15 11"/></svg><span>Tide</span></button><button class="fcView" id="fcView" type="button" aria-pressed="false" aria-label="Show the hours as a graph"><svg viewBox="0 0 16 16"><path d="M1 12l4-5 3 3 6-7"/></svg><span>Graph</span></button><div class="lbl" style="margin:0"><b style="font-weight:inherit"><span class="fcW">Forecast · </span><i id="fcPlace" style="font-style:normal">Hobart</i></b></div></span>
         <span class="fcDay" id="fcDay"></span><span class="fcR"><button class="fcNow" id="fcNow" type="button" aria-label="Back to the current hour">Now</button><button class="fcMod" id="fcMod" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="fmMenu"></button></span>
       </div>
+      <div class="fcLoc" id="fcLoc"></div>
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
       <div class="sgraph" id="sgraph" hidden><svg id="stripCurve" viewBox="0 0 270 104" aria-label="Wind, gusts and tide, 12 hours either side of the selected time: drag left or right to change the time"></svg>
         <div class="src skey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> <span class="wkey t"><i></i>tide</span><span class="wkey wv" id="wvKey" hidden> <i></i>waves</span></div></div>
@@ -1780,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.191.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.192.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4768,24 +4771,25 @@ function windCurve() {                      // the Wind panel's graph, and the h
 }
 // (1.181.0, Labs) on the graphs: the time already gone is hatched (no fading: a past forecast is still a forecast) and a Now line
 // marks the real time, so past and future read at a glance. Behind the curves; nothing if now is off the graph.
-function pastMark(id, t0, span, VW, H) {
+function pastMark(id, t0, span, VW, H, y0 = 0) {   // y0 (1.192.0): the hatching starts this far down (the slider keeps a top row for its words)
     // (1.182.1) the Now line always marks the Now card's hour, so it stays put when the slider moves off it (it used to jump to the exact time)
   const nowT = (typeof nowIdx === 'function' && FC.hours?.[nowIdx()]?.ms) || Date.now();
   const x = (nowT - t0) / span * VW; if (x <= 0) return '';
   const xc = Math.min(VW, x).toFixed(1);
   return `<g class="pastH"><defs><pattern id="${id}PH" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V11" style="stroke:var(--mute)" stroke-width="4" opacity=".4"/></pattern></defs>`
-    + `<rect x="0" y="0" width="${xc}" height="${H}" fill="url(#${id}PH)"/>`
-    + (x < VW ? `<path d="M${xc} 2V${H}" style="stroke:var(--ink)" stroke-width="1.4" stroke-dasharray="3 2"/>` + (Math.abs(x - (S.t - t0) / span * VW) < 40 ? '' : `<text x="${(x + 3).toFixed(1)}" y="9" style="fill:var(--ink)" font-size="8.5" font-family="Barlow Condensed" font-weight="600">Now</text>`) : '') + '</g>';
+    + `<rect x="0" y="${y0}" width="${xc}" height="${H - y0}" fill="url(#${id}PH)"/>`
+    + (x < VW ? `<path d="M${xc} ${y0 || 2}V${H}" style="stroke:var(--ink)" stroke-width="1.4" stroke-dasharray="3 2"/>` + (Math.abs(x - (S.t - t0) / span * VW) < 40 ? '' : `<text x="${(x + 3).toFixed(1)}" y="${y0 + 9}" style="fill:var(--ink)" font-size="8.5" font-family="Barlow Condensed" font-weight="600">Now</text>`) : '') + '</g>';
 }
 function windGraph(svg, id, withTide) {
   if (!svg) return; const VW = curveVW(svg, 104);                  // 72: the graph's base line; below it, a row of wind direction arrows, then the hours (1.146.0)
   const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 97, W = [], G = [];
   for (let i = 0; i < n; i++) { const t = t0 + span * i / (n - 1); W.push(fcLerp(t, 'w')); G.push(fcLerp(t, 'g') ?? W[i]); }
-  const top = Math.max(10, ...G.filter(v => v != null)) * 1.12, X = i => i / (n - 1) * VW, Y = v => 72 - v / top * 66;
+  const sc = id === 'sc', y0 = sc ? 16 : 0;      // (1.192.0) the slider: a top row for the place (left) and the reading (right), the graph below it
+  const top = Math.max(10, ...G.filter(v => v != null)) * 1.12, X = i => i / (n - 1) * VW, Y = v => 72 - v / top * (sc ? 54 : 66);
   const path = A => { let d = '', pen = false; A.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; }); return d; };
-  const grid = []; for (let k = 10; k < top; k += top > 45 ? 20 : 10) grid.push(`<path d="M0 ${Y(k).toFixed(1)}H${VW}" style="stroke:var(--mute)" stroke-opacity=".45" stroke-dasharray="4 3"/><text x="2" y="${Math.max(10, Y(k) - 2.5).toFixed(1)}" style="fill:var(--ink)" fill-opacity=".85" font-size="10" font-weight="600" font-family="Barlow Condensed">${k}${k + (top > 45 ? 20 : 10) >= top ? ' kn' : ''}</text>`);   // (1.184.2) clearer lines and labels
+  const grid = []; for (let k = 10; k < top; k += top > 45 ? 20 : 10) grid.push(`<path d="M0 ${Y(k).toFixed(1)}H${VW}" style="stroke:var(--mute)" stroke-opacity=".45" stroke-dasharray="4 3"/>` + (sc && Y(k) - 2.5 < 25 ? '' : `<text x="2" y="${Math.max(10, Y(k) - 2.5).toFixed(1)}" style="fill:var(--ink)" fill-opacity=".85" font-size="10" font-weight="600" font-family="Barlow Condensed">${k}${k + (top > 45 ? 20 : 10) >= top || (sc && Y(k + (top > 45 ? 20 : 10)) - 2.5 < 25) ? ' kn' : ''}</text>`));   // (1.184.2) clearer lines and labels
   // day marks at midnight in the forecast spot's time zone
-  const days = []; for (let i = 1; i < n; i++) { const t = t0 + span * i / (n - 1), p = t - span / (n - 1); if (hourIn(t, TZ) < hourIn(p, TZ)) days.push(`<path d="M${X(i).toFixed(1)} 4V72" style="stroke:var(--mute)" stroke-opacity=".6" stroke-width="1.3"/><text x="${(X(i) + 3).toFixed(1)}" y="11" style="fill:var(--ink)" fill-opacity=".85" font-size="10" font-weight="600" font-family="Barlow Condensed">${fmtD(t)}</text>`); }   // (1.184.3) clearer day lines
+  const days = []; for (let i = 1; i < n; i++) { const t = t0 + span * i / (n - 1), p = t - span / (n - 1); if (hourIn(t, TZ) < hourIn(p, TZ)) days.push(`<path d="M${X(i).toFixed(1)} ${sc ? y0 : 4}V72" style="stroke:var(--mute)" stroke-opacity=".6" stroke-width="1.3"/>` + (sc ? '' : `<text x="${(X(i) + 3).toFixed(1)}" y="11" style="fill:var(--ink)" fill-opacity=".85" font-size="10" font-weight="600" font-family="Barlow Condensed">${fmtD(t)}</text>`)); }   // (1.192.0) no day names on the slider: the header has the day   // (1.184.3) clearer day lines
   const nowX = (S.t - t0) / span * VW, w = fcLerp(S.t, 'w');
   // both lines take the wind-speed colours (the same scale as the map and hour cards) along their length; a faint wash under the wind
   const grad = (gid, A) => `<linearGradient id="${id + gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${VW}" y2="0">`
@@ -4803,7 +4807,8 @@ function windGraph(svg, id, withTide) {
   for (let t = Math.ceil(t0 / 3.6e6) * 3.6e6; t <= t0 + span; t += 3.6e6) { const hr = Math.round(hourIn(t, TZ)) % 24; if (hr % hstep) continue;
     const x = (t - t0) / span * VW; if (x < 12 || x > VW - 12) continue;
     hrs.push(`<path d="M${x.toFixed(1)} 72V75" style="stroke:var(--mute)"/><text x="${x.toFixed(1)}" y="101" text-anchor="middle" style="fill:${hr ? 'var(--mute)' : 'var(--ink)'}" font-size="8.5" font-family="Barlow Condensed">${hr ? fmtH(t) : fmtD(t).split(' ')[0]}</text>`); }
-  svg.innerHTML = `<defs>${grad('W', W)}${grad('G', G)}</defs>` + pastMark(id, t0, span, VW, 72) + grid.join('') + days.join('') + `<path d="M0 72H${VW}" style="stroke:var(--line)"/>` + arrows.join('') + hrs.join('')
+  svg.innerHTML = `<defs>${grad('W', W)}${grad('G', G)}</defs>` + pastMark(id, t0, span, VW, 72, y0) + grid.join('')
+    + (sc ? (pl => `<text x="3" y="10" style="fill:var(--ink)" font-size="10" font-weight="700" font-family="Barlow Condensed">${wEsc(pl.length > Math.max(6, (nowX - 12) / 4.6) ? pl.slice(0, Math.max(5, (nowX - 12) / 4.6 - 1)) + '…' : pl)}</text>`)($('fcPlace').textContent) : '') + days.join('') + `<path d="M0 72H${VW}" style="stroke:var(--line)"/>` + arrows.join('') + hrs.join('')
     + (fillW ? `<path d="${fillW}" fill="url(#${id}W)" opacity=".16"/>` : '')
     + `<path d="${path(G)}" fill="none" stroke="url(#${id}G)" stroke-width="1.6" stroke-dasharray="4 3"/>`
     + `<path d="${path(W)}" fill="none" stroke="url(#${id}W)" stroke-width="2.4"/>`
@@ -5023,11 +5028,11 @@ async function pointForecast(ll) {
 }
 function fcLabel() {
   const ll = FCP, t = FCBOAT ? 'My boat' : ll ? (FCHERE ? 'My location' : fmtLL(ll)) : 'Hobart';
-  $('fcPlace').textContent = t; $('fcPlace2').textContent = t;
+  $('fcPlace').textContent = t; $('fcPlace2').textContent = t; $('fcLoc').textContent = t;
   const gpsOn = watch != null, show = !!ll || FCBOAT;
   $('fcWhere').hidden = !show;
   $('fcWhereT').textContent = FCBOAT ? 'Forecast follows your boat, updated each time you move 5 km.'
-    : ll ? 'Forecast for the spot you tapped (nearest model grid point).' : '';
+    : ll ? 'Forecast for the spot you tapped (blended from the four nearest model grid points).' : '';
   $('fcHome').hidden = !(gpsOn && !FCBOAT);           // only while tracking and looking somewhere else
   $('fcWhere').hidden = $('fcHome').hidden;            // just the Follow my boat link now (the panel stays uncluttered)
   $('fcSrc').textContent = (FC.src || '') + (TZA ? ` · times in ${TZA}` : ''); fcFresh();
