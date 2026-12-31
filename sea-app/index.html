@@ -8225,8 +8225,11 @@ function stnEvent() {
           // Grim veered slowly to SW in the afternoon, Low Head swung at 7:40 pm). It takes that station's time and shapes the
           // area, but never the timing (stnFit, the projections); one ahead of the front (pre-frontal westerlies) still says nothing
           const settled = sig == null && ob[first][0] < start - 30 * 60e3;
-          if (settled && along(xy) > along(near.xy) + 10) continue;
-          const t = sig ?? (settled ? near.t : ob[first][0]);
+          // behind (or level with, within 30 km) any reached station within 200 km, not only the nearest: a station north of the
+          // nearest one can be level with the front line and still behind another (Cape Grim: ahead of Cape Sorell, behind Low Head)
+          const back = settled && reached.map(c => ({ ...c, d: Math.hypot(c.xy[0] - xy[0], c.xy[1] - xy[1]) })).filter(c => c.d <= 200 && along(xy) <= along(c.xy) + 30).sort((p, q) => p.d - q.d)[0];
+          if (settled && !back) continue;
+          const t = sig ?? (settled ? back.t : ob[first][0]);
           arr.set(s.wmo, { t, kind: 'quiet', s, sig: sig != null, settled }); reached.push({ xy, t }); grew = true; continue; } }
       if (pass === 0) { const last = ob[ob.length - 1], prev = ob[ob.length - 2];
         if (on(last) && !on(prev) && now - last[0] < 90 * 60e3) arr.set(s.wmo, { t: last[0], kind: 'prov', s }); }
