@@ -1778,7 +1778,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.187.1', APP_DATE = '31 Dec 2026';
+const APP_VERSION = '1.187.2', APP_DATE = '31 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8371,14 +8371,7 @@ function stnArea(fx, T, dark, noTint) {           // the tint (wind-speed colour
   const edge = contour((i, j) => S0.Fs[j * SG.nx + i]); fx.strokeStyle = ink; stroke(edge, 1.6);
   if (S0.prov) stroke(contour((i, j) => S0.F[j * SG.nx + i]).filter(([a, b, i, j]) => S0.Fs[j * SG.nx + i] <= 0), 1.4, [4, 4]);   // provisional edge: dashed
   if (ev.plane) {
-    for (const [hrs, al] of [[1, .8], [2, .55]]) {        // where it should be in 1 and 2 hours (ahead of the edge only)
-      const segs = contour((i, j) => (T + hrs * 3.6e6 - ev.arrP[j * SG.nx + i]) / 60e3).filter(([a, b, i, j]) => S0.Fs[j * SG.nx + i] <= 0); if (!segs.length) continue;
-      fx.globalAlpha = al; fx.strokeStyle = ink; stroke(segs, 1.4, [7, 6]); fx.globalAlpha = 1;
-      const cx = fx.canvas.width / dpr / 2, cy = fx.canvas.height / dpr / 2; let best = null, bd = 1e9;
-      for (const [a, b] of segs) { const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dd = Math.hypot(mx - cx, my - cy); if (dd < bd) { bd = dd; best = [mx, my]; } }
-      if (best) { const txt = `+${hrs} h · ${fmtH(T + hrs * 3.6e6)}`; fx.font = '700 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'middle';
-        const w = fx.measureText(txt).width + 10; fx.fillStyle = 'rgba(11,15,19,.82)'; fx.fillRect(best[0] - w / 2, best[1] - 9, w, 18); fx.fillStyle = '#fff'; fx.fillText(txt, best[0], best[1]); }
-    }
+    // (1.187.2) the +1 h / +2 h projection lines are gone (user, 31 Dec 2026): they assume a steady speed and were often wrong
     // arrows on the leading edge: the overall direction of travel, turned with the edge by at most 40°
     let run = 35; const kx = SG.dx * 111.32 * Math.cos(42 * deg), ky = SG.dx * 110.57, go = (ev.plane.from + 180) % 360;
     for (const [a, b, i, j] of edge) { run += Math.hypot(b.x - a.x, b.y - a.y); if (run < 80) continue;
