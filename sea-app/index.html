@@ -132,7 +132,7 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
   border:1px solid rgba(255,255,255,.18);border-radius:10px;min-height:20px;padding:1px 8px;cursor:pointer;line-height:1}
 .fcView svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .fcView[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
-/* (1.188.0) quick wind and tide shading switches, top left of the forecast panel */
+/* (1.188.0) quick wind and tide on/off switches, top left of the forecast panel */
 .qsB,.fcL .fcView{flex:none}.qsB[aria-pressed=false]{opacity:.55}.qsB[aria-pressed=false] svg{opacity:.7}
 .sgraph svg{display:block;width:100%;height:134px;margin-top:4px}
 .skey{text-align:center;margin-top:0}
@@ -1598,7 +1598,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
     <div class="card fc">
       <button class="fcGrab" id="fcGrab" type="button" aria-label="Hide the hour cards" aria-expanded="true"><i></i></button>
       <div class="fchead">
-        <span class="fcL"><button class="fcView qsB" id="qsWind" type="button" aria-pressed="true" aria-label="Wind shading on the map" title="Wind shading"><svg viewBox="0 0 16 16"><path d="M1 5h8a2 2 0 1 0-2-2M1 8h11a2 2 0 1 1-2 2M1 11h5"/></svg><span>Wind</span></button><button class="fcView qsB" id="qsTide" type="button" aria-pressed="true" aria-label="Tide shading on the map" title="Tide shading"><svg viewBox="0 0 16 16"><path d="M1 6c1.7 0 1.7-1.5 3.5-1.5S6.2 6 8 6s1.7-1.5 3.5-1.5S13.3 6 15 6M1 11c1.7 0 1.7-1.5 3.5-1.5S6.2 11 8 11s1.7-1.5 3.5-1.5S13.3 11 15 11"/></svg><span>Tide</span></button><button class="fcView" id="fcView" type="button" aria-pressed="false" aria-label="Show the hours as a graph"><svg viewBox="0 0 16 16"><path d="M1 12l4-5 3 3 6-7"/></svg><span>Graph</span></button><div class="lbl" style="margin:0"><b style="font-weight:inherit"><span class="fcW">Forecast · </span><i id="fcPlace" style="font-style:normal">Hobart</i></b></div></span>
+        <span class="fcL"><button class="fcView qsB" id="qsWind" type="button" aria-pressed="true" aria-label="Wind on the map (the layers on in the Wind panel)" title="Wind on/off"><svg viewBox="0 0 16 16"><path d="M1 5h8a2 2 0 1 0-2-2M1 8h11a2 2 0 1 1-2 2M1 11h5"/></svg><span>Wind</span></button><button class="fcView qsB" id="qsTide" type="button" aria-pressed="true" aria-label="Tide on the map (the layers on in the Tide panel)" title="Tide on/off"><svg viewBox="0 0 16 16"><path d="M1 6c1.7 0 1.7-1.5 3.5-1.5S6.2 6 8 6s1.7-1.5 3.5-1.5S13.3 6 15 6M1 11c1.7 0 1.7-1.5 3.5-1.5S6.2 11 8 11s1.7-1.5 3.5-1.5S13.3 11 15 11"/></svg><span>Tide</span></button><button class="fcView" id="fcView" type="button" aria-pressed="false" aria-label="Show the hours as a graph"><svg viewBox="0 0 16 16"><path d="M1 12l4-5 3 3 6-7"/></svg><span>Graph</span></button><div class="lbl" style="margin:0"><b style="font-weight:inherit"><span class="fcW">Forecast · </span><i id="fcPlace" style="font-style:normal">Hobart</i></b></div></span>
         <span class="fcDay" id="fcDay"></span><span class="fcR"><button class="fcNow" id="fcNow" type="button" aria-label="Back to the current hour">Now</button><button class="fcMod" id="fcMod" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="fmMenu"></button></span>
       </div>
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
@@ -1780,7 +1780,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.188.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.188.1', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5239,21 +5239,27 @@ for (const b of document.querySelectorAll('.pills button[data-k]')) {
   const inp = $(b.dataset.k), sync = () => b.setAttribute('aria-pressed', inp.checked); sync();
   b.onclick = () => { inp.checked = !inp.checked; store(pillKey(b.dataset.k), inp.checked); sync(); inp.onchange && inp.onchange(); };
 }
-// (1.188.0) quick switches for the wind and tide shading, top left of the forecast panel. They follow the panels' own Shade buttons both ways.
-// Shading hidden here comes back by itself as soon as you use the Wind panel (wind) or the Tide pane (tide); turning it off in a panel's own Shade button stays off.
-{ const Q = { lColour: 'qsWind', lTShade: 'qsTide' }, hid = Object.assign({ lColour: false, lTShade: false }, store('qsHide') || {});
+// (1.188.0, 1.188.1) quick switches for the whole wind and the whole tide, top left of the forecast panel: off hides every wind (or tide) layer
+// that's on in its panel and remembers which; on brings back just those (flow and shade if none were on). They follow the panels' buttons both ways.
+// Hidden here, the layers come back by themselves as soon as you use the Wind panel (wind) or the Tide pane (tide).
+{ const G = { qsWind: ['lColour', 'lFlow'], qsTide: ['lTShade', 'lTFlow'] };
+  let hid = store('qsHide2') || {}; const save = () => store('qsHide2', hid);
   const pill = k => document.querySelector(`.pills [data-k="${k}"]`);
-  const sync = k => { $(Q[k]).setAttribute('aria-pressed', $(k).checked); if ($(k).checked && hid[k]) { hid[k] = false; store('qsHide', hid); } };
-  const set = (k, on) => { if ($(k).checked === on) return; $(k).checked = on; store(pillKey(k), on); pill(k)?.setAttribute('aria-pressed', on); $(k).onchange && $(k).onchange(); sync(k); };
-  for (const k in Q) {
-    sync(k);
-    const pb = pill(k); if (pb) new MutationObserver(() => sync(k)).observe(pb, { attributes: true, attributeFilter: ['aria-pressed'] });
-    $(Q[k]).onclick = e => { e.stopPropagation(); const on = !$(k).checked; hid[k] = !on; store('qsHide', hid); set(k, on); };
+  const set = (k, on) => { if ($(k).checked === on) return; $(k).checked = on; store(pillKey(k), on); pill(k)?.setAttribute('aria-pressed', on); $(k).onchange && $(k).onchange(); };
+  const sync = q => { const on = G[q].some(k => $(k).checked); $(q).setAttribute('aria-pressed', on); if (on && hid[q]) { delete hid[q]; save(); } };
+  const restore = (q, skip) => { const ks = hid[q]?.length ? hid[q] : G[q].filter(k => motionOK || !/Flow/.test(k)); delete hid[q]; save();
+    for (const k of ks) if (k !== skip) set(k, true); sync(q); };
+  for (const q in G) {
+    sync(q);
+    for (const k of G[q]) { const pb = pill(k); if (pb) new MutationObserver(() => sync(q)).observe(pb, { attributes: true, attributeFilter: ['aria-pressed'] }); }
+    $(q).onclick = e => { e.stopPropagation();
+      if (G[q].some(k => $(k).checked)) { hid[q] = G[q].filter(k => $(k).checked); save(); for (const k of G[q]) set(k, false); sync(q); }
+      else restore(q); };
   }
-  const back = (k, e) => { if (!hid[k]) return; hid[k] = false; store('qsHide', hid); if (!pill(k)?.contains(e.target)) set(k, true); };
-  $('pWind').addEventListener('pointerdown', e => back('lColour', e), true);
-  $('seaTide').addEventListener('pointerdown', e => back('lTShade', e), true);
-  document.querySelector('#seaTabs [data-p="seaTide"]')?.addEventListener('pointerdown', e => back('lTShade', e), true);
+  const back = (q, e) => { if (!hid[q]) return; const pk = G[q].find(k => pill(k)?.contains(e.target)); restore(q, pk); };   // a tap on a panel button: the rest come back, the button then does its own toggle
+  $('pWind').addEventListener('pointerdown', e => back('qsWind', e), true);
+  $('seaTide').addEventListener('pointerdown', e => back('qsTide', e), true);
+  document.querySelector('#seaTabs [data-p="seaTide"]')?.addEventListener('pointerdown', e => back('qsTide', e), true);
 }
 // choosing a venue or one of your models switches its shading and flow lines on, so the model shows straight away
 function windLayersOn() {
