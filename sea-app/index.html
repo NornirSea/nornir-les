@@ -1744,7 +1744,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.184.4', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.184.5', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4669,7 +4669,7 @@ function pastMark(id, t0, span, VW, H) {
   const xc = Math.min(VW, x).toFixed(1);
   return `<g class="pastH"><defs><pattern id="${id}PH" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V11" style="stroke:var(--mute)" stroke-width="4" opacity=".4"/></pattern></defs>`
     + `<rect x="0" y="0" width="${xc}" height="${H}" fill="url(#${id}PH)"/>`
-    + (x < VW ? `<path d="M${xc} 0V${H}" style="stroke:var(--ink)" stroke-width="1.4" stroke-dasharray="3 2"/>` + (Math.abs(x - (S.t - t0) / span * VW) < 40 ? '' : `<text x="${(x + 3).toFixed(1)}" y="9" style="fill:var(--ink)" font-size="8.5" font-family="Barlow Condensed" font-weight="600">Now</text>`) : '') + '</g>';
+    + (x < VW ? `<path d="M${xc} 2V${H}" style="stroke:var(--ink)" stroke-width="1.4" stroke-dasharray="3 2"/>` + (Math.abs(x - (S.t - t0) / span * VW) < 40 ? '' : `<text x="${(x + 3).toFixed(1)}" y="9" style="fill:var(--ink)" font-size="8.5" font-family="Barlow Condensed" font-weight="600">Now</text>`) : '') + '</g>';
 }
 function windGraph(svg, id, withTide) {
   if (!svg) return; const VW = curveVW(svg, 104);                  // 72: the graph's base line; below it, a row of wind direction arrows, then the hours (1.146.0)
