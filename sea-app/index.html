@@ -1780,7 +1780,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.191.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.191.1', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4215,8 +4215,12 @@ function seaPop() {                            // wind, current, tide and waves 
     top = stat(q.kn, false, q.dir); src = D.wf ? D.wf.name : 'Hobart reach';
   } else {   // outside the wind model: wind and gusts from the forecast model picked (ECMWF, GFS or GEM), at this spot -
     // the hour cards' when they're for this spot, else the map wind, which follows the same model (never the boat's forecast)
-    const m = FCBOAT && fwAt(S.pll[0], S.pll[1]), w = FCBOAT ? (m ? { w: Math.hypot(m[0], m[1]) * 1.944, d: (Math.atan2(-m[0], -m[1]) * 180 / Math.PI + 360) % 360, g: m[2] * 1.944 } : null) : f;
+    // (1.191.1) the hour cards only once they're for this spot: until its forecast arrives the box shows dashes, never the last spot's
+    // numbers (if this spot's forecast can't be had, the map wind, which follows the same model)
+    const mine = FCP && Math.abs(FCP[0] - S.pll[0]) < 1e-7 && Math.abs(FCP[1] - S.pll[1]) < 1e-7, failed = FCFAIL === S.pll;
+    const m = (FCBOAT || (!mine && failed)) && fwAt(S.pll[0], S.pll[1]), w = FCBOAT || (!mine && failed) ? (m ? { w: Math.hypot(m[0], m[1]) * 1.944, d: (Math.atan2(-m[0], -m[1]) * 180 / Math.PI + 360) % 360, g: m[2] * 1.944 } : null) : mine ? f : null;
     if (w && w.w != null) { top = stat(w.w, w.g, w.d); src = fmName(S.model); }
+    else if (!FCBOAT && !mine && !failed) { top = stat(null, null, null); src = 'loading…'; }
   }
   let rows = '';
   if (cur) { const kt = Math.hypot(...cur.uv) * 1.944, set = (Math.atan2(cur.uv[0], cur.uv[1]) * 180 / Math.PI + 360) % 360;
@@ -4929,7 +4933,7 @@ if (!FMODELS.some(m => m[0] === S.model)) S.model = 'ecmwf';
 const fmtLL = ll => `${Math.abs(ll[1]).toFixed(2)}°${ll[1] < 0 ? 'S' : 'N'} ${Math.abs(ll[0]).toFixed(2)}°${ll[0] < 0 ? 'W' : 'E'}`;
 let FC = { hours: [], src: '' }, VFC = FC, FCP = null, VFC_EARLY = null;     // VFC_EARLY: the venue forecast, asked for as the app starts                          // FCP: tapped forecast point [lon, lat], null = the venue
 const FCACHE = new Map();
-let FCBOAT = false, BOATFC = null, FCHERE = false;                // FCBOAT: the forecast follows the boat while GPS is on; BOATFC: where it last moved to
+let FCBOAT = false, BOATFC = null, FCHERE = false, FCFAIL = null;   // FCFAIL (1.191.1): the spot whose forecast couldn't be had                // FCBOAT: the forecast follows the boat while GPS is on; BOATFC: where it last moved to
 function boatForecast(lo, la) {
   if (!FCBOAT) return;
   if (BOATFC && Math.hypot((lo - BOATFC[0]) * Math.cos(la * deg), la - BOATFC[1]) * 111.2 < 5) return;   // moved less than 5 km
@@ -5044,7 +5048,7 @@ async function setForecastAt(ll, here, wet) {          // the forecast follows t
   else {
     $('fcSrc').textContent = 'loading…';           // every tap, your location and the boat get their own forecast, Hobart included
     try { const F = await pointForecast(ll); if (my !== FCT) return; FCP = ll; FC = F; FCHERE = !!here; FCTIDE = tideSpot(ll, wet); }
-    catch (e) { if (my !== FCT) return; $('fcSrc').textContent = 'No forecast here right now (offline?)'; $('fcSrc').hidden = false; return; }
+    catch (e) { if (my !== FCT) return; FCFAIL = ll; if (S.pll) seaPop(); $('fcSrc').textContent = 'No forecast here right now (offline?)'; $('fcSrc').hidden = false; return; }
   }
   setTZ(); fcLabel(); fcFresh(); renderHours();
   let i = keep != null ? FC.hours.findIndex(h => h.ms === keep) : -1;
