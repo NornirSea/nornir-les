@@ -1778,7 +1778,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.187.7', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.187.8', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4862,7 +4862,11 @@ for (const [svg, needTide] of [[$('tideCurve'), true], [$('windCurve'), false], 
   const go = () => { raf = 0; if (S.t === want) return; S.t = want; selShow(S.t); fwUpdate(); tidePanel(); windCurve(); draw(); updateReadouts(); };
   const move = e => { if (!TDRAG) return; e.preventDefault();
     const dt = -(e.clientX - TDRAG.x) / Math.max(1, svg.getBoundingClientRect().width) * 24 * 3.6e6;
-    want = Math.round(Math.max(TDRAG.lo, Math.min(TDRAG.hi, TDRAG.t + dt)) / 6e4) * 6e4; if (!raf) raf = requestAnimationFrame(go); };
+    want = Math.round(Math.max(TDRAG.lo, Math.min(TDRAG.hi, TDRAG.t + dt)) / 6e4) * 6e4;
+    // (1.187.8) clicks onto the Now line when within about 12 px of it (the Now card's hour, where the dashed line sits)
+    const nowT = typeof nowIdx === 'function' && FC.hours[nowIdx()]?.ms, near = 12 / Math.max(1, svg.getBoundingClientRect().width) * 24 * 3.6e6;
+    if (nowT && Math.abs(want - nowT) < near) { if (!TDRAG.snap) { TDRAG.snap = true; try { navigator.vibrate?.(8); } catch (e2) {} } want = nowT; } else TDRAG.snap = false;
+    if (!raf) raf = requestAnimationFrame(go); };
   svg.style.touchAction = 'none'; svg.style.cursor = 'grab';
   svg.addEventListener('pointerdown', e => { if (needTide && !TD && !TT) return;      // the statewide tide slides too, not just the Derwent gauge
     const hs = FC.hours, lo = hs.length ? hs[0].ms : Date.now() - 3.6e6, hi = Date.now() + 7 * 864e5;      // up to 7 days ahead
@@ -6438,8 +6442,15 @@ $('trkTab').onclick = () => { if (watch == null) { gpsStart(); trkBack(); logUse
 function centreOn(ll, ms) { if (!map) return; const p = map.getPadding();
   map.easeTo({ center: ll, zoom: Math.max(map.getZoom(), 12), offset: [p.left ? 0 : ((p.right || 0) - (p.left || 0)) / 2, ((p.bottom || 0) - (p.top || 0)) / 2], duration: ms }); }
 // (1.187.7) going to your location also brings the forecast there ("My location"), as the user expects (1 Jan 2027)
+// (1.187.8) going to your location closes every box on the map first: the tap box (and its spot), places, waypoints, stations
+function popsClose() {
+  try { if (WPOP.pop) WPOP.pop.remove(); } catch (e) {}
+  for (const p of [WPP, PLPOP, typeof STN !== 'undefined' ? STN.pop : null]) try { if (p) p.remove(); } catch (e) {}
+  S.pll = null; S.probe = null; if ($('probe')) $('probe').hidden = true;
+}
 function fcToMe(ll) { if (!ll || FCBOAT) return; if (FCHERE && FCP && measKm(FCP, ll) < 1) return; FCTAP = false; setForecastAt(ll, true); }
 $('locBtn').onclick = () => {
+  popsClose();
   if (S.gps) { if (watch != null && S.follow_gps) followBoat(500); else centreOn([S.gps.lon, S.gps.lat], 500); fcToMe([S.gps.lon, S.gps.lat]); return; }
   if (!navigator.geolocation) { toast('This browser has no location access.'); return; }
   if (HERE) { centreOn(HERE, 500); fcToMe(HERE); }                       // go to the last known spot straight away, then to the fresh one
