@@ -1780,7 +1780,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.188.2', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.189.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3868,7 +3868,7 @@ async function fwMeta() {
     if (FW.meta?.run !== m.run) { FW.tiles.clear(); FW.P = []; }
     FW.meta = m; FW.l2 = new Set(m.levels.L2.tiles); fwUpdate(); } catch (e) {}
 }
-const fwLevels = () => map && map.getZoom() >= 6 ? ['L2', 'L1'] : ['L1'];
+const fwLevels = () => map && map.getZoom() >= 4 ? ['L2', 'L1'] : ['L1'];   // (1.189.0) 0.1 degree from zoom 4 (was 6); fwUpdate keeps 0.5 when a view would need over 40 detail tiles
 function fwStepOf(ms) { const m = FW.meta; if (!m) return -1;
   const h = (ms - m.base_ms) / 3.6e6; let best = -1, bd = 1e9; m.steps.forEach((s, i) => { const d = Math.abs(s - h); if (d < bd) { bd = d; best = i; } });
   return bd <= 3 ? best : -1; }
@@ -4885,7 +4885,9 @@ for (const [svg, needTide] of [[$('tideCurve'), true], [$('windCurve'), false], 
 // The venue's own forecast (VFC) always drives the venue wind model; the hour cards and the Wind panel show the tapped point.
 // (1.82.0) only the models the map has wind tiles for, so the shading and flow lines always match the cards (ECMWF 9 km,
 // ICON and the UK Met Office are off for now)
-const FMODELS = [['ecmwf', 'ecmwf_ifs025', 'ECMWF'], ['gfs', 'gfs_seamless', 'GFS'], ['gem', 'gem_seamless', 'GEM']];
+// (1.189.0) ECMWF is its 9 km model (ecmwf_ifs), the one the map's shading already used around Australia and NZ, not the 25 km copy
+const FMODELS = [['ecmwf', 'ecmwf_ifs', 'ECMWF'], ['gfs', 'gfs_seamless', 'GFS'], ['gem', 'gem_seamless', 'GEM']];
+const FGRID = { ecmwf: .1, gfs: .25, gem: .15 };      // (1.189.0) the grid each model is blended on: the same as its map tiles
 const fmName = k => (FMODELS.find(m => m[0] === k) || FMODELS[0])[2];
 if (!FMODELS.some(m => m[0] === S.model)) S.model = 'ecmwf';
 const fmtLL = ll => `${Math.abs(ll[1]).toFixed(2)}°${ll[1] < 0 ? 'S' : 'N'} ${Math.abs(ll[0]).toFixed(2)}°${ll[0] < 0 ? 'W' : 'E'}`;
@@ -4921,13 +4923,32 @@ async function fetchWaves(lon, lat, venue) {
 }
 async function fetchForecast(lon, lat, venue) {
   const WV = fetchWaves(lon, lat, venue);
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
-    `&models=${FMODELS.map(m => m[1]).join(',')}&wind_speed_unit=kn&timezone=auto&timeformat=unixtime&forecast_days=8&past_days=1`;   // past_days: yesterday too, so the two hours before now are there just after midnight
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
-  const res = await fetch(url, { signal: ctl.signal }), saved = res.headers.get('x-wf-saved'), j = await res.json(); clearTimeout(tm);
-  if (j.error || !j.hourly) throw new Error(j.reason || 'no forecast');
-  if (venue) KEEP.push(url);
-  const h = j.hourly, g = (k, m) => h[`${k}_${m}`] || [], wv = await WV;
+  // (1.189.0) blended like Windy: each model is read at the four grid points round the spot (on the same grid as its map tiles:
+  // ECMWF 0.1, GFS 0.25, GEM 0.15 degree; the nearest model cell to each, land or sea) and mixed by distance (bilinear, wind
+  // as its east/north parts), so a coastal grid point can't stand in for the open water beside it
+  const one = async ([k, om]) => { const sp = FGRID[k], x0 = Math.floor(lon / sp) * sp, y0 = Math.floor(lat / sp) * sp, a = (lon - x0) / sp, c = (lat - y0) / sp;
+    const la = [y0, y0, y0 + sp, y0 + sp].map(v => v.toFixed(3)).join(','), lo = [x0, x0 + sp, x0, x0 + sp].map(v => v.toFixed(3)).join(',');
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
+      `&models=${om}&cell_selection=nearest&wind_speed_unit=kn&timezone=auto&timeformat=unixtime&forecast_days=8&past_days=1`;   // past_days: yesterday too, so the two hours before now are there just after midnight
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    const res = await fetch(url, { signal: ctl.signal }), saved = res.headers.get('x-wf-saved'), j = await res.json(); clearTimeout(tm);
+    const L = Array.isArray(j) ? j : [j]; if (L.length !== 4 || L.some(o => o.error || !o.hourly)) throw new Error(L[0]?.reason || 'no forecast');
+    if (venue) KEEP.push(url);
+    return { k, om, url, saved, L, wt: [(1 - a) * (1 - c), a * (1 - c), (1 - a) * c, a * c] }; };
+  const parts = await Promise.all(FMODELS.map(one)), j = parts[0].L[0], saved = parts.find(p => p.saved)?.saved;
+  const h = { time: j.hourly.time };
+  for (const P of parts) {                     // blend the four points into one series per model, keyed as one request for all models would be
+    const col = (o, k) => o.hourly[k] || o.hourly[`${k}_${P.om}`] || [], n = h.time.length, W = [], D = [], G = [];
+    const at = P.L.map(o => { const m = new Map(); o.hourly.time.forEach((t, i) => m.set(t, i)); return m; });   // matched by time, in case a series is shorter
+    for (let i = 0; i < n; i++) { let u = 0, v = 0, g = 0, sw = 0, sg = 0;
+      P.L.forEach((o, q) => { const r = at[q].get(h.time[i]); if (r == null) return;
+        const w = col(o, 'wind_speed_10m')[r], d = col(o, 'wind_direction_10m')[r], gu = col(o, 'wind_gusts_10m')[r], x = P.wt[q];
+        if (w != null && d != null) { u -= x * w * Math.sin(d * deg); v -= x * w * Math.cos(d * deg); sw += x; }
+        if (gu != null) { g += x * gu; sg += x; } });
+      if (sw > 0) { u /= sw; v /= sw; W.push(Math.hypot(u, v)); D.push((Math.atan2(-u, -v) / deg + 360) % 360); } else { W.push(null); D.push(null); }
+      G.push(sg > 0 ? g / sg : null); }
+    h[`wind_speed_10m_${P.om}`] = W; h[`wind_direction_10m_${P.om}`] = D; h[`wind_gusts_10m_${P.om}`] = G; }
+  const g = (k, m) => h[`${k}_${m}`] || [], wv = await WV;
   return { wvAt: wv && wv.at, tz: j.timezone || HOB, tza: j.timezone_abbreviation || '', src: saved ? `Saved ${fmtD(Date.parse(saved))} ${fmtH(Date.parse(saved))} · offline` : 'Live · Open-Meteo', live: !saved, at: saved ? Date.parse(saved) : Date.now(),
     hours: h.time.map((t, i) => { const o = { ms: typeof t === 'number' ? t * 1000 : hobartMs(t) };
       for (const [k, om] of FMODELS) { const w = g('wind_speed_10m', om)[i], gu = g('wind_gusts_10m', om)[i];   // (1.118.1) a gust is never below the wind (models round them separately)

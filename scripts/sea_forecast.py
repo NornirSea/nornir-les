@@ -12,14 +12,14 @@ import sys
 import urllib.request
 
 URL = ("https://api.open-meteo.com/v1/forecast?latitude=-42.886&longitude=147.345"
-       "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=ecmwf_ifs025,gfs_seamless"
+       "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=ecmwf_ifs,gfs_seamless"
        "&wind_speed_unit=kn&timezone=Australia%2FHobart&forecast_days=8")
 
 
 def build(j):
     h = j["hourly"]
     col = lambda k, m: h.get(f"{k}_{m}") or [None] * len(h["time"])
-    ew, eg, ed = col("wind_speed_10m", "ecmwf_ifs025"), col("wind_gusts_10m", "ecmwf_ifs025"), col("wind_direction_10m", "ecmwf_ifs025")
+    ew, eg, ed = col("wind_speed_10m", "ecmwf_ifs"), col("wind_gusts_10m", "ecmwf_ifs"), col("wind_direction_10m", "ecmwf_ifs")
     gw, gg, gd = col("wind_speed_10m", "gfs_seamless"), col("wind_gusts_10m", "gfs_seamless"), col("wind_direction_10m", "gfs_seamless")
     hours = []
     for i, t in enumerate(h["time"]):                       # t is Hobart time, e.g. 2026-12-08T15:00
