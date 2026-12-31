@@ -1744,7 +1744,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.184.3', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.184.4', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -7852,7 +7852,9 @@ async function stnLoad(force) {
     STN.relay = r.headers.get('X-Relay'); if (STN.relay === 'started') setTimeout(() => stnLoad(true), 75e3);   // (1.177.3) fresh readings asked for: fetch again once the relay has run
     // (1.183.7) stations that report only now and then (fewer than 12 readings in the last 24 h, like Ross's once-a-day Bureau
     // station) are left out: they show as an empty grey circle and add nothing for watching a front
-    const day = Date.now() - 24 * 3.6e6, often = s => s.obs.filter(o => o[0] >= day).length >= 12;
+    // (1.184.4) and only readings that have a wind speed count: Spring Bay and PWS E send temperature and pressure but no wind,
+    // and showed as 'calm'
+    const day = Date.now() - 24 * 3.6e6, often = s => s.obs.filter(o => o[0] >= day && o[2] != null).length >= 12;
     STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length && !STN_HIDE.has(String(s.wmo)) && often(s)).map(s => ({ ...s, ch: stnChanges(s.obs) }));
     stnConfirm(STN.data); stnLearn(); setTimeout(mdlCheck, 0);
     frontLoad().then(() => { STN.ev = null; STN.surf = null; stnConfirm(STN.data); draw(); }).catch(() => {});   // (1.180.0) the forecast front, then the event again
@@ -8344,14 +8346,14 @@ function stnDraw() {
     const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ea = !ev.none && ev.arr.get(s.wmo), ch = ea && ea.kind === 'swing' && ea.t <= T && T - ea.t <= 3 * 3.6e6 ? ea.c : null;   // ring: swung in the event, within 3 h
     // (1.184.0) Windy-style tags: a rounded tag in the wind's speed colour, a white arrow the way the wind blows and the speed in knots
     // (gusts in the box when tapped); grey with a dash when there's no reading, grey 'calm' when calm
-    const kn = o ? Math.round(o[2]) : null, small = z < 6, txt = !o ? '–' : kn === 0 ? 'calm' : small ? '' : String(kn);
+    const kn = o && o[2] != null ? Math.round(o[2]) : null, small = z < 6, txt = kn == null ? '–' : kn === 0 ? 'calm' : small ? '' : String(kn);   // no wind figure: a dash, never 'calm'
     fx.font = '700 11px "Barlow Condensed",sans-serif';   // (1.184.1) about a quarter smaller (user: they took too much of the map)
     const h = small ? 13 : 17, aw = o && o[1] != null && kn > 0 ? (small ? 11 : 12) : 0, tw = txt ? fx.measureText(txt).width : 0;
     const w = Math.max(small ? 15 : 22, aw + tw + (aw && tw ? 3 : 0) + 8), x0 = p.x - w / 2, y0 = p.y - h / 2;
     if (ch) { fx.beginPath(); fx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, 7); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.setLineDash(ch.conf ? [] : [4, 4]);   // dashed: no temperature or pressure to confirm it
       fx.globalAlpha = (past ? .7 : 1) * (f?.dropped?.some(d => d.wmo === s.wmo) ? .45 : 1); fx.stroke(); fx.setLineDash([]); fx.globalAlpha = past ? .7 : 1; }
     fx.beginPath(); fx.roundRect(x0, y0, w, h, 5);
-    fx.fillStyle = o && kn > 0 ? css(col(o[2])) : 'rgba(110,122,130,.92)'; fx.fill();
+    fx.fillStyle = kn > 0 ? css(col(o[2])) : 'rgba(110,122,130,.92)'; fx.fill();
     fx.strokeStyle = 'rgba(0,0,0,.35)'; fx.lineWidth = 1; fx.stroke();
     let cx = x0 + 4;
     if (aw) { fx.save(); fx.translate(cx + aw / 2, p.y); fx.rotate((o[1] + 180) * deg); const a = aw * .5;
