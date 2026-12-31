@@ -1744,7 +1744,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.184.5', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.184.6', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4637,7 +4637,7 @@ function tidePanel() {
   const tl = ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');   // (1.138.0) a soft fill under the curve
   $('tideCurve').innerHTML = `<defs><linearGradient id="tgF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--cur);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--cur);stop-opacity:0"/></linearGradient></defs>`
     + pastMark('td', t0, span, VW, 66) + `<path d="M0 ${Y(0)}H${VW}" style="stroke:var(--line)" stroke-dasharray="2 3"/><path d="${tl}L${VW} 66L0 66Z" fill="url(#tgF)"/><path d="${tl}" fill="none" style="stroke:var(--cur)" stroke-width="2.2"/>`
-    + ext.map(([k, i]) => `<text x="${X(i)}" y="${k === 'High' ? Y(ys[i]) - 3 : Y(ys[i]) + 11}" style="fill:var(--mute)" font-size="9" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))}</text>`).join('')
+    + ext.map(([k, i]) => `<text x="${Math.max(24, Math.min(VW - 24, X(i))).toFixed(1)}" y="${k === 'High' ? Y(ys[i]) - 3 : Y(ys[i]) + 11}" style="fill:var(--mute)" font-size="9" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))} · ${sg(ys[i])}${mT(Math.abs(ys[i]))}</text>`).join('')   // (1.184.6) time and height
     + `<path d="M${nowX} 2V66" style="stroke:var(--sig)" stroke-width="2"/><circle cx="${nowX}" cy="${Y(h)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>`;
 }
 // wind graph: speed (solid) and gusts (dashed) for the forecast spot and model, 12 h either side of the selected time,
@@ -4775,9 +4775,10 @@ function tideLine(t0, span, n, X) {
   const f = v => `${v >= 0 ? '+' : ''}${mT(v)}`;
   let out = `<path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" style="stroke:var(--cur)" stroke-width="1.8" opacity=".9"/>`;
   for (let i = 1; i < n - 1; i++) { const hi = ys[i] > ys[i - 1] && ys[i] >= ys[i + 1], lo = ys[i] < ys[i - 1] && ys[i] <= ys[i + 1];
-    if (hi || lo) out += `<text x="${X(i).toFixed(1)}" y="${(hi ? Y(ys[i]) - 3 : Y(ys[i]) + 9).toFixed(1)}" style="fill:var(--cur)" font-size="8" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))}</text>`; }
-  return out + `<text x="${VW - 2}" y="${(Y(mx) + 3).toFixed(1)}" style="fill:var(--cur)" font-size="8" text-anchor="end" font-family="Barlow Condensed">${f(mx)}</text>`
-    + `<text x="${VW - 2}" y="${(Y(mn) - 2).toFixed(1)}" style="fill:var(--cur)" font-size="8" text-anchor="end" font-family="Barlow Condensed">${f(mn)}</text>`;
+    // (1.184.6) each high and low carries its time and height, and they move with the line; the height scale on the right is gone
+    if (hi || lo) { const x = Math.max(22, Math.min(VW - 22, X(i)));
+      out += `<text x="${x.toFixed(1)}" y="${(hi ? Y(ys[i]) - 3 : Y(ys[i]) + 9).toFixed(1)}" style="fill:var(--cur)" font-size="8.5" font-weight="600" text-anchor="middle" font-family="Barlow Condensed">${fmtH(t0 + span * i / (n - 1))} · ${f(ys[i])}</text>`; } }
+  return out;
 }
 // drag along the tide curve to set the time (to the minute): the curve holds still while you drag, the map, the tide
 // readings and the current follow, and the hour card nearest the time you let go is selected
