@@ -1744,7 +1744,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.183.4', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.183.5', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -7850,7 +7850,7 @@ async function stnLoad(force) {
     if (!r.ok) throw new Error(j.error || 'stations ' + r.status);
     const all = j.stations || []; STN.feedAt = j.at;
     STN.relay = r.headers.get('X-Relay'); if (STN.relay === 'started') setTimeout(() => stnLoad(true), 75e3);   // (1.177.3) fresh readings asked for: fetch again once the relay has run
-    STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length).map(s => ({ ...s, ch: stnChanges(s.obs) }));
+    STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length && !STN_HIDE.has(String(s.wmo))).map(s => ({ ...s, ch: stnChanges(s.obs) }));
     stnConfirm(STN.data); stnLearn(); setTimeout(mdlCheck, 0);
     frontLoad().then(() => { STN.ev = null; STN.surf = null; stnConfirm(STN.data); draw(); }).catch(() => {});   // (1.180.0) the forecast front, then the event again
     STN.at = Date.now(); if (!STN.data.length) STN.err = 'No readings came back from the Bureau.';
@@ -7938,6 +7938,10 @@ const STN_EXP = /island|cape|point|head|lighthouse|maatsuyker|grim|sorell|hogan|
 const STN_FRONT = new Set(['94850', '94950', '94962', '94974', '94980', '94983', '94987', '95954', '95961', '95964', '95967', '95985', '95986', '95988', '99951']);
 // (1.180.4) and three open high stations to fill the middle (they count half in the timing: high up the wind swings a little ahead
 // of sea level): Mount Read, kunanyi / Mount Wellington, Liawenee
+// (1.183.5) sheltered stations hidden for now (user, 31 Dec 2026): not drawn and not used at all. Gorges and valleys (Davey Gorge,
+// Butlers Gorge, Scotts Peak, Dove River, Ouse, Bushy Park, Fingal, Scottsdale, Grove), forest sites (Warra, Luncheon Hill,
+// Waratah TFS, Hobart Bushland Depot), shielded towns (Hobart, Launceston, Sheffield), and two with no location detail (PWS C, TFS D)
+const STN_HIDE = new Set(['99148', '94959', '95958', '99151', '94957', '94964', '95975', '94972', '95977', '95962', '95956', '99954', '99829', '94970', '94969', '94955', '99142', '99794']);
 const STN_HILL = new Set(['95952', '95979', '95959']); for (const w of STN_HILL) STN_FRONT.add(w);
 const stnFront = s => STN_FRONT.has(String(s.wmo));
 const stnW = s => (STN_HILL.has(String(s.wmo)) ? .5 : STN_EXP.test(s.name) ? 1 : .6) * (STN.rel?.[s.wmo] ?? 1);
