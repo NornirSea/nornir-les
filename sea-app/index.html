@@ -1780,7 +1780,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.188.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.188.2', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5256,7 +5256,8 @@ for (const b of document.querySelectorAll('.pills button[data-k]')) {
       if (G[q].some(k => $(k).checked)) { hid[q] = G[q].filter(k => $(k).checked); save(); for (const k of G[q]) set(k, false); sync(q); }
       else restore(q); };
   }
-  const back = (q, e) => { if (!hid[q]) return; const pk = G[q].find(k => pill(k)?.contains(e.target)); restore(q, pk); };   // a tap on a panel button: the rest come back, the button then does its own toggle
+  const back = (q, e) => { if (!hid[q]) return;   // (1.188.2) a tap on one of the panel's own layer buttons does only that layer: nothing else comes back
+    if (G[q].some(k => pill(k)?.contains(e.target))) { delete hid[q]; save(); return; } restore(q); };
   $('pWind').addEventListener('pointerdown', e => back('qsWind', e), true);
   $('seaTide').addEventListener('pointerdown', e => back('qsTide', e), true);
   document.querySelector('#seaTabs [data-p="seaTide"]')?.addEventListener('pointerdown', e => back('qsTide', e), true);
