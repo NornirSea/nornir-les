@@ -1780,7 +1780,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.189.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.190.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3872,6 +3872,12 @@ const fwLevels = () => map && map.getZoom() >= 4 ? ['L2', 'L1'] : ['L1'];   // (
 function fwStepOf(ms) { const m = FW.meta; if (!m) return -1;
   const h = (ms - m.base_ms) / 3.6e6; let best = -1, bd = 1e9; m.steps.forEach((s, i) => { const d = Math.abs(s - h); if (d < bd) { bd = d; best = i; } });
   return bd <= 3 ? best : -1; }
+// (1.190.0) blended in time like Windy: between two 3-hourly steps the map mixes them by how far the selected time is
+// between them (k: the step before, k1: the one after, f: 0 at k, 1 at k1); at or beyond the ends it shows the end step
+function fwSpan(ms) { const m = FW.meta; if (!m) return { k: -1, k1: -1, f: 0 };
+  const h = (ms - m.base_ms) / 3.6e6, st = m.steps, n = st.length;
+  for (let i = 0; i < n - 1; i++) if (h >= st[i] && h <= st[i + 1]) { const f = (h - st[i]) / (st[i + 1] - st[i]); return { k: i, k1: i + 1, f: Math.round(f * 60) / 60 }; }
+  const k = fwStepOf(ms); return { k, k1: k, f: 0 }; }
 async function fwLoad(lv, day, tx, ty) {
   const key = `${lv}/${day}/${tx}_${ty}`; if (FW.tiles.has(key)) return;
   const t = { ready: false, uv: [] }; FW.tiles.set(key, t);
@@ -3892,10 +3898,16 @@ function fwTileUV(t, h) {                // u, v (m/s, toward east / north) and 
     u[i] = -sp * Math.sin(fr); v[i] = -sp * Math.cos(fr); g[i] = b[o + 2 * n2 + i] * .25; }
   return t.uv[h] = { u, v, g };
 }
-function fwAt(lon, lat) {                // -> [u, v] m/s and gust (m/s) at a point for the selected step, or null
+function fwAt(lon, lat) {                // -> [u, v] m/s and gust (m/s) at a point for the selected time (blended between steps), or null
   const m = FW.meta; if (!m || FW.k < 0 || lat > 90 || lat < -90) return null;
+  const a = fwAtK(lon, lat, FW.k); if (!a || !(FW.f > 0) || FW.k1 === FW.k) return a;
+  const b = fwAtK(lon, lat, FW.k1); if (!b) return a;          // the later step's tile still loading: the earlier one alone
+  const f = FW.f; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+function fwAtK(lon, lat, K) {
+  const m = FW.meta;
   lon = ((lon + 180) % 360 + 360) % 360 - 180;
-  const day = Math.floor(FW.k / m.chunk), h = FW.k % m.chunk;
+  const day = Math.floor(K / m.chunk), h = K % m.chunk;
   for (const lv of fwLevels()) {
     const L = m.levels[lv], T = L.tile, tx = Math.floor((lon + 180) / T), ty = Math.min(180 / T - 1, Math.floor((90 - lat) / T));
     if (lv === 'L2' && !FW.l2.has(tx + '_' + ty)) continue;
@@ -3911,15 +3923,15 @@ function fwAt(lon, lat) {                // -> [u, v] m/s and gust (m/s) at a po
 function fwUpdate() {                    // after a move or a new time: fetch the tiles the view needs, then redraw
   glUpdate(); if ($('cuHere')) { seaCurrent(); if (GL.waves.meta || GL.currents.meta) glNoteSoon(); }
   const m = FW.meta; if (!m || !map) { fwNote(); return; }
-  const k = fwStepOf(S.t); if (k !== FW.k) { FW.k = k; draw(); }
+  const sp = fwSpan(S.t), k = sp.k; if (k !== FW.k || sp.k1 !== FW.k1 || sp.f !== FW.f) { FW.k = k; FW.k1 = sp.k1; FW.f = sp.f; draw(); }
   fwNote(); if (k < 0) return;
-  const day = Math.floor(k / m.chunk), b = map.getBounds(), w = b.getWest(), e = b.getEast(), sN = Math.min(89.9, b.getNorth()), sS = Math.max(-89.9, b.getSouth());
+  const days = [...new Set([k, sp.k1].map(x => Math.floor(x / m.chunk)))], b = map.getBounds(), w = b.getWest(), e = b.getEast(), sN = Math.min(89.9, b.getNorth()), sS = Math.max(-89.9, b.getSouth());
   for (const lv of fwLevels()) { const L = m.levels[lv], T = L.tile, nxT = 360 / T, list = [];
     const x0 = Math.floor((w + 180) / T), x1 = Math.floor((e + 180) / T), y0 = Math.floor((90 - sN) / T), y1 = Math.min(180 / T - 1, Math.floor((90 - sS) / T));
     for (let ty = y0; ty <= y1; ty++) for (let x = x0; x <= Math.min(x1, x0 + nxT - 1); x++) { const tx = ((x % nxT) + nxT) % nxT;
       if (lv === 'L2' && !FW.l2.has(tx + '_' + ty)) continue; list.push([tx, ty]); }
     if (lv === 'L2' && list.length > 40) continue;            // too far out for the detail tiles
-    for (const [tx, ty] of list) fwLoad(lv, day, tx, ty);
+    for (const day of days) for (const [tx, ty] of list) fwLoad(lv, day, tx, ty);
   }
 }
 // ---------- worldwide waves and ocean currents: tiles in the same layout as the wind (waves/ from scripts/world_waves.py,
@@ -4077,7 +4089,7 @@ function fwNote() {
   el.hidden = !!D || (!FW.meta && !FW.missing);
   el.textContent = FW.missing ? `Map wind for ${fmName(S.model)} isn't available right now.` : !FW.meta ? ''
     : FW.k < 0 ? `Map wind: beyond the ${fmName(S.model)} map forecast (6 days).`
-    : `Map shading and flow: ${fmName(S.model)}, every 3 h. ${FW.meta.credit || ''}`;
+    : `Map shading and flow: ${fmName(S.model)}, blended between its 3-hourly steps. ${FW.meta.credit || ''}`;
 }
 // screen <-> lon/lat for a flat, north-up map (no tilt or turn), worked out once per frame
 function fwView() {
