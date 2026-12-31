@@ -1778,7 +1778,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.187.6', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.187.7', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6437,11 +6437,13 @@ $('trkTab').onclick = () => { if (watch == null) { gpsStart(); trkBack(); logUse
 // (1.131.0) locate: puts where you are in the middle of the screen, once (tracking is the Track button in the bottom menu)
 function centreOn(ll, ms) { if (!map) return; const p = map.getPadding();
   map.easeTo({ center: ll, zoom: Math.max(map.getZoom(), 12), offset: [p.left ? 0 : ((p.right || 0) - (p.left || 0)) / 2, ((p.bottom || 0) - (p.top || 0)) / 2], duration: ms }); }
+// (1.187.7) going to your location also brings the forecast there ("My location"), as the user expects (1 Jan 2027)
+function fcToMe(ll) { if (!ll || FCBOAT) return; if (FCHERE && FCP && measKm(FCP, ll) < 1) return; FCTAP = false; setForecastAt(ll, true); }
 $('locBtn').onclick = () => {
-  if (S.gps) { if (watch != null && S.follow_gps) followBoat(500); else centreOn([S.gps.lon, S.gps.lat], 500); return; }
+  if (S.gps) { if (watch != null && S.follow_gps) followBoat(500); else centreOn([S.gps.lon, S.gps.lat], 500); fcToMe([S.gps.lon, S.gps.lat]); return; }
   if (!navigator.geolocation) { toast('This browser has no location access.'); return; }
-  if (HERE) centreOn(HERE, 500);                                          // go to the last known spot straight away, then to the fresh one
-  navigator.geolocation.getCurrentPosition(p => { HERE = [p.coords.longitude, p.coords.latitude]; VIEWED = true; centreOn(HERE, 500); draw(); },
+  if (HERE) { centreOn(HERE, 500); fcToMe(HERE); }                       // go to the last known spot straight away, then to the fresh one
+  navigator.geolocation.getCurrentPosition(p => { HERE = [p.coords.longitude, p.coords.latitude]; VIEWED = true; centreOn(HERE, 500); fcToMe(HERE); draw(); },
     e => { if (e && e.code === 1) toast(/iPhone|iPad/.test(navigator.userAgent) ? 'Location is off for Nornir Sea. On iPhone: Settings › Privacy & Security › Location Services › Safari Websites › While Using the App.' : 'Location is off for Nornir Sea. Allow location for getnornir.com in your browser settings.'); else if (!HERE) toast('Your location is not available right now.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }); };
 // boat (1.158.0: lengths are kept in metres and shown in the chosen units; type and hulls as pill switches)
 const segSet = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === v); };
