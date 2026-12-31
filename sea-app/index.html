@@ -1778,7 +1778,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.187.0', APP_DATE = '31 Dec 2026';
+const APP_VERSION = '1.187.1', APP_DATE = '31 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8205,6 +8205,7 @@ function stnEvent() {
   // (1.180.2) exposed stations are far apart, and behind a front the wind settles W-WNW on the north coast (a turn too small to be a
   // 'swing'), so quiet stations join in a chain: within 200 km of a station already reached, on a wind within 60° of the front's
   const on = o => o && o[1] != null && o[2] >= 4 && cdiff(o[1], to) <= 60, reached = Cxy.slice();
+  const mv = (to + 180) % 360 * deg, along = xy => xy[0] * Math.sin(mv) + xy[1] * Math.cos(mv);   // km along the way the front moves
   for (let pass = 0, grew = true; grew && pass < 6; pass++) { grew = false;
     for (const s of STN.data) {
       if (arr.has(s.wmo) || stnW(s) < .15 || !stnFront(s) || STN_HILL.has(String(s.wmo))) continue;   // (1.180.5) high stations only count by a real swing: up there it is often westerly before the front
@@ -8219,9 +8220,17 @@ function stnEvent() {
           // (1.186.0) no borrowing: a station already on the new wind before the change began, with no sign of its own, says nothing
           // (pre-frontal westerlies were counting as reached, 31 Dec); one that turned onto the new wind itself keeps that time
           const sig = stnSig(ob, kind, start, on);
-          if (sig == null && ob[first][0] < start - 30 * 60e3) continue;
-          const t = sig ?? ob[first][0];
-          arr.set(s.wmo, { t, kind: 'quiet', s, sig: sig != null }); reached.push({ xy, t }); grew = true; continue; } }
+          // (1.187.1) one already on the new wind with no sign of its own still counts when it lies BEHIND the station it is
+          // chained to, on the side the front comes from: the front has been through it (31 Dec: King Island, Smithton and Cape
+          // Grim veered slowly to SW in the afternoon, Low Head swung at 7:40 pm). It takes that station's time and shapes the
+          // area, but never the timing (stnFit, the projections); one ahead of the front (pre-frontal westerlies) still says nothing
+          const settled = sig == null && ob[first][0] < start - 30 * 60e3;
+          // behind (or level with, within 30 km) any reached station within 200 km, not only the nearest: a station north of the
+          // nearest one can be level with the front line and still behind another (Cape Grim: ahead of Cape Sorell, behind Low Head)
+          const back = settled && reached.map(c => ({ ...c, d: Math.hypot(c.xy[0] - xy[0], c.xy[1] - xy[1]) })).filter(c => c.d <= 200 && along(xy) <= along(c.xy) + 30).sort((p, q) => p.d - q.d)[0];
+          if (settled && !back) continue;
+          const t = sig ?? (settled ? back.t : ob[first][0]);
+          arr.set(s.wmo, { t, kind: 'quiet', s, sig: sig != null, settled }); reached.push({ xy, t }); grew = true; continue; } }
       if (pass === 0) { const last = ob[ob.length - 1], prev = ob[ob.length - 2];
         if (on(last) && !on(prev) && now - last[0] < 90 * 60e3) arr.set(s.wmo, { t: last[0], kind: 'prov', s }); }
     }
@@ -8248,7 +8257,7 @@ function stnEvent() {
   // (1.180.4) an arrival time for every point from the stations' own arrival times (inverse distance), so the middle of the state
   // fills as a steady sweep instead of all at once when the stations round it are reached. Stations not reached yet stand in at
   // their projected time (or 2 h from now): the edge stays between them and the reached ones.
-  { const P0 = ev.list.filter(a => a.kind !== 'prov').map(a => ({ xy: a.xy, t: a.t, w: a.kind === 'swing' ? (STN_HILL.has(String(a.s.wmo)) ? .5 : 1) : .7 }));
+  { const P0 = ev.list.filter(a => a.kind !== 'prov').map(a => ({ xy: a.xy, t: a.t, w: a.kind === 'swing' ? (STN_HILL.has(String(a.s.wmo)) ? .5 : 1) : a.settled ? .5 : .7 }));
     const later = q => { if (plane) { const tb = plane.t0 + (plane.a + plane.b * q.xy[0] + plane.c * q.xy[1]) * 60e3; return Math.max(tb, now + 15 * 60e3); } return now + 2 * 3.6e6; };
     for (const q of ev.wait) P0.push({ xy: q.xy, t: later(q), w: 1 });
     const A = ev.arrI = new Float64Array(SG.nx * SG.ny);
@@ -8261,7 +8270,7 @@ function stnEvent() {
       let sw = 1, st = A[k]; for (const h of H) { const w = Math.exp(-((Math.hypot(h.xy[0] - x, h.xy[1] - y) / 35) ** 2)) * 4; sw += w; st += w * Math.max(h.t, A[k]); } A[k] = st / sw; } }
   if (plane) {                              // a projected arrival time on the grid: the fit, bent to each station's own time nearby
     const base = (x, y) => plane.t0 + (plane.a + plane.b * x + plane.c * y) * 60e3;
-    const pts = ev.list.filter(a => a.kind !== 'prov').map(a => ({ xy: a.xy, r: a.t - base(...a.xy), rad: a.kind === 'swing' ? 50 : 30 }));
+    const pts = ev.list.filter(a => a.kind !== 'prov' && !a.settled).map(a => ({ xy: a.xy, r: a.t - base(...a.xy), rad: a.kind === 'swing' ? 50 : 30 }));
     for (const q of ev.wait) { const tb = base(...q.xy), lb = now + 15 * 60e3; if (tb < lb) pts.push({ xy: q.xy, r: lb - tb, rad: 30 }); }
     const P = ev.arrP = new Float64Array(SG.nx * SG.ny);
     for (let j = 0; j < SG.ny; j++) for (let i = 0; i < SG.nx; i++) { const [x, y] = kmXY(SG.x0 + (i + .5) * SG.dx, SG.y0 + (j + .5) * SG.dx);
