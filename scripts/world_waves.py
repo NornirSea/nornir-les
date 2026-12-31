@@ -60,6 +60,26 @@ def fetch_step(run, step):
     return out
 
 
+def ice_dir(run):
+    return f"{BASE}/{run[:8]}/{run[8:10]}z/ifs/0p25/oper"
+
+
+def fetch_ice(run, step):
+    """(1 Jan 2027) ECMWF's sea ice thickness (sithick) from the same run's atmosphere data: where the model has ice, its
+    wave model has no real waves. GRIB message, or None if this step doesn't have it (then the nearest earlier step's ice is used)."""
+    for name in (f"{run}0000-{step}h-oper-fc", f"{run}0000-{step}h-oper-fc-sfc"):
+        stem = f"{ice_dir(run)}/{name}"
+        try:
+            idx = [json.loads(l) for l in get(stem + ".index").decode().splitlines() if l.strip()]
+        except Exception:
+            continue
+        for e in idx:
+            if e.get("param") == "sithick":
+                o, n = int(e["_offset"]), int(e["_length"])
+                return get(stem + ".grib2", (o, o + n - 1))
+    return None
+
+
 def decode(msg):
     """GRIB2 message -> (values with NaN for no data [lat north->south], first lon, step degrees)."""
     import eccodes
@@ -82,11 +102,12 @@ def decode(msg):
     return v, lo0, dlo
 
 
-def fields(h, d, p):
-    """-> uint8 height (255 = none), direction, period."""
+def fields(h, d, p, ice=None):
+    """-> uint8 height (255 = none), direction (in a none cell: 1 = sea ice by ECMWF, 0 = land or no data), period."""
     none = ~np.isfinite(h)
     hq = q(np.nan_to_num(h, nan=0), 0.1, NONE - 1); hq[none] = NONE
     dq = qd(np.nan_to_num(d, nan=0)); dq[none] = 0
+    if ice is not None: dq[none & ice] = 1
     pq = q(np.nan_to_num(p, nan=0), 0.25); pq[none] = 0
     return [hq, dq, pq]
 
@@ -115,16 +136,20 @@ def main():
         def get_fields(s):
             h = 1.5 + 1.2 * np.sin(np.radians(lo * 3 + s)) * np.cos(np.radians(la)) + 0 * la
             h[land] = np.nan
-            h[np.broadcast_to(la < -65, h.shape)] = 0.06                                                    # made-up sea ice: tiny, very long waves
-            return {"swh": h, "mwd": 200 + 40 * np.sin(np.radians(lo * 4 + la * 3)) + 0 * h, "mwp": np.where(la < -65, 22.0, 9.0) + 0 * h}
+            ice = np.broadcast_to(la < -65, h.shape)
+            h[ice] = 0.06                                                          # made-up sea ice: tiny, very long waves
+            return {"swh": h, "ice": np.where(ice, 1.0, 0.0) if s < 6 else None, "mwd": 200 + 40 * np.sin(np.radians(lo * 4 + la * 3)) + 0 * h, "mwp": np.where(la < -65, 22.0, 9.0) + 0 * h}
     else:
         pool = ThreadPoolExecutor(8)
         futs = {s: pool.submit(fetch_step, run, s) for s in steps}
+        ifut = {s: pool.submit(fetch_ice, run, s) for s in steps}
         def get_fields(s):
             out = {}
             for k, m in futs.pop(s).result().items():
                 v, lo0, dlo = decode(m)
                 out[k] = to_grid(v, lo0, dlo)
+            m = ifut.pop(s).result()
+            out["ice"] = to_grid(*decode(m)) if m is not None else None
             return out
     os.makedirs(a.out, exist_ok=True)
     rd = os.path.join(a.out, run + SET)
@@ -142,19 +167,25 @@ def main():
     from sea_mask import sea_cells
     SEA = sea_cells()
     if SEA is not None and SEA.shape != (NJ, NI): SEA = None
+    last_ice = None
     for i, s in enumerate(steps):
         f = get_fields(s)
         h, dg, p = f["swh"], f["mwd"], f["mwp"]
+        if f.get("ice") is not None: last_ice = f["ice"]
+        elif i == 0 or last_ice is None: print(f"  +{s}h: no ECMWF sea ice field" + (", using the last one" if last_ice is not None else ", waves not masked for ice"), flush=True)
         assert h.shape == (NJ, NI), h.shape
         # (20 Dec 2026) the wave model's cells are about 20-28 km, so it has no values within about a cell of the coast:
         # inner Storm Bay, the Derwent, the Channel and the like were blank. The nearest sea value (height, direction and
         # period, unchanged - the user chose not to reduce them towards sheltered water) is carried up to FILL cells in;
         # the app cuts the result to the map's own water. Worked out each step (sea ice can move the edge)
         from scipy.ndimage import distance_transform_edt, binary_dilation
-        # (1 Jan 2027) under sea ice the wave model keeps a tiny leftover value with a very long period (Ross Sea on 1 Jan:
-        # 0.06 m, 22 s), which the app showed as a calm sea. No real sea is that small with waves that long: count it as ice,
-        # no data, and don't carry the open sea's values in over the ice either
-        with np.errstate(invalid="ignore"): ice = np.isfinite(h) & (h < 0.25) & (p >= 18)
+        # (1 Jan 2027) under sea ice the wave model keeps a tiny leftover value (Ross Sea on 1 Jan: 0.06 m, 22 s), which the
+        # app showed as a calm sea. Where ECMWF's own sea ice (same run, sithick > 0) says there is ice, there are no waves:
+        # no data, and the open sea's values aren't carried in over the ice either. No ice field: nothing is masked (no guessing)
+        if last_ice is not None and last_ice.shape == h.shape:
+            with np.errstate(invalid="ignore"): ice = np.nan_to_num(last_ice, nan=0) > 0
+        else:
+            ice = np.zeros(h.shape, bool)
         h = h.copy(); h[ice] = np.nan
         land = ~np.isfinite(h)
         dist, (iy, ix) = distance_transform_edt(land, return_indices=True)
@@ -162,8 +193,8 @@ def main():
         if SEA is not None: m &= SEA                     # only into cells that touch the real sea, not lakes (sea_mask.py)
         fy, fx = iy[m], ix[m]; del dist, iy, ix
         dg = dg.copy(); p = p.copy(); h[m] = h[fy, fx]; dg[m] = dg[fy, fx]; p[m] = p[fy, fx]
-        if i == 0: print(f"  filling {int(m.sum())} coastal cells from the nearest sea (up to {FILL} cells); {int(ice.sum())} sea-ice cells left blank", flush=True)
-        full = fields(h, dg, p)
+        if i == 0: print(f"  filling {int(m.sum())} coastal cells from the nearest sea (up to {FILL} cells); {int(ice.sum())} sea-ice cells (ECMWF sithick) left blank", flush=True)
+        full = fields(h, dg, p, ice)
         half = [x[::2, ::2] for x in full]          # 0.5 degree: every second point (waves are smooth at this scale)
         for lv, tl, grid in (("L1", L1_tiles, half), ("L2", L2_tiles, full)):
             L = L1 if lv == "L1" else L2; n, res = L["n"], L["res"]
