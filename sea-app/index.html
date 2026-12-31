@@ -1468,7 +1468,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
         </div>
         </div>
         <details class="info" id="modelInfo"><summary>About this model</summary>
-<p class="note" id="brandSub" style="color:var(--ink)">Sailing wind</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
+<p class="note" id="brandSub" style="color:var(--ink)">Sailing wind</p><p class="note" id="fcHeight" hidden><b>Why 10 m above the water?</b> Forecast models give the wind at 10 m above the sea (or above the ground over land), the standard height weather stations measure at. Wind changes with height: down at deck level it's usually a little lighter than the forecast, and at the masthead of a tall rig a little stronger.</p><p class="note" id="brandCredit">Wind: PALM model over Geoscience Australia LiDAR and LIST buildings. Forecast: Open-Meteo (ECMWF, GFS, ICON, UK Met Office, GEM). Map wind: adapted from ECMWF IFS open data by ECMWF, CC BY 4.0. Map: <span class="mapcred">OpenFreeMap, OpenStreetMap, OpenSeaMap, Esri imagery, Mapzen terrain</span>.</p><p class="note" id="appVer" style="font-size:11px;opacity:.75"></p>
         </details>
       </section>
       <section class="card show tp" id="pTide">
@@ -1778,7 +1778,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.187.5', APP_DATE = '31 Dec 2026';
+const APP_VERSION = '1.187.6', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5077,6 +5077,7 @@ for (const b of document.querySelectorAll('.seaNow')) b.onclick = () => selectHo
 function wfShowUpd() { try {
   const fc = store('venue') === 'forecast' || !D;
   $('modelInfo').querySelector('summary').textContent = fc ? 'About the forecast' : 'About this model';
+  $('fcHeight').hidden = !fc;                                    // (1.187.6) why the forecast says 10 m
   $('wfShow').textContent = WFNOFC || (fc ? `Worldwide forecast · ${fmName(S.model)} · 10 m above the water`
     : `Showing the ${S.cur && C[S.cur] ? caseLabel(S.cur) : ''} run${PMSWAP_ON === S.cur ? ' · sea breeze' : ''} · ${HTL(HT())} above the ${CH && CH.water === false ? 'ground' : 'water'}`);
   if (D) { const cs = (D.cases || []).filter(c => !/^MIX/.test(c.name)).slice().sort((a, b) => a.dir_from - b.dir_from);
