@@ -8420,6 +8420,10 @@ function stnSimple() {
       for (let k = k0; k <= k1; k++) { const p = mdlAt(b, k - 1, lon, lat), q = mdlAt(b, k, lon, lat); if (!p || !q || q.sp < 2) continue;
         const ap = cdiff(p.d, to), aq = cdiff(q.d, to); if (ap > 45 && aq <= 45) { const f = (ap - 45) / Math.max(1, ap - aq); ts.push(m.base_ms + (k - 1 + f) * 1.08e7); break; } } }
     if (ts.length) { ts.sort((a, b) => a - b); A[j * G.nx + i] = ts[ts.length >> 1]; } }
+  // the models' grids are coarse (a quarter to half a degree), so smooth the arrival times into a flowing line
+  for (let pass = 0; pass < 5; pass++) { const B = A.slice(); for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { let s2 = 0, n = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= G.nx || jj >= G.ny) continue; const v = B[jj * G.nx + ii]; if (isFinite(v)) { s2 += v; n++; } }
+    if (n && isFinite(B[j * G.nx + i])) A[j * G.nx + i] = s2 / n; } }
   const Aat = (lon, lat) => { const i = Math.round((lon - G.x0) / G.dx), j = Math.round((lat - G.y0) / G.dx); return i < 0 || j < 0 || i >= G.nx || j >= G.ny ? NaN : A[j * G.nx + i]; };
   const offs = []; for (const s of STN.data) { const v = R.st.get(s.wmo); if (v?.k === 'chg') { const a = Aat(s.lon, s.lat); if (isFinite(a)) offs.push(v.t - a); } }
   offs.sort((a, b) => a - b); R.off = offs.length ? offs[offs.length >> 1] : 0; R.nOff = offs.length;
@@ -8450,9 +8454,11 @@ function stnSimpleDraw(fx, T, dark) {
       for (let k = 0; k < 4; k++) { const a = q[k], b = q[(k + 1) % 4]; if ((a > 0) !== (b > 0)) { const f = a / (a - b), [ia, ja] = C[k], [ib, jb] = C[(k + 1) % 4]; e.push(Pt(ia + (ib - ia) * f, ja + (jb - ja) * f)); } }
       for (let k = 0; k + 1 < e.length; k += 2) out.push([e[k], e[k + 1]]); } return out; };
   const ink = dark ? 'rgba(255,255,255,.9)' : 'rgba(20,30,40,.8)'; fx.lineCap = 'round';
+  let lab0 = null;
   for (const [hrs, w, dash, al] of [[0, 2.4, [], 1], [1, 1.6, [7, 6], .6]]) { const S2 = seg(T + hrs * 3.6e6); if (!S2.length) continue;
     fx.globalAlpha = al; fx.strokeStyle = ink; fx.lineWidth = w; fx.setLineDash(dash); fx.beginPath(); for (const [a, b] of S2) { fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); } fx.stroke(); fx.setLineDash([]); fx.globalAlpha = 1;
-    const cx = fx.canvas.width / dpr / 2, cy = fx.canvas.height / dpr / 2; let best = null, bd = 1e9; for (const [a, b] of S2) { const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dd = Math.hypot(mx - cx, my - cy); if (dd < bd) { bd = dd; best = [mx, my]; } }
+    const cx = fx.canvas.width / dpr / 2, cy = fx.canvas.height / dpr / 2; let best = null, bd = 1e9; for (const [a, b] of S2) { const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dd = Math.hypot(mx - cx, my - cy); if (lab0 && Math.hypot(mx - lab0[0], my - lab0[1]) < 110) continue; if (dd < bd) { bd = dd; best = [mx, my]; } }
+    if (best && !hrs) lab0 = best;
     if (best) { const m = Math.round(R.off / 60e3), txt = hrs ? `+1 h · ${fmtH(T + 3.6e6)}` : `Front now · forecast ${R.nOff ? (Math.abs(m) < 10 ? 'on time' : `${Math.abs(m)} min ${m > 0 ? 'late' : 'early'}`) : ''}`;
       fx.font = '700 12px "Barlow Condensed",sans-serif'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; const w2 = fx.measureText(txt).width + 12;
       fx.fillStyle = hrs ? 'rgba(11,15,19,.75)' : 'rgba(255,106,26,.95)'; fx.fillRect(best[0] - w2 / 2, best[1] - 10, w2, 20); fx.fillStyle = '#fff'; fx.fillText(txt, best[0], best[1]); } }
@@ -8474,7 +8480,7 @@ function stnDraw() {
   fx.globalAlpha = past ? .7 : 1;
   for (const s of STN.data) {
     if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
-    const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ea = !ev.none && ev.arr.get(s.wmo), ch = ea && ea.kind === 'swing' && ea.t <= T && T - ea.t <= 3 * 3.6e6 ? ea.c : null;   // ring: swung in the event, within 3 h
+    const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ea = !ev.none && ev.arr.get(s.wmo), ch = !store('stnSimple') && ea && ea.kind === 'swing' && ea.t <= T && T - ea.t <= 3 * 3.6e6 ? ea.c : null;   // ring: swung in the event, within 3 h
     // (1.184.0) Windy-style tags: a rounded tag in the wind's speed colour, a white arrow the way the wind blows and the speed in knots
     // (gusts in the box when tapped); grey with a dash when there's no reading, grey 'calm' when calm
     const kn = o && o[2] != null ? Math.round(o[2]) : null, small = z < 6, txt = kn == null ? '–' : kn === 0 ? 'calm' : small ? '' : String(kn);   // no wind figure: a dash, never 'calm'
