@@ -1778,7 +1778,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.187.2', APP_DATE = '31 Dec 2026';
+const APP_VERSION = '1.187.3', APP_DATE = '31 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4319,6 +4319,18 @@ async function wShow(i) {            // fit the map to a warning's zones (gettin
   map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 0 });
 }
 // per zone, the warning to show at time t: the highest one in force, else the highest one still to come
+// (1.187.3) the Bureau splits a long warning into day-long pieces (31 Dec: Fri 4 am to midnight, then Sat midnight to Sun
+// midnight, as two warnings), so "until" said midnight when it really ran on. Follow the pieces on, for these zones, to when
+// it actually ends, noting the level it changes to on the way (then: [{level, t}])
+function wRun(w, zs) {
+  zs = zs || w.aac; let end = w.t1, lvl = w.level; const then = [];
+  for (let k = 0; k < 20 && end !== Infinity; k++) {
+    const nx = WARN.w.filter(x => x !== w && x.t0 <= end + 6e4 && x.t1 > end && (x.aac || []).some(a => zs.includes(a))).sort((p, q) => q.rank - p.rank || q.t1 - p.t1)[0];
+    if (!nx) break; if (nx.level !== lvl) { then.push({ level: nx.level, t: nx.t0 }); lvl = nx.level; } end = nx.t1; }
+  return { end, then };
+}
+const WSHORT = { strong: 'strong wind', gale: 'gale', storm: 'storm force', hurricane: 'hurricane' };
+const wThen = r => r.then.length ? ` · ${WSHORT[r.then[0].level] || 'warning'} from ${wWhen(r.then[0].t)}` : '';
 function wZones(t, any) {            // (1.122.0) any: even with the warning zones layer off (the tap box always says)
   const out = {}; if (!any && !$('lWarn').checked) return out;
   for (const w of WARN.w) { if (t >= w.t1) continue; const now = t >= w.t0;
@@ -4361,7 +4373,7 @@ function wDraw() {
   const put = [], f1 = `700 ${14 * dpr}px "Barlow Condensed",sans-serif`, f2 = `600 ${12 * dpr}px "Barlow Condensed",sans-serif`;
   for (const [ll, w, now, col, f] of labs.reverse()) {          // strongest first; a label that would sit on another one is left out
     const mv = f.properties.mv, t1 = '⚠ ' + WRNLV[w.level][0].replace(/ warning$/, ''),
-      t2 = (now ? 'until ' + wWhen(w.t1) : 'from ' + wWhen(w.t0)) + (mv ? mv[0] === 'slow' ? ' · slow moving' : ` · moving ${mv[0]} ${mv[1]} kn` : '');
+      run = wRun(w, [f.properties.aac]), t2 = (now ? 'until ' + wWhen(run.end) + wThen(run) : 'from ' + wWhen(w.t0)) + (mv ? mv[0] === 'slow' ? ' · slow moving' : ` · moving ${mv[0]} ${mv[1]} kn` : '');
     fx.font = f1; const a = fx.measureText(t1).width; fx.font = f2; const hw = Math.max(a, fx.measureText(t2).width) / 2 + 4 * dpr;
     const q = map.project(ll); let X = q.x * dpr; const Y = q.y * dpr, w0 = W * dpr;
     if (Y < 14 * dpr || Y > H * dpr - 20 * dpr || X < -hw || X > w0 + hw) continue;
@@ -4386,7 +4398,7 @@ const wPlace = w => w.zones ? w.areas : w.areas.replace(/^[^:;]+:\s*/, w.state +
 function wCard(w, now, zone, tag, i, brief) {
   return `<div class="wwarn" style="--wc:${WRNLV[w.level][1]}">${tag ? `<span class="wnear">${tag}</span>` : ''}<b>⚠ ${WRNLV[w.level][0]}</b>`
     + (zone ? `<span>${wEsc(zone)}</span>` : '')
-    + `<span>${now ? 'In force until ' + wWhen(w.t1) : 'From ' + wWhen(w.t0) + ' to ' + wWhen(w.t1)}${w.move ? ' · ' + wEsc(w.move) : ''}</span>`
+    + `<span>${(r => now ? 'In force until ' + wWhen(r.end) + wThen(r) : 'From ' + wWhen(w.t0) + ' to ' + wWhen(r.end) + wThen(r))(wRun(w))}${w.move ? ' · ' + wEsc(w.move) : ''}</span>`
     + (brief ? '' : `<span class="wh">${wEsc(w.headline)}</span>`)
     + (i != null ? `<button data-wi="${i}">Show on map ›</button>` : '')
     + `<a href="${wEsc(w.web)}" target="_blank" rel="noopener">${w.src === 'MetService' ? 'MetService high seas warnings (WMO) ›' : w.zones ? 'Bureau of Meteorology high seas ›' : 'Bureau of Meteorology warning ›'}</a></div>`;
@@ -4404,7 +4416,9 @@ document.addEventListener('click', e => { if (!e.target.closest('.wchip')) retur
   if ($('wpop').hidden) $('warnBtn').click(); });
 function wList() {                   // the warnings panel: only your map area and within WKM of you, map area first
   const el = $('wList'); if (!el) return; const t = Date.now();
-  const ws = wMine().sort((p, q) => q.near - p.near || p.km - q.km || q.w.rank - p.w.rank || p.w.t0 - q.w.t0);
+  let ws = wMine().sort((p, q) => q.near - p.near || p.km - q.km || q.w.rank - p.w.rank || p.w.t0 - q.w.t0);
+  // (1.187.3) a piece that only carries on an earlier one (same level, same zones, starting as it ends) is left out: the earlier card says when it really ends
+  ws = ws.filter(o => !ws.some(p => p !== o && p.w.level === o.w.level && p.w.t0 < o.w.t0 && p.w.t1 >= o.w.t0 - 6e4 && o.w.aac.every(a => p.w.aac.includes(a))));
   const tag = o => [o.near ? 'In your map area' : '', o.km < 1 ? 'Where you are' : o.km <= WKM ? `${kmT(o.km)} from you` : ''].filter(Boolean).join(' · ');
   const stale = WARN.fail ? `<p class="src" style="margin:0 0 8px;color:var(--sig);font-weight:600">⚠ Couldn't check for new warnings (no signal?). ${WARN.at ? `Showing the warnings this device last saw, at ${wWhen(WARN.at)}.` : 'None saved on this device yet.'} Check the Bureau before heading out.</p>` : '';
   el.innerHTML = stale + (ws.length ? ws.map(o => wCard(o.w, t >= o.w.t0, wPlace(o.w), tag(o), o.i)).join('')
