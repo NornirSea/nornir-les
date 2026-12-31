@@ -1744,7 +1744,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.184.0', APP_DATE = '30 Dec 2026';
+const APP_VERSION = '1.184.1', APP_DATE = '30 Dec 2026';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8345,18 +8345,18 @@ function stnDraw() {
     // (1.184.0) Windy-style tags: a rounded tag in the wind's speed colour, a white arrow the way the wind blows and the speed in knots
     // (gusts in the box when tapped); grey with a dash when there's no reading, grey 'calm' when calm
     const kn = o ? Math.round(o[2]) : null, small = z < 6, txt = !o ? '–' : kn === 0 ? 'calm' : small ? '' : String(kn);
-    fx.font = '700 13px "Barlow Condensed",sans-serif';
-    const h = small ? 16 : 22, aw = o && o[1] != null && kn > 0 ? (small ? 14 : 16) : 0, tw = txt ? fx.measureText(txt).width : 0;
-    const w = Math.max(small ? 18 : 30, aw + tw + (aw && tw ? 5 : 0) + 12), x0 = p.x - w / 2, y0 = p.y - h / 2;
-    if (ch) { fx.beginPath(); fx.roundRect(x0 - 4, y0 - 4, w + 8, h + 8, 9); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.setLineDash(ch.conf ? [] : [4, 4]);   // dashed: no temperature or pressure to confirm it
+    fx.font = '700 11px "Barlow Condensed",sans-serif';   // (1.184.1) about a quarter smaller (user: they took too much of the map)
+    const h = small ? 13 : 17, aw = o && o[1] != null && kn > 0 ? (small ? 11 : 12) : 0, tw = txt ? fx.measureText(txt).width : 0;
+    const w = Math.max(small ? 15 : 22, aw + tw + (aw && tw ? 3 : 0) + 8), x0 = p.x - w / 2, y0 = p.y - h / 2;
+    if (ch) { fx.beginPath(); fx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, 7); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.setLineDash(ch.conf ? [] : [4, 4]);   // dashed: no temperature or pressure to confirm it
       fx.globalAlpha = (past ? .7 : 1) * (f?.dropped?.some(d => d.wmo === s.wmo) ? .45 : 1); fx.stroke(); fx.setLineDash([]); fx.globalAlpha = past ? .7 : 1; }
-    fx.beginPath(); fx.roundRect(x0, y0, w, h, 6);
+    fx.beginPath(); fx.roundRect(x0, y0, w, h, 5);
     fx.fillStyle = o && kn > 0 ? css(col(o[2])) : 'rgba(110,122,130,.92)'; fx.fill();
     fx.strokeStyle = 'rgba(0,0,0,.35)'; fx.lineWidth = 1; fx.stroke();
-    let cx = x0 + 6;
+    let cx = x0 + 4;
     if (aw) { fx.save(); fx.translate(cx + aw / 2, p.y); fx.rotate((o[1] + 180) * deg); const a = aw * .5;
       fx.fillStyle = '#fff'; fx.shadowColor = 'rgba(0,0,0,.45)'; fx.shadowBlur = 2;
-      fx.beginPath(); fx.moveTo(0, -a); fx.lineTo(a * .7, a * .75); fx.lineTo(0, a * .35); fx.lineTo(-a * .7, a * .75); fx.closePath(); fx.fill(); fx.restore(); cx += aw + 5; }
+      fx.beginPath(); fx.moveTo(0, -a); fx.lineTo(a * .7, a * .75); fx.lineTo(0, a * .35); fx.lineTo(-a * .7, a * .75); fx.closePath(); fx.fill(); fx.restore(); cx += aw + 3; }
     if (txt) { fx.textAlign = aw ? 'left' : 'center'; fx.textBaseline = 'middle'; fx.fillStyle = '#fff';
       fx.save(); fx.shadowColor = 'rgba(0,0,0,.55)'; fx.shadowBlur = 2; fx.fillText(txt, aw ? cx : p.x, p.y + .5); fx.restore(); }
   }
