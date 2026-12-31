@@ -1780,7 +1780,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.190.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.191.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3662,8 +3662,15 @@ function cuTileUV(t, h) {               // east, north (m/s) for one hour of a c
     const sp = v * f.speed_step, dr = b[o + n2 + i] * f.dir_step * deg; e[i] = sp * Math.sin(dr); nn[i] = sp * Math.cos(dr); }
   return t.uv[h] = [e, nn];
 }
-function cuAt(lon, lat) {               // -> OUV filled with east, north m/s, or false (land, no tile yet)
-  const L = GL.currents, m = L.meta, k = L.k; if (!m || k < 0 || lat > 89 || lat < -89) return false;
+function cuAt(lon, lat) {               // -> OUV filled with east, north m/s, or false (land, no tile yet); (1.191.0) blended between steps
+  const L = GL.currents, f = L.f;
+  if (!(f > 0) || L.k1 === L.k) return cuAtK(lon, lat, L.k);
+  if (!cuAtK(lon, lat, L.k1)) return cuAtK(lon, lat, L.k);
+  const e1 = OUV[0], n1 = OUV[1]; if (!cuAtK(lon, lat, L.k)) { OUV[0] = e1; OUV[1] = n1; return true; }
+  OUV[0] += (e1 - OUV[0]) * f; OUV[1] += (n1 - OUV[1]) * f; return true;
+}
+function cuAtK(lon, lat, k) {
+  const L = GL.currents, m = L.meta; if (!m || k < 0 || lat > 89 || lat < -89) return false;
   lon = ((lon + 180) % 360 + 360) % 360 - 180;
   const day = Math.floor(k / m.chunk), h = k % m.chunk;
   for (const lv of glLevels(L)) {
@@ -3953,6 +3960,12 @@ const glOn = L => featOk(L.feat) && ($(L === GL.waves ? 'lWShade' : 'lCShade').c
 const glLevels = L => map && map.getZoom() >= L.z2 ? ['L2', 'L1'] : ['L1'];
 function glStep(L, ms) { const m = L.meta; if (!m) return -1; const h = (ms - m.base_ms) / 3.6e6, half = (m.steps[1] - m.steps[0]) / 2 + .01;
   let best = -1, bd = 1e9; m.steps.forEach((s, i) => { const d = Math.abs(s - h); if (d < bd) { bd = d; best = i; } }); return bd <= half ? best : -1; }
+// (1.191.0) blended in time like the wind (1.190.0): between two steps (waves 3-hourly, currents 6-hourly) the map mixes
+// them by how far the selected time is between them; beyond the ends, the nearest step within half a step
+function glSpan(L, ms) { const m = L.meta; if (!m) return { k: -1, k1: -1, f: 0 };
+  const h = (ms - m.base_ms) / 3.6e6, st = m.steps;
+  for (let i = 0; i < st.length - 1; i++) if (h >= st[i] && h <= st[i + 1]) return { k: i, k1: i + 1, f: Math.round((h - st[i]) / (st[i + 1] - st[i]) * 120) / 120 };
+  const k = glStep(L, ms); return { k, k1: k, f: 0 }; }
 async function glLoad(L, lv, day, tx, ty) {
   const key = `${lv}/${day}/${tx}_${ty}`; if (L.tiles.has(key)) return;
   const t = { ready: false }; L.tiles.set(key, t);
@@ -3978,7 +3991,16 @@ function glIce(L, lon, lat, k) {
   }
   return false;
 }
-function glAt(L, lon, lat, k = L.k, load) {
+function glAt(L, lon, lat, sp, load) {     // at the selected time (sp: a glSpan, default the layer's own), blended between its two steps
+  sp = sp || { k: L.k, k1: L.k1, f: L.f };
+  const a = glAtK(L, lon, lat, sp.k, load); if (!(sp.f > 0) || sp.k1 === sp.k || sp.k1 == null) return a;
+  const b = glAtK(L, lon, lat, sp.k1, load), f = sp.f;
+  if (!a || !b) return f < .5 ? a || b : b || a;        // the edge of land or sea ice moved between the steps (or a tile still loading): the nearer step
+  if (L.nf === 3) { const d0 = a[1] * deg, d1 = b[1] * deg, x = Math.sin(d0) * (1 - f) + Math.sin(d1) * f, y = Math.cos(d0) * (1 - f) + Math.cos(d1) * f;
+    return [a[0] + (b[0] - a[0]) * f, (Math.atan2(x, y) / deg + 360) % 360, a[2] != null && b[2] != null ? a[2] + (b[2] - a[2]) * f : a[2] ?? b[2]]; }
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+function glAtK(L, lon, lat, k, load) {
   const m = L.meta; if (!m || k < 0 || lat > 90 || lat < -90) return null;
   lon = ((lon + 180) % 360 + 360) % 360 - 180;
   const day = Math.floor(k / m.chunk), h = k % m.chunk, f = m.fields, none = f.none;
@@ -4005,14 +4027,16 @@ function glAt(L, lon, lat, k = L.k, load) {
 function glUpdate() {                   // after a move or a new time: fetch the tiles each switched-on layer needs
   for (const L of Object.values(GL)) {
     const m = L.meta; if (!m || !map) continue;
-    L.k = glStep(L, S.t); if (L.k < 0 || !glOn(L)) continue;
-    const day = Math.floor(L.k / m.chunk), b = map.getBounds(), w = b.getWest(), e = b.getEast(), sN = Math.min(89.9, b.getNorth()), sS = Math.max(-89.9, b.getSouth());
+    const sp = glSpan(L, S.t), ch = sp.k !== L.k || sp.k1 !== L.k1 || sp.f !== L.f; L.k = sp.k; L.k1 = sp.k1; L.f = sp.f;
+    if (ch && L.k >= 0 && glOn(L)) { clearTimeout(L.t1); L.t1 = setTimeout(() => { draw(); seaCurrent(); if (WPOP.pop) seaPop(); }, 0); }
+    if (L.k < 0 || !glOn(L)) continue;
+    const days = [...new Set([L.k, L.k1].map(x => Math.floor(x / m.chunk)))], b = map.getBounds(), w = b.getWest(), e = b.getEast(), sN = Math.min(89.9, b.getNorth()), sS = Math.max(-89.9, b.getSouth());
     for (const lv of glLevels(L)) { const LV = m.levels[lv], T = LV.tile, nxT = 360 / T, list = [];
       const x0 = Math.floor((w + 180) / T), x1 = Math.floor((e + 180) / T), y0 = Math.floor((90 - sN) / T), y1 = Math.min(180 / T - 1, Math.floor((90 - sS) / T));
       for (let ty = y0; ty <= y1; ty++) for (let x = x0; x <= Math.min(x1, x0 + nxT - 1); x++) { const tx = ((x % nxT) + nxT) % nxT;
         if (lv === 'L2' && !L.l2.has(tx + '_' + ty)) continue; list.push([tx, ty]); }
       if (lv === 'L2' && list.length > 40) continue;
-      for (const [tx, ty] of list) glLoad(L, lv, day, tx, ty);
+      for (const day of days) for (const [tx, ty] of list) glLoad(L, lv, day, tx, ty);
     }
   }
 }
@@ -4076,7 +4100,7 @@ function seaCurrent() {                 // the ocean current where the forecast 
   const el = $('cuHere'); if (!el) return;
   const L = GL.currents, ll = FCP || (S.gps ? [S.gps.lon, S.gps.lat] : fcHome());
   if (!featOk(L.feat) || !L.meta) { el.hidden = true; return; }
-  const k = glStep(L, S.t), v = k >= 0 ? glAt(L, ll[0], ll[1], k, true) : null, at = FCBOAT ? 'at the boat' : FCP ? (FCHERE ? 'where you are' : 'at the spot you tapped') : 'off Hobart';
+  const sp = glSpan(L, S.t), k = sp.k, v = k >= 0 ? glAt(L, ll[0], ll[1], sp, true) : null, at = FCBOAT ? 'at the boat' : FCP ? (FCHERE ? 'where you are' : 'at the spot you tapped') : 'off Hobart';
   el.hidden = false;
   if (!v) { $('cuKn').innerHTML = '–<small>kn</small>'; $('cuTo').textContent = '–'; $('cuShow').textContent = k < 0 ? 'Beyond the ocean current forecast' : `No ocean current ${at} (land, or close inshore) · tap the water to move it`; return; }
   const kt = Math.hypot(v[0], v[1]) * 1.944, to = (Math.atan2(v[0], v[1]) / deg + 360) % 360;
@@ -4166,9 +4190,9 @@ function popWaves(row, dir3, wet) {
     if (w.sw && w.sw[0] != null && w.sw[0] >= .05) out += row('Swell', fmt(w.sw[0], w.sw[2], w.sw[1]));
     return out;
   }
-  const L = GL.waves, k = L.meta ? glStep(L, S.t) : -1, v = k >= 0 ? glAt(L, ll[0], ll[1], k, true) : null;
+  const L = GL.waves, sp = L.meta ? glSpan(L, S.t) : { k: -1 }, k = sp.k, v = k >= 0 ? glAt(L, ll[0], ll[1], sp, true) : null;
   // (1.187.5) where ECMWF's own sea ice says there's ice, the wave tiles have no waves and mark the cell as ice (no guessing)
-  if (!v && k >= 0 && glIce(L, ll[0], ll[1], k)) return row('Waves', 'none · sea ice (ECMWF)');
+  if (!v && k >= 0 && glIce(L, ll[0], ll[1], sp.f >= .5 ? sp.k1 : k)) return row('Waves', 'none · sea ice (ECMWF)');
   return v ? row('Waves', fmt(v[0], v[2], v[1])) : '';
 }
 // (1.145.0) the tap box, restyled like the Wind panel: the time and model on top, wind / gusts / from across, then current,
