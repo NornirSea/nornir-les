@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.206.3', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.206.4', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8706,7 +8706,7 @@ function byArrows(ob, t0, T, get, hrs = 24, L = 0, Rg = 0) {   // eight arrows a
 }
 function stnMiniW(hit, T, ch) {   // (1.206.1) the last 12 hours (user, 2 Jan 2027; was 24 h)
   const t0 = T - 12 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T && o[2] != null); if (ob.length < 2) return '';
-  const VW = 214, VH = 74, mx = Math.max(15, ...ob.map(o => Math.max(o[2], o[3] ?? 0))) * 1.12, GL = 17, GR = 24;   // (1.206.3: narrow margins, no shading behind the marks) (1.206.2) marks in gutters, clear of the lines (user, 2 Jan 2027); both station graphs line up
+  const VW = 214, VH = 74, mx = Math.max(15, ...ob.map(o => Math.max(o[2], o[3] ?? 0))) * 1.12, GL = 17, GR = 0;   // (1.206.4: out to the right edge, user 2 Jan 2027) (1.206.3: narrow margins, no shading behind the marks) (1.206.2) marks in gutters, clear of the lines (user, 2 Jan 2027); both station graphs line up
   const X = t => GL + (t - t0) / (T - t0) * (VW - GL - GR), Y = k => VH - 1 - k / mx * (VH - 9), f = v => v.toFixed(1);
   const line = ob.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[2]))}`).join('');
   const gust = ob.filter(o => o[3] != null).map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[3]))}`).join('');
