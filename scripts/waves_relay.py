@@ -24,6 +24,14 @@ SHORT = [   # operator names as shown in the app's credit line (the feed's own n
     ('Queensland Department of Environment and Science/', 'Queensland Government · '), ('Queensland Department of Environment and Science', 'Queensland Government'),
     ('IMOS Coastal Wave Buoys Facility', 'IMOS Coastal Wave Buoys'), ('Pilbara Port Authority', 'Pilbara Ports'),
 ]
+# (1 Jan 2027) the feed's site names, corrected to the names the operators themselves publish: the Bureau's product pages
+# (Cape du Couedic), the Queensland Government's wave monitoring sites page (Albatross Bay (Weipa)) and AusWaves, the IMOS /
+# UWA national wave buoy site (Coral Bay, Shark Bay, the FAD buoys, Collaroy-Narrabeen). Checked against those pages.
+NAMES = {
+    'Cape Du Couedic': 'Cape du Couedic', 'Albatross Bay': 'Albatross Bay (Weipa)',
+    'Coral Bay 02': 'Coral Bay', 'Shark Bay 02': 'Shark Bay', 'Collaroy Narrabeen': 'Collaroy-Narrabeen',
+    'Dampier Fad 41': 'Dampier FAD 41', 'Jurien Fad 29': 'Jurien FAD29', 'Woodmans Point Fad 05': 'Woodmans Point FAD05',
+}
 def short(op):
     op = (op or '').strip()
     for a, b in SHORT:
@@ -67,6 +75,7 @@ def build(text, now_ms=None):
     sites = {}
     for r in csv.DictReader(io.StringIO(text)):
         name = (r.get('site_name') or '').strip()
+        name = NAMES.get(name, name)
         if not name: continue
         qc = (r.get('WAVE_quality_control') or '').strip()
         if qc in ('3', '4', '3.0', '4.0'): continue                 # flagged suspect or bad by the operator's checks
