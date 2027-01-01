@@ -1008,7 +1008,7 @@ body:not(.labs) .byL{display:none!important}   /* (1.197.0) wave buoys, in Labs 
 .byInfo{display:none;border-top:1px solid rgba(128,128,128,.3);margin-top:5px;padding-top:5px;font:500 13.5px/1.35 var(--num,"Barlow Condensed");color:var(--mute)}.byBox.open .byInfo{display:block}
 .byInfo div{margin-bottom:4px}.byInfo b{color:var(--ink);font-weight:700}.byCr{font-size:12.5px}
 /* (1.204.0) the small station box: three numbers, a one-line change banner, the temp / pressure graph and its key */
-.byCols.stCols{grid-template-columns:repeat(3,minmax(0,1fr))}.stRd{display:flex;justify-content:space-between;align-items:flex-start;margin:8px 0 7px}.stRd>div{min-width:0}.stRd span{display:block;font:500 12px var(--txt);color:var(--mute);margin-bottom:3px;white-space:nowrap}.stRd b{display:flex;align-items:baseline;height:32px;font:700 34px/32px var(--num);color:var(--ink);white-space:nowrap}.stRd b small{font-size:13px;color:var(--mute);margin:0 2px;font-weight:600}.stRd .g b{color:#f5d23a}.stRd .d b{align-items:center}.stRd .d b svg{width:30px;height:30px;flex:none;margin-right:3px;align-self:center}
+.byCols.stCols{grid-template-columns:repeat(3,minmax(0,1fr))}.stRd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin:8px 0 7px}.stRd>div{min-width:0}.stRd span{display:block;font:500 11.5px var(--txt);color:var(--mute);margin-bottom:3px;white-space:nowrap}.stRd b{display:flex;align-items:baseline;height:25px;font:700 26px/25px var(--num);color:var(--ink);white-space:nowrap}.stRd b small{font-size:12px;color:var(--mute);margin:0 2px;font-weight:600}.stRd .g b{color:#f5d23a}.stRd .d b{align-items:center}.stRd .d b svg{width:22px;height:22px;flex:none;margin-right:3px;align-self:center}
 .stBan{margin:5px 0 2px;border:1px solid #c8652a;background:#2a1a10;border-radius:7px;padding:2px 6px;font:600 14px/1.3 "Barlow Condensed";white-space:normal;overflow-wrap:anywhere}.stBan b{color:#ff8a3d}.stBan.w{border-color:#8a7a2a;background:#231f0e}.stBan.s{border-color:#55606a;background:#1c232a}.stBan.s b{color:#c9d3da}.stBan.p{border-color:#6a5bb0;background:#1b1830}.stBan.p b{color:#b9a7ff}
 .byK i.g{border-top:2px dashed var(--ink);opacity:.8}.byK i.c{width:0;height:9px;border:0;border-left:2px solid #ff8a3d}.byK i.t{border-top-color:#ffb26b}.byK i.p{border-top:2px dashed #b9a7ff}
 .stTP{aspect-ratio:214/60;margin-top:6px}.stnK i.sc{border-top-color:#ff6a1a;width:2px;height:10px;border-top:0;background:#ff6a1a}.stnK .sr{margin-left:auto}
@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.207.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.207.1', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8771,7 +8771,8 @@ function stnTap(e) {
   const kn = '<small>kn</small>', rd = (cls, lab, v) => `<div${cls ? ` class="${cls}"` : ''}><span>${lab}</span><b>${v}</b></div>`;
   const cols = rd('', 'Wind', !hasW ? '–' : calm ? 'Calm' : Math.round(cur[2]) + kn)
     + rd('g', 'Gusts', hasW && cur[3] != null ? Math.round(cur[3]) + kn : '–')
-    + rd('d', 'From', !hasW ? 'no sensor' : !calm && cur[1] != null ? ar + pt(cur[1]) : '–');
+    + rd('d', 'From', !hasW ? 'no sensor' : !calm && cur[1] != null ? ar + pt(cur[1]) : '–')
+    + rd('', 'Gust/wind', gf != null ? gf.toFixed(1) + '×' : '–');   // (1.207.1) back on the top row, all a little smaller (user, 2 Jan 2027)
   const dT = back(4, 1), dP = back(5, 3), dT6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 12 * 3.6e6 && x[4] != null)[0]; return cur && cur[4] != null && o ? cur[4] - o[4] : null; })();
   const dP6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 12 * 3.6e6 && x[5] != null)[0]; return cur && cur[5] != null && o ? cur[5] - o[5] : null; })();
   const exposed = STN_EXP.test(hit.name), dropped = STN.fit?.dropped?.find(d => d.wmo === hit.wmo);
