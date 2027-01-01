@@ -1783,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.194.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.194.2', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4843,7 +4843,7 @@ function seaWaves() {
   $('wvFrom').innerHTML = w.d != null ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(w.d + 180)}deg)"><path d="M12 3l6 16-6-4-6 4z" style="fill:var(--wave)"/></svg>${pt(w.d)}<small>${d3(Math.round(w.d))}°</small>` : '–';
   $('wvPer').innerHTML = w.p != null ? `${Math.round(w.p)}<small>s</small>` : '–';
   const row = (k, q) => `<div><span>${k}</span><b>${mT(q[0])}${q[2] != null ? ` · ${Math.round(q[2])} s` : ''}${q[1] != null ? ` · ${dir(q[1])}` : ''}</b></div>`;
-  $('wvRows').innerHTML = (part(w.sw) ? row('Swell', w.sw) : '') + (part(w.s2) ? row('2nd swell', w.s2) : '') + (part(w.ww) ? row('Wind waves', w.ww) : '');
+  $('wvRows').innerHTML = (part(w.ww) ? row('Wind waves', w.ww) : '') + (part(w.sw) ? row('Swell', w.sw) : '') + (part(w.s2) ? row('2nd swell', w.s2) : '');   // (1.194.2) wind waves first, then swell, then 2nd swell
   // the graph: wave height solid, swell dashed, their own scale; direction arrows under it, pointing where the waves go
   const svg = $('wvCurve'), VW = curveVW(svg, 104), t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 97, A = [], B = [];
   for (let i = 0; i < n; i++) { const t = t0 + span * i / (n - 1); A.push(wvField(t, x => x.h)); B.push(wvField(t, x => x.sw?.[0])); }
