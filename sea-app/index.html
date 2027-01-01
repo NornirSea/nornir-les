@@ -1783,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.194.2', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.194.3', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -6763,9 +6763,6 @@ const BARS = [
   ['Port Sorell entrance', 'North coast', [146.5590, -41.1475], { chart: 'AUS 799', launch: 'Port Sorell or Hawley',
     note: 'The estuary drains through a narrow entrance with reef patches and moving sand shoals just outside. A north-westerly against the outgoing tide raises short, steep seas.',
     mast: 'Not on MAST\'s barway list. MAST\'s northern guide notes the Port Sorell ramp, good anchorages in the Rubicon estuary and a strong tide (use adequate springs and lines), but nothing on the entrance itself. ' + NTH_TIDE, src: ['cruising'] }],
-  ['Pipers River (Weymouth)', 'North coast', [147.1166, -40.9941], { mastList: true, launch: 'Weymouth',
-    note: 'A small river mouth beside a sand spit, with reef close by on both sides. It is shallow, changes with floods and is open to northerly wind and swell from Bass Strait. Small boats only.',
-    mast: 'MAST names Pipers River as a barway. Its northern guide notes a single-lane ramp at Weymouth and no services there, so fuel up before you arrive. ' + NTH_TIDE, src: ['barways', 'cruising'] }],
   ['Great Forester River', 'North coast', [147.2845, -40.9445], { approx: 300,
     note: 'A sandy estuary mouth west of Bridport, behind a moving spit. It is shallow and changes with floods. Small boats only.',
     mast: 'Not on MAST\'s barway list. ' + NTH_TIDE, src: ['cruising'] }],
@@ -6788,9 +6785,6 @@ const BARS = [
     local: 'St Helens Marine Rescue suggest going out between about 3 hours before high water and high water, and coming back between about 3 hours before and 1½ hours after high water, as a general guide only. Call them first for current conditions.',
     rescue: [['St Helens Marine Rescue', '0408 817 359', 'VHF 16']],
     src: ['georges', 'cruising', 'shmr', 'abc'], warn: { dir: 'north-easterly', from: [11, 79], why: 'MAST: do not cross in heavy NE conditions' } }],
-  ['Scamander River', 'East coast', [148.2685, -41.4620], { mastList: true, launch: 'Scamander', tmr: true,
-    note: 'A small river mouth on an open surf beach. It is often very shallow or close to shut, and the beach break runs straight across it. Small craft only; have a look from the bridge or the beach first.',
-    mast: 'MAST names Scamander as a barway but has no advice specific to it.', src: ['barways'] }],
   ['Swanwick (Swan River)', 'East coast', [148.2330, -42.1080], { mastList: true, launch: 'Swanwick or Coles Bay', tmr: true,
     note: 'Where the Swan River and Moulting Lagoon drain into the top of Great Oyster Bay. The bay keeps out ocean swell, so the danger is depth, not surf: a shallow, shifting bar with strong tidal flow through a narrow channel. A strong southerly up the bay can make it rough.',
     mast: 'MAST names Swanwick as a barway but has no advice specific to it.', src: ['barways'] }],
@@ -6956,7 +6950,6 @@ const BARS_NSW = [   // the coastal bars in the Marine Safety Regulation 2016 (T
   ['Lake Illawarra', 'South Coast', [150.8743, -34.5435], {'town': 'Warilla'}],
   ['Minnamurra River', 'South Coast', [150.8605, -34.628], {'town': 'Minnamurra'}],
   ['Crookhaven River', 'South Coast', [150.7675, -34.8982], {'town': 'Crookhaven'}],
-  ['Currarong Creek', 'South Coast', [150.8215, -35.0147], {'town': 'Currarong'}],
   ['Sussex Inlet', 'South Coast', [150.5922, -35.1838], {'town': 'Sussex Inlet', 'cam': 'fd63fb0e-1846-457f-9594-90f54b037b99'}],
   ['Lake Conjola', 'South Coast', [150.5081, -35.2679], {'town': 'Lake Conjola'}],
   ['Narrawallee Inlet', 'South Coast', [150.4738, -35.3029], {'town': 'Narrawallee'}],
@@ -7231,8 +7224,6 @@ const BARS_VQ = [   // Victoria (Gippsland Ports' bar ports and entrances) and Q
   ["vic", "Shallow Inlet", "Gippsland", [146.19126, -38.8783], {"ag": "gp", "town": "Sandy Point", "gpnote": "The entrance stays open, with no aids to navigation."}],
   ["vic", "Mallacoota Inlet", "East Gippsland", [149.75994, -37.5653], {"cams": [["Camera: Bastion Point", "https://gippslandports.captiveye001.com/mallacoota_scaling/public/stream.asp"]], "ag": "gp", "town": "Mallacoota", "gpnote": "A very shallow entrance exposed to offshore weather, with no aids to navigation; the best water can change from one day to the next."}],
   ["vic", "Snowy River (Marlo)", "East Gippsland", [148.56057, -37.80183], {"ag": "gp", "town": "Marlo", "gpnote": "The ocean access bar keeps changing shape and depth."}],
-  ["vic", "Lake Tyers", "East Gippsland", [148.08917, -37.85792], {"ag": "gp", "town": "Lake Tyers Beach", "gpnote": "Usually closed: it opens only when enough water backs up in the lake."}],
-  ["vic", "Tamboon Inlet", "East Gippsland", [149.14118, -37.7734], {"ag": "gp", "town": "Furnell (Cann River)", "gpnote": "Usually closed: it opens only when enough water backs up in the inlet."}],
   ["qld", "Currumbin Bar", "Gold Coast", [153.48533, -28.1269], {"town": "Currumbin"}],
   ["qld", "Tallebudgera Bar", "Gold Coast", [153.46198, -28.09506], {"town": "Burleigh Heads"}],
   ["qld", "Gold Coast Seaway Bar", "Gold Coast", [153.43184, -27.93548], {"town": "Main Beach"}],
