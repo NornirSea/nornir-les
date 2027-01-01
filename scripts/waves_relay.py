@@ -25,17 +25,28 @@ SHORT = {   # operator names as shown in the app's credit line
 
 
 def fetch_csv():
-    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=HOURS)).strftime('%Y-%m-%dT%H:%M:%SZ')
-    q = {'service': 'WFS', 'version': '1.0.0', 'request': 'GetFeature', 'typeName': 'aodn:aodn_wave_nrt_v2_timeseries_data',
-         'outputFormat': 'csv', 'propertyName': ','.join(FIELDS), 'CQL_FILTER': f"TIME >= '{since}'", 'maxFeatures': '200000'}
-    u = WFS + '?' + urllib.parse.urlencode(q)
-    for i in range(3):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'nornir-waves-relay'}), timeout=120) as r:
-                return r.read().decode('utf-8', 'replace')
-        except Exception as e:
-            print('AODN try', i + 1, 'failed:', e); time.sleep(10 * (i + 1))
-    raise SystemExit('AODN feed not reachable')
+    """The last HOURS hours, asked for 6 hours at a time: the server stops at a few thousand rows per request (a single
+    48-hour request came back with only some of the operators), so the pieces are joined here. Returns CSV text."""
+    now = dt.datetime.now(dt.timezone.utc); head, parts = None, []
+    for k in range(0, HOURS, 6):
+        t1, t0 = now - dt.timedelta(hours=k), now - dt.timedelta(hours=k + 6)
+        cql = f"TIME >= '{t0:%Y-%m-%dT%H:%M:%SZ}' AND TIME < '{t1:%Y-%m-%dT%H:%M:%SZ}'" if k else f"TIME >= '{t0:%Y-%m-%dT%H:%M:%SZ}'"
+        q = {'service': 'WFS', 'version': '1.0.0', 'request': 'GetFeature', 'typeName': 'aodn:aodn_wave_nrt_v2_timeseries_data',
+             'outputFormat': 'csv', 'propertyName': ','.join(FIELDS), 'CQL_FILTER': cql, 'maxFeatures': '50000'}
+        u = WFS + '?' + urllib.parse.urlencode(q); text = None
+        for i in range(3):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'nornir-waves-relay'}), timeout=120) as r:
+                    text = r.read().decode('utf-8', 'replace'); break
+            except Exception as e:
+                print('AODN try', i + 1, 'failed:', e); time.sleep(10 * (i + 1))
+        if text is None:
+            if k == 0: raise SystemExit('AODN feed not reachable')
+            continue                                               # an older piece missing: the graph has a gap, the latest is still right
+        lines = text.splitlines(); print(f'  hours {k}-{k + 6} ago: {len(lines) - 1} rows')
+        if not lines: continue
+        head = head or lines[0]; parts += lines[1:]
+    return '\n'.join([head or ''] + parts)
 
 
 def num(v, lo, hi):
