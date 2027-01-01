@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.205.4', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.205.5', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8610,6 +8610,7 @@ function stnArea(fx, T, dark, noTint) {           // the tint (wind-speed colour
   fx.restore();
 }
 function stnDraw() {
+  if (STN.pop && STN.rebuild) { const k = Math.round((S.t || Date.now()) / 6e5); if (k !== STN.mk) { STN.mk = k; STN.rebuild(); } }   // (1.205.5) the open box follows the slider
   if (!map || !stnOn() || !STN.data.length) { const tl = $('stnTime'); if (tl) tl.hidden = true; return; }
   const fx = WX(), T = stnT(), z = map.getZoom(), dark = darkMap(), b = map.getBounds(), ev = stnEvent(), f = STN.fit = ev.none ? null : ev.fit;   // (1.179.0) the event's, not worked out afresh per moment
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.lineJoin = fx.lineCap = 'round';
@@ -8747,6 +8748,7 @@ function stnTap(e) {
   if (!stnOn() || !STN.data.length) return false;
   let hit = null, bd = 22; for (const s of STN.data) { const p = map.project([s.lon, s.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; hit = s; } }
   if (!hit) return false;
+  const build = () => {   // (1.205.5) the box is rebuilt when the slider moves, so it follows it back in time
   // (1.205.0) only changes that passed the checks are shown; swings that didn't stay in the background maths (user, 2 Jan 2027)
   const T = stnT(), cur = stnAt(hit, T), ch = [...hit.ch].reverse().find(c => c.conf !== false && c.t <= T && T - c.t <= 12 * 3.6e6), past = stnPast();
   const back = (k, h) => { if (!cur || cur[k] == null) return null; const o = hit.obs.filter(x => x[0] <= cur[0] - h * 3.6e6 + 10 * 60e3 && x[k] != null).pop(); return o && cur[0] - o[0] <= (h + .5) * 3.6e6 ? cur[k] - o[k] : null; };
@@ -8776,10 +8778,13 @@ function stnTap(e) {
     + `<div class="byK">${tp ? '' : btn}<span><i></i>wind</span><span><i class="g"></i>gust</span>${ch ? '<span><i class="c"></i>change</span>' : ''}<span class="r">last 24 h</span></div>`
     + (tp ? tp + `<div class="byK">${btn}${cur && cur[4] != null ? `<span><i class="t"></i>temp${dT6 != null ? ' ' + sgn(dT6) + '°' : ''}</span>` : ''}${cur && cur[5] != null ? `<span><i class="p"></i>pressure${dP6 != null ? ' ' + sgn(dP6) : ''}</span>` : ''}</div>` : '')
     + `<div class="byInfo">${info}</div></div>`;
+  return html; };
+  const html = build();
   if (STN.pop) STN.pop.remove();
   const pop = STN.pop = new maplibregl.Popup({ className: 'wpop plPop stnPop byPop', maxWidth: '232px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);
   pop.getElement().addEventListener('click', ev => { if (!ev.target.closest('.byI')) return; ev.stopPropagation(); STN.info = !STN.info;
     pop.getElement().querySelector('.byBox')?.classList.toggle('open', STN.info); });
+  STN.rebuild = () => { if (STN.pop === pop && pop.isOpen()) pop.setHTML(build()); }; STN.mk = Math.round(S.t / 6e5);
   return true;
 }
 $('lStn').onchange = () => { store('stnOn', $('lStn').checked); if ($('lStn').checked) stnLoad(true); stnUI(); draw(); };
