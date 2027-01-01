@@ -1009,7 +1009,7 @@ body:not(.labs) .byL{display:none!important}   /* (1.197.0) wave buoys, in Labs 
 .byInfo div{margin-bottom:4px}.byInfo b{color:var(--ink);font-weight:700}.byCr{font-size:12.5px}
 /* (1.204.0) the small station box: three numbers, a one-line change banner, the temp / pressure graph and its key */
 .byCols.stCols{grid-template-columns:1.3fr 1fr 1fr}
-.stBan{margin:5px 0 2px;border:1px solid #c8652a;background:#2a1a10;border-radius:7px;padding:2px 6px;font:600 14px/1.3 "Barlow Condensed";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stBan b{color:#ff8a3d}
+.stBan{margin:5px 0 2px;border:1px solid #c8652a;background:#2a1a10;border-radius:7px;padding:2px 6px;font:600 14px/1.3 "Barlow Condensed";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stBan b{color:#ff8a3d}.stBan.w{border-color:#8a7a2a;background:#231f0e}.stBan.s{border-color:#55606a;background:#1c232a}.stBan.s b{color:#c9d3da}.stBan.p{border-color:#6a5bb0;background:#1b1830}.stBan.p b{color:#b9a7ff}
 .byK i.g{border-top:2px dashed var(--ink);opacity:.8}.byK i.c{width:0;height:9px;border:0;border-left:2px solid #ff8a3d}.byK i.t{border-top-color:#ffb26b}.byK i.p{border-top:2px dashed #b9a7ff}
 .stTP{aspect-ratio:214/60;margin-top:6px}.stnK i.sc{border-top-color:#ff6a1a;width:2px;height:10px;border-top:0;background:#ff6a1a}.stnK .sr{margin-left:auto}
 .stnF{font-size:11px;margin:0}
@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.204.2', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.205.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8727,11 +8727,28 @@ function stnMiniTP(hit, T, ch) {   // temperature (orange, marks on the left) an
   const cm = ch && ch.t >= t0 && ch.t <= T ? `<path d="M${f(X(ch.t))} 1V${VH}" stroke="#ff8a3d" stroke-width="1.5"/>` : '';
   return `<svg class="byG stTP" viewBox="0 0 ${VW} ${VH}">${out.join('')}${cm}${pills.join('')}</svg>`;
 }
+// (1.205.0) the station box's banner (user, 2 Jan 2027): one at a time, first that applies: 1 a Bureau warning in force where the
+// station is (its zone, or within 5 km of it: stations sit on the shore, the zones on the water), 2 a wind change that passed the
+// checks, 3 no reading for over 30 min, 4 gusts of gale force (34 kn, Beaufort 8), 5 pressure falling fast (3.6 hPa or more in
+// 3 h, the 'falling rapidly' used in shipping forecasts). Nothing when none applies.
+function stnBanner(hit, cur, T, ch, dP, past) {
+  const b = (cls, html) => `<div class="stBan ${cls}">${html}</div>`;
+  try { const z = Object.values(wZones(T, true)).filter(z => z.now && wKm(z.f, wFr(z.f, hit.lon), hit.lat) <= 5).sort((p, q) => q.w.rank - p.w.rank)[0];
+    if (z) { const nm = { strong: 'Strong wind', gale: 'Gale', storm: 'Storm force', hurricane: 'Hurricane force' }[z.w.level] || 'Marine';
+      return b('w', `<b style="color:${WRNLV[z.w.level][1]}">⚠ ${nm} warning</b>${z.w.t1 < Infinity ? ' until ' + wWhen(z.w.t1) : ''}`); } } catch (e) {}
+  if (ch) return b('c', `<b>Wind change ${fmtH(ch.t)}</b> ${pt(ch.from)} → ${pt(ch.to)}${ch.dT != null ? ` · ${ch.dT > 0 ? '+' : '−'}${Math.abs(ch.dT).toFixed(1)} °C` : ''}`);
+  const last = hit.obs[hit.obs.length - 1];
+  if (!past && (!last || Date.now() - last[0] > 30 * 60e3)) return b('s', last ? `<b>No reading since ${fmtH(last[0])}</b>` : '<b>No readings</b>');
+  if (cur && cur[3] != null && cur[3] >= 34) return b('g', `<b>Gusting ${Math.round(cur[3])} kn</b> · gale force`);
+  if (dP != null && dP <= -3.6) return b('p', `<b>Pressure falling fast</b> · ${dP.toFixed(1).replace('-', '−')} hPa in 3 h`);
+  return '';
+}
 function stnTap(e) {
   if (!stnOn() || !STN.data.length) return false;
   let hit = null, bd = 22; for (const s of STN.data) { const p = map.project([s.lon, s.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; hit = s; } }
   if (!hit) return false;
-  const T = stnT(), cur = stnAt(hit, T), ch = [...hit.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6), past = stnPast();
+  // (1.205.0) only changes that passed the checks are shown; swings that didn't stay in the background maths (user, 2 Jan 2027)
+  const T = stnT(), cur = stnAt(hit, T), ch = [...hit.ch].reverse().find(c => c.conf !== false && c.t <= T && T - c.t <= 12 * 3.6e6), past = stnPast();
   const back = (k, h) => { if (!cur || cur[k] == null) return null; const o = hit.obs.filter(x => x[0] <= cur[0] - h * 3.6e6 + 10 * 60e3 && x[k] != null).pop(); return o && cur[0] - o[0] <= (h + .5) * 3.6e6 ? cur[k] - o[k] : null; };
   const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1);
   const cl = (v, lab) => `<div><b>${v}</b><em>${lab}</em></div>`;
@@ -8745,7 +8762,7 @@ function stnTap(e) {
   const exposed = STN_EXP.test(hit.name), dropped = STN.fit?.dropped?.find(d => d.wmo === hit.wmo);
   const when = cur ? `Weather station · ${past ? 'replay ' : 'reading '}${fmtH(cur[0])}` : 'Weather station · no reading near this time';
   const info = [
-    ch ? `<div><b>Wind change ${fmtH(ch.t)}</b> ${pt(ch.from)} → ${pt(ch.to)}${ch.dT != null ? `, ${sgn(ch.dT)} °C` : ''}.${ch.conf === false ? ' Not counted: no jump in temperature or pressure.' : ''}</div>` : '',
+    ch ? `<div><b>Wind change ${fmtH(ch.t)}</b> ${pt(ch.from)} → ${pt(ch.to)}${ch.dT != null ? `, ${sgn(ch.dT)} °C` : ''}.</div>` : '',
     `<div>${gf != null ? `<b>Gust</b> ${gf.toFixed(1)} × the wind` : ''}${cur && cur[4] != null ? `${gf != null ? ' · ' : ''}<b>Temp</b> ${cur[4].toFixed(1)} °C${dT != null ? `, ${sgn(dT)} in 1 h` : ''}` : ''}${cur && cur[5] != null ? ` · <b>Pressure</b> ${Math.round(cur[5])} hPa${dP != null ? `, ${dP > .5 ? '▲' : dP < -.5 ? '▼' : '▶'} ${sgn(dP)} in 3 h` : ''}` : ''}</div>`,
     `<div>${exposed ? 'Exposed station: used to track wind changes.' : 'Sheltered or inland station: not used to track wind changes.'}</div>`,
     dropped ? `<div>Left out of the change line: ${dropped.miss == null ? 'usually out of step with the other stations' : Math.abs(dropped.miss) + ' min out of step'}.</div>` : '',
@@ -8753,7 +8770,7 @@ function stnTap(e) {
   const tp = stnMiniTP(hit, cur ? cur[0] : T, ch), btn = '<button type="button" class="byI" aria-label="Details and credits">i</button>';
   const html = `<div class="byBox${STN.info ? ' open' : ''}"><div class="byHd"><b>${esc(hit.name)}</b></div><div class="byT">${when}</div>`
     + `<div class="byCols stCols">${cols}</div>`
-    + (ch ? `<div class="stBan"><b>Change ${fmtH(ch.t)}</b> ${pt(ch.from)} → ${pt(ch.to)}${ch.conf === false ? ' · not counted' : ''}</div>` : '')
+    + stnBanner(hit, cur, T, ch, dP, past)
     + stnMiniW(hit, cur ? cur[0] : T, ch)
     + `<div class="byK">${tp ? '' : btn}<span><i></i>wind</span><span><i class="g"></i>gust</span>${ch ? '<span><i class="c"></i>change</span>' : ''}<span class="r">6 h</span></div>`
     + (tp ? tp + `<div class="byK">${btn}${cur && cur[4] != null ? `<span><i class="t"></i>temp${dT6 != null ? ' ' + sgn(dT6) + '°' : ''}</span>` : ''}${cur && cur[5] != null ? `<span><i class="p"></i>pressure${dP6 != null ? ' ' + sgn(dP6) : ''}</span>` : ''}<span class="r">6 h</span></div>` : '')
