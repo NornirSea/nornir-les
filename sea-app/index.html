@@ -1783,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.196.2', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.196.3', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8064,13 +8064,16 @@ async function stnLoad(force) {
     // (1.184.4) and only readings that have a wind speed count: Spring Bay and PWS E send temperature and pressure but no wind,
     // and showed as 'calm'
     const day = Date.now() - 24 * 3.6e6, often = s => s.obs.filter(o => o[0] >= day && o[2] != null).length >= 12;
-    STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length && !STN_HIDE.has(String(s.wmo)) && often(s)).map(s => ({ ...s, ch: stnChanges(s.obs) }));
+    // (1.196.3) the swing maths is only run for Tasmania (the only stations the change tracking uses); it froze the page with every state in
+    STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length && !STN_HIDE.has(String(s.wmo)) && often(s)).map(s => {
+      const obs = s.obs.every((o, i) => !i || s.obs[i - 1][0] <= o[0]) ? s.obs : [...s.obs].sort((a, b) => a[0] - b[0]);
+      return { ...s, obs, ch: s.st === 'tas' ? stnChanges(obs) : [] }; });
     // (1.196.1) when tags would overlap, the first drawn wins: exposed front stations first, then other exposed ones (capes, islands...)
     const rank = s => STN_FRONT.has(String(s.wmo)) ? 0 : STN_EXP.test(s.name || '') ? 1 : /airport/i.test(s.name || '') ? 2 : 3;
     STN.data.sort((a, b) => rank(a) - rank(b) || String(a.wmo).localeCompare(String(b.wmo)));   // (1.196.2) steady order, so the same stations win each time
     STN.tas = STN.data.filter(s => s.st === 'tas');
-    stnConfirm(STN.data); stnLearn(); setTimeout(mdlCheck, 0);
-    frontLoad().then(() => { STN.ev = null; STN.surf = null; stnConfirm(STN.data); draw(); }).catch(() => {});   // (1.180.0) the forecast front, then the event again
+    stnConfirm(STN.tas); stnLearn(); setTimeout(mdlCheck, 0);
+    frontLoad().then(() => { STN.ev = null; STN.surf = null; stnConfirm(STN.tas); draw(); }).catch(() => {});   // (1.180.0) the forecast front, then the event again
     STN.at = Date.now(); if (!STN.data.length) STN.err = 'No readings came back from the Bureau.';
   } catch (e) { STN.err = e.message; }
   STN.busy = false; stnUI(); draw();
@@ -8089,7 +8092,7 @@ function ojump(obs, k, t) {
   // (1.177.3) the jump can come up to an hour before or after the wind swings (at Maatsuyker on 30 Dec the pressure jumped 40 min
   // before it): the trend is taken from 3 h to 1 h before the swing, then each break point within an hour of it is tried (10 min
   // apart): the 45 min after it against the 45 min before it, less what the trend alone would give; the biggest jump is kept
-  const pre = obs.filter(o => o[0] >= t - 180 * 60e3 && o[0] < t - 60 * 60e3 && o[k] != null);
+  const pre = obs.slice(olb(obs, t - 180 * 60e3), olb(obs, t - 60 * 60e3)).filter(o => o[k] != null);
   let slope = 0; if (pre.length >= 3) { const n = pre.length, mx = pre.reduce((q, o) => q + o[0], 0) / n, my = pre.reduce((q, o) => q + o[k], 0) / n;
     const sxx = pre.reduce((q, o) => q + (o[0] - mx) ** 2, 0); if (sxx > 0) slope = pre.reduce((q, o) => q + (o[0] - mx) * (o[k] - my), 0) / sxx; }
   let best = null;
@@ -8106,11 +8109,12 @@ function ojump(obs, k, t) {
 // Strahan, Cape Sorell, Low Rocky Point) and left out Fingal and Campania (sunrise warming, about 1.5°C more than the rest).
 function stnConfirm(all) {
   const tj = (obs, b) => { const bef = omean(obs, 4, b - 45 * 60e3, b - 1), aft = omean(obs, 4, b + 15 * 60e3, b + 60 * 60e3); return bef == null || aft == null ? null : aft - bef; };
+  const memo = new Map(), tjAll = b => { let m = memo.get(b); if (!m) { m = all.map(x => tj(x.obs, b)); memo.set(b, m); } return m; };   // (1.196.3)
   for (const s of all) for (const c of s.ch) {
     let best = null;
     for (let b = c.t - 60 * 60e3; b <= c.t + 60 * 60e3; b += 10 * 60e3) {
       const mine = tj(s.obs, b); if (mine == null) continue;
-      const others = all.filter(x => x !== s).map(x => tj(x.obs, b)).filter(v => v != null).sort((p, q) => p - q);
+      const si = all.indexOf(s), others = tjAll(b).filter((v, i) => i !== si && v != null).sort((p, q) => p - q);
       if (others.length < 5) continue;
       const jmp = mine - others[others.length >> 1]; if (best == null || Math.abs(jmp) > Math.abs(best)) best = jmp;
     }
@@ -8121,11 +8125,12 @@ function stnConfirm(all) {
     c.conf = best == null && c.dP == null ? null : !!c.kind;
   }
 }
-const omean = (obs, k, t0, t1) => { const v = obs.filter(o => o[0] >= t0 && o[0] <= t1 && o[k] != null).map(o => o[k]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const olb = (a, t) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m][0] < t) lo = m + 1; else hi = m; } return lo; };   // (1.196.3) first reading at or after t
+const omean = (obs, k, t0, t1) => { let n = 0, q = 0; for (let i = olb(obs, t0); i < obs.length && obs[i][0] <= t1; i++) if (obs[i][k] != null) { q += obs[i][k]; n++; } return n ? q / n : null; };
 function stnChanges(obs) {
   const ok = obs.filter(o => o[1] != null && o[2] >= 4), out = [];
   for (let i = 0; i < ok.length; i++) {
-    const t = ok[i][0], before = ok.filter(o => o[0] >= t - 60 * 60e3 && o[0] < t).map(o => o[1]), after = ok.filter(o => o[0] >= t && o[0] <= t + 40 * 60e3).map(o => o[1]);
+    const t = ok[i][0], before = ok.slice(olb(ok, t - 60 * 60e3), i).map(o => o[1]), after = ok.slice(i, olb(ok, t + 40 * 60e3 + 1)).map(o => o[1]);
     if (before.length < 2 || after.length < 2) continue;
     const b = cmean(before), a = cmean(after);
     if (cdiff(a, b) < 60) continue;
