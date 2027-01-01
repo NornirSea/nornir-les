@@ -1006,7 +1006,12 @@ body:not(.labs) .byL{display:none!important}   /* (1.197.0) wave buoys, in Labs 
 .byG{display:block;width:100%;height:auto;aspect-ratio:192/50;margin-top:3px}
 .byK{display:flex;align-items:center;gap:8px;font:600 10.5px "Barlow Condensed";color:var(--mute);margin-top:2px}.byK i{display:inline-block;width:11px;border-top:2px solid var(--ink);vertical-align:middle;margin-right:3px}.byK i.f{border-top:2px dashed #8fd3ff}.byK .r{margin-left:auto}
 .byInfo{display:none;border-top:1px solid rgba(128,128,128,.3);margin-top:5px;padding-top:5px;font:500 11.5px/1.35 var(--num,"Barlow Condensed");color:var(--mute)}.byBox.open .byInfo{display:block}
-.byInfo div{margin-bottom:4px}.byInfo b{color:var(--ink);font-weight:700}.byCr{font-size:11px}.stnK i.sc{border-top-color:#ff6a1a;width:2px;height:10px;border-top:0;background:#ff6a1a}.stnK .sr{margin-left:auto}
+.byInfo div{margin-bottom:4px}.byInfo b{color:var(--ink);font-weight:700}.byCr{font-size:11px}
+/* (1.204.0) the small station box: three numbers, a one-line change banner, the temp / pressure graph and its key */
+.byCols.stCols{grid-template-columns:1.3fr 1fr 1fr}
+.stBan{margin:5px 0 2px;border:1px solid #c8652a;background:#2a1a10;border-radius:7px;padding:2px 6px;font:600 12px/1.3 "Barlow Condensed";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stBan b{color:#ff8a3d}
+.byK i.g{border-top:2px dashed var(--ink);opacity:.8}.byK i.c{width:0;height:9px;border:0;border-left:2px solid #ff8a3d}.byK i.t{border-top-color:#ffb26b}.byK i.p{border-top:2px dashed #b9a7ff}
+.stTP{aspect-ratio:192/38;margin-top:5px}.stnK i.sc{border-top-color:#ff6a1a;width:2px;height:10px;border-top:0;background:#ff6a1a}.stnK .sr{margin-left:auto}
 .stnF{font-size:11px;margin:0}
 /* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
 body.anchoring #colM .card.fc > :not(#anc){display:none}
@@ -1807,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.203.2', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.204.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8683,6 +8688,40 @@ function stnSpark(hit, T) {
     + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${bot}L${f(X(ob[0][0]))} ${bot}Z" fill="url(#${id})" fill-opacity=".55"/>${gust ? `<path d="${gust}" fill="none" style="stroke:var(--ink)" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="3 2"/>` : ''}`
     + `<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${cm}${arr.join('')}${ticks}</svg>`;
 }
+// (1.204.0) the small station box (user, 2 Jan 2027: option A of the mockups): same width and layout as the buoy box; wind, gust and
+// gust factor on top; a wind graph and a second graph with temperature and pressure; the rest under the i button
+function stnMiniW(hit, T, ch) {
+  const t0 = T - 6 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T && o[2] != null); if (ob.length < 2) return '';
+  const VW = 192, VH = 46, mx = Math.max(15, ...ob.map(o => Math.max(o[2], o[3] ?? 0))) * 1.12;
+  const X = t => (t - t0) / (T - t0) * VW, Y = k => VH - 1 - k / mx * (VH - 5), f = v => v.toFixed(1);
+  const line = ob.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[2]))}`).join('');
+  const gust = ob.filter(o => o[3] != null).map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[3]))}`).join('');
+  const stops = ob.map(o => `<stop offset="${f(X(o[0]) / VW * 100)}%" stop-color="rgb(${col(o[2]).join(',')})"/>`).join('');
+  const step = mx > 45 ? 20 : 10, lines = [], pills = [];
+  for (let k = step; k < mx - step * .15; k += step) { const y = f(Y(k)); lines.push(`<path d="M20 ${y}H${VW}" style="stroke:var(--mute)" stroke-opacity=".4" stroke-dasharray="2 3"/>`);
+    pills.push(`<rect x="1" y="${(+y - 5.5).toFixed(1)}" width="17" height="11" rx="5.5" fill="#0b0f13" opacity=".72"/><text x="9.5" y="${(+y + 3).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="9" fill="#dfe7ec">${k}</text>`); }
+  const cm = ch && ch.t >= t0 && ch.t <= T ? `<path d="M${f(X(ch.t))} 2V${VH}" stroke="#ff8a3d" stroke-width="1.5"/>` : '';
+  return `<svg class="byG" viewBox="0 0 ${VW} ${VH}"><defs><linearGradient id="sw${hit.wmo}" x1="0" x2="1">${stops}</linearGradient></defs>`
+    + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${VH}L${f(X(ob[0][0]))} ${VH}Z" fill="url(#sw${hit.wmo})" fill-opacity=".55"/>${lines.join('')}`
+    + `${gust ? `<path d="${gust}" fill="none" style="stroke:var(--ink)" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 2.5"/>` : ''}<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${cm}${pills.join('')}</svg>`;
+}
+function stnMiniTP(hit, T, ch) {   // temperature (orange, marks on the left) and pressure (purple dashed, marks on the right), each on its own scale
+  const t0 = T - 6 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T), tt = ob.filter(o => o[4] != null), pp = ob.filter(o => o[5] != null);
+  if (tt.length < 2 && pp.length < 2) return '';
+  const VW = 192, VH = 38, X = t => (t - t0) / (T - t0) * VW, f = v => v.toFixed(1);
+  const scale = (a, k, span) => { const v = a.map(o => o[k]); let lo = Math.min(...v), hi = Math.max(...v); const m = (lo + hi) / 2; if (hi - lo < span) { lo = m - span / 2; hi = m + span / 2; } const pad = (hi - lo) * .12; return [lo - pad, hi + pad]; };
+  const out = [], pills = [];
+  const marks = (lo, hi) => { const st = hi - lo > 8 ? 5 : hi - lo > 4 ? 2 : 1, r = []; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) r.push(v); return r.length > 3 ? r.filter((x, i) => i % 2 === 0) : r; };
+  const pill = (y, txt, c, right) => `<rect x="${right ? VW - 26 : 1}" y="${(y - 5.5).toFixed(1)}" width="25" height="11" rx="5.5" fill="#0b0f13" opacity=".72"/><text x="${right ? VW - 13.5 : 13.5}" y="${(y + 3).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="9" fill="${c}">${txt}</text>`;
+  if (tt.length > 1) { const [lo, hi] = scale(tt, 4, 2), Y = v => VH - 2 - (v - lo) / (hi - lo) * (VH - 4);
+    for (const v of marks(lo, hi)) { out.push(`<path d="M0 ${f(Y(v))}H${VW}" style="stroke:var(--mute)" stroke-opacity=".3" stroke-dasharray="2 3"/>`); pills.push(pill(Y(v), v + '°', '#ffb26b', false)); }
+    out.push(`<path d="${tt.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[4]))}`).join('')}" fill="none" stroke="#ffb26b" stroke-width="1.7"/>`); }
+  if (pp.length > 1) { const [lo, hi] = scale(pp, 5, 2), Y = v => VH - 2 - (v - lo) / (hi - lo) * (VH - 4);
+    for (const v of marks(lo, hi)) pills.push(pill(Y(v), String(v), '#b9a7ff', true));
+    out.push(`<path d="${pp.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[5]))}`).join('')}" fill="none" stroke="#b9a7ff" stroke-width="1.6" stroke-dasharray="4 2.5"/>`); }
+  const cm = ch && ch.t >= t0 && ch.t <= T ? `<path d="M${f(X(ch.t))} 1V${VH}" stroke="#ff8a3d" stroke-width="1.5"/>` : '';
+  return `<svg class="byG stTP" viewBox="0 0 ${VW} ${VH}">${out.join('')}${cm}${pills.join('')}</svg>`;
+}
 function stnTap(e) {
   if (!stnOn() || !STN.data.length) return false;
   let hit = null, bd = 22; for (const s of STN.data) { const p = map.project([s.lon, s.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; hit = s; } }
@@ -8690,26 +8729,34 @@ function stnTap(e) {
   const T = stnT(), cur = stnAt(hit, T), ch = [...hit.ch].reverse().find(c => c.t <= T && T - c.t <= 12 * 3.6e6), past = stnPast();
   const back = (k, h) => { if (!cur || cur[k] == null) return null; const o = hit.obs.filter(x => x[0] <= cur[0] - h * 3.6e6 + 10 * 60e3 && x[k] != null).pop(); return o && cur[0] - o[0] <= (h + .5) * 3.6e6 ? cur[k] - o[k] : null; };
   const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1);
-  let tiles = '';
-  if (cur && cur[2] != null) {
-    const calm = cur[2] < 1, c = col(cur[2]).join(','), ar = calm || cur[1] == null ? '' : `<svg viewBox="-8 -8 16 16" style="transform:rotate(${Math.round(cur[1] + 180)}deg)"><path d="M0 -7L5 5L0 2L-5 5Z" fill="rgb(${c})" stroke="rgba(0,0,0,.35)" stroke-width=".7"/></svg>`;
-    tiles = plTile('Wind', calm ? 'Calm' : `${ar}${Math.round(cur[2])}<small>kn</small>`, calm || cur[1] == null ? '' : `from ${pt(cur[1])}`)
-      + plTile('Gust', cur[3] != null ? `${Math.round(cur[3])}<small>kn</small>` : '–', cur[3] != null && cur[2] >= 1 ? `${(cur[3] / Math.max(1, cur[2])).toFixed(1)}× the wind` : '');
-  } else tiles = plTile('Wind', '–', 'no wind sensor');
-  if (cur && cur[4] != null) { const d = back(4, 1); tiles += plTile('Temp', `${cur[4].toFixed(1)}<small>°C</small>`, d != null ? `${sgn(d)} in 1 h` : '', d != null && d <= -2 ? 'warn' : ''); }
-  if (cur && cur[5] != null) { const d = back(5, 3); tiles += plTile('Pressure', `${Math.round(cur[5])}<small>hPa</small>`, d != null ? `${d > .5 ? '▲' : d < -.5 ? '▼' : '▶'} ${sgn(d)} in 3 h` : ''); }
-  const kind = STN_EXP.test(hit.name) ? 'Exposed station' : 'Sheltered or inland station';
-  const when = cur ? (past ? `Replay · ${fmtH(cur[0])}` : `Latest reading ${fmtH(cur[0])}`) : 'No reading near this time';
-  const dropped = STN.fit?.dropped?.find(d => d.wmo === hit.wmo);
-  const html = `<div class="pt">${esc(hit.name)}</div><div class="ps">${kind} · ${when}</div>`
-    + `<div class="plTiles">${tiles}</div>`
-    + (ch ? `<div class="stnCh"><b>Wind change ${fmtH(ch.t)}</b> ${pt(ch.from)} → ${pt(ch.to)}${ch.dT != null ? ` · ${sgn(ch.dT)} °C` : ''}${ch.conf === false ? ' · not counted (no jump in temperature or pressure)' : ''}</div>` : '')
-    + stnSpark(hit, cur ? cur[0] : T)
-    + `<div class="stnK"><span><i class="sw"></i>wind</span><span><i class="sg"></i>gust</span>${ch ? '<span><i class="sc"></i>change</span>' : ''}<span class="sr">last 6 h</span></div>`
-    + (dropped ? `<div class="ps">Left out of the change line: ${dropped.miss == null ? 'usually out of step with the other stations' : Math.abs(dropped.miss) + ' min out of step'}.</div>` : '')
-    + `<div class="ps stnF">Bureau of Meteorology · trusted ${Math.round(stnW(hit) * 100)}% · staff test</div>`;
+  const cl = (v, lab) => `<div><b>${v}</b><em>${lab}</em></div>`;
+  const hasW = cur && cur[2] != null, calm = hasW && cur[2] < 1;
+  const ar = hasW && !calm && cur[1] != null ? `<svg viewBox="-8 -8 16 16" style="transform:rotate(${Math.round(cur[1] + 180)}deg)"><path d="M0 -7.5L5.5 5.5L0 2.2L-5.5 5.5Z" fill="rgb(${col(cur[2]).join(',')})" stroke="rgba(0,0,0,.4)" stroke-width=".7"/></svg>` : '';
+  const gf = hasW && cur[3] != null && cur[2] >= 1 ? cur[3] / Math.max(1, cur[2]) : null;
+  const cols = cl(!hasW ? '–' : calm ? 'Calm' : `${ar}${Math.round(cur[2])}`, !hasW ? 'no wind sensor' : calm ? 'kn' : `kn${cur[1] != null ? ' · ' + pt(cur[1]) : ''}`)
+    + cl(hasW && cur[3] != null ? Math.round(cur[3]) : '–', 'kn gust') + cl(gf != null ? gf.toFixed(1) + '×' : '–', 'gust / wind');
+  const dT = back(4, 1), dP = back(5, 3), dT6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 6 * 3.6e6 && x[4] != null)[0]; return cur && cur[4] != null && o ? cur[4] - o[4] : null; })();
+  const dP6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 6 * 3.6e6 && x[5] != null)[0]; return cur && cur[5] != null && o ? cur[5] - o[5] : null; })();
+  const exposed = STN_EXP.test(hit.name), dropped = STN.fit?.dropped?.find(d => d.wmo === hit.wmo);
+  const when = cur ? `Weather station · ${past ? 'replay ' : 'reading '}${fmtH(cur[0])}` : 'Weather station · no reading near this time';
+  const info = [
+    ch ? `<div><b>Wind change ${fmtH(ch.t)}</b> ${pt(ch.from)} → ${pt(ch.to)}${ch.dT != null ? `, ${sgn(ch.dT)} °C` : ''}.${ch.conf === false ? ' Not counted: no jump in temperature or pressure.' : ''}</div>` : '',
+    `<div>${gf != null ? `<b>Gust</b> ${gf.toFixed(1)} × the wind` : ''}${cur && cur[4] != null ? `${gf != null ? ' · ' : ''}<b>Temp</b> ${cur[4].toFixed(1)} °C${dT != null ? `, ${sgn(dT)} in 1 h` : ''}` : ''}${cur && cur[5] != null ? ` · <b>Pressure</b> ${Math.round(cur[5])} hPa${dP != null ? `, ${dP > .5 ? '▲' : dP < -.5 ? '▼' : '▶'} ${sgn(dP)} in 3 h` : ''}` : ''}</div>`,
+    `<div>${exposed ? 'Exposed station: used to track wind changes.' : 'Sheltered or inland station: not used to track wind changes.'}</div>`,
+    dropped ? `<div>Left out of the change line: ${dropped.miss == null ? 'usually out of step with the other stations' : Math.abs(dropped.miss) + ' min out of step'}.</div>` : '',
+    `<div class="byCr">Bureau of Meteorology · trusted ${Math.round(stnW(hit) * 100)}% · staff test</div>`].join('');
+  const tp = stnMiniTP(hit, cur ? cur[0] : T, ch), btn = '<button type="button" class="byI" aria-label="Details and credits">i</button>';
+  const html = `<div class="byBox${STN.info ? ' open' : ''}"><div class="byHd"><b>${esc(hit.name)}</b></div><div class="byT">${when}</div>`
+    + `<div class="byCols stCols">${cols}</div>`
+    + (ch ? `<div class="stBan"><b>Change ${fmtH(ch.t)}</b> ${pt(ch.from)} → ${pt(ch.to)}${ch.conf === false ? ' · not counted' : ''}</div>` : '')
+    + stnMiniW(hit, cur ? cur[0] : T, ch)
+    + `<div class="byK">${tp ? '' : btn}<span><i></i>wind</span><span><i class="g"></i>gust</span>${ch ? '<span><i class="c"></i>change</span>' : ''}<span class="r">6 h</span></div>`
+    + (tp ? tp + `<div class="byK">${btn}${cur && cur[4] != null ? `<span><i class="t"></i>temp${dT6 != null ? ' ' + sgn(dT6) + '°' : ''}</span>` : ''}${cur && cur[5] != null ? `<span><i class="p"></i>pressure${dP6 != null ? ' ' + sgn(dP6) : ''}</span>` : ''}<span class="r">6 h</span></div>` : '')
+    + `<div class="byInfo">${info}</div></div>`;
   if (STN.pop) STN.pop.remove();
-  STN.pop = new maplibregl.Popup({ className: 'wpop plPop stnPop', maxWidth: '320px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);
+  const pop = STN.pop = new maplibregl.Popup({ className: 'wpop plPop stnPop byPop', maxWidth: '210px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);
+  pop.getElement().addEventListener('click', ev => { if (!ev.target.closest('.byI')) return; ev.stopPropagation(); STN.info = !STN.info;
+    pop.getElement().querySelector('.byBox')?.classList.toggle('open', STN.info); });
   return true;
 }
 $('lStn').onchange = () => { store('stnOn', $('lStn').checked); if ($('lStn').checked) stnLoad(true); stnUI(); draw(); };
