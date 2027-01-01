@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.206.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.206.1', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8697,15 +8697,15 @@ function stnSpark(hit, T) {
 // gust factor on top; a wind graph and a second graph with temperature and pressure; the rest under the i button
 // (1.206.0) a row of direction arrows straight under a box's graph, one every 3 hours at its time (user, 2 Jan 2027); each points the
 // way the wind blows or the waves travel, in the graph's colours. o = readings, k = [time, direction (from), colour] for a reading
-function byArrows(ob, t0, T, get) {
+function byArrows(ob, t0, T, get, hrs = 24) {   // eight arrows across the graph's span (1.206.1: stations 12 h, buoys 24 h)
   const VW = 214, out = [];
-  for (let h = 1.5; h < 24; h += 3) { const th = t0 + h * 3.6e6, o = ob.reduce((a, b) => Math.abs(b[0] - th) < Math.abs(a[0] - th) ? b : a), g = get(o);
-    if (!g || Math.abs(o[0] - th) > 60 * 60e3) continue; const x = ((th - t0) / (T - t0) * VW).toFixed(1);
+  for (let h = hrs / 16; h < hrs; h += hrs / 8) { const th = t0 + h * 3.6e6, o = ob.reduce((a, b) => Math.abs(b[0] - th) < Math.abs(a[0] - th) ? b : a), g = get(o);
+    if (!g || Math.abs(o[0] - th) > hrs / 24 * 60 * 60e3) continue; const x = ((th - t0) / (T - t0) * VW).toFixed(1);
     out.push(`<g transform="translate(${x} 9) rotate(${Math.round(g[0] + 180)})"><path d="M0 -7.5L5.5 5.5L0 2.2L-5.5 5.5Z" fill="${g[1]}" stroke="rgba(0,0,0,.45)" stroke-width=".7"/></g>`); }
   return out.length ? `<svg class="byA" viewBox="0 0 ${VW} 18">${out.join('')}</svg>` : '';
 }
-function stnMiniW(hit, T, ch) {   // (1.205.3) the last 24 hours (user, 2 Jan 2027)
-  const t0 = T - 24 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T && o[2] != null); if (ob.length < 2) return '';
+function stnMiniW(hit, T, ch) {   // (1.206.1) the last 12 hours (user, 2 Jan 2027; was 24 h)
+  const t0 = T - 12 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T && o[2] != null); if (ob.length < 2) return '';
   const VW = 214, VH = 74, mx = Math.max(15, ...ob.map(o => Math.max(o[2], o[3] ?? 0))) * 1.12;
   const X = t => (t - t0) / (T - t0) * VW, Y = k => VH - 1 - k / mx * (VH - 9), f = v => v.toFixed(1);
   const line = ob.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[2]))}`).join('');
@@ -8718,10 +8718,10 @@ function stnMiniW(hit, T, ch) {   // (1.205.3) the last 24 hours (user, 2 Jan 20
   return `<svg class="byG" viewBox="0 0 ${VW} ${VH}"><defs><linearGradient id="sw${hit.wmo}" x1="0" x2="1">${stops}</linearGradient></defs>`
     + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${VH}L${f(X(ob[0][0]))} ${VH}Z" fill="url(#sw${hit.wmo})" fill-opacity=".55"/>${lines.join('')}`
     + `${gust ? `<path d="${gust}" fill="none" style="stroke:var(--ink)" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 2.5"/>` : ''}<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${cm}${pills.join('')}</svg>`
-    + byArrows(ob, t0, T, o => o[1] != null && o[2] >= 1 ? [o[1], `rgb(${col(o[2]).join(',')})`] : null);
+    + byArrows(ob, t0, T, o => o[1] != null && o[2] >= 1 ? [o[1], `rgb(${col(o[2]).join(',')})`] : null, 12);
 }
-function stnMiniTP(hit, T, ch) {   // temperature (orange, marks on the left) and pressure (purple dashed, marks on the right), each on its own scale; last 24 h
-  const t0 = T - 24 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T), tt = ob.filter(o => o[4] != null), pp = ob.filter(o => o[5] != null);
+function stnMiniTP(hit, T, ch) {   // temperature (orange, marks on the left) and pressure (purple dashed, marks on the right), each on its own scale; last 12 h (1.206.1)
+  const t0 = T - 12 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T), tt = ob.filter(o => o[4] != null), pp = ob.filter(o => o[5] != null);
   if (tt.length < 2 && pp.length < 2) return '';
   const VW = 214, VH = 60, X = t => (t - t0) / (T - t0) * VW, f = v => v.toFixed(1);
   const scale = (a, k, span) => { const v = a.map(o => o[k]); let lo = Math.min(...v), hi = Math.max(...v); const m = (lo + hi) / 2; if (hi - lo < span) { lo = m - span / 2; hi = m + span / 2; } const pad = (hi - lo) * .12; return [lo - pad, hi + pad]; };
@@ -8769,8 +8769,8 @@ function stnTap(e) {
   const gf = hasW && cur[3] != null && cur[2] >= 1 ? cur[3] / Math.max(1, cur[2]) : null;
   const cols = cl(!hasW ? '–' : calm ? 'Calm' : `${ar}${Math.round(cur[2])}`, !hasW ? 'no wind sensor' : calm ? 'kn' : `kn${cur[1] != null ? ' · ' + pt(cur[1]) : ''}`)
     + cl(hasW && cur[3] != null ? Math.round(cur[3]) : '–', 'kn gust') + cl(gf != null ? gf.toFixed(1) + '×' : '–', 'gust / wind');
-  const dT = back(4, 1), dP = back(5, 3), dT6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 24 * 3.6e6 && x[4] != null)[0]; return cur && cur[4] != null && o ? cur[4] - o[4] : null; })();
-  const dP6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 24 * 3.6e6 && x[5] != null)[0]; return cur && cur[5] != null && o ? cur[5] - o[5] : null; })();
+  const dT = back(4, 1), dP = back(5, 3), dT6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 12 * 3.6e6 && x[4] != null)[0]; return cur && cur[4] != null && o ? cur[4] - o[4] : null; })();
+  const dP6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 12 * 3.6e6 && x[5] != null)[0]; return cur && cur[5] != null && o ? cur[5] - o[5] : null; })();
   const exposed = STN_EXP.test(hit.name), dropped = STN.fit?.dropped?.find(d => d.wmo === hit.wmo);
   const d0 = new Date(); d0.setHours(0, 0, 0, 0);   // (1.205.4) no 'replay': just the reading's time, with the day when it isn't today
   const when = cur ? `Weather station · reading ${cur[0] < d0.getTime() ? fmtD(cur[0]) + ' ' : ''}${fmtH(cur[0])}` : 'Weather station · no reading near this time';
@@ -8785,7 +8785,7 @@ function stnTap(e) {
     + `<div class="byCols stCols">${cols}</div>`
     + stnBanner(hit, cur, T, ch, dP, past)
     + stnMiniW(hit, cur ? cur[0] : T, ch)
-    + `<div class="byK">${tp ? '' : btn}<span><i></i>wind</span><span><i class="g"></i>gust</span>${ch ? '<span><i class="c"></i>change</span>' : ''}<span class="r">last 24 h</span></div>`
+    + `<div class="byK">${tp ? '' : btn}<span><i></i>wind</span><span><i class="g"></i>gust</span>${ch ? '<span><i class="c"></i>change</span>' : ''}<span class="r">last 12 h</span></div>`
     + (tp ? tp + `<div class="byK">${btn}${cur && cur[4] != null ? `<span><i class="t"></i>temp${dT6 != null ? ' ' + sgn(dT6) + '°' : ''}</span>` : ''}${cur && cur[5] != null ? `<span><i class="p"></i>pressure${dP6 != null ? ' ' + sgn(dP6) : ''}</span>` : ''}</div>` : '')
     + `<div class="byInfo">${info}</div></div>`;
   if (STN.pop) STN.pop.remove();
