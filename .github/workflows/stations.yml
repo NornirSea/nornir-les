@@ -1,5 +1,5 @@
 name: Stations relay (staff test)
-# (30 Dec 2026) Nornir Sea Labs: every 10 minutes, the Bureau's Tasmanian station readings (anonymous FTP: IDT60910, 72 h half-hourly, plus IDT60920, the latest 10-minute reading) go to /api/stations,
+# (30 Dec 2026; every state since 1 Jan 2027) Nornir Sea Labs: every 10 minutes, the Bureau's station readings (anonymous FTP: IDT60910, 72 h half-hourly, plus IDT60920, the latest 10-minute reading) go to /api/stations,
 # which keeps them in a private store for staff accounts only. Nothing is committed or published; the log shows counts only.
 on:
   schedule: [{ cron: "3,13,23,33,43,53 * * * *" }]
@@ -11,13 +11,10 @@ concurrency: { group: stations-relay, cancel-in-progress: true }
 jobs:
   relay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: scripts/stations_relay.py, sparse-checkout-cone-mode: false }
-      - run: python3 scripts/stations_relay.py /tmp/tas.json
-      - name: Send to the site
-        run: |
-          T=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=nornir-stations" | python3 -c 'import json,sys; print(json.load(sys.stdin)["value"])')
-          code=$(curl -s -o /tmp/r.txt -w '%{http_code}' -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/json' --data-binary @/tmp/tas.json https://getnornir.com/api/stations)
-          echo "site replied $code: $(head -c 300 /tmp/r.txt)"; [ "$code" = 200 ]
+      # (1.196.0) every state: the script fetches each state's Bureau files, merges them into what the site holds and sends them
+      # (it gets its own GitHub OIDC token for /api/stations)
+      - run: python3 scripts/stations_relay.py

@@ -8,7 +8,10 @@
 import {json, whoIs} from '../../payments/util.js';
 
 const STAFF = ['81781d5b-2062-4ba2-80b2-8d64a4113cf6', 'effef1ee-293f-43ee-8652-4f8e4da6f98b'];          // same as LABS_IDS in sea-app/index.html (Supabase user ids)
-const BUCKET = 'staff-test', OBJ = 'stations/tas.json';
+const BUCKET = 'staff-test', STATES = ['tas', 'vic', 'nsw', 'qld', 'sa', 'wa', 'nt'];
+// (1.196.0) one file per state: ?st=tas (the default, as before), vic, nsw, qld, sa, wa, nt. The relay merges each state's new
+// readings into that state's file itself (it reads the file with its GitHub token first), so this side only checks and stores.
+const objOf = request => { const st = new URL(request.url).searchParams.get('st') || 'tas'; return STATES.includes(st) ? `stations/${st}.json` : null; };
 const REPO = 'NornirSea/nornir-les', WF = '.github/workflows/stations.yml', AUD = 'nornir-stations', ISS = 'https://token.actions.githubusercontent.com';
 
 function keyHeaders(env, extra = {}) {
@@ -30,7 +33,7 @@ async function githubOk(token) {
     return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(sig), new TextEncoder().encode(`${h}.${p}`));
   } catch (e) { return false; }
 }
-async function upload(env, body) {
+async function upload(env, body, OBJ) {
   const put = () => fetch(`${env.SUPABASE_URL}/storage/v1/object/${BUCKET}/${OBJ}`, {method: 'POST', headers: keyHeaders(env, {'Content-Type': 'application/json', 'x-upsert': 'true'}), body});
   let r = await put();
   if (r.status === 404 || r.status === 400) {           // first time: make the private bucket, then try again
@@ -44,9 +47,16 @@ export async function onRequestPost({request, env}) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return json({error: 'not set up'}, 503);
   const t = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!await githubOk(t)) return json({error: 'Not allowed.'}, 403);
+  const OBJ = objOf(request); if (!OBJ) return json({error: 'unknown state'}, 400);
   const body = await request.text();
-  if (body.length > 3e6) return json({error: 'too big'}, 413);
-  let j; try { j = JSON.parse(body); if (!Array.isArray(j.stations)) throw 0; } catch (e) { return json({error: 'bad data'}, 400); }
+  if (body.length > 8e6) return json({error: 'too big'}, 413);
+  if (!/^\{"at":\d+,"st":"[a-z]+","stations":\[/.test(body)) {     // (1.196.0) the relay's merged file: stored as it comes (no parsing here)
+    let j; try { j = JSON.parse(body); if (!Array.isArray(j.stations)) throw 0; } catch (e) { return json({error: 'bad data'}, 400); }
+    return await legacy(env, j, OBJ); }
+  const r = await upload(env, body, OBJ);
+  return r.ok ? json({ok: true}) : json({error: `storage ${r.status}: ${(await r.text()).slice(0, 200)}`}, 502);
+}
+async function legacy(env, j, OBJ) {    // an older relay (Tasmania only, unmerged): merged here as before
   // (1.179.0) keep the history: the 10-minute readings (IDT60920) only ever hold the latest reading, so each run is merged into
   // what is already stored (same station and time: the new one wins), keeping the last 80 hours
   try { const old = await fetch(`${env.SUPABASE_URL}/storage/v1/object/${BUCKET}/${OBJ}`, {headers: keyHeaders(env)});
@@ -57,12 +67,17 @@ export async function onRequestPost({request, env}) {
         by.set(st.wmo, {...prev, ...st, obs: [...m.values()].sort((a, b) => a[0] - b[0])}); }
       for (const st of by.values()) st.obs = (st.obs || []).filter(x => x[0] >= cut);
       j.stations = [...by.values()]; } } catch (e) {}
-  const r = await upload(env, JSON.stringify(j));
+  const r = await upload(env, JSON.stringify(j), OBJ);
   return r.ok ? json({ok: true}) : json({error: `storage ${r.status}: ${(await r.text()).slice(0, 200)}`}, 502);
 }
 
 export async function onRequestGet({request, env}) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return json({error: 'not set up'}, 503);
+  const OBJ = objOf(request); if (!OBJ) return json({error: 'unknown state'}, 400);
+  const t = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (t.length > 400 && await githubOk(t)) {          // (1.196.0) the relay reading a state's file before merging into it
+    const r = await fetch(`${env.SUPABASE_URL}/storage/v1/object/${BUCKET}/${OBJ}`, {headers: keyHeaders(env)});
+    return new Response(r.ok ? r.body : '{}', {status: r.ok ? 200 : 404, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}}); }
   const me = await whoIs(env, request);
   if (!me || !STAFF.includes(me.id)) return json({error: 'Staff only.'}, 403);
   const r = await fetch(`${env.SUPABASE_URL}/storage/v1/object/${BUCKET}/${OBJ}`, {headers: keyHeaders(env)});
@@ -70,7 +85,7 @@ export async function onRequestGet({request, env}) {
   // (1.177.3) GitHub runs scheduled jobs late (hours late at busy times), so when the file is over 10 minutes old the relay is
   // started now (needs GH_DISPATCH_TOKEN: a GitHub token allowed to run Actions on nornir-les, set in the Pages project's settings)
   const body = await r.text(); let relay = 'fresh';
-  try { const at = JSON.parse(body).at || 0;
+  try { const at = +(body.slice(0, 40).match(/"at":(\d+)/) || [])[1] || 0;   // (1.196.0) read from the start only: the files are big
     if (Date.now() - at > 10 * 60e3) relay = await kick(env); } catch (e) { relay = 'error'; }
   return new Response(body, {headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Relay': relay}});
 }
