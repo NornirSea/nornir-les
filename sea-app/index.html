@@ -1003,7 +1003,7 @@ body:not(.labs) .byL{display:none!important}   /* (1.197.0) wave buoys, in Labs 
 .byCols>div{line-height:1;min-width:0}.byCols b{display:block;position:relative;width:max-content;margin:0 auto;font:700 24px/24px "Barlow Condensed";white-space:nowrap}
 .byCols b svg{position:absolute;right:100%;top:0;width:24px;height:24px;margin-right:1px}   /* (1.205.2) as tall as the number */   /* the arrow sits just left of the number, so the number stays centred */.byCols .f b{color:#8fd3ff}
 .byCols em{display:block;font:600 12.5px/14px "Barlow Condensed";font-style:normal;color:var(--mute);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.byG{display:block;width:100%;height:auto;aspect-ratio:214/74;margin-top:4px}
+.byG{display:block;width:100%;height:auto;aspect-ratio:214/74;margin-top:4px}.byA{display:block;width:100%;height:auto;aspect-ratio:214/18;margin-top:1px}
 .byK{display:flex;align-items:center;gap:8px;font:600 12.5px "Barlow Condensed";color:var(--mute);margin-top:2px}.byK i{display:inline-block;width:11px;border-top:2px solid var(--ink);vertical-align:middle;margin-right:3px}.byK i.f{border-top:2px dashed #8fd3ff}.byK .r{margin-left:auto}
 .byInfo{display:none;border-top:1px solid rgba(128,128,128,.3);margin-top:5px;padding-top:5px;font:500 13.5px/1.35 var(--num,"Barlow Condensed");color:var(--mute)}.byBox.open .byInfo{display:block}
 .byInfo div{margin-bottom:4px}.byInfo b{color:var(--ink);font-weight:700}.byCr{font-size:12.5px}
@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.205.7', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.206.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8610,7 +8610,6 @@ function stnArea(fx, T, dark, noTint) {           // the tint (wind-speed colour
   fx.restore();
 }
 function stnDraw() {
-  if (STN.pop && STN.rebuild) { const k = Math.round((S.t || Date.now()) / 6e5); if (k !== STN.mk) { STN.mk = k; STN.rebuild(); } }   // (1.205.5) the open box follows the slider
   if (!map || !stnOn() || !STN.data.length) { const tl = $('stnTime'); if (tl) tl.hidden = true; return; }
   const fx = WX(), T = stnT(), z = map.getZoom(), dark = darkMap(), b = map.getBounds(), ev = stnEvent(), f = STN.fit = ev.none ? null : ev.fit;   // (1.179.0) the event's, not worked out afresh per moment
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.lineJoin = fx.lineCap = 'round';
@@ -8696,6 +8695,15 @@ function stnSpark(hit, T) {
 }
 // (1.204.0) the small station box (user, 2 Jan 2027: option A of the mockups): same width and layout as the buoy box; wind, gust and
 // gust factor on top; a wind graph and a second graph with temperature and pressure; the rest under the i button
+// (1.206.0) a row of direction arrows straight under a box's graph, one every 3 hours at its time (user, 2 Jan 2027); each points the
+// way the wind blows or the waves travel, in the graph's colours. o = readings, k = [time, direction (from), colour] for a reading
+function byArrows(ob, t0, T, get) {
+  const VW = 214, out = [];
+  for (let h = 1.5; h < 24; h += 3) { const th = t0 + h * 3.6e6, o = ob.reduce((a, b) => Math.abs(b[0] - th) < Math.abs(a[0] - th) ? b : a), g = get(o);
+    if (!g || Math.abs(o[0] - th) > 60 * 60e3) continue; const x = ((th - t0) / (T - t0) * VW).toFixed(1);
+    out.push(`<g transform="translate(${x} 9) rotate(${Math.round(g[0] + 180)})"><path d="M0 -7.5L5.5 5.5L0 2.2L-5.5 5.5Z" fill="${g[1]}" stroke="rgba(0,0,0,.45)" stroke-width=".7"/></g>`); }
+  return out.length ? `<svg class="byA" viewBox="0 0 ${VW} 18">${out.join('')}</svg>` : '';
+}
 function stnMiniW(hit, T, ch) {   // (1.205.3) the last 24 hours (user, 2 Jan 2027)
   const t0 = T - 24 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T && o[2] != null); if (ob.length < 2) return '';
   const VW = 214, VH = 74, mx = Math.max(15, ...ob.map(o => Math.max(o[2], o[3] ?? 0))) * 1.12;
@@ -8709,7 +8717,8 @@ function stnMiniW(hit, T, ch) {   // (1.205.3) the last 24 hours (user, 2 Jan 20
   const cm = ch && ch.t >= t0 && ch.t <= T ? `<path d="M${f(X(ch.t))} 2V${VH}" stroke="#ff8a3d" stroke-width="1.5"/>` : '';
   return `<svg class="byG" viewBox="0 0 ${VW} ${VH}"><defs><linearGradient id="sw${hit.wmo}" x1="0" x2="1">${stops}</linearGradient></defs>`
     + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${VH}L${f(X(ob[0][0]))} ${VH}Z" fill="url(#sw${hit.wmo})" fill-opacity=".55"/>${lines.join('')}`
-    + `${gust ? `<path d="${gust}" fill="none" style="stroke:var(--ink)" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 2.5"/>` : ''}<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${cm}${pills.join('')}</svg>`;
+    + `${gust ? `<path d="${gust}" fill="none" style="stroke:var(--ink)" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 2.5"/>` : ''}<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${cm}${pills.join('')}</svg>`
+    + byArrows(ob, t0, T, o => o[1] != null && o[2] >= 1 ? [o[1], `rgb(${col(o[2]).join(',')})`] : null);
 }
 function stnMiniTP(hit, T, ch) {   // temperature (orange, marks on the left) and pressure (purple dashed, marks on the right), each on its own scale; last 24 h
   const t0 = T - 24 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T), tt = ob.filter(o => o[4] != null), pp = ob.filter(o => o[5] != null);
@@ -8749,9 +8758,9 @@ function stnTap(e) {
   if (!stnOn() || !STN.data.length) return false;
   let hit = null, bd = 22; for (const s of STN.data) { const p = map.project([s.lon, s.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; hit = s; } }
   if (!hit) return false;
-  const build = () => {   // (1.205.5) the box is rebuilt when the slider moves, so it follows it back in time
   // (1.205.0) only changes that passed the checks are shown; swings that didn't stay in the background maths (user, 2 Jan 2027)
-  const T = stnT(), cur = stnAt(hit, T), ch = [...hit.ch].reverse().find(c => c.conf !== false && c.t <= T && T - c.t <= 12 * 3.6e6), past = stnPast();
+  // (1.206.0) always the latest reading, whatever the slider is on (user, 2 Jan 2027: someone could read an old reading as current)
+  const T = Date.now(), cur = stnAt(hit, T), ch = [...hit.ch].reverse().find(c => c.conf !== false && c.t <= T && T - c.t <= 12 * 3.6e6), past = false;
   const back = (k, h) => { if (!cur || cur[k] == null) return null; const o = hit.obs.filter(x => x[0] <= cur[0] - h * 3.6e6 + 10 * 60e3 && x[k] != null).pop(); return o && cur[0] - o[0] <= (h + .5) * 3.6e6 ? cur[k] - o[k] : null; };
   const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1);
   const cl = (v, lab) => `<div><b>${v}</b><em>${lab}</em></div>`;
@@ -8779,13 +8788,10 @@ function stnTap(e) {
     + `<div class="byK">${tp ? '' : btn}<span><i></i>wind</span><span><i class="g"></i>gust</span>${ch ? '<span><i class="c"></i>change</span>' : ''}<span class="r">last 24 h</span></div>`
     + (tp ? tp + `<div class="byK">${btn}${cur && cur[4] != null ? `<span><i class="t"></i>temp${dT6 != null ? ' ' + sgn(dT6) + '°' : ''}</span>` : ''}${cur && cur[5] != null ? `<span><i class="p"></i>pressure${dP6 != null ? ' ' + sgn(dP6) : ''}</span>` : ''}</div>` : '')
     + `<div class="byInfo">${info}</div></div>`;
-  return html; };
-  const html = build();
   if (STN.pop) STN.pop.remove();
   const pop = STN.pop = new maplibregl.Popup({ className: 'wpop plPop stnPop byPop', maxWidth: '232px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);
   pop.getElement().addEventListener('click', ev => { if (!ev.target.closest('.byI')) return; ev.stopPropagation(); STN.info = !STN.info;
     pop.getElement().querySelector('.byBox')?.classList.toggle('open', STN.info); });
-  STN.rebuild = () => { if (STN.pop === pop && pop.isOpen()) pop.setHTML(build()); }; STN.mk = Math.round(S.t / 6e5);
   return true;
 }
 $('lStn').onchange = () => { store('stnOn', $('lStn').checked); if ($('lStn').checked) stnLoad(true); stnUI(); draw(); };
@@ -8840,7 +8846,6 @@ function buoyTag(hs, dir, small) {
 }
 document.fonts?.ready?.then(() => BUOY_TAG.clear());
 function buoyDraw() {
-  if (BUOY.pop && BUOY.rebuild) { const k = stnPast() ? Math.round(S.t / 6e5) : 0; if (k !== BUOY.mk) { BUOY.mk = k; BUOY.rebuild(); } }   // (1.203.0) the graph's slider line
   if (!map || !buoyOn() || !BUOY.data.length) return;
   const fx = WX(), T = stnT(), past = stnPast(), z = map.getZoom(), b = map.getBounds(), small = z < 6;
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.globalAlpha = past ? .75 : 1;
@@ -8903,7 +8908,7 @@ function buoySpark(s, T) {
     + `${fcl ? `<path d="${fcl}" fill="none" stroke="#8fd3ff" stroke-width="1.6" stroke-dasharray="5 3"/>` : ''}<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${arr.join('')}${ticks}</svg>`;
 }
 // (1.199.0) the small box's 24-hour graph: height filled in the wave colours, the forecast dashed, no grid or arrows
-function buoyMini(s, T, btn = '', mark = null) {
+function buoyMini(s, T, btn = '') {
   const t0 = T - 24 * 3.6e6, ob = s.obs.filter(o => o[0] >= t0 && o[0] <= T); if (ob.length < 2) return btn ? `<div class="byK">${btn}</div>` : '';
   const fc = []; for (let t = Math.ceil(t0 / 3.6e6) * 3.6e6; t <= T; t += 3.6e6) { const v = buoyFc(s, t); if (v != null) fc.push([t, v]); }
   // (1.202.0) drawn at the box's real size (192 x 50 px, not stretched) so the height marks on the left stay readable
@@ -8920,7 +8925,8 @@ function buoyMini(s, T, btn = '', mark = null) {
     + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${VH}L${f(X(ob[0][0]))} ${VH}Z" fill="url(#${id})" fill-opacity=".55"/>${grid.filter((g, i) => i % 2 === 0).join('')}`
     + `${fcl ? `<path d="${fcl}" fill="none" stroke="#8fd3ff" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}`
     + `<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`
-    + `${mark != null && mark >= t0 && mark <= T ? `<path d="M${f(X(mark))} 2V${VH}" stroke="#ff8a3d" stroke-opacity=".8" stroke-width="1.4"/>` : ''}${grid.filter((g, i) => i % 2 === 1).join('')}</svg>`
+    + `${grid.filter((g, i) => i % 2 === 1).join('')}</svg>`
+    + byArrows(ob, t0, T, o => { const d = buoyDir(o); return d == null ? null : [d, css(wcol(o[1]))]; })
     + `<div class="byK">${btn}<span><i></i>buoy</span>${fcl ? '<span><i class="f"></i>forecast</span>' : ''}<span class="r">last 24 h</span></div>`;
 }
 function buoyTap(e) {
@@ -8932,7 +8938,7 @@ function buoyTap(e) {
   const build = () => {
   // (1.203.0) the box always shows the latest reading, whatever the slider is on (user, 2 Jan 2027: the 24-hour graph already shows
   // the past); when the slider is on a past hour, a faint line on the graph marks that hour
-  const cur = hit.obs[hit.obs.length - 1], last = cur, d = buoyDir(cur), mark = stnPast() ? S.t : null;
+  const cur = hit.obs[hit.obs.length - 1], last = cur, d = buoyDir(cur);   // (1.206.0) no slider mark (user, 2 Jan 2027)
   const tr = cur ? buoyTrend(hit, cur[0]) : null, fcv = cur ? buoyFc(hit, cur[0]) : null, u = uM();
   const old = cur && Date.now() - cur[0] > 3 * 3.6e6;
   const col = (v, lab, cls) => `<div${cls ? ` class="${cls}"` : ''}><b>${v}</b><em>${lab}</em></div>`;
@@ -8951,7 +8957,7 @@ function buoyTap(e) {
     fcv != null && cur ? `<b>Against forecast</b> ${Math.abs(cur[1] - fcv) < .15 ? 'about as forecast' : `buoy ${cur[1] > fcv ? 'higher' : 'lower'} by ${fM(Math.abs(cur[1] - fcv))} ${u}`}` : '',
   ].filter(Boolean).join(' · ');
   return `<div class="byBox${BUOY.info ? ' open' : ''}"><div class="byHd"><b>${esc(hit.n)}</b></div><div class="byT${old ? ' old' : ''}">${when}${old ? ' · over 3 h old' : ''}</div>`
-    + `<div class="byCols">${cols}</div>` + buoyMini(hit, cur ? cur[0] : Date.now(), '<button type="button" class="byI" aria-label="Details and credits">i</button>', mark)
+    + `<div class="byCols">${cols}</div>` + buoyMini(hit, cur ? cur[0] : Date.now(), '<button type="button" class="byI" aria-label="Details and credits">i</button>')
     + `<div class="byInfo">${info ? `<div>${info}</div>` : ''}<div>Wave height is the significant height: the average of the highest third of the waves. Single waves can be about twice that.</div>`
     + `${fcv != null ? '<div>Forecast: the ECMWF wave model on the wave map, for this spot and time; close to shore it can read higher than a sheltered buoy.</div>' : ''}`
     + `<div class="byCr">${esc(hit.op || 'Operator not given')} · IMOS AODN (CC BY 4.0) · measured, not checked by hand</div></div></div>`;
@@ -8963,7 +8969,6 @@ function buoyTap(e) {
     pop.getElement().querySelector('.byBox')?.classList.toggle('open', BUOY.info); });
   // (1.198.0) the wave forecast tiles for this spot may still be loading: fill the box in again once they're here
   [1200, 3500].forEach(ms => setTimeout(() => { if (BUOY.pop === pop && pop.isOpen()) { const h = build(); if (h !== html) pop.setHTML(h); } }, ms));
-  BUOY.rebuild = () => { if (BUOY.pop === pop && pop.isOpen()) pop.setHTML(build()); };   // (1.203.0) redrawn when the slider's hour moves (the graph's line)
   return true;
 }
 $('lBuoy').onchange = () => { store('buoyOn', $('lBuoy').checked); if ($('lBuoy').checked) buoyLoad(true); buoyUI(); draw(); };
