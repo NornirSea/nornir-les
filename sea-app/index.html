@@ -1783,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.196.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.196.2', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8066,7 +8066,8 @@ async function stnLoad(force) {
     const day = Date.now() - 24 * 3.6e6, often = s => s.obs.filter(o => o[0] >= day && o[2] != null).length >= 12;
     STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length && !STN_HIDE.has(String(s.wmo)) && often(s)).map(s => ({ ...s, ch: stnChanges(s.obs) }));
     // (1.196.1) when tags would overlap, the first drawn wins: exposed front stations first, then other exposed ones (capes, islands...)
-    STN.data.sort((a, b) => (STN_FRONT.has(String(b.wmo)) - STN_FRONT.has(String(a.wmo))) || (STN_EXP.test(b.name || '') - STN_EXP.test(a.name || '')));
+    const rank = s => STN_FRONT.has(String(s.wmo)) ? 0 : STN_EXP.test(s.name || '') ? 1 : /airport/i.test(s.name || '') ? 2 : 3;
+    STN.data.sort((a, b) => rank(a) - rank(b) || String(a.wmo).localeCompare(String(b.wmo)));   // (1.196.2) steady order, so the same stations win each time
     STN.tas = STN.data.filter(s => s.st === 'tas');
     stnConfirm(STN.data); stnLearn(); setTimeout(mdlCheck, 0);
     frontLoad().then(() => { STN.ev = null; STN.surf = null; stnConfirm(STN.data); draw(); }).catch(() => {});   // (1.180.0) the forecast front, then the event again
@@ -8582,7 +8583,8 @@ function stnDraw() {
     const me = S.gps ? [S.gps.lon, S.gps.lat] : S.pll, e = me && !past && stnEta(me);       // (1.178.0) when it reaches the boat, or the spot last tapped
     if (e) tl.textContent += e.passed ? ` · the change has reached ${S.gps ? 'the boat' : 'your spot'}` : ` · change due ${S.gps ? 'at the boat' : 'at your spot'} about ${fmtH(e.t)} (±${e.pm} min)`; }
   fx.globalAlpha = past ? .7 : 1;
-  const used = new Set();   // (1.196.1) screen cells already holding a tag
+  const used = new Set();   // (1.196.1) cells already holding a tag
+  const WPX = 512 * 2 ** z, sp = z < 4.5 ? 80 : z < 5.5 ? 56 : z < 6.5 ? 38 : z < 7.5 ? 28 : 0, cw = Math.max(sp, z < 6 ? 17 : 27), chh = Math.max(sp * .75, z < 6 ? 15 : 19);   // (1.196.2) spacing by zoom
   for (const s of STN.data) {
     if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
     const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ea = !ev.none && ev.arr.get(s.wmo), ch = ea && ea.kind === 'swing' && ea.t <= T && T - ea.t <= 3 * 3.6e6 ? ea.c : null;   // ring: swung in the event, within 3 h
@@ -8590,7 +8592,10 @@ function stnDraw() {
     // (gusts in the box when tapped); grey with a dash when there's no reading, grey 'calm' when calm. (1.196.1) Drawn from stnTag()'s
     // saved pictures; where tags would sit on top of each other (zoomed out over many stations) only the first is drawn, as Windy does
     const kn = o && o[2] != null ? Math.round(o[2]) : null, small = z < 6, tg = stnTag(kn, o && o[1], small, o ? o[2] : 0), w = tg.w, h = tg.h, x0 = p.x - w / 2, y0 = p.y - h / 2;
-    if (!ch) { const gx = Math.floor(p.x / (small ? 17 : 27)), gy = Math.floor(p.y / (small ? 15 : 19)), k = gx + ',' + gy; if (used.has(k)) continue; used.add(k); }
+    if (!ch) {   // (1.196.2) like Windy: a few main stations zoomed out, more as you zoom in. The grid is fixed to the map (not the screen),
+      // so the same stations stay while panning; in each cell the highest-ranked station shows (front stations, then capes and islands, then airports)
+      const mx = (s.lon + 180) / 360 * WPX, my = (.5 - Math.log(Math.tan(Math.PI / 4 + s.lat * deg / 2)) / (2 * Math.PI)) * WPX;
+      const k = Math.floor(mx / cw) + ',' + Math.floor(my / chh); if (used.has(k)) continue; used.add(k); }
     if (ch) { fx.beginPath(); fx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, 7); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.setLineDash(ch.conf ? [] : [4, 4]);   // dashed: no temperature or pressure to confirm it
       fx.globalAlpha = (past ? .7 : 1) * (f?.dropped?.some(d => d.wmo === s.wmo) ? .45 : 1); fx.stroke(); fx.setLineDash([]); fx.globalAlpha = past ? .7 : 1; }
     fx.drawImage(tg.c, x0 - tg.pad, y0 - tg.pad, w + tg.pad * 2, h + tg.pad * 2);
