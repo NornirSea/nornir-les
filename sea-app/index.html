@@ -1783,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.193.2', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.193.3', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4732,7 +4732,8 @@ function tidePanel() {
   $('tideShow').textContent = `Tide at ${ll ? `${Math.abs(ll[1]).toFixed(3)}°${ll[1] < 0 ? 'S' : 'N'} ${Math.abs(ll[0]).toFixed(3)}°${ll[0] < 0 ? 'W' : 'E'}` : 'Hobart'} · ${hit ? hit.src.name : ll || !TD ? 'statewide model, about 2 km' : 'Storm Bay model'}`;
   const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 289, ys = [];   // 12 h either side, every 5 min (1.138.0: as the next high or low is found, so the two times agree)
   for (let i = 0; i < n; i++) ys.push(etaAt(t0 + span * i / (n - 1)));
-  let ext = []; for (let i = 1; i < n - 1; i++) { if (ys[i] > ys[i-1] && ys[i] >= ys[i+1]) ext.push(['High', i]); if (ys[i] < ys[i-1] && ys[i] <= ys[i+1]) ext.push(['Low', i]); }
+  let ext = []; { const st = span / (n - 1), m = 12, yx = []; for (let i = -m; i < n + m; i++) yx.push(i >= 0 && i < n ? ys[i] : etaAt(t0 + st * i));   // (1.193.3) 3 h past each end too, so labels slide right off
+    for (let q = 1; q < yx.length - 1; q++) { const i = q - m; if (yx[q] > yx[q-1] && yx[q] >= yx[q+1]) ext.push(['High', i, yx[q]]); if (yx[q] < yx[q-1] && yx[q] <= yx[q+1]) ext.push(['Low', i, yx[q]]); } }
   // next high or low: looked for up to 26 h ahead (past the graph's right edge), every 5 minutes
   let nxt = null; { let a = etaAt(S.t), bq = etaAt(S.t + 3e5);
     for (let k = 2; k <= 312 && !nxt; k++) { const c = etaAt(S.t + k * 3e5);
@@ -4745,8 +4746,9 @@ function tidePanel() {
   const tl = ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');   // (1.138.0) a soft fill under the curve
   $('tideCurve').innerHTML = `<defs><linearGradient id="tgF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--cur);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--cur);stop-opacity:0"/></linearGradient></defs>`
     + pastMark('td', t0, span, VW, 66) + `<path d="M0 ${Y(0)}H${VW}" style="stroke:var(--line)" stroke-dasharray="2 3"/><path d="${tl}L${VW} 66L0 66Z" fill="url(#tgF)"/><path d="${tl}" fill="none" style="stroke:var(--cur)" stroke-width="2.2"/>`
-    + ext.map(([k, i]) => { const st = span / (n - 1), [te, ve] = tideExact(t0 + st * i, st, k === 'High');   // (1.185.1) exact minute
-      return `<text x="${Math.max(24, Math.min(VW - 24, (te - t0) / span * VW)).toFixed(1)}" y="${k === 'High' ? Y(ys[i]) - 3 : Y(ys[i]) + 11}" style="fill:var(--mute)" font-size="9" text-anchor="middle" font-family="Barlow Condensed">${fmtH(te)} · ${sg(ve)}${mT(Math.abs(ve))}</text>`; }).join('')   // (1.184.6) time and height
+    + ext.map(([k, i, yv]) => { const st = span / (n - 1), [te, ve] = tideExact(t0 + st * i, st, k === 'High');   // (1.185.1) exact minute
+      const x = (te - t0) / span * VW; if (x < -40 || x > VW + 40) return '';   // (1.193.3) slides out with the graph at the ends (was pushed along by the edge)
+      return `<text x="${x.toFixed(1)}" y="${k === 'High' ? Y(yv) - 3 : Y(yv) + 11}" style="fill:var(--mute)" font-size="9" text-anchor="middle" font-family="Barlow Condensed">${fmtH(te)} · ${sg(ve)}${mT(Math.abs(ve))}</text>`; }).join('')   // (1.184.6) time and height
     + `<path d="M${nowX} 2V66" style="stroke:var(--sig)" stroke-width="2"/><circle cx="${nowX}" cy="${Y(h)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>`;
 }
 // wind graph: speed (solid) and gusts (dashed) for the forecast spot and model, 12 h either side of the selected time,
@@ -4896,11 +4898,12 @@ function tideLine(t0, span, n, X, B = 72) {
   const mn = Math.min(...ys), mx = Math.max(...ys), r = Math.max(.2, mx - mn), Y = v => B - 12 - (v - mn) / r * (38 + B - 72), VW = X(n - 1);   // (1.192.1) lows at 60, so their labels (9 below) stay inside the chart, above its base line at 72
   const f = v => `${sg(v)}${mT(Math.abs(v))}`;   // the same minus sign as the Tide panel
   let out = `<path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" style="stroke:var(--cur)" stroke-width="1.8" opacity=".9"/>`;
-  for (let i = 1; i < n - 1; i++) { const hi = ys[i] > ys[i - 1] && ys[i] >= ys[i + 1], lo = ys[i] < ys[i - 1] && ys[i] <= ys[i + 1];
+  const stp = span / (n - 1), M = 12, yx = []; for (let i = -M; i < n + M; i++) yx.push(i >= 0 && i < n ? ys[i] : etaAt(t0 + stp * i));   // (1.193.3) 3 h past each end too, so labels slide right off
+  for (let q = 1; q < yx.length - 1; q++) { const i = q - M, hi = yx[q] > yx[q - 1] && yx[q] >= yx[q + 1], lo = yx[q] < yx[q - 1] && yx[q] <= yx[q + 1];
     // (1.184.6) each high and low carries its time and height, and they move with the line; the height scale on the right is gone
     if (hi || lo) { const st = span / (n - 1), [te, ve] = tideExact(t0 + st * i, st, hi), txt = `${fmtH(te)} · ${f(ve)}`, hw = txt.length * 2.1 + 3,   // (1.192.1) kept wholly inside at the ends
         x = (te - t0) / span * VW; if (x < -hw || x > VW + hw) continue;   // (1.192.5) slides out with the graph at the ends (no fading, no pushing)
-      out += `<text x="${x.toFixed(1)}" y="${(hi ? Y(ys[i]) - 3 : Y(ys[i]) + 9).toFixed(1)}" style="fill:var(--cur)" font-size="8.5" font-weight="600" text-anchor="middle" font-family="Barlow Condensed">${fmtH(te)} · ${f(ve)}</text>`; } }
+      out += `<text x="${x.toFixed(1)}" y="${(hi ? Y(yx[q]) - 3 : Y(yx[q]) + 9).toFixed(1)}" style="fill:var(--cur)" font-size="8.5" font-weight="600" text-anchor="middle" font-family="Barlow Condensed">${fmtH(te)} · ${f(ve)}</text>`; } }
   return out;
 }
 // drag along the tide curve to set the time (to the minute): the curve holds still while you drag, the map, the tide
