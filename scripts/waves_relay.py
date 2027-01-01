@@ -17,7 +17,7 @@ import csv, io, json, os, sys, time, urllib.parse, urllib.request, datetime as d
 WFS = 'https://geoserver-123.aodn.org.au/geoserver/ows'
 SITE = 'https://getnornir.com/api/waves'
 HOURS = 48
-FIELDS = ['site_name', 'institution', 'TIME', 'LATITUDE', 'LONGITUDE', 'WSSH', 'WPPE', 'WPFM', 'SSWMD', 'WPDI', 'WMXH', 'WAVE_quality_control']
+FIELDS = ['site_name', 'institution', 'TIME', 'LATITUDE', 'LONGITUDE', 'WSSH', 'WPPE', 'WPFM', 'SSWMD', 'WPDI', 'WMXH', 'WHTH', 'WPSM', 'WPMH', 'WAVE_quality_control']
 SHORT = {   # operator names as shown in the app's credit line
     'Bureau of Meteorology': 'Bureau of Meteorology', 'The University of Western Australia': 'UWA',
     'Department of Transport - Western Australia': 'WA Department of Transport', 'Deakin University': 'Deakin University',
@@ -66,11 +66,15 @@ def build(text, now_ms=None):
         try: t = int(dt.datetime.fromisoformat(r['TIME'].replace('Z', '')).replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
         except Exception: continue
         if t > now_ms + 30 * 60e3: continue
+        # significant height: the spectral one (WSSH, Hm0: Spotter buoys) or, from the older Waverider networks (Bureau, NSW, Qld,
+        # WA Transport), the zero-crossing one (WHTH, H1/3). Both are measured 'significant wave height'; the buoy gives one or the other
         hs = num(r.get('WSSH'), 0, 25)
+        if hs is None: hs = num(r.get('WHTH'), 0, 25)
         if hs is None: continue                                     # no wave height: nothing to show
         lat, lon = num(r.get('LATITUDE'), -60, 0), num(r.get('LONGITUDE'), 90, 180)
         if lat is None or lon is None: continue
-        tp, tm = num(r.get('WPPE'), 1, 30), num(r.get('WPFM'), 1, 30)
+        tp = num(r.get('WPPE'), 1, 30)
+        tm = next((v for v in (num(r.get(k), 1, 30) for k in ('WPFM', 'WPSM', 'WPMH')) if v is not None), None)   # mean period, whichever the buoy gives
         dm, dp = num(r.get('SSWMD'), 0, 360), num(r.get('WPDI'), 0, 360)
         hx = num(r.get('WMXH'), 0, 40)
         s = sites.setdefault(name, {'n': name, 'op': SHORT.get(r.get('institution') or '', (r.get('institution') or '').strip()), 'b': {}})
