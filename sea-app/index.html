@@ -989,7 +989,22 @@ body:not(.labs) .byL{display:none!important}   /* (1.197.0) wave buoys, in Labs 
 .stnG{display:block;width:100%;height:96px;margin:2px 0 0}
 .stnCh{background:rgba(255,106,26,.12);border:1px solid rgba(255,106,26,.45);border-radius:9px;padding:5px 8px;font:500 12.5px/1.3 var(--num);margin:0 0 6px}.stnCh b{color:var(--sig);font-weight:700;margin-right:4px}
 .stnK{display:flex;gap:10px;align-items:center;font:600 11px var(--num);color:var(--mute);margin:2px 0 6px}.stnK i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:4px}.stnK i.sg{border-top:2px dashed var(--ink);opacity:.6}.stnK i.sh{border-top:2px dotted var(--ink);opacity:.6}.stnK i.sf{border-top:2px dashed #8fd3ff}
-.plTiles.byTiles{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}   /* (1.198.0) buoy box: up to 6 tiles in two rows of 3 */.stnK i.sc{border-top-color:#ff6a1a;width:2px;height:10px;border-top:0;background:#ff6a1a}.stnK .sr{margin-left:auto}
+.plTiles.byTiles{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}   /* (1.198.0) buoy box: up to 6 tiles in two rows of 3 */
+/* (1.199.0) the small buoy box */
+.byPop .maplibregl-popup-content{padding:7px 9px 7px!important}
+.byHd{display:flex;align-items:center;gap:6px;padding-right:16px}.byHd b{font:700 15px var(--num,"Barlow Condensed");flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.byT{font:600 11.5px var(--num,"Barlow Condensed");color:var(--mute);white-space:nowrap}.byT.old{color:#ff8a3d}
+.byI{width:19px;height:19px;border-radius:50%;border:1.5px solid var(--mute);background:none;color:var(--ink);font:700 11.5px "Barlow Condensed";padding:0;line-height:1;cursor:pointer;flex:none}
+.byBox.open .byI{background:var(--ink);color:var(--bg,#161d24);border-color:var(--ink)}
+.byOld{font:600 11.5px var(--num,"Barlow Condensed");color:#ff8a3d;margin-top:1px}
+.byCols{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:2px;margin:4px 0 2px;text-align:center}
+.byCols>div{line-height:1;min-width:0}.byCols b{display:flex;align-items:center;justify-content:center;gap:2px;font:700 18px "Barlow Condensed";white-space:nowrap}
+.byCols .m b{font-size:21px}.byCols b svg{width:17px;height:17px;flex:none}.byCols .f b{color:#8fd3ff}
+.byCols em{display:block;font:600 10.5px "Barlow Condensed";font-style:normal;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.byG{display:block;width:100%;height:40px;margin-top:3px}
+.byK{display:flex;gap:9px;font:600 10.5px "Barlow Condensed";color:var(--mute);margin-top:2px}.byK i{display:inline-block;width:11px;border-top:2px solid var(--ink);vertical-align:middle;margin-right:3px}.byK i.f{border-top:2px dashed #8fd3ff}.byK .r{margin-left:auto}
+.byInfo{display:none;border-top:1px solid rgba(128,128,128,.3);margin-top:5px;padding-top:5px;font:500 11.5px/1.35 var(--num,"Barlow Condensed");color:var(--mute)}.byBox.open .byInfo{display:block}
+.byInfo div{margin-bottom:4px}.byInfo b{color:var(--ink);font-weight:700}.byCr{font-size:11px}.stnK i.sc{border-top-color:#ff6a1a;width:2px;height:10px;border-top:0;background:#ff6a1a}.stnK .sr{margin-left:auto}
 .stnF{font-size:11px;margin:0}
 /* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
 body.anchoring #colM .card.fc > :not(#anc){display:none}
@@ -1790,7 +1805,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.198.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.199.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8703,7 +8718,7 @@ setTimeout(() => stnLoad(true), 3000);
 // CC BY 4.0: BOM, state agencies, universities and ports), relayed every 30 min to /api/waves (scripts/waves_relay.py). Only
 // measured values: readings the operator flagged suspect or bad are dropped by the relay; nothing is filled in. Drawn like the
 // weather stations (a pill in the wave-height colours with the height and an arrow the way the waves travel), thinned out by zoom.
-var BUOY = { data: [], at: 0, t: 0, busy: false, err: '', pop: null };
+var BUOY = { data: [], at: 0, t: 0, busy: false, err: '', pop: null, info: false };
 function buoyOn() { return typeof BUOY === 'object' && document.body.classList.contains('labs') && featOk('buoys') && !!$('lBuoy') && $('lBuoy').checked; }
 async function buoyLoad(force) {
   if (!buoyOn() || BUOY.busy || (!force && Date.now() - BUOY.t < 9.5 * 60e3)) return;
@@ -8794,34 +8809,57 @@ function buoySpark(s, T) {
     + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${bot}L${f(X(ob[0][0]))} ${bot}Z" fill="url(#${id})" fill-opacity=".55"/>${hmax ? `<path d="${hmax}" fill="none" style="stroke:var(--ink)" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="1.5 2.5"/>` : ''}`
     + `${fcl ? `<path d="${fcl}" fill="none" stroke="#8fd3ff" stroke-width="1.6" stroke-dasharray="5 3"/>` : ''}<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${arr.join('')}${ticks}</svg>`;
 }
+// (1.199.0) the small box's 24-hour graph: height filled in the wave colours, the forecast dashed, no grid or arrows
+function buoyMini(s, T) {
+  const t0 = T - 24 * 3.6e6, ob = s.obs.filter(o => o[0] >= t0 && o[0] <= T); if (ob.length < 2) return '';
+  const fc = []; for (let t = Math.ceil(t0 / 3.6e6) * 3.6e6; t <= T; t += 3.6e6) { const v = buoyFc(s, t); if (v != null) fc.push([t, v]); }
+  const VW = 180, VH = 40, mx = Math.max(1, ...ob.map(o => o[1]), ...fc.map(q => q[1])) * 1.15;
+  const X = t => (t - t0) / (T - t0) * VW, Y = v => VH - 1 - v / mx * (VH - 4), f = v => v.toFixed(1);
+  const line = ob.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[1]))}`).join(''), id = 'bm' + s.n.replace(/\W/g, '');
+  const fcl = fc.length > 1 ? fc.map((q, i) => `${i ? 'L' : 'M'}${f(X(q[0]))} ${f(Y(q[1]))}`).join('') : '';
+  const stops = ob.map(o => `<stop offset="${f(X(o[0]) / VW * 100)}%" stop-color="${css(wcol(o[1]))}"/>`).join('');
+  return `<svg class="byG" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" x2="1">${stops}</linearGradient></defs>`
+    + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${VH}L${f(X(ob[0][0]))} ${VH}Z" fill="url(#${id})" fill-opacity=".55"/>`
+    + `${fcl ? `<path d="${fcl}" fill="none" stroke="#8fd3ff" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}`
+    + `<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`
+    + `<div class="byK"><span><i></i>buoy</span>${fcl ? '<span><i class="f"></i>forecast</span>' : ''}<span class="r">last 24 h</span></div>`;
+}
 function buoyTap(e) {
   if (!buoyOn() || !BUOY.data.length) return false;
   let hit = null, bd = 22; for (const s of BUOY.data) { const p = map.project([s.lon, s.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; hit = s; } }
   if (!hit) return false;
+  // (1.199.0) the small buoy box (user, 1 Jan 2027: option P1, narrower, numbers on the top row with the unit under each, bigger
+  // direction arrow, + / - for the 3-hour change; details and credits under the i button)
   const build = () => {
   const T = stnT(), past = stnPast(), cur = buoyAt(hit, T, past ? 90 : 180), last = hit.obs[hit.obs.length - 1], d = buoyDir(cur);
-  const tr = cur ? buoyTrend(hit, cur[0]) : null, fcv = cur ? buoyFc(hit, cur[0]) : null;   // (1.198.0)
-  let tiles = '';
-  if (cur) {
-    const ar = d == null ? '' : `<svg viewBox="-8 -8 16 16" style="transform:rotate(${Math.round(d + 180)}deg)"><path d="M0 -7L5 5L0 2L-5 5Z" fill="${css(wcol(cur[1]))}" stroke="rgba(0,0,0,.35)" stroke-width=".7"/></svg>`;
-    tiles = plTile('Waves', `${ar}${fM(cur[1])}<small>${uM()}</small>`, d != null ? `from ${pt(d)} (${Math.round(d)}°)` : 'height of all the waves')
-      + (tr != null ? plTile('Last 3 h', `${tr >= .1 ? '▲' : tr <= -.1 ? '▼' : '▶'} ${tr >= 0 ? '+' : '−'}${fM(Math.abs(tr))}<small>${uM()}</small>`, Math.abs(tr) < .1 ? 'steady' : tr > 0 ? 'rising' : 'falling') : '')
-      + (fcv != null ? plTile('Forecast', `${fM(fcv)}<small>${uM()}</small>`, Math.abs(cur[1] - fcv) < .15 ? 'about as forecast' : `buoy ${cur[1] > fcv ? 'higher' : 'lower'} by ${fM(Math.abs(cur[1] - fcv))} ${uM()}`) : '')
-      + (cur[6] != null ? plTile('Highest wave', `${fM(cur[6])}<small>${uM()}</small>`, 'in the last half hour') : '')
-      + (cur[2] != null ? plTile('Peak period', `${cur[2].toFixed(1)}<small>s</small>`, cur[5] != null ? `from ${pt(cur[5])}` : '') : '')
-      + (cur[3] != null ? plTile('Mean period', `${cur[3].toFixed(1)}<small>s</small>`, '') : '');
-  } else tiles = plTile('Waves', '–', `no reading near this time${last ? ' · last ' + fmtD(last[0]) + ' ' + fmtH(last[0]) : ''}`);
+  const tr = cur ? buoyTrend(hit, cur[0]) : null, fcv = cur ? buoyFc(hit, cur[0]) : null, u = uM();
   const old = !past && last && Date.now() - last[0] > 3 * 3.6e6;
-  const when = cur ? (past ? `Replay · ${fmtH(cur[0])}` : `Latest reading ${fmtH(cur[0])}`) : 'No reading near this time';
-  return `<div class="pt">${esc(hit.n)}</div><div class="ps">Wave buoy · ${when}${old ? ' · <b>reading is over 3 h old</b>' : ''}</div>`
-    + `<div class="plTiles byTiles">${tiles}</div>` + buoySpark(hit, cur ? cur[0] : T)
-    + `<div class="stnK"><span><i class="sw"></i>wave height</span>${hit.obs.some(o => o[6] != null) ? '<span><i class="sh"></i>highest wave</span>' : ''}${fcv != null || buoyFc(hit, T) != null ? '<span><i class="sf"></i>forecast</span>' : ''}<span class="sr">last 24 h</span></div>`
-    + `<div class="ps">Wave height is the significant height: the average of the highest third of the waves. Single waves can be about twice that.${fcv != null ? ' Forecast: the ECMWF wave model on the wave map, for this spot and time; close to shore it can read higher than a sheltered buoy.' : ''}</div>`
-    + `<div class="ps stnF">${esc(hit.op || 'Operator not given')} · IMOS AODN (CC BY 4.0) · measured, not checked by hand</div>`;
+  const col = (v, lab, cls) => `<div${cls ? ` class="${cls}"` : ''}><b>${v}</b><em>${lab}</em></div>`;
+  const ar = cur && d != null ? `<svg viewBox="-8 -8 16 16" style="transform:rotate(${Math.round(d + 180)}deg)"><path d="M0 -7.5L5.5 5.5L0 2.2L-5.5 5.5Z" fill="${css(wcol(cur[1]))}" stroke="rgba(0,0,0,.4)" stroke-width=".7"/></svg>` : '';
+  const trs = tr == null ? '–' : Math.abs(tr) < .05 ? '0.0' : (tr > 0 ? '+' : '−') + fM(Math.abs(tr));
+  const cols = col(cur ? `${ar}${fM(cur[1])}` : '–', `${u}${cur && d != null ? ' · ' + pt(d) : ''}`, 'm')
+    + col(cur && cur[2] != null ? cur[2].toFixed(1) : '–', 's period')
+    + col(trs, `${u} in 3 h`)
+    + col(fcv != null ? fM(fcv) : '–', `${u} forecast`, 'f');
+  const when = cur ? fmtH(cur[0]) : last ? 'last ' + fmtH(last[0]) : '–';
+  const info = [
+    cur && cur[2] != null ? `<b>Peak period</b> ${cur[2].toFixed(1)} s${cur[5] != null ? ' from ' + pt(cur[5]) : ''}` : '',
+    cur && cur[3] != null ? `<b>Mean period</b> ${cur[3].toFixed(1)} s` : '',
+    cur && cur[6] != null ? `<b>Highest wave</b> ${fM(cur[6])} ${u} in the last half hour` : '',
+    fcv != null && cur ? `<b>Against forecast</b> ${Math.abs(cur[1] - fcv) < .15 ? 'about as forecast' : `buoy ${cur[1] > fcv ? 'higher' : 'lower'} by ${fM(Math.abs(cur[1] - fcv))} ${u}`}` : '',
+  ].filter(Boolean).join(' · ');
+  return `<div class="byBox${BUOY.info ? ' open' : ''}"><div class="byHd"><b>${esc(hit.n)}</b><span class="byT${old ? ' old' : ''}">${past ? 'replay ' : ''}${when}</span><button type="button" class="byI" aria-label="Details and credits">i</button></div>`
+    + (old ? `<div class="byOld">Reading is over 3 h old</div>` : '')
+    + `<div class="byCols">${cols}</div>` + buoyMini(hit, cur ? cur[0] : T)
+    + `<div class="byInfo">${info ? `<div>${info}</div>` : ''}<div>Wave height is the significant height: the average of the highest third of the waves. Single waves can be about twice that.</div>`
+    + `${fcv != null ? '<div>Forecast: the ECMWF wave model on the wave map, for this spot and time; close to shore it can read higher than a sheltered buoy.</div>' : ''}`
+    + `<div class="byCr">${esc(hit.op || 'Operator not given')} · IMOS AODN (CC BY 4.0) · measured, not checked by hand</div></div></div>`;
   };
   const html = build();
   if (BUOY.pop) BUOY.pop.remove();
-  const pop = BUOY.pop = new maplibregl.Popup({ className: 'wpop plPop stnPop', maxWidth: '320px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);
+  const pop = BUOY.pop = new maplibregl.Popup({ className: 'wpop plPop stnPop byPop', maxWidth: '200px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);
+  pop.getElement().addEventListener('click', ev => { if (!ev.target.closest('.byI')) return; ev.stopPropagation(); BUOY.info = !BUOY.info;
+    pop.getElement().querySelector('.byBox')?.classList.toggle('open', BUOY.info); });
   // (1.198.0) the wave forecast tiles for this spot may still be loading: fill the box in again once they're here
   [1200, 3500].forEach(ms => setTimeout(() => { if (BUOY.pop === pop && pop.isOpen()) { const h = build(); if (h !== html) pop.setHTML(h); } }, ms));
   return true;
