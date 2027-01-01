@@ -18,10 +18,17 @@ WFS = 'https://geoserver-123.aodn.org.au/geoserver/ows'
 SITE = 'https://getnornir.com/api/waves'
 HOURS = 48
 FIELDS = ['site_name', 'institution', 'TIME', 'LATITUDE', 'LONGITUDE', 'WSSH', 'WPPE', 'WPFM', 'SSWMD', 'WPDI', 'WMXH', 'WHTH', 'WPSM', 'WPMH', 'WAVE_quality_control']
-SHORT = {   # operator names as shown in the app's credit line
-    'Bureau of Meteorology': 'Bureau of Meteorology', 'The University of Western Australia': 'UWA',
-    'Department of Transport - Western Australia': 'WA Department of Transport', 'Deakin University': 'Deakin University',
-}
+SHORT = [   # operator names as shown in the app's credit line (the feed's own names are long)
+    ('Bureau Of Meteorology', 'Bureau of Meteorology'), ('The University of Western Australia', 'UWA'),
+    ('Manly Hydraulics Laboratory', 'Manly Hydraulics Laboratory (NSW)'), ('Department of Transport WA', 'WA Department of Transport'),
+    ('Queensland Department of Environment and Science/', 'Queensland Government · '), ('Queensland Department of Environment and Science', 'Queensland Government'),
+    ('IMOS Coastal Wave Buoys Facility', 'IMOS Coastal Wave Buoys'), ('Pilbara Port Authority', 'Pilbara Ports'),
+]
+def short(op):
+    op = (op or '').strip()
+    for a, b in SHORT:
+        if op.startswith(a): return (b + op[len(a):]) if b.endswith('· ') else b
+    return op
 
 
 def fetch_csv():
@@ -77,7 +84,7 @@ def build(text, now_ms=None):
         tm = next((v for v in (num(r.get(k), 1, 30) for k in ('WPFM', 'WPSM', 'WPMH')) if v is not None), None)   # mean period, whichever the buoy gives
         dm, dp = num(r.get('SSWMD'), 0, 360), num(r.get('WPDI'), 0, 360)
         hx = num(r.get('WMXH'), 0, 40)
-        s = sites.setdefault(name, {'n': name, 'op': SHORT.get(r.get('institution') or '', (r.get('institution') or '').strip()), 'b': {}})
+        s = sites.setdefault(name, {'n': name, 'op': short(r.get('institution')), 'b': {}})
         k = t // (30 * 60000)                                       # one reading per half hour: the latest in it
         if k not in s['b'] or s['b'][k][0] <= t:
             s['b'][k] = [t, round(hs, 2), tp and round(tp, 1), tm and round(tm, 1), dm and round(dm), dp and round(dp), hx and round(hx, 2), lat, lon]
