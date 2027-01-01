@@ -1807,7 +1807,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.203.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.203.2', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8867,7 +8867,7 @@ function buoyTap(e) {
     + col(trs, `${u} in 3 h`)
     + col(fcv != null ? fM(fcv) : '–', `${u} forecast`, 'f');
   const day0 = new Date(); day0.setHours(0, 0, 0, 0);
-  const when = cur ? `Latest reading ${cur[0] < day0.getTime() ? fmtD(cur[0]) + ' ' : ''}${fmtH(cur[0])}` : 'No readings';
+  const when = cur ? `Wave buoy · reading ${cur[0] < day0.getTime() ? fmtD(cur[0]) + ' ' : ''}${fmtH(cur[0])}` : 'Wave buoy · no readings';   // (1.203.2) says what it is
   const info = [
     cur && cur[2] != null ? `<b>Peak period</b> ${cur[2].toFixed(1)} s${cur[5] != null ? ' from ' + pt(cur[5]) : ''}` : '',
     cur && cur[3] != null ? `<b>Mean period</b> ${cur[3].toFixed(1)} s` : '',
