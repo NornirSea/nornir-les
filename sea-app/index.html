@@ -1783,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.192.3', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.192.4', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4862,6 +4862,9 @@ function seaWaves() {
 function wvLerp(t) { const hs = FC.all || FC.hours; let i = hs.findIndex(h => h.ms >= t); if (i < 0) return null;
   const b = hs[i], a = hs[i - 1] || b, va = a.wv?.h, vb = b.wv?.h; if (va == null || vb == null) return null;
   return a === b ? vb : va + (vb - va) * (t - a.ms) / (b.ms - a.ms); }
+// (1.192.4) a label near a graph's end fades out instead of being pushed along: on the left it's gone before it reaches the
+// wind scale's numbers (which end about 28 across), on the right before the edge. -> opacity 0-1 for a label centred at x
+const edgeFade = (x, hw, VW) => Math.max(0, Math.min(1, (x - hw - 30) / 14, (VW - 2 - x - hw) / 12));
 function waveLine(t0, span, n, X, B = 72) {
   if (!featOk('waves')) return '';
   const ys = []; for (let i = 0; i < n; i++) ys.push(wvLerp(t0 + span * i / (n - 1)));
@@ -4869,7 +4872,7 @@ function waveLine(t0, span, n, X, B = 72) {
   const mx = Math.max(...ok), top = Math.max(1, mx * 1.25), Y = v => B - v / top * (50 + B - 72); let d = '', pen = false, im = 0;
   ys.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; if (v === mx) im = i; });
   return `<path d="${d}" fill="none" style="stroke:var(--wave)" stroke-width="1.5" opacity=".9"/>`
-    + `<text x="${Math.min(X(n - 1) - 14, Math.max(14, X(im))).toFixed(1)}" y="${(Y(mx) - 3).toFixed(1)}" style="fill:var(--wave)" font-size="8" text-anchor="middle" font-family="Barlow Condensed">${mT(mx)}</text>`;
+    + (o => o > 0 ? `<text x="${X(im).toFixed(1)}" y="${(Y(mx) - 3).toFixed(1)}" style="fill:var(--wave)" font-size="8" text-anchor="middle" font-family="Barlow Condensed" opacity="${o.toFixed(2)}">${mT(mx)}</text>` : '')(edgeFade(X(im), mT(mx).length * 2 + 2, X(n - 1)));
 }
 // the reading at the time line on the hour strip's graph: time, wind/gust and tide
 function stripRead(x, VW) {
@@ -4895,8 +4898,8 @@ function tideLine(t0, span, n, X, B = 72) {
   for (let i = 1; i < n - 1; i++) { const hi = ys[i] > ys[i - 1] && ys[i] >= ys[i + 1], lo = ys[i] < ys[i - 1] && ys[i] <= ys[i + 1];
     // (1.184.6) each high and low carries its time and height, and they move with the line; the height scale on the right is gone
     if (hi || lo) { const st = span / (n - 1), [te, ve] = tideExact(t0 + st * i, st, hi), txt = `${fmtH(te)} · ${f(ve)}`, hw = txt.length * 2.1 + 3,   // (1.192.1) kept wholly inside at the ends
-        x = Math.max(hw, Math.min(VW - hw, (te - t0) / span * VW));
-      out += `<text x="${x.toFixed(1)}" y="${(hi ? Y(ys[i]) - 3 : Y(ys[i]) + 9).toFixed(1)}" style="fill:var(--cur)" font-size="8.5" font-weight="600" text-anchor="middle" font-family="Barlow Condensed">${fmtH(te)} · ${f(ve)}</text>`; } }
+        x = (te - t0) / span * VW, o = edgeFade(x, hw, VW); if (o <= 0) continue;
+      out += `<text opacity="${o.toFixed(2)}" x="${x.toFixed(1)}" y="${(hi ? Y(ys[i]) - 3 : Y(ys[i]) + 9).toFixed(1)}" style="fill:var(--cur)" font-size="8.5" font-weight="600" text-anchor="middle" font-family="Barlow Condensed">${fmtH(te)} · ${f(ve)}</text>`; } }
   return out;
 }
 // drag along the tide curve to set the time (to the minute): the curve holds still while you drag, the map, the tide
