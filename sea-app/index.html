@@ -1783,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.192.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.192.2', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4801,12 +4801,12 @@ function windGraph(svg, id, withTide) {
   for (const h of hs) { if (h.ms < t0 || h.ms > t0 + span) continue; const f = h[S.model]; if (!f || f.d == null || f.w == null) continue;
     if (Math.round(hourIn(h.ms, TZ)) % step) continue;
     const x = (h.ms - t0) / span * VW; if (x < 5 || x > VW - 5) continue;
-    arrows.push(`<g transform="translate(${x.toFixed(1)} 84) rotate(${(f.d + 180).toFixed(0)}) scale(.7)"><path d="M0 -8L5 6L0 3L-5 6Z" fill="${css(col(f.w))}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></g>`); }
+    arrows.push(`<g transform="translate(${x.toFixed(1)} ${sc ? 96 : 84}) rotate(${(f.d + 180).toFixed(0)}) scale(.7)"><path d="M0 -8L5 6L0 3L-5 6Z" fill="${css(col(f.w))}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></g>`); }
   // (1.146.0) the hours along the bottom, every 1-6 hours by the graph's width, with a tick on the base line; the day's name at midnight
   const hstep = [1, 2, 3, 6].find(k => VW / 24 * k >= 32) || 6, hrs = [];   // labels at least 32 units apart: every 3 h on a phone, every hour on a wide screen
   for (let t = Math.ceil(t0 / 3.6e6) * 3.6e6; t <= t0 + span; t += 3.6e6) { const hr = Math.round(hourIn(t, TZ)) % 24; if (hr % hstep) continue;
     const x = (t - t0) / span * VW; if (x < 12 || x > VW - 12) continue;
-    hrs.push(`<path d="M${x.toFixed(1)} 72V75" style="stroke:var(--mute)"/><text x="${x.toFixed(1)}" y="101" text-anchor="middle" style="fill:${hr ? 'var(--mute)' : 'var(--ink)'}" font-size="8.5" font-family="Barlow Condensed">${hr ? fmtH(t) : fmtD(t).split(' ')[0]}</text>`); }
+    hrs.push(`<path d="M${x.toFixed(1)} 72V75" style="stroke:var(--mute)"/><text x="${x.toFixed(1)}" y="${sc ? 83 : 101}" text-anchor="middle" style="fill:${hr ? 'var(--mute)' : 'var(--ink)'}" font-size="8.5" font-family="Barlow Condensed">${hr ? fmtH(t) : fmtD(t).split(' ')[0]}</text>`); }
   svg.innerHTML = `<defs>${grad('W', W)}${grad('G', G)}</defs>` + pastMark(id, t0, span, VW, 72, y0) + grid.join('')
     + (sc ? (pl => `<text x="3" y="10" style="fill:var(--ink)" font-size="10" font-weight="700" font-family="Barlow Condensed">${wEsc(pl.length > Math.max(6, (nowX - 12) / 4.6) ? pl.slice(0, Math.max(5, (nowX - 12) / 4.6 - 1)) + '…' : pl)}</text>`)($('fcPlace').textContent) : '') + days.join('') + `<path d="M0 72H${VW}" style="stroke:var(--line)"/>` + arrows.join('') + hrs.join('')
     + (fillW ? `<path d="${fillW}" fill="url(#${id}W)" opacity=".16"/>` : '')
