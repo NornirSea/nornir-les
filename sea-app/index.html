@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.206.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.206.2', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8697,39 +8697,39 @@ function stnSpark(hit, T) {
 // gust factor on top; a wind graph and a second graph with temperature and pressure; the rest under the i button
 // (1.206.0) a row of direction arrows straight under a box's graph, one every 3 hours at its time (user, 2 Jan 2027); each points the
 // way the wind blows or the waves travel, in the graph's colours. o = readings, k = [time, direction (from), colour] for a reading
-function byArrows(ob, t0, T, get, hrs = 24) {   // eight arrows across the graph's span (1.206.1: stations 12 h, buoys 24 h)
+function byArrows(ob, t0, T, get, hrs = 24, L = 0, Rg = 0) {   // eight arrows across the graph's span (1.206.1: stations 12 h, buoys 24 h)
   const VW = 214, out = [];
   for (let h = hrs / 16; h < hrs; h += hrs / 8) { const th = t0 + h * 3.6e6, o = ob.reduce((a, b) => Math.abs(b[0] - th) < Math.abs(a[0] - th) ? b : a), g = get(o);
-    if (!g || Math.abs(o[0] - th) > hrs / 24 * 60 * 60e3) continue; const x = ((th - t0) / (T - t0) * VW).toFixed(1);
+    if (!g || Math.abs(o[0] - th) > hrs / 24 * 60 * 60e3) continue; const x = (L + (th - t0) / (T - t0) * (VW - L - Rg)).toFixed(1);
     out.push(`<g transform="translate(${x} 9) rotate(${Math.round(g[0] + 180)})"><path d="M0 -7.5L5.5 5.5L0 2.2L-5.5 5.5Z" fill="${g[1]}" stroke="rgba(0,0,0,.45)" stroke-width=".7"/></g>`); }
   return out.length ? `<svg class="byA" viewBox="0 0 ${VW} 18">${out.join('')}</svg>` : '';
 }
 function stnMiniW(hit, T, ch) {   // (1.206.1) the last 12 hours (user, 2 Jan 2027; was 24 h)
   const t0 = T - 12 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T && o[2] != null); if (ob.length < 2) return '';
-  const VW = 214, VH = 74, mx = Math.max(15, ...ob.map(o => Math.max(o[2], o[3] ?? 0))) * 1.12;
-  const X = t => (t - t0) / (T - t0) * VW, Y = k => VH - 1 - k / mx * (VH - 9), f = v => v.toFixed(1);
+  const VW = 214, VH = 74, mx = Math.max(15, ...ob.map(o => Math.max(o[2], o[3] ?? 0))) * 1.12, GL = 30, GR = 30;   // (1.206.2) marks in gutters, clear of the lines (user, 2 Jan 2027); both station graphs line up
+  const X = t => GL + (t - t0) / (T - t0) * (VW - GL - GR), Y = k => VH - 1 - k / mx * (VH - 9), f = v => v.toFixed(1);
   const line = ob.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[2]))}`).join('');
   const gust = ob.filter(o => o[3] != null).map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[3]))}`).join('');
-  const stops = ob.map(o => `<stop offset="${f(X(o[0]) / VW * 100)}%" stop-color="rgb(${col(o[2]).join(',')})"/>`).join('');
+  const stops = ob.map(o => `<stop offset="${f((X(o[0]) - GL) / (VW - GL - GR) * 100)}%" stop-color="rgb(${col(o[2]).join(',')})"/>`).join('');
   const step = mx > 45 ? 20 : 10, lines = [], pills = [];
-  for (let k = step; k < mx - step * .15; k += step) { const y = f(Y(k)); lines.push(`<path d="M24 ${y}H${VW}" style="stroke:var(--mute)" stroke-opacity=".4" stroke-dasharray="2 3"/>`);
-    pills.push(`<rect x="1" y="${(+y - 7).toFixed(1)}" width="22" height="14" rx="7" fill="#0b0f13" opacity=".75"/><text x="12" y="${(+y + 3.8).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="11" fill="#dfe7ec">${k}</text>`); }
+  for (let k = step; k < mx - step * .15; k += step) { const y = f(Y(k)); lines.push(`<path d="M${GL} ${y}H${VW - GR}" style="stroke:var(--mute)" stroke-opacity=".4" stroke-dasharray="2 3"/>`);
+    pills.push(`<rect x="1" y="${(+y - 7).toFixed(1)}" width="26" height="14" rx="7" fill="#0b0f13"/><text x="14" y="${(+y + 3.8).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="11" fill="#dfe7ec">${k}</text>`); }
   const cm = ch && ch.t >= t0 && ch.t <= T ? `<path d="M${f(X(ch.t))} 2V${VH}" stroke="#ff8a3d" stroke-width="1.5"/>` : '';
-  return `<svg class="byG" viewBox="0 0 ${VW} ${VH}"><defs><linearGradient id="sw${hit.wmo}" x1="0" x2="1">${stops}</linearGradient></defs>`
+  return `<svg class="byG" viewBox="0 0 ${VW} ${VH}"><defs><linearGradient id="sw${hit.wmo}" gradientUnits="userSpaceOnUse" x1="${GL}" x2="${VW - GR}">${stops}</linearGradient></defs>`
     + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${VH}L${f(X(ob[0][0]))} ${VH}Z" fill="url(#sw${hit.wmo})" fill-opacity=".55"/>${lines.join('')}`
     + `${gust ? `<path d="${gust}" fill="none" style="stroke:var(--ink)" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 2.5"/>` : ''}<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${cm}${pills.join('')}</svg>`
-    + byArrows(ob, t0, T, o => o[1] != null && o[2] >= 1 ? [o[1], `rgb(${col(o[2]).join(',')})`] : null, 12);
+    + byArrows(ob, t0, T, o => o[1] != null && o[2] >= 1 ? [o[1], `rgb(${col(o[2]).join(',')})`] : null, 12, GL, GR);
 }
 function stnMiniTP(hit, T, ch) {   // temperature (orange, marks on the left) and pressure (purple dashed, marks on the right), each on its own scale; last 12 h (1.206.1)
   const t0 = T - 12 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T), tt = ob.filter(o => o[4] != null), pp = ob.filter(o => o[5] != null);
   if (tt.length < 2 && pp.length < 2) return '';
-  const VW = 214, VH = 60, X = t => (t - t0) / (T - t0) * VW, f = v => v.toFixed(1);
+  const VW = 214, VH = 60, GL = 30, GR = 30, X = t => GL + (t - t0) / (T - t0) * (VW - GL - GR), f = v => v.toFixed(1);   // (1.206.2) lines between the mark gutters
   const scale = (a, k, span) => { const v = a.map(o => o[k]); let lo = Math.min(...v), hi = Math.max(...v); const m = (lo + hi) / 2; if (hi - lo < span) { lo = m - span / 2; hi = m + span / 2; } const pad = (hi - lo) * .12; return [lo - pad, hi + pad]; };
   const out = [], pills = [];
   const marks = (lo, hi) => { const st = hi - lo > 8 ? 5 : hi - lo > 4 ? 2 : 1, r = []; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) r.push(v); return r.length > 3 ? r.filter((x, i) => i % 2 === 0) : r; };
-  const pill = (y, txt, c, right) => `<rect x="${right ? VW - 31 : 1}" y="${(y - 7).toFixed(1)}" width="30" height="14" rx="7" fill="#0b0f13" opacity=".75"/><text x="${right ? VW - 16 : 16}" y="${(y + 3.8).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="11" fill="${c}">${txt}</text>`;
+  const pill = (y, txt, c, right) => `<rect x="${right ? VW - 29 : 1}" y="${(y - 7).toFixed(1)}" width="28" height="14" rx="7" fill="#0b0f13"/><text x="${right ? VW - 15 : 15}" y="${(y + 3.8).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="11" fill="${c}">${txt}</text>`;
   if (tt.length > 1) { const [lo, hi] = scale(tt, 4, 2), Y = v => VH - 7 - (v - lo) / (hi - lo) * (VH - 14);
-    for (const v of marks(lo, hi)) { out.push(`<path d="M0 ${f(Y(v))}H${VW}" style="stroke:var(--mute)" stroke-opacity=".3" stroke-dasharray="2 3"/>`); pills.push(pill(Y(v), v + '°', '#ffb26b', false)); }
+    for (const v of marks(lo, hi)) { out.push(`<path d="M${GL} ${f(Y(v))}H${VW - GR}" style="stroke:var(--mute)" stroke-opacity=".3" stroke-dasharray="2 3"/>`); pills.push(pill(Y(v), v + '°', '#ffb26b', false)); }
     out.push(`<path d="${tt.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[4]))}`).join('')}" fill="none" stroke="#ffb26b" stroke-width="1.7"/>`); }
   if (pp.length > 1) { const [lo, hi] = scale(pp, 5, 2), Y = v => VH - 7 - (v - lo) / (hi - lo) * (VH - 14);
     for (const v of marks(lo, hi)) pills.push(pill(Y(v), String(v), '#b9a7ff', true));
@@ -8913,20 +8913,20 @@ function buoyMini(s, T, btn = '') {
   const fc = []; for (let t = Math.ceil(t0 / 3.6e6) * 3.6e6; t <= T; t += 3.6e6) { const v = buoyFc(s, t); if (v != null) fc.push([t, v]); }
   // (1.202.0) drawn at the box's real size (192 x 50 px, not stretched) so the height marks on the left stay readable
   const VW = 214, VH = 74, mx = Math.max(1, ...ob.map(o => o[1]), ...fc.map(q => q[1])) * 1.15;   // (1.204.1) taller, bigger marks
-  const X = t => (t - t0) / (T - t0) * VW, Y = v => VH - 1 - v / mx * (VH - 9), f = v => v.toFixed(1);
+  const GL = 28, X = t => GL + (t - t0) / (T - t0) * (VW - GL), Y = v => VH - 1 - v / mx * (VH - 9), f = v => v.toFixed(1);   // (1.206.2) marks in a gutter, clear of the lines
   const k = IMP() ? FT : 1, md = mx * k, step = md <= 2 ? .5 : md <= 4 ? 1 : md <= 8 ? 2 : md <= 16 ? 4 : 5, grid = [];   // marks in the units shown (m or ft)
   for (let v = step; v < md - step * .15; v += step) { const y = f(Y(v / k)), lab = Number.isInteger(v) ? v : v.toFixed(1);
-    grid.push(`<path d="M24 ${y}H${VW}" style="stroke:var(--mute)" stroke-opacity=".4" stroke-dasharray="2 3"/>`);
-    grid.push(`<rect x="1" y="${(+y - 7).toFixed(1)}" width="22" height="14" rx="7" fill="#0b0f13" opacity=".75"/><text x="12" y="${(+y + 3.8).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="11" fill="#dfe7ec">${lab}</text>`); }
+    grid.push(`<path d="M${GL} ${y}H${VW}" style="stroke:var(--mute)" stroke-opacity=".4" stroke-dasharray="2 3"/>`);
+    grid.push(`<rect x="1" y="${(+y - 7).toFixed(1)}" width="25" height="14" rx="7" fill="#0b0f13"/><text x="13.5" y="${(+y + 3.8).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="11" fill="#dfe7ec">${lab}</text>`); }
   const line = ob.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[1]))}`).join(''), id = 'bm' + s.n.replace(/\W/g, '');
   const fcl = fc.length > 1 ? fc.map((q, i) => `${i ? 'L' : 'M'}${f(X(q[0]))} ${f(Y(q[1]))}`).join('') : '';
-  const stops = ob.map(o => `<stop offset="${f(X(o[0]) / VW * 100)}%" stop-color="${css(wcol(o[1]))}"/>`).join('');
-  return `<svg class="byG" viewBox="0 0 ${VW} ${VH}"><defs><linearGradient id="${id}" x1="0" x2="1">${stops}</linearGradient></defs>`
+  const stops = ob.map(o => `<stop offset="${f((X(o[0]) - GL) / (VW - GL) * 100)}%" stop-color="${css(wcol(o[1]))}"/>`).join('');
+  return `<svg class="byG" viewBox="0 0 ${VW} ${VH}"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${GL}" x2="${VW}">${stops}</linearGradient></defs>`
     + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${VH}L${f(X(ob[0][0]))} ${VH}Z" fill="url(#${id})" fill-opacity=".55"/>${grid.filter((g, i) => i % 2 === 0).join('')}`
     + `${fcl ? `<path d="${fcl}" fill="none" stroke="#8fd3ff" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}`
     + `<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`
     + `${grid.filter((g, i) => i % 2 === 1).join('')}</svg>`
-    + byArrows(ob, t0, T, o => { const d = buoyDir(o); return d == null ? null : [d, css(wcol(o[1]))]; })
+    + byArrows(ob, t0, T, o => { const d = buoyDir(o); return d == null ? null : [d, css(wcol(o[1]))]; }, 24, GL)
     + `<div class="byK">${btn}<span><i></i>buoy</span>${fcl ? '<span><i class="f"></i>forecast</span>' : ''}<span class="r">last 24 h</span></div>`;
 }
 function buoyTap(e) {
