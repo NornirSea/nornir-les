@@ -995,7 +995,7 @@ body:not(.labs) .byL{display:none!important}   /* (1.197.0) wave buoys, in Labs 
 .byPop .byBox{margin-right:0!important}   /* (1.200.0) no wide right margin: the shared box rule keeps 28 px clear of the close button; here only the title row does */
 .byPop .maplibregl-popup-close-button{right:3px;top:3px;width:22px;height:22px;font-size:19px}
 .byHd{display:flex;align-items:center;gap:5px;padding-right:20px}.byHd b{font:700 15px var(--num,"Barlow Condensed");flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.byT{font:600 11.5px var(--num,"Barlow Condensed");color:var(--mute);white-space:nowrap}.byT.old{color:#ff8a3d}
+.byT{font:600 11.5px var(--num,"Barlow Condensed");color:var(--mute);white-space:nowrap;margin-top:-1px}.byT.old{color:#ff8a3d}
 .byI{width:20px;height:20px;margin-right:2px;border-radius:50%;border:1.5px solid var(--mute);background:none;color:var(--ink);font:700 11.5px "Barlow Condensed";padding:0;line-height:1;cursor:pointer;flex:none}
 .byBox.open .byI{background:var(--ink);color:var(--bg,#161d24);border-color:var(--ink)}
 .byOld{font:600 11.5px var(--num,"Barlow Condensed");color:#ff8a3d;margin-top:1px}
@@ -1807,7 +1807,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.202.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.203.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8764,6 +8764,7 @@ function buoyTag(hs, dir, small) {
 }
 document.fonts?.ready?.then(() => BUOY_TAG.clear());
 function buoyDraw() {
+  if (BUOY.pop && BUOY.rebuild) { const k = stnPast() ? Math.round(S.t / 6e5) : 0; if (k !== BUOY.mk) { BUOY.mk = k; BUOY.rebuild(); } }   // (1.203.0) the graph's slider line
   if (!map || !buoyOn() || !BUOY.data.length) return;
   const fx = WX(), T = stnT(), past = stnPast(), z = map.getZoom(), b = map.getBounds(), small = z < 6;
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.globalAlpha = past ? .75 : 1;
@@ -8826,7 +8827,7 @@ function buoySpark(s, T) {
     + `${fcl ? `<path d="${fcl}" fill="none" stroke="#8fd3ff" stroke-width="1.6" stroke-dasharray="5 3"/>` : ''}<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${arr.join('')}${ticks}</svg>`;
 }
 // (1.199.0) the small box's 24-hour graph: height filled in the wave colours, the forecast dashed, no grid or arrows
-function buoyMini(s, T, btn = '') {
+function buoyMini(s, T, btn = '', mark = null) {
   const t0 = T - 24 * 3.6e6, ob = s.obs.filter(o => o[0] >= t0 && o[0] <= T); if (ob.length < 2) return btn ? `<div class="byK">${btn}</div>` : '';
   const fc = []; for (let t = Math.ceil(t0 / 3.6e6) * 3.6e6; t <= T; t += 3.6e6) { const v = buoyFc(s, t); if (v != null) fc.push([t, v]); }
   // (1.202.0) drawn at the box's real size (192 x 50 px, not stretched) so the height marks on the left stay readable
@@ -8842,7 +8843,8 @@ function buoyMini(s, T, btn = '') {
   return `<svg class="byG" viewBox="0 0 ${VW} ${VH}"><defs><linearGradient id="${id}" x1="0" x2="1">${stops}</linearGradient></defs>`
     + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${VH}L${f(X(ob[0][0]))} ${VH}Z" fill="url(#${id})" fill-opacity=".55"/>${grid.filter((g, i) => i % 2 === 0).join('')}`
     + `${fcl ? `<path d="${fcl}" fill="none" stroke="#8fd3ff" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}`
-    + `<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${grid.filter((g, i) => i % 2 === 1).join('')}</svg>`
+    + `<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`
+    + `${mark != null && mark >= t0 && mark <= T ? `<path d="M${f(X(mark))} 2V${VH}" stroke="#ff8a3d" stroke-opacity=".8" stroke-width="1.4"/>` : ''}${grid.filter((g, i) => i % 2 === 1).join('')}</svg>`
     + `<div class="byK">${btn}<span><i></i>buoy</span>${fcl ? '<span><i class="f"></i>forecast</span>' : ''}<span class="r">last 24 h</span></div>`;
 }
 function buoyTap(e) {
@@ -8852,9 +8854,11 @@ function buoyTap(e) {
   // (1.199.0) the small buoy box (user, 1 Jan 2027: option P1, narrower, numbers on the top row with the unit under each, bigger
   // direction arrow, + / - for the 3-hour change; details and credits under the i button)
   const build = () => {
-  const T = stnT(), past = stnPast(), cur = buoyAt(hit, T, past ? 90 : 180), last = hit.obs[hit.obs.length - 1], d = buoyDir(cur);
+  // (1.203.0) the box always shows the latest reading, whatever the slider is on (user, 2 Jan 2027: the 24-hour graph already shows
+  // the past); when the slider is on a past hour, a faint line on the graph marks that hour
+  const cur = hit.obs[hit.obs.length - 1], last = cur, d = buoyDir(cur), mark = stnPast() ? S.t : null;
   const tr = cur ? buoyTrend(hit, cur[0]) : null, fcv = cur ? buoyFc(hit, cur[0]) : null, u = uM();
-  const old = !past && last && Date.now() - last[0] > 3 * 3.6e6;
+  const old = cur && Date.now() - cur[0] > 3 * 3.6e6;
   const col = (v, lab, cls) => `<div${cls ? ` class="${cls}"` : ''}><b>${v}</b><em>${lab}</em></div>`;
   const ar = cur && d != null ? `<svg viewBox="-8 -8 16 16" style="transform:rotate(${Math.round(d + 180)}deg)"><path d="M0 -7.5L5.5 5.5L0 2.2L-5.5 5.5Z" fill="${css(wcol(cur[1]))}" stroke="rgba(0,0,0,.4)" stroke-width=".7"/></svg>` : '';
   const trs = tr == null ? '–' : Math.abs(tr) < .05 ? '0.0' : (tr > 0 ? '+' : '−') + fM(Math.abs(tr));
@@ -8862,16 +8866,16 @@ function buoyTap(e) {
     + col(cur && cur[2] != null ? cur[2].toFixed(1) : '–', 's period')
     + col(trs, `${u} in 3 h`)
     + col(fcv != null ? fM(fcv) : '–', `${u} forecast`, 'f');
-  const when = cur ? fmtH(cur[0]) : last ? 'last ' + fmtH(last[0]) : '–';
+  const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const when = cur ? `Latest reading ${cur[0] < day0.getTime() ? fmtD(cur[0]) + ' ' : ''}${fmtH(cur[0])}` : 'No readings';
   const info = [
     cur && cur[2] != null ? `<b>Peak period</b> ${cur[2].toFixed(1)} s${cur[5] != null ? ' from ' + pt(cur[5]) : ''}` : '',
     cur && cur[3] != null ? `<b>Mean period</b> ${cur[3].toFixed(1)} s` : '',
     cur && cur[6] != null ? `<b>Highest wave</b> ${fM(cur[6])} ${u} in the last half hour` : '',
     fcv != null && cur ? `<b>Against forecast</b> ${Math.abs(cur[1] - fcv) < .15 ? 'about as forecast' : `buoy ${cur[1] > fcv ? 'higher' : 'lower'} by ${fM(Math.abs(cur[1] - fcv))} ${u}`}` : '',
   ].filter(Boolean).join(' · ');
-  return `<div class="byBox${BUOY.info ? ' open' : ''}"><div class="byHd"><b>${esc(hit.n)}</b><span class="byT${old ? ' old' : ''}">${past ? 'replay ' : ''}${when}</span></div>`
-    + (old ? `<div class="byOld">Reading is over 3 h old</div>` : '')
-    + `<div class="byCols">${cols}</div>` + buoyMini(hit, cur ? cur[0] : T, '<button type="button" class="byI" aria-label="Details and credits">i</button>')
+  return `<div class="byBox${BUOY.info ? ' open' : ''}"><div class="byHd"><b>${esc(hit.n)}</b></div><div class="byT${old ? ' old' : ''}">${when}${old ? ' · over 3 h old' : ''}</div>`
+    + `<div class="byCols">${cols}</div>` + buoyMini(hit, cur ? cur[0] : Date.now(), '<button type="button" class="byI" aria-label="Details and credits">i</button>', mark)
     + `<div class="byInfo">${info ? `<div>${info}</div>` : ''}<div>Wave height is the significant height: the average of the highest third of the waves. Single waves can be about twice that.</div>`
     + `${fcv != null ? '<div>Forecast: the ECMWF wave model on the wave map, for this spot and time; close to shore it can read higher than a sheltered buoy.</div>' : ''}`
     + `<div class="byCr">${esc(hit.op || 'Operator not given')} · IMOS AODN (CC BY 4.0) · measured, not checked by hand</div></div></div>`;
@@ -8883,6 +8887,7 @@ function buoyTap(e) {
     pop.getElement().querySelector('.byBox')?.classList.toggle('open', BUOY.info); });
   // (1.198.0) the wave forecast tiles for this spot may still be loading: fill the box in again once they're here
   [1200, 3500].forEach(ms => setTimeout(() => { if (BUOY.pop === pop && pop.isOpen()) { const h = build(); if (h !== html) pop.setHTML(h); } }, ms));
+  BUOY.rebuild = () => { if (BUOY.pop === pop && pop.isOpen()) pop.setHTML(build()); };   // (1.203.0) redrawn when the slider's hour moves (the graph's line)
   return true;
 }
 $('lBuoy').onchange = () => { store('buoyOn', $('lBuoy').checked); if ($('lBuoy').checked) buoyLoad(true); buoyUI(); draw(); };
