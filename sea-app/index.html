@@ -1807,7 +1807,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.200.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.201.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8786,6 +8786,16 @@ function buoyUI() {
 // (1.198.0) the wave forecast at a buoy: our wave map's model (ECMWF wave model) at the buoy's spot and that reading's time, only
 // where the model covers the spot and time (no value near the coast where the model has no sea cell). null when not available
 function buoyFc(s, t) {
+  // (1.201.0) the relay now sends each buoy's forecast for the last 24 hours (s.fc: [hour ms, height], from the same wave map,
+  // carried over from earlier model runs), so the line reaches back the full day without loading wave map tiles
+  const a = s.fc || [], n = a.length;
+  if (n && t >= a[0][0] && t <= a[n - 1][0]) { let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m][0] <= t) lo = m; else hi = m; }
+    const p = a[lo], q = a[hi]; if (q[0] - p[0] > 3.6e6 * 1.5) return Math.abs(t - p[0]) < 1.8e6 ? p[1] : Math.abs(q[0] - t) < 1.8e6 ? q[1] : null;   // a gap: no line across it
+    return p[0] === q[0] ? p[1] : p[1] + (q[1] - p[1]) * (t - p[0]) / (q[0] - p[0]); }
+  const g = buoyFcMap(s, t); if (g != null) return g;
+  return n && t > a[n - 1][0] && t - a[n - 1][0] <= 3.6e6 ? a[n - 1][1] : null;   // within the hour after the relay's last value
+}
+function buoyFcMap(s, t) {   // (1.198.0) straight from the wave map tiles, where the relay's line doesn't reach
   if (typeof GL === 'undefined' || !GL.waves.meta || !featOk('waves')) return null;
   const m = GL.waves.meta, h = (t - m.base_ms) / 3.6e6; if (h < m.steps[0] || h > m.steps[m.steps.length - 1]) return null;
   const v = glAt(GL.waves, s.lon, s.lat, glSpan(GL.waves, t), true); return v && v[0] != null ? v[0] : null; }

@@ -12,10 +12,11 @@ usage: waves_relay.py                     fetch, build and send to the site (Git
        waves_relay.py --dry OUT.json      fetch and build, write the file, send nothing
        waves_relay.py --file IN.csv OUT.json   build from a saved CSV (testing), send nothing
 """
-import csv, io, json, os, sys, time, urllib.parse, urllib.request, datetime as dt
+import csv, gzip, io, json, math, os, sys, time, urllib.parse, urllib.request, datetime as dt
 
 WFS = 'https://geoserver-123.aodn.org.au/geoserver/ows'
 SITE = 'https://getnornir.com/api/waves'
+WAVEMAP = os.environ.get('WAVEMAP_URL', 'https://getnornir.com/sea/app/waves')   # the app's own wave map (ECMWF wave model tiles, scripts/world_waves.py)
 HOURS = 48
 FIELDS = ['site_name', 'institution', 'TIME', 'LATITUDE', 'LONGITUDE', 'WSSH', 'WPPE', 'WPFM', 'SSWMD', 'WPDI', 'WMXH', 'WHTH', 'WPSM', 'WPMH', 'WAVE_quality_control']
 SHORT = [   # operator names as shown in the app's credit line (the feed's own names are long)
@@ -107,6 +108,77 @@ def build(text, now_ms=None):
     return {'at': now_ms, 'src': 'IMOS AODN, Wave buoys Observations - Australia - near real-time (CC BY 4.0)', 'buoys': out}
 
 
+# (1.201.0) the forecast at each buoy for the last 24 hours, from the same wave map tiles the app shows, sampled the same way as the
+# app (glAtK: the 0.25 degree tiles where there are any, else 0.5 degree; weighted over the 4 nearest sea cells, none when mostly
+# land; blended between the 3-hourly steps like glSpan). Hours the newest model run covers come from it; earlier hours are kept
+# from the file already on the site (written from the runs before), so the line always reaches back the full 24 hours.
+class WaveMap:
+    def __init__(self):
+        self.m = json.load(urllib.request.urlopen(urllib.request.Request(WAVEMAP + '/latest.json', headers={'User-Agent': 'nornir-waves-relay'}), timeout=60))
+        self.l2 = set(self.m['levels']['L2']['tiles']); self.tiles = {}
+    def tile(self, lv, day, tx, ty):
+        key = f'{lv}/{day}/{tx}_{ty}'
+        if key not in self.tiles:
+            try:
+                u = f"{WAVEMAP}/{self.m.get('dir') or self.m['run']}/{key}.bin"
+                raw = bytearray(gzip.decompress(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'nornir-waves-relay'}), timeout=60).read()))
+                n = self.m['levels'][lv]['n']
+                for o in range(0, len(raw), n):                     # rows are stored as differences from the point to the west
+                    acc = 0
+                    for i in range(n): acc = (acc + raw[o + i]) & 255; raw[o + i] = acc
+                self.tiles[key] = (raw, n)
+            except Exception:
+                self.tiles[key] = None
+        return self.tiles[key]
+    def at_k(self, lon, lat, k):
+        m = self.m; f = m['fields']; none = f['none']; day, h = k // m['chunk'], k % m['chunk']
+        lon = ((lon + 180) % 360 + 360) % 360 - 180
+        for lv in ('L2', 'L1'):
+            LV = m['levels'][lv]; T = LV['tile']; tx = math.floor((lon + 180) / T); ty = min(180 // T - 1, math.floor((90 - lat) / T))
+            if lv == 'L2' and f'{tx}_{ty}' not in self.l2: continue
+            t = self.tile(lv, day, tx, ty)
+            if not t: continue
+            b, n = t; n2 = n * n; o = h * 3 * n2; fx = (lon - (-180 + tx * T)) / LV['res']; fy = ((90 - ty * T) - lat) / LV['res']
+            i = min(n - 2, max(0, math.floor(fx))); j = min(n - 2, max(0, math.floor(fy))); a, c = fx - i, fy - j
+            W = s0 = 0.0
+            for kk, w in ((j * n + i, (1 - a) * (1 - c)), (j * n + i + 1, a * (1 - c)), ((j + 1) * n + i, (1 - a) * c), ((j + 1) * n + i + 1, a * c)):
+                v = b[o + kk]
+                if v == none or w <= 0: continue
+                s0 += v * f['height_step'] * w; W += w
+            return s0 / W if W >= .25 else None
+        return None
+    def at(self, lon, lat, ms):
+        m = self.m; hh = (ms - m['base_ms']) / 3.6e6; st = m['steps']
+        for i in range(len(st) - 1):
+            if st[i] <= hh <= st[i + 1]:
+                fr = (hh - st[i]) / (st[i + 1] - st[i]); a = self.at_k(lon, lat, i)
+                if fr <= 0: return a
+                b = self.at_k(lon, lat, i + 1)
+                if a is None or b is None: return a if fr < .5 and a is not None else b if b is not None else a
+                return a + (b - a) * fr
+        return None
+
+
+def add_forecast(j, now_ms):
+    try: wm = WaveMap()
+    except Exception as e: print('wave map not reachable, forecast line kept as it was:', e); wm = None
+    prior = {}
+    try:
+        old = json.load(urllib.request.urlopen(urllib.request.Request(SITE, headers={'User-Agent': 'nornir-waves-relay'}), timeout=60))
+        prior = {b['n']: {q[0]: q[1] for q in b.get('fc') or []} for b in old.get('buoys', [])}
+    except Exception as e: print('no earlier file to carry the forecast line from:', e)
+    h0 = (now_ms // 3600000) * 3600000; hours = [h0 - k * 3600000 for k in range(26, -1, -1)]
+    filled = 0
+    for b in j['buoys']:
+        fc = {t: v for t, v in prior.get(b['n'], {}).items() if t >= h0 - 26 * 3600000}
+        if wm:
+            for t in hours:
+                v = wm.at(b['lon'], b['lat'], t)
+                if v is not None: fc[t] = round(v, 2); filled += 1
+        if fc: b['fc'] = [[t, fc[t]] for t in sorted(fc)]
+    if wm: print(f"forecast line: run {wm.m['run']}, {filled} hourly values from it, {len(wm.tiles)} tiles read")
+
+
 def oidc():
     u, t = os.environ.get('ACTIONS_ID_TOKEN_REQUEST_URL'), os.environ.get('ACTIONS_ID_TOKEN_REQUEST_TOKEN')
     if not u or not t: raise SystemExit('no GitHub OIDC token (run from the Wave buoys relay workflow, or use --dry)')
@@ -125,7 +197,7 @@ def summary(j):
 def main(a):
     if a[:1] == ['--file']:
         j = build(open(a[1]).read()); open(a[2], 'w').write(json.dumps(j, separators=(',', ':'))); summary(j); return
-    j = build(fetch_csv()); body = json.dumps(j, separators=(',', ':')).encode()
+    j = build(fetch_csv()); add_forecast(j, j['at']); body = json.dumps(j, separators=(',', ':')).encode()
     summary(j); print('size', len(body), 'bytes')
     if a[:1] == ['--dry']: open(a[1], 'wb').write(body); return
     if not j['buoys']: raise SystemExit('no buoys: not sending (the last good file stays)')
