@@ -1790,7 +1790,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.198.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.198.1', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8597,7 +8597,7 @@ function stnDraw() {
     if (e) tl.textContent += e.passed ? ` · the change has reached ${S.gps ? 'the boat' : 'your spot'}` : ` · change due ${S.gps ? 'at the boat' : 'at your spot'} about ${fmtH(e.t)} (±${e.pm} min)`; }
   fx.globalAlpha = past ? .7 : 1;
   const used = new Set();   // (1.196.1) cells already holding a tag
-  const WPX = 512 * 2 ** z, sp = z < 4.5 ? 80 : z < 5.5 ? 56 : z < 6.5 ? 38 : z < 7.5 ? 28 : 0, cw = Math.max(sp, z < 6 ? 17 : 27), chh = Math.max(sp * .75, z < 6 ? 15 : 19);   // (1.196.2) spacing by zoom
+  const zi = Math.floor(z + 1e-6), WPX = 512 * 2 ** zi, sp = zi < 5 ? 80 : zi < 6 ? 56 : zi < 7 ? 38 : zi < 8 ? 28 : 0, cw = Math.max(sp, zi < 6 ? 17 : 27), chh = Math.max(sp * .75, zi < 6 ? 15 : 19);   // (1.198.1) on the whole zoom level, so it doesn't flicker while zooming   // (1.196.2) spacing by zoom
   for (const s of STN.data) {
     if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
     const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ea = !ev.none && ev.arr.get(s.wmo), ch = ea && ea.kind === 'swing' && ea.t <= T && T - ea.t <= 3 * 3.6e6 ? ea.c : null;   // ring: swung in the event, within 3 h
@@ -8746,7 +8746,8 @@ function buoyDraw() {
   if (!map || !buoyOn() || !BUOY.data.length) return;
   const fx = WX(), T = stnT(), past = stnPast(), z = map.getZoom(), b = map.getBounds(), small = z < 6;
   fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.globalAlpha = past ? .75 : 1;
-  const used = new Set(), WPX = 512 * 2 ** z, sp = z < 4.5 ? 70 : z < 5.5 ? 50 : z < 6.5 ? 34 : z < 8 ? 26 : 0, cw = Math.max(sp, small ? 22 : 34), chh = Math.max(sp * .75, small ? 16 : 20);
+  // (1.198.1) which buoys show is worked out on the whole zoom level below (zi), so it stays put while zooming instead of flickering
+  const zi = Math.floor(z + 1e-6), used = new Set(), WPX = 512 * 2 ** zi, sp = zi < 5 ? 70 : zi < 6 ? 50 : zi < 7 ? 34 : zi < 8 ? 26 : 0, cw = Math.max(sp, zi < 6 ? 22 : 34), chh = Math.max(sp * .75, zi < 6 ? 16 : 20);
   for (const s of BUOY.data) {
     if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
     const mx = (s.lon + 180) / 360 * WPX, my = (.5 - Math.log(Math.tan(Math.PI / 4 + s.lat * deg / 2)) / (2 * Math.PI)) * WPX, k = Math.floor(mx / cw) + ',' + Math.floor(my / chh);
