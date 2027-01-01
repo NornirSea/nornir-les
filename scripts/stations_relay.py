@@ -123,7 +123,7 @@ if __name__ == '__main__':
             if not dry:                # what the site already holds for this state (keeps the 10-minute readings between runs)
                 code, body = site('GET', stn, token)
                 if code == 200:
-                    try: st = merge(json.loads(body).get('stations', []), st)
+                    try: st = merge([x for x in json.loads(body).get('stations', []) if x.get('lat') is not None and inside(box, x['lat'], x['lon'])], st)   # only this state's area (an older run once mixed states)
                     except Exception: pass
             st = trim(st, now); data = json.dumps({'at': now, 'st': stn, 'stations': st}, separators=(',', ':')).encode()
             msg = f'{stn}: {len(st)} stations, {sum(len(s["obs"]) for s in st)} readings, {len(data) / 1e6:.2f} MB'

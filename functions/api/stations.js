@@ -86,7 +86,7 @@ export async function onRequestGet({request, env}) {
   // started now (needs GH_DISPATCH_TOKEN: a GitHub token allowed to run Actions on nornir-les, set in the Pages project's settings)
   const body = await r.text(); let relay = 'fresh';
   try { const at = +(body.slice(0, 40).match(/"at":(\d+)/) || [])[1] || 0;   // (1.196.0) read from the start only: the files are big
-    if (Date.now() - at > 10 * 60e3) relay = await kick(env); } catch (e) { relay = 'error'; }
+    if (Date.now() - at > 10 * 60e3) relay = OBJ === 'stations/tas.json' ? await kick(env) : 'stale'; } catch (e) { relay = 'error'; }   // one state asks (the app always loads Tasmania), so runs don't cancel each other
   return new Response(body, {headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Relay': relay}});
 }
 async function kick(env) {
