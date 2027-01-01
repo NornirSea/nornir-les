@@ -981,13 +981,14 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
 body:not(.labs) .stL{display:none!important}
+body:not(.labs) .byL{display:none!important}   /* (1.197.0) wave buoys, in Labs */
 .stnTime{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--mb,0px) + 46px);z-index:3;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:600 13px var(--num);color:var(--ink);pointer-events:none;white-space:nowrap}
 .stnTime.past{border-color:#ff6a1a;color:#ffb27f}
 .stnT{width:100%;border-collapse:collapse;font:500 12.5px var(--num);margin:4px 0}.stnT td{padding:1px 4px}.stnT td:first-child{color:var(--mute);width:3.2em}
 .stnPop .maplibregl-popup-content{min-width:270px}.stnPop .plTiles{margin:6px 0 8px}
 .stnG{display:block;width:100%;height:96px;margin:2px 0 0}
 .stnCh{background:rgba(255,106,26,.12);border:1px solid rgba(255,106,26,.45);border-radius:9px;padding:5px 8px;font:500 12.5px/1.3 var(--num);margin:0 0 6px}.stnCh b{color:var(--sig);font-weight:700;margin-right:4px}
-.stnK{display:flex;gap:10px;align-items:center;font:600 11px var(--num);color:var(--mute);margin:2px 0 6px}.stnK i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:4px}.stnK i.sg{border-top:2px dashed var(--ink);opacity:.6}.stnK i.sc{border-top-color:#ff6a1a;width:2px;height:10px;border-top:0;background:#ff6a1a}.stnK .sr{margin-left:auto}
+.stnK{display:flex;gap:10px;align-items:center;font:600 11px var(--num);color:var(--mute);margin:2px 0 6px}.stnK i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:4px}.stnK i.sg{border-top:2px dashed var(--ink);opacity:.6}.stnK i.sh{border-top:2px dotted var(--ink);opacity:.6}.stnK i.sc{border-top-color:#ff6a1a;width:2px;height:10px;border-top:0;background:#ff6a1a}.stnK .sr{margin-left:auto}
 .stnF{font-size:11px;margin:0}
 /* (1.149.0) anchor alarm, like the Wind panel: readings across, pill buttons; its panel takes the place of the hour cards; a chip on the map while hidden */
 body.anchoring #colM .card.fc > :not(#anc){display:none}
@@ -1667,6 +1668,8 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
       <label class="tog wpL">Waypoints<input type="checkbox" id="lWpt" checked></label>
       <label class="tog stL">Weather stations (Labs)<input type="checkbox" id="lStn"></label>
       <p class="note stL" id="stnNote" style="margin:2px 0 6px;font-size:12.5px;color:var(--mute)"></p>
+      <label class="tog byL">Wave buoys (Labs)<input type="checkbox" id="lBuoy"></label>   <!-- (1.197.0) region pack -->
+      <p class="note byL" id="buoyNote" style="margin:2px 0 6px;font-size:12.5px;color:var(--mute)"></p>
       <input type="checkbox" id="lChart" checked hidden>   <!-- (1.131.3) NZ charts are always on: they only draw over NZ waters. Credit (LINZ, not for navigation) is in the map credits -->
     </div>
     <div class="lpop" id="wpop" hidden>
@@ -1786,7 +1789,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.196.4', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.197.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3045,7 +3048,7 @@ function draw() {
   fx.setTransform(dpr * A[0], dpr * A[1], dpr * A[2], dpr * A[3], dpr * A[4], dpr * A[5]);
   fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = C[S.cur];
-  fwDraw(); glDraw(); wDraw(); plDraw(); stnDraw(); wpDraw(); measDraw(); if (typeof ANC !== 'undefined') ancDraw();      // (1.125.0) places on the warnings canvas, over the warning zones                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
+  fwDraw(); glDraw(); wDraw(); plDraw(); stnDraw(); buoyDraw(); wpDraw(); measDraw(); if (typeof ANC !== 'undefined') ancDraw();      // (1.125.0) places on the warnings canvas, over the warning zones                  // (1.104.0) Bureau warning zones; (1.105.3) on their own canvas over the flow lines
   if (D && $('lArrows').checked) {
     const step = Math.max(2, Math.round(46 / sc)); fx.lineWidth = 1.6; fx.strokeStyle = darkMap() ? 'rgba(255,255,255,.85)' : 'rgba(20,33,43,.8)';
     for (let y = step >> 1; y < ny; y += step) for (let x = step >> 1; x < nx; x += step) { const g = y * nx + x; if (isNaN(c.rel[g])) continue;
@@ -3622,6 +3625,7 @@ function makeMap() {
     if (WPP && WPP.hold) { WPP.remove(); return; }       // (1.140.2) a tap away closes the press-and-hold box
     if (wpTap(e)) return;                          // (1.140.0) a tap on a waypoint opens its box
     if (stnTap(e)) return;                         // (1.177.0, Labs) a tap on a weather station
+    if (buoyTap(e)) return;                        // (1.197.0, Labs) a tap on a wave buoy
     if (plTap(e)) return;                          // a tap on a mooring (Places) opens its box
     plDeselect(); if (PLPOP) { const old = PLPOP; PLPOP = null; old.remove(); }   // a tap anywhere else lets go of it   // a tap that closes a menu only closes it; tap again for the wind and current box
     S.pll = [e.lngLat.lng, e.lngLat.lat]; S.probe = D ? LL2G(e.lngLat.lng, e.lngLat.lat).map(v => v | 0) : null;
@@ -5483,7 +5487,7 @@ $('d3Btn').onclick = () => { set3D(!D3); if (D3) logUse('d3'); };
 function labsUI() { const on = labsOn(); document.body.classList.toggle('labs', on); $('labsBox').hidden = !isStaff(); $('useBox').hidden = !isOwner(); $('labsOn').checked = on;
   try { tideModeSync(); } catch (e) {} try { chartMarks(); } catch (e) {}
   try { if (!on && !$('svpRoutes').hidden) svShow('svpWpts'); } catch (e) {}
-  setTimeout(() => { try { svList(); if (!$('svpCharts').hidden) chList(); } catch (e) {} try { if (on) stnLoad(false); } catch (e) {} }, 0); }   // (1.196.4) stations straight away on sign-in   // after the rest of the script has loaded   // (1.174.0) Routes is a Labs tab   // (1.160.0) 3D is released: Labs no longer turns it off; (1.172.0) chart marks are in Labs
+  setTimeout(() => { try { svList(); if (!$('svpCharts').hidden) chList(); } catch (e) {} try { if (on) { stnLoad(false); buoyLoad(false); } } catch (e) {} }, 0); }   // (1.196.4) stations straight away on sign-in   // after the rest of the script has loaded   // (1.174.0) Routes is a Labs tab   // (1.160.0) 3D is released: Labs no longer turns it off; (1.172.0) chart marks are in Labs
 $('labsOn').onchange = () => { store('labsOff', !$('labsOn').checked); labsUI(); };
 labsUI();
 
@@ -8694,6 +8698,113 @@ $('lStn').onchange = () => { store('stnOn', $('lStn').checked); if ($('lStn').ch
 $('lStn').checked = store('stnOn') !== false;   // (1.196.4) on by default for Labs accounts; stays off once turned off
 setInterval(() => stnLoad(false), 60e3);
 setTimeout(() => stnLoad(true), 3000);
+// (1.197.0, Labs; region pack) wave buoys: measured waves from Australia's wave buoys (IMOS AODN national near-real-time feed,
+// CC BY 4.0: BOM, state agencies, universities and ports), relayed every 30 min to /api/waves (scripts/waves_relay.py). Only
+// measured values: readings the operator flagged suspect or bad are dropped by the relay; nothing is filled in. Drawn like the
+// weather stations (a pill in the wave-height colours with the height and an arrow the way the waves travel), thinned out by zoom.
+var BUOY = { data: [], at: 0, t: 0, busy: false, err: '', pop: null };
+function buoyOn() { return typeof BUOY === 'object' && document.body.classList.contains('labs') && featOk('buoys') && !!$('lBuoy') && $('lBuoy').checked; }
+async function buoyLoad(force) {
+  if (!buoyOn() || BUOY.busy || (!force && Date.now() - BUOY.t < 9.5 * 60e3)) return;
+  BUOY.busy = true; BUOY.err = '';
+  try { const r = await fetch('/api/waves', { cache: 'no-store' }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'wave buoys ' + r.status);
+    BUOY.data = (j.buoys || []).filter(b => b.obs && b.obs.length); BUOY.at = j.at || 0; BUOY.t = Date.now();
+    if (r.headers.get('X-Relay') === 'started') setTimeout(() => buoyLoad(true), 90e3);
+  } catch (e) { BUOY.err = e.message; }
+  BUOY.busy = false; buoyUI(); draw();
+}
+function buoyAt(b, T) {               // the reading at time T (the latest at or before it), if within 90 min
+  const a = b.obs; let lo = 0, hi = a.length - 1, best = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m][0] <= T) { best = m; lo = m + 1; } else hi = m - 1; }
+  const o = best >= 0 ? a[best] : null; return o && T - o[0] <= 90 * 60e3 ? o : null; }
+const buoyDir = o => o ? (o[4] ?? o[5]) : null;     // mean direction, or the peak direction when there's no mean (degrees, waves come FROM)
+const BUOY_TAG = new Map();
+function buoyTag(hs, dir, small) {
+  const txt = hs == null ? '–' : fM(hs), db = dir == null || hs == null ? -1 : Math.round(dir / 5) * 5 % 360, key = `${txt}|${db}|${small ? 1 : 0}|${uM()}`;
+  let t = BUOY_TAG.get(key); if (t) return t;
+  const c = document.createElement('canvas'), x = c.getContext('2d'), F = '700 11px "Barlow Condensed",sans-serif', U = '600 8.5px "Barlow Condensed",sans-serif';
+  x.font = F; const tw = x.measureText(txt).width; x.font = U; const uw = hs == null ? 0 : x.measureText(uM()).width + 1;
+  const h = small ? 14 : 17, aw = db >= 0 ? (small ? 10 : 12) : 0, w = Math.max(h + 4, aw + tw + uw + (aw ? 3 : 0) + 11), pad = 4;
+  c.width = Math.ceil((w + pad * 2) * dpr); c.height = Math.ceil((h + pad * 2) * dpr); x.scale(dpr, dpr); x.lineJoin = x.lineCap = 'round';
+  // a full pill (round ends) with a white rim, so a buoy never looks like a weather station's tag
+  x.beginPath(); x.roundRect(pad, pad, w, h, h / 2); x.fillStyle = hs == null ? 'rgba(110,122,130,.92)' : css(wcol(hs)); x.fill();
+  x.strokeStyle = '#fff'; x.lineWidth = 1.6; x.stroke(); x.strokeStyle = 'rgba(0,0,0,.4)'; x.lineWidth = .8; x.beginPath(); x.roundRect(pad - 1, pad - 1, w + 2, h + 2, h / 2 + 1); x.stroke();
+  let cx = pad + 5.5; const my = pad + h / 2;
+  if (aw) { x.save(); x.translate(cx + aw / 2, my); x.rotate((db + 180) * deg); const a = aw * .5; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 2;
+    x.beginPath(); x.moveTo(0, -a); x.lineTo(a * .7, a * .75); x.lineTo(0, a * .35); x.lineTo(-a * .7, a * .75); x.closePath(); x.fill(); x.restore(); cx += aw + 3; }
+  x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 2;
+  if (hs == null) { x.font = F; x.textAlign = 'center'; x.fillText(txt, pad + w / 2, my + .5); }
+  else { x.font = F; x.textAlign = 'left'; x.fillText(txt, cx, my + .5); x.font = U; x.fillText(uM(), cx + tw + 1, my + 1.5); }
+  t = { c, w, h, pad }; if (BUOY_TAG.size > 600) BUOY_TAG.clear(); BUOY_TAG.set(key, t); return t;
+}
+document.fonts?.ready?.then(() => BUOY_TAG.clear());
+function buoyDraw() {
+  if (!map || !buoyOn() || !BUOY.data.length) return;
+  const fx = WX(), T = stnT(), past = stnPast(), z = map.getZoom(), b = map.getBounds(), small = z < 6;
+  fx.save(); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.globalAlpha = past ? .75 : 1;
+  const used = new Set(), WPX = 512 * 2 ** z, sp = z < 4.5 ? 70 : z < 5.5 ? 50 : z < 6.5 ? 34 : z < 8 ? 26 : 0, cw = Math.max(sp, small ? 22 : 34), chh = Math.max(sp * .75, small ? 16 : 20);
+  for (const s of BUOY.data) {
+    if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
+    const mx = (s.lon + 180) / 360 * WPX, my = (.5 - Math.log(Math.tan(Math.PI / 4 + s.lat * deg / 2)) / (2 * Math.PI)) * WPX, k = Math.floor(mx / cw) + ',' + Math.floor(my / chh);
+    if (used.has(k)) continue; used.add(k);
+    const o = buoyAt(s, T), tg = buoyTag(o ? o[1] : null, buoyDir(o), small), p = map.project([s.lon, s.lat]);
+    fx.drawImage(tg.c, p.x - tg.w / 2 - tg.pad, p.y - tg.h / 2 - tg.pad, tg.w + tg.pad * 2, tg.h + tg.pad * 2);
+  }
+  fx.globalAlpha = 1; fx.restore();
+}
+function buoyUI() {
+  const el = $('buoyNote'); if (!el) return;
+  el.textContent = !buoyOn() ? '' : BUOY.busy && !BUOY.data.length ? 'Loading wave buoys…' : BUOY.err ? BUOY.err
+    : `${BUOY.data.length} wave buoys · updated ${BUOY.at ? fmtH(BUOY.at) : '–'}. Measured at the buoy, not a forecast.`;
+}
+// the buoy box: tiles for the waves now and a 24-hour graph (height filled in the wave colours, highest wave dotted, an arrow every 3 h the way the waves travelled)
+function buoySpark(s, T) {
+  const t0 = T - 24 * 3.6e6, ob = s.obs.filter(o => o[0] >= t0 && o[0] <= T); if (ob.length < 2) return '';
+  const VW = 300, VH = 96, top = 22, bot = VH - 16, mx = Math.max(1, ...ob.map(o => Math.max(o[1], o[6] ?? 0))) * 1.15;
+  const X = t => (t - t0) / (T - t0) * VW, Y = v => bot - v / mx * (bot - top), f = v => v.toFixed(1);
+  const line = ob.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[1]))}`).join('');
+  const hx = ob.filter(o => o[6] != null), hmax = hx.length > 1 ? hx.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[6]))}`).join('') : '';
+  const stops = ob.map(o => `<stop offset="${f(X(o[0]) / VW * 100)}%" stop-color="${css(wcol(o[1]))}"/>`).join('');
+  const id = 'bg' + s.n.replace(/\W/g, ''), step = mx > 6 ? 2 : mx > 3 ? 1 : .5, grid = [];
+  for (let v = step; v < mx; v += step) grid.push(`<path d="M0 ${f(Y(v))}H${VW}" style="stroke:var(--mute)" stroke-opacity=".35" stroke-dasharray="3 3"/><text x="2" y="${f(Y(v) - 2)}" style="fill:var(--mute)" font-size="9" font-weight="600">${IMP() ? Math.round(v * FT) : v}</text>`);
+  const arr = []; for (let hh = 3; hh <= 24; hh += 3) { const th = t0 + hh * 3.6e6, o = ob.reduce((a, c) => Math.abs(c[0] - th) < Math.abs(a[0] - th) ? c : a), d = buoyDir(o);
+    if (Math.abs(o[0] - th) > 60 * 60e3 || d == null) continue; const x = Math.min(VW - 9, Math.max(9, X(th)));
+    arr.push(`<g transform="translate(${f(x)} 10) rotate(${Math.round(d + 180)})"><path d="M0 -7L5 4L0 1.5L-5 4Z" fill="${css(wcol(o[1]))}" stroke="rgba(0,0,0,.35)" stroke-width=".6"/></g>`); }
+  const ticks = [0, 6, 12, 18, 24].map(hh => { const t = t0 + hh * 3.6e6; return `<text x="${f(Math.min(VW - 2, Math.max(2, X(t))))}" y="${VH - 3}" text-anchor="${hh === 0 ? 'start' : hh === 24 ? 'end' : 'middle'}" style="fill:var(--mute)" font-size="10" font-weight="600">${fmtH(t)}</text>`; }).join('');
+  return `<svg class="stnG" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none" font-family="Barlow Condensed"><defs><linearGradient id="${id}" x1="0" x2="1">${stops}</linearGradient></defs>${grid.join('')}`
+    + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${bot}L${f(X(ob[0][0]))} ${bot}Z" fill="url(#${id})" fill-opacity=".55"/>${hmax ? `<path d="${hmax}" fill="none" style="stroke:var(--ink)" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="1.5 2.5"/>` : ''}`
+    + `<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${arr.join('')}${ticks}</svg>`;
+}
+function buoyTap(e) {
+  if (!buoyOn() || !BUOY.data.length) return false;
+  let hit = null, bd = 22; for (const s of BUOY.data) { const p = map.project([s.lon, s.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; hit = s; } }
+  if (!hit) return false;
+  const T = stnT(), past = stnPast(), cur = buoyAt(hit, T), last = hit.obs[hit.obs.length - 1], d = buoyDir(cur);
+  let tiles = '';
+  if (cur) {
+    const ar = d == null ? '' : `<svg viewBox="-8 -8 16 16" style="transform:rotate(${Math.round(d + 180)}deg)"><path d="M0 -7L5 5L0 2L-5 5Z" fill="${css(wcol(cur[1]))}" stroke="rgba(0,0,0,.35)" stroke-width=".7"/></svg>`;
+    tiles = plTile('Waves', `${ar}${fM(cur[1])}<small>${uM()}</small>`, d != null ? `from ${pt(d)} (${Math.round(d)}°)` : 'height of all the waves')
+      + (cur[6] != null ? plTile('Highest wave', `${fM(cur[6])}<small>${uM()}</small>`, 'in the last half hour') : '')
+      + (cur[2] != null ? plTile('Peak period', `${cur[2].toFixed(1)}<small>s</small>`, cur[5] != null ? `from ${pt(cur[5])}` : '') : '')
+      + (cur[3] != null ? plTile('Mean period', `${cur[3].toFixed(1)}<small>s</small>`, '') : '');
+  } else tiles = plTile('Waves', '–', `no reading near this time${last ? ' · last ' + fmtD(last[0]) + ' ' + fmtH(last[0]) : ''}`);
+  const old = !past && last && Date.now() - last[0] > 3 * 3.6e6;
+  const when = cur ? (past ? `Replay · ${fmtH(cur[0])}` : `Latest reading ${fmtH(cur[0])}`) : 'No reading near this time';
+  const html = `<div class="pt">${esc(hit.n)}</div><div class="ps">Wave buoy · ${when}${old ? ' · <b>reading is over 3 h old</b>' : ''}</div>`
+    + `<div class="plTiles">${tiles}</div>` + buoySpark(hit, cur ? cur[0] : T)
+    + `<div class="stnK"><span><i class="sw"></i>wave height</span>${hit.obs.some(o => o[6] != null) ? '<span><i class="sh"></i>highest wave</span>' : ''}<span class="sr">last 24 h</span></div>`
+    + `<div class="ps">Wave height is the significant height: the average of the highest third of the waves. Single waves can be about twice that.</div>`
+    + `<div class="ps stnF">${esc(hit.op || 'Operator not given')} · IMOS AODN (CC BY 4.0) · measured, not checked by hand</div>`;
+  if (BUOY.pop) BUOY.pop.remove();
+  BUOY.pop = new maplibregl.Popup({ className: 'wpop plPop stnPop', maxWidth: '320px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);
+  return true;
+}
+$('lBuoy').onchange = () => { store('buoyOn', $('lBuoy').checked); if ($('lBuoy').checked) buoyLoad(true); buoyUI(); draw(); };
+$('lBuoy').checked = store('buoyOn') !== false;   // on by default (Labs accounts with a region pack)
+setInterval(() => buoyLoad(false), 60e3);
+window.stnLoad = stnLoad; window.buoyLoad = buoyLoad;   // (1.197.0) async functions here are block-scoped: labsUI (elsewhere) calls them on sign-in
+setTimeout(() => buoyLoad(true), 3500);
 function plDraw() {
   if (!map || !PLGEO || !PLGEO.features.length || !map.getLayer('pl_pts')) return;
   const fx = WX(), z = map.getZoom(), k = z <= 5 ? .4 : z >= 12 ? .8 : z < 9 ? .4 + (z - 5) * .05 : .6 + (z - 9) * .2 / 3;

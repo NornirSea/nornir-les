@@ -1,0 +1,18 @@
+name: Wave buoys relay
+# (1 Jan 2027) Nornir Sea (region pack, in Labs): every 30 minutes, Australia's wave buoy readings (IMOS AODN national near-real-time
+# feed, CC BY 4.0) go to /api/waves as one compact file. Nothing is committed; the log shows the buoys and counts.
+on:
+  schedule: [{ cron: "8,38 * * * *" }]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write          # a GitHub-signed token that /api/waves checks (this repository, this workflow)
+concurrency: { group: waves-relay, cancel-in-progress: false }
+jobs:
+  relay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/waves_relay.py, sparse-checkout-cone-mode: false }
+      - run: python3 scripts/waves_relay.py
