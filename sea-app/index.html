@@ -1789,7 +1789,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.197.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.197.1', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8714,10 +8714,10 @@ async function buoyLoad(force) {
   } catch (e) { BUOY.err = e.message; }
   BUOY.busy = false; buoyUI(); draw();
 }
-function buoyAt(b, T) {               // the reading at time T (the latest at or before it), if within 90 min
+function buoyAt(b, T, lim = 90) {     // the reading at time T (the latest at or before it), if within lim minutes
   const a = b.obs; let lo = 0, hi = a.length - 1, best = -1;
   while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m][0] <= T) { best = m; lo = m + 1; } else hi = m - 1; }
-  const o = best >= 0 ? a[best] : null; return o && T - o[0] <= 90 * 60e3 ? o : null; }
+  const o = best >= 0 ? a[best] : null; return o && T - o[0] <= lim * 60e3 ? o : null; }
 const buoyDir = o => o ? (o[4] ?? o[5]) : null;     // mean direction, or the peak direction when there's no mean (degrees, waves come FROM)
 const BUOY_TAG = new Map();
 function buoyTag(hs, dir, small) {
@@ -8748,7 +8748,7 @@ function buoyDraw() {
     if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
     const mx = (s.lon + 180) / 360 * WPX, my = (.5 - Math.log(Math.tan(Math.PI / 4 + s.lat * deg / 2)) / (2 * Math.PI)) * WPX, k = Math.floor(mx / cw) + ',' + Math.floor(my / chh);
     if (used.has(k)) continue; used.add(k);
-    const o = buoyAt(s, T), tg = buoyTag(o ? o[1] : null, buoyDir(o), small), p = map.project([s.lon, s.lat]);
+    const o = buoyAt(s, T, past ? 90 : 180), tg = buoyTag(o ? o[1] : null, buoyDir(o), small), p = map.project([s.lon, s.lat]);
     fx.drawImage(tg.c, p.x - tg.w / 2 - tg.pad, p.y - tg.h / 2 - tg.pad, tg.w + tg.pad * 2, tg.h + tg.pad * 2);
   }
   fx.globalAlpha = 1; fx.restore();
@@ -8780,7 +8780,7 @@ function buoyTap(e) {
   if (!buoyOn() || !BUOY.data.length) return false;
   let hit = null, bd = 22; for (const s of BUOY.data) { const p = map.project([s.lon, s.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; hit = s; } }
   if (!hit) return false;
-  const T = stnT(), past = stnPast(), cur = buoyAt(hit, T), last = hit.obs[hit.obs.length - 1], d = buoyDir(cur);
+  const T = stnT(), past = stnPast(), cur = buoyAt(hit, T, past ? 90 : 180), last = hit.obs[hit.obs.length - 1], d = buoyDir(cur);
   let tiles = '';
   if (cur) {
     const ar = d == null ? '' : `<svg viewBox="-8 -8 16 16" style="transform:rotate(${Math.round(d + 180)}deg)"><path d="M0 -7L5 5L0 2L-5 5Z" fill="${css(wcol(cur[1]))}" stroke="rgba(0,0,0,.35)" stroke-width=".7"/></svg>`;
