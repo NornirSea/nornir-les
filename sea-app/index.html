@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.205.3', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.205.4', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8760,7 +8760,8 @@ function stnTap(e) {
   const dT = back(4, 1), dP = back(5, 3), dT6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 24 * 3.6e6 && x[4] != null)[0]; return cur && cur[4] != null && o ? cur[4] - o[4] : null; })();
   const dP6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 24 * 3.6e6 && x[5] != null)[0]; return cur && cur[5] != null && o ? cur[5] - o[5] : null; })();
   const exposed = STN_EXP.test(hit.name), dropped = STN.fit?.dropped?.find(d => d.wmo === hit.wmo);
-  const when = cur ? `Weather station · ${past ? 'replay ' : 'reading '}${fmtH(cur[0])}` : 'Weather station · no reading near this time';
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);   // (1.205.4) no 'replay': just the reading's time, with the day when it isn't today
+  const when = cur ? `Weather station · reading ${cur[0] < d0.getTime() ? fmtD(cur[0]) + ' ' : ''}${fmtH(cur[0])}` : 'Weather station · no reading near this time';
   const info = [
     ch ? `<div><b>Wind change ${fmtH(ch.t)}</b> ${pt(ch.from)} → ${pt(ch.to)}${ch.dT != null ? `, ${sgn(ch.dT)} °C` : ''}.</div>` : '',
     `<div>${gf != null ? `<b>Gust</b> ${gf.toFixed(1)} × the wind` : ''}${cur && cur[4] != null ? `${gf != null ? ' · ' : ''}<b>Temp</b> ${cur[4].toFixed(1)} °C${dT != null ? `, ${sgn(dT)} in 1 h` : ''}` : ''}${cur && cur[5] != null ? ` · <b>Pressure</b> ${Math.round(cur[5])} hPa${dP != null ? `, ${dP > .5 ? '▲' : dP < -.5 ? '▼' : '▶'} ${sgn(dP)} in 3 h` : ''}` : ''}</div>`,
@@ -8773,7 +8774,7 @@ function stnTap(e) {
     + stnBanner(hit, cur, T, ch, dP, past)
     + stnMiniW(hit, cur ? cur[0] : T, ch)
     + `<div class="byK">${tp ? '' : btn}<span><i></i>wind</span><span><i class="g"></i>gust</span>${ch ? '<span><i class="c"></i>change</span>' : ''}<span class="r">last 24 h</span></div>`
-    + (tp ? tp + `<div class="byK">${btn}${cur && cur[4] != null ? `<span><i class="t"></i>temp${dT6 != null ? ' ' + sgn(dT6) + '°' : ''}</span>` : ''}${cur && cur[5] != null ? `<span><i class="p"></i>pressure${dP6 != null ? ' ' + sgn(dP6) : ''}</span>` : ''}<span class="r">24 h</span></div>` : '')
+    + (tp ? tp + `<div class="byK">${btn}${cur && cur[4] != null ? `<span><i class="t"></i>temp${dT6 != null ? ' ' + sgn(dT6) + '°' : ''}</span>` : ''}${cur && cur[5] != null ? `<span><i class="p"></i>pressure${dP6 != null ? ' ' + sgn(dP6) : ''}</span>` : ''}</div>` : '')
     + `<div class="byInfo">${info}</div></div>`;
   if (STN.pop) STN.pop.remove();
   const pop = STN.pop = new maplibregl.Popup({ className: 'wpop plPop stnPop byPop', maxWidth: '232px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);
