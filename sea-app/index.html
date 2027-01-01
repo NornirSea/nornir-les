@@ -651,7 +651,7 @@ details.info>summary:focus-visible{outline:2px solid var(--sig);outline-offset:2
 @media (min-width:601px) and (max-width:900px) and (orientation:landscape) and (min-height:501px), (min-width:1280px) and (orientation:portrait){.fcMod,.fcDay{display:none}.hwrap{display:contents}.hframe,.hr .dy{display:none}}
 @media (min-width:601px) and (max-width:1100px) and (orientation:portrait){
   /* tablets held upright: graphs keep a set height (wider drawing, not bigger), the sliding panel covers at most 62% of the screen */
-  #windCurve{height:163px!important}#wvCurve{height:129px!important}#tideCurve{height:96px!important}
+  #windCurve{height:142px!important}#wvCurve{height:129px!important}#tideCurve{height:96px!important}
   .panels{max-height:min(62dvh,calc(100dvh - 190px - env(safe-area-inset-bottom) - env(safe-area-inset-top)))}
 }
 /* phones held sideways: little height, so an open panel reaches up to just under the top buttons; and it stays a normal
@@ -1432,7 +1432,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
           <div class="src" id="fcWhere" hidden><span id="fcWhereT" hidden></span><button class="lnk" id="fcHome" type="button">Follow my boat</button></div>
         </div>
         <div id="windFree" hidden><span id="wfWhen" hidden></span>
-          <svg id="windCurve" viewBox="0 0 270 120" aria-label="Wind speed and gusts, 12 hours either side of the selected time: drag the graph left or right to change the time"></svg>
+          <svg id="windCurve" viewBox="0 0 270 104" aria-label="Wind speed and gusts, 12 hours either side of the selected time: drag the graph left or right to change the time"></svg>
           <div class="src wcKey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> · drag to change the time</div>
         </div>
         <div class="venueLock" id="venueLock" hidden><p class="note" id="venueLockT"></p><button class="btn on" id="venueLockB" type="button">Sign in</button></div>
@@ -1783,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.193.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.193.2', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4781,12 +4781,12 @@ function pastMark(id, t0, span, VW, H, y0 = 0) {   // y0 (1.192.0): the hatching
     + (x < VW ? `<path d="M${xc} ${y0 || 2}V${H}" style="stroke:var(--ink)" stroke-width="1.4" stroke-dasharray="3 2"/>` + (Math.abs(x - (S.t - t0) / span * VW) < 40 ? '' : `<text x="${(x + 3).toFixed(1)}" y="${y0 + 9}" style="fill:var(--ink)" font-size="8.5" font-family="Barlow Condensed" font-weight="600">Now</text>`) : '') + '</g>';
 }
 function windGraph(svg, id, withTide) {
-  if (!svg) return; const VW = curveVW(svg, id === 'sc' || id === 'wc' ? 120 : 104);   // (1.192.3) the slider is 120 high (15% taller), the extra all in the graph                  // 72: the graph's base line; below it, a row of wind direction arrows, then the hours (1.146.0)
+  if (!svg) return; const VW = curveVW(svg, id === 'sc' ? 120 : 104);   // (1.193.2) the Wind panel's graph keeps its own height (104)   // (1.192.3) the slider is 120 high (15% taller), the extra all in the graph                  // 72: the graph's base line; below it, a row of wind direction arrows, then the hours (1.146.0)
   const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 97, W = [], G = [];
   for (let i = 0; i < n; i++) { const t = t0 + span * i / (n - 1); W.push(fcLerp(t, 'w')); G.push(fcLerp(t, 'g') ?? W[i]); }
-  const sc = id === 'sc', sl = sc || id === 'wc', y0 = sc ? 16 : 0, B = sl ? 88 : 72;   // sl (1.193.1): the slider's look, also on the Wind panel's graph   // B: the graph's base line      // (1.192.0) the slider: a top row for the place (left) and the reading (right), the graph below it
+  const sc = id === 'sc', sl = sc || id === 'wc', y0 = sc ? 16 : 0, B = sc ? 88 : 72;   // sl (1.193.1): the slider's look, also on the Wind panel's graph   // B: the graph's base line      // (1.192.0) the slider: a top row for the place (left) and the reading (right), the graph below it
   const top = Math.max(sl ? 30 : 10, ...G.filter(v => v != null)) * 1.12, X = i => i / (n - 1) * VW,   // (1.192.6) the slider always shows at least 30 kn (10, 20, 30), so it doesn't stretch and shrink as you slide
-    Y = v => B - v / top * (sc ? 70 : sl ? 80 : 66);
+    Y = v => B - v / top * (sc ? 70 : 66);
   const path = A => { let d = '', pen = false; A.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; }); return d; };
   const grid = []; for (let k = 10; k < top; k += top > 45 ? 20 : 10) grid.push(`<path d="M0 ${Y(k).toFixed(1)}H${VW}" style="stroke:var(--mute)" stroke-opacity=".45" stroke-dasharray="4 3"/>` + (sl ? '' : `<text x="2" y="${Math.max(10, Y(k) - 2.5).toFixed(1)}" style="fill:var(--ink)" fill-opacity=".85" font-size="10" font-weight="600" font-family="Barlow Condensed">${k}${k + (top > 45 ? 20 : 10) >= top || (sc && Y(k + (top > 45 ? 20 : 10)) - 2.5 < 25) ? ' kn' : ''}</text>`));   // (1.184.2) clearer lines and labels
   // day marks at midnight in the forecast spot's time zone
@@ -4802,12 +4802,12 @@ function windGraph(svg, id, withTide) {
   for (const h of hs) { if (h.ms < t0 || h.ms > t0 + span) continue; const f = h[S.model]; if (!f || f.d == null || f.w == null) continue;
     if (Math.round(hourIn(h.ms, TZ)) % step) continue;
     const x = (h.ms - t0) / span * VW; if (x < 5 || x > VW - 5) continue;
-    arrows.push(`<g transform="translate(${x.toFixed(1)} ${sl ? 112 : 84}) rotate(${(f.d + 180).toFixed(0)}) scale(.7)"><path d="M0 -8L5 6L0 3L-5 6Z" fill="${css(col(f.w))}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></g>`); }
+    arrows.push(`<g transform="translate(${x.toFixed(1)} ${sc ? 112 : sl ? 96 : 84}) rotate(${(f.d + 180).toFixed(0)}) scale(.7)"><path d="M0 -8L5 6L0 3L-5 6Z" fill="${css(col(f.w))}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></g>`); }
   // (1.146.0) the hours along the bottom, every 1-6 hours by the graph's width, with a tick on the base line; the day's name at midnight
   const hstep = [1, 2, 3, 6].find(k => VW / 24 * k >= 32) || 6, hrs = [];   // labels at least 32 units apart: every 3 h on a phone, every hour on a wide screen
   for (let t = Math.ceil(t0 / 3.6e6) * 3.6e6; t <= t0 + span; t += 3.6e6) { const hr = Math.round(hourIn(t, TZ)) % 24; if (hr % hstep) continue;
     const x = (t - t0) / span * VW; if (x < 12 || x > VW - 12) continue;
-    hrs.push(`<path d="M${x.toFixed(1)} ${B}V${B + 3}" style="stroke:var(--mute)"/><text x="${x.toFixed(1)}" y="${sl ? 99 : 101}" text-anchor="middle" style="fill:${hr ? 'var(--mute)' : 'var(--ink)'}" font-size="8.5" font-family="Barlow Condensed">${hr ? fmtH(t) : fmtD(t).split(' ')[0]}</text>`); }
+    hrs.push(`<path d="M${x.toFixed(1)} ${B}V${B + 3}" style="stroke:var(--mute)"/><text x="${x.toFixed(1)}" y="${sc ? 99 : sl ? 83 : 101}" text-anchor="middle" style="fill:${hr ? 'var(--mute)' : 'var(--ink)'}" font-size="8.5" font-family="Barlow Condensed">${hr ? fmtH(t) : fmtD(t).split(' ')[0]}</text>`); }
   // (1.192.5) the slider's wind scale: just the numbers, on a shaded strip down the left end, over the lines and the tide labels sliding under it
   const scale = !sl ? '' : grid.map((_, q) => 10 + q * (top > 45 ? 20 : 10)).filter(k => Y(k) >= y0 + 6).map(k =>   // (1.193.0) a small dark pill behind each number (was a strip down the end)
       `<rect x="1" y="${(Y(k) - 5.5).toFixed(1)}" width="15" height="11" rx="5.5" style="fill:#0b0f13" opacity=".72"/><text x="8.5" y="${(Y(k) + 3.2).toFixed(1)}" text-anchor="middle" style="fill:var(--ink)" font-size="9.5" font-weight="700" font-family="Barlow Condensed">${k}</text>`).join('');
