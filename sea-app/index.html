@@ -134,7 +134,7 @@ input[type=range]{width:100%;accent-color:var(--sig);height:32px}
 .fcView[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
 /* (1.188.0) quick wind and tide on/off switches, top left of the forecast panel */
 .qsB,.fcL .fcView{flex:none}.qsB[aria-pressed=false]{opacity:.55}.qsB[aria-pressed=false] svg{opacity:.7}
-.sgraph svg{display:block;width:100%;height:134px;margin-top:4px}
+.sgraph svg{display:block;width:100%;height:154px;margin-top:4px}   /* (1.192.3) 15% taller (was 134px); viewBox 120 high */
 .skey{text-align:center;margin-top:0}
 .wkey.t i{border-top:2px solid var(--cur)}.wkey.wv i{border-top:2px solid var(--wave)}
 /* waves (Open-Meteo marine) under the wind reading, the hour cards and the graph */
@@ -1605,7 +1605,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
       </div>
       <div class="fcLoc" id="fcLoc"></div>
       <div class="hwrap"><div class="hours" id="hours" role="listbox" aria-label="Hourly forecast"></div><div class="hframe" id="hframe" aria-hidden="true"></div></div>
-      <div class="sgraph" id="sgraph" hidden><svg id="stripCurve" viewBox="0 0 270 104" aria-label="Wind, gusts and tide, 12 hours either side of the selected time: drag left or right to change the time"></svg>
+      <div class="sgraph" id="sgraph" hidden><svg id="stripCurve" viewBox="0 0 270 120" aria-label="Wind, gusts and tide, 12 hours either side of the selected time: drag left or right to change the time"></svg>
         <div class="src skey"><span class="wkey"><i></i>wind</span> <span class="wkey g"><i></i>gusts</span> <span class="wkey t"><i></i>tide</span><span class="wkey wv" id="wvKey" hidden> <i></i>waves</span></div></div>
       <!-- (1.157.0) measure, in the anchor-alarm style: big total, a bar of the legs in proportion, the boat speed at the bottom -->
       <div class="meas" id="meas" hidden><div class="apHead"><span class="apIc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></span><span class="vtx"><b>Measure</b><small id="measHint">Tap the map to start</small></span><button type="button" class="apX" id="measUndo" aria-label="Undo the last change"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" class="apX" id="measX" aria-label="Close measure"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -1783,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.192.2', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.192.3', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4781,40 +4781,40 @@ function pastMark(id, t0, span, VW, H, y0 = 0) {   // y0 (1.192.0): the hatching
     + (x < VW ? `<path d="M${xc} ${y0 || 2}V${H}" style="stroke:var(--ink)" stroke-width="1.4" stroke-dasharray="3 2"/>` + (Math.abs(x - (S.t - t0) / span * VW) < 40 ? '' : `<text x="${(x + 3).toFixed(1)}" y="${y0 + 9}" style="fill:var(--ink)" font-size="8.5" font-family="Barlow Condensed" font-weight="600">Now</text>`) : '') + '</g>';
 }
 function windGraph(svg, id, withTide) {
-  if (!svg) return; const VW = curveVW(svg, 104);                  // 72: the graph's base line; below it, a row of wind direction arrows, then the hours (1.146.0)
+  if (!svg) return; const VW = curveVW(svg, id === 'sc' ? 120 : 104);   // (1.192.3) the slider is 120 high (15% taller), the extra all in the graph                  // 72: the graph's base line; below it, a row of wind direction arrows, then the hours (1.146.0)
   const t0 = S.t - 12 * 3.6e6, span = 24 * 3.6e6, n = 97, W = [], G = [];
   for (let i = 0; i < n; i++) { const t = t0 + span * i / (n - 1); W.push(fcLerp(t, 'w')); G.push(fcLerp(t, 'g') ?? W[i]); }
-  const sc = id === 'sc', y0 = sc ? 16 : 0;      // (1.192.0) the slider: a top row for the place (left) and the reading (right), the graph below it
-  const top = Math.max(10, ...G.filter(v => v != null)) * 1.12, X = i => i / (n - 1) * VW, Y = v => 72 - v / top * (sc ? 54 : 66);
+  const sc = id === 'sc', y0 = sc ? 16 : 0, B = sc ? 88 : 72;   // B: the graph's base line      // (1.192.0) the slider: a top row for the place (left) and the reading (right), the graph below it
+  const top = Math.max(10, ...G.filter(v => v != null)) * 1.12, X = i => i / (n - 1) * VW, Y = v => B - v / top * (sc ? 70 : 66);
   const path = A => { let d = '', pen = false; A.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; }); return d; };
   const grid = []; for (let k = 10; k < top; k += top > 45 ? 20 : 10) grid.push(`<path d="M0 ${Y(k).toFixed(1)}H${VW}" style="stroke:var(--mute)" stroke-opacity=".45" stroke-dasharray="4 3"/>` + (sc && Y(k) - 2.5 < 25 ? '' : `<text x="2" y="${Math.max(10, Y(k) - 2.5).toFixed(1)}" style="fill:var(--ink)" fill-opacity=".85" font-size="10" font-weight="600" font-family="Barlow Condensed">${k}${k + (top > 45 ? 20 : 10) >= top || (sc && Y(k + (top > 45 ? 20 : 10)) - 2.5 < 25) ? ' kn' : ''}</text>`));   // (1.184.2) clearer lines and labels
   // day marks at midnight in the forecast spot's time zone
-  const days = []; for (let i = 1; i < n; i++) { const t = t0 + span * i / (n - 1), p = t - span / (n - 1); if (hourIn(t, TZ) < hourIn(p, TZ)) days.push(`<path d="M${X(i).toFixed(1)} ${sc ? y0 : 4}V72" style="stroke:var(--mute)" stroke-opacity=".6" stroke-width="1.3"/>` + (sc ? '' : `<text x="${(X(i) + 3).toFixed(1)}" y="11" style="fill:var(--ink)" fill-opacity=".85" font-size="10" font-weight="600" font-family="Barlow Condensed">${fmtD(t)}</text>`)); }   // (1.192.0) no day names on the slider: the header has the day   // (1.184.3) clearer day lines
+  const days = []; for (let i = 1; i < n; i++) { const t = t0 + span * i / (n - 1), p = t - span / (n - 1); if (hourIn(t, TZ) < hourIn(p, TZ)) days.push(`<path d="M${X(i).toFixed(1)} ${sc ? y0 : 4}V${B}" style="stroke:var(--mute)" stroke-opacity=".6" stroke-width="1.3"/>` + (sc ? '' : `<text x="${(X(i) + 3).toFixed(1)}" y="11" style="fill:var(--ink)" fill-opacity=".85" font-size="10" font-weight="600" font-family="Barlow Condensed">${fmtD(t)}</text>`)); }   // (1.192.0) no day names on the slider: the header has the day   // (1.184.3) clearer day lines
   const nowX = (S.t - t0) / span * VW, w = fcLerp(S.t, 'w');
   // both lines take the wind-speed colours (the same scale as the map and hour cards) along their length; a faint wash under the wind
   const grad = (gid, A) => `<linearGradient id="${id + gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${VW}" y2="0">`
     + A.map((v, i) => v == null || i % 2 ? '' : `<stop offset="${(i / (n - 1)).toFixed(3)}" stop-color="${css(col(v))}"/>`).join('') + '</linearGradient>';
-  const fillW = (() => { const k = W.map((v, i) => v == null ? -1 : i).filter(i => i >= 0); return k.length > 1 ? `${path(W)}L${X(k[k.length - 1]).toFixed(1)} 72L${X(k[0]).toFixed(1)} 72Z` : ''; })();
+  const fillW = (() => { const k = W.map((v, i) => v == null ? -1 : i).filter(i => i >= 0); return k.length > 1 ? `${path(W)}L${X(k[k.length - 1]).toFixed(1)} ${B}L${X(k[0]).toFixed(1)} ${B}Z` : ''; })();
   // direction arrows under the graph, pointing the way the wind blows (as on the hour cards), coloured by its speed; one every
   // 1-3 forecast hours so they stay at least 18 units apart, on whole hours (every 2nd/3rd one counted from midnight)
   const hs = FC.all || FC.hours, step = [1, 2, 3].find(k => VW / 24 * k >= 18) || 3, arrows = [];
   for (const h of hs) { if (h.ms < t0 || h.ms > t0 + span) continue; const f = h[S.model]; if (!f || f.d == null || f.w == null) continue;
     if (Math.round(hourIn(h.ms, TZ)) % step) continue;
     const x = (h.ms - t0) / span * VW; if (x < 5 || x > VW - 5) continue;
-    arrows.push(`<g transform="translate(${x.toFixed(1)} ${sc ? 96 : 84}) rotate(${(f.d + 180).toFixed(0)}) scale(.7)"><path d="M0 -8L5 6L0 3L-5 6Z" fill="${css(col(f.w))}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></g>`); }
+    arrows.push(`<g transform="translate(${x.toFixed(1)} ${sc ? 112 : 84}) rotate(${(f.d + 180).toFixed(0)}) scale(.7)"><path d="M0 -8L5 6L0 3L-5 6Z" fill="${css(col(f.w))}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></g>`); }
   // (1.146.0) the hours along the bottom, every 1-6 hours by the graph's width, with a tick on the base line; the day's name at midnight
   const hstep = [1, 2, 3, 6].find(k => VW / 24 * k >= 32) || 6, hrs = [];   // labels at least 32 units apart: every 3 h on a phone, every hour on a wide screen
   for (let t = Math.ceil(t0 / 3.6e6) * 3.6e6; t <= t0 + span; t += 3.6e6) { const hr = Math.round(hourIn(t, TZ)) % 24; if (hr % hstep) continue;
     const x = (t - t0) / span * VW; if (x < 12 || x > VW - 12) continue;
-    hrs.push(`<path d="M${x.toFixed(1)} 72V75" style="stroke:var(--mute)"/><text x="${x.toFixed(1)}" y="${sc ? 83 : 101}" text-anchor="middle" style="fill:${hr ? 'var(--mute)' : 'var(--ink)'}" font-size="8.5" font-family="Barlow Condensed">${hr ? fmtH(t) : fmtD(t).split(' ')[0]}</text>`); }
-  svg.innerHTML = `<defs>${grad('W', W)}${grad('G', G)}</defs>` + pastMark(id, t0, span, VW, 72, y0) + grid.join('')
-    + (sc ? (pl => `<text x="3" y="10" style="fill:var(--ink)" font-size="10" font-weight="700" font-family="Barlow Condensed">${wEsc(pl.length > Math.max(6, (nowX - 12) / 4.6) ? pl.slice(0, Math.max(5, (nowX - 12) / 4.6 - 1)) + '…' : pl)}</text>`)($('fcPlace').textContent) : '') + days.join('') + `<path d="M0 72H${VW}" style="stroke:var(--line)"/>` + arrows.join('') + hrs.join('')
+    hrs.push(`<path d="M${x.toFixed(1)} ${B}V${B + 3}" style="stroke:var(--mute)"/><text x="${x.toFixed(1)}" y="${sc ? 99 : 101}" text-anchor="middle" style="fill:${hr ? 'var(--mute)' : 'var(--ink)'}" font-size="8.5" font-family="Barlow Condensed">${hr ? fmtH(t) : fmtD(t).split(' ')[0]}</text>`); }
+  svg.innerHTML = `<defs>${grad('W', W)}${grad('G', G)}</defs>` + pastMark(id, t0, span, VW, B, y0) + grid.join('')
+    + (sc ? (pl => `<text x="3" y="10" style="fill:var(--ink)" font-size="10" font-weight="700" font-family="Barlow Condensed">${wEsc(pl.length > Math.max(6, (nowX - 12) / 4.6) ? pl.slice(0, Math.max(5, (nowX - 12) / 4.6 - 1)) + '…' : pl)}</text>`)($('fcPlace').textContent) : '') + days.join('') + `<path d="M0 ${B}H${VW}" style="stroke:var(--line)"/>` + arrows.join('') + hrs.join('')
     + (fillW ? `<path d="${fillW}" fill="url(#${id}W)" opacity=".16"/>` : '')
     + `<path d="${path(G)}" fill="none" stroke="url(#${id}G)" stroke-width="1.6" stroke-dasharray="4 3"/>`
     + `<path d="${path(W)}" fill="none" stroke="url(#${id}W)" stroke-width="2.4"/>`
-    + (id === 'wc' ? '' : waveLine(t0, span, n, X))      // (1.91.0) the Wind panel's graph is wind only
-    + (withTide ? (fcTideOK() ? tideLine(t0, span, n, X) : '') + stripRead(nowX, VW) : '')   // (1.91.4) no tide line for a pin on land
-    + `<path d="M${nowX} 2V76" style="stroke:var(--sig)" stroke-width="2"/>` + (w != null ? `<circle cx="${nowX}" cy="${Y(w)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>` : '');
+    + (id === 'wc' ? '' : waveLine(t0, span, n, X, B))      // (1.91.0) the Wind panel's graph is wind only
+    + (withTide ? (fcTideOK() ? tideLine(t0, span, n, X, B) : '') + stripRead(nowX, VW) : '')   // (1.91.4) no tide line for a pin on land
+    + `<path d="M${nowX} 2V${B + 4}" style="stroke:var(--sig)" stroke-width="2"/>` + (w != null ? `<circle cx="${nowX}" cy="${Y(w)}" r="4.5" style="fill:var(--sig);stroke:var(--bg)" stroke-width="1.5"/>` : '');
 }
 // (1.99.0) the Sea panel's Waves section, laid out like Tide: the waves at the forecast spot for the selected time (height,
 // period, direction), the swell and wind waves, and a graph of the wave and swell height 12 hours either side of the
@@ -4862,11 +4862,11 @@ function seaWaves() {
 function wvLerp(t) { const hs = FC.all || FC.hours; let i = hs.findIndex(h => h.ms >= t); if (i < 0) return null;
   const b = hs[i], a = hs[i - 1] || b, va = a.wv?.h, vb = b.wv?.h; if (va == null || vb == null) return null;
   return a === b ? vb : va + (vb - va) * (t - a.ms) / (b.ms - a.ms); }
-function waveLine(t0, span, n, X) {
+function waveLine(t0, span, n, X, B = 72) {
   if (!featOk('waves')) return '';
   const ys = []; for (let i = 0; i < n; i++) ys.push(wvLerp(t0 + span * i / (n - 1)));
   const ok = ys.filter(v => v != null); if (ok.length < 2) return '';
-  const mx = Math.max(...ok), top = Math.max(1, mx * 1.25), Y = v => 72 - v / top * 50; let d = '', pen = false, im = 0;
+  const mx = Math.max(...ok), top = Math.max(1, mx * 1.25), Y = v => B - v / top * (50 + B - 72); let d = '', pen = false, im = 0;
   ys.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; if (v === mx) im = i; });
   return `<path d="${d}" fill="none" style="stroke:var(--wave)" stroke-width="1.5" opacity=".9"/>`
     + `<text x="${Math.min(X(n - 1) - 14, Math.max(14, X(im))).toFixed(1)}" y="${(Y(mx) - 3).toFixed(1)}" style="fill:var(--wave)" font-size="8" text-anchor="middle" font-family="Barlow Condensed">${mT(mx)}</text>`;
@@ -4886,10 +4886,10 @@ function tideExact(tc, step, hi) {
   for (let t = a; t <= b; t += 6e4) { const v = etaAt(t); if (v == null) continue; if (hi ? v > bv : v < bv) { bv = v; bt = t; } }
   return [bt, bv];
 }
-function tideLine(t0, span, n, X) {
+function tideLine(t0, span, n, X, B = 72) {
   if (!TD && !TT) return '';
   const ys = []; for (let i = 0; i < n; i++) ys.push(etaAt(t0 + span * i / (n - 1)));
-  const mn = Math.min(...ys), mx = Math.max(...ys), r = Math.max(.2, mx - mn), Y = v => 60 - (v - mn) / r * 38, VW = X(n - 1);   // (1.192.1) lows at 60, so their labels (9 below) stay inside the chart, above its base line at 72
+  const mn = Math.min(...ys), mx = Math.max(...ys), r = Math.max(.2, mx - mn), Y = v => B - 12 - (v - mn) / r * (38 + B - 72), VW = X(n - 1);   // (1.192.1) lows at 60, so their labels (9 below) stay inside the chart, above its base line at 72
   const f = v => `${sg(v)}${mT(Math.abs(v))}`;   // the same minus sign as the Tide panel
   let out = `<path d="${ys.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" style="stroke:var(--cur)" stroke-width="1.8" opacity=".9"/>`;
   for (let i = 1; i < n - 1; i++) { const hi = ys[i] > ys[i - 1] && ys[i] >= ys[i + 1], lo = ys[i] < ys[i - 1] && ys[i] <= ys[i + 1];
