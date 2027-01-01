@@ -991,8 +991,9 @@ body:not(.labs) .byL{display:none!important}   /* (1.197.0) wave buoys, in Labs 
 .stnK{display:flex;gap:10px;align-items:center;font:600 11px var(--num);color:var(--mute);margin:2px 0 6px}.stnK i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:4px}.stnK i.sg{border-top:2px dashed var(--ink);opacity:.6}.stnK i.sh{border-top:2px dotted var(--ink);opacity:.6}.stnK i.sf{border-top:2px dashed #8fd3ff}
 .plTiles.byTiles{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}   /* (1.198.0) buoy box: up to 6 tiles in two rows of 3 */
 /* (1.199.0) the small buoy box */
-.byPop .maplibregl-popup-content{padding:7px 9px 7px!important}
-.byHd{display:flex;align-items:center;gap:6px;padding-right:16px}.byHd b{font:700 15px var(--num,"Barlow Condensed");flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.byPop .maplibregl-popup-content{padding:7px 9px 7px!important;width:200px!important;min-width:0!important}
+.byPop .maplibregl-popup-close-button{right:3px;top:3px;width:22px;height:22px;font-size:19px}
+.byHd{display:flex;align-items:center;gap:5px;padding-right:20px}.byHd b{font:700 15px var(--num,"Barlow Condensed");flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .byT{font:600 11.5px var(--num,"Barlow Condensed");color:var(--mute);white-space:nowrap}.byT.old{color:#ff8a3d}
 .byI{width:19px;height:19px;border-radius:50%;border:1.5px solid var(--mute);background:none;color:var(--ink);font:700 11.5px "Barlow Condensed";padding:0;line-height:1;cursor:pointer;flex:none}
 .byBox.open .byI{background:var(--ink);color:var(--bg,#161d24);border-color:var(--ink)}
@@ -1805,7 +1806,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.199.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.199.1', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
