@@ -1789,7 +1789,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.197.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.197.2', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8721,21 +8721,23 @@ function buoyAt(b, T, lim = 90) {     // the reading at time T (the latest at or
 const buoyDir = o => o ? (o[4] ?? o[5]) : null;     // mean direction, or the peak direction when there's no mean (degrees, waves come FROM)
 const BUOY_TAG = new Map();
 function buoyTag(hs, dir, small) {
+  // (1.197.2) dark pill, wave icon (user, 1 Jan 2027, option F of the mockups): navy pill, rim, wave icon and arrow in the wave
+  // colour, height in white. Weather stations are bright filled tags, so buoys read as the other layer at a glance
   const txt = hs == null ? '–' : fM(hs), db = dir == null || hs == null ? -1 : Math.round(dir / 5) * 5 % 360, key = `${txt}|${db}|${small ? 1 : 0}|${uM()}`;
   let t = BUOY_TAG.get(key); if (t) return t;
   const c = document.createElement('canvas'), x = c.getContext('2d'), F = '700 11px "Barlow Condensed",sans-serif', U = '600 8.5px "Barlow Condensed",sans-serif';
   x.font = F; const tw = x.measureText(txt).width; x.font = U; const uw = hs == null ? 0 : x.measureText(uM()).width + 1;
-  const h = small ? 14 : 17, aw = db >= 0 ? (small ? 10 : 12) : 0, w = Math.max(h + 4, aw + tw + uw + (aw ? 3 : 0) + 11), pad = 4;
+  const h = small ? 15 : 18, iw = small ? 9 : 11, aw = db >= 0 ? (small ? 10 : 11) : 0, w = 7 + iw + 3 + (aw ? aw + 3 : 0) + tw + uw + 7, pad = 4;
+  const colr = hs == null ? 'rgb(140,152,160)' : css(wcol(hs));
   c.width = Math.ceil((w + pad * 2) * dpr); c.height = Math.ceil((h + pad * 2) * dpr); x.scale(dpr, dpr); x.lineJoin = x.lineCap = 'round';
-  // a full pill (round ends) with a white rim, so a buoy never looks like a weather station's tag
-  x.beginPath(); x.roundRect(pad, pad, w, h, h / 2); x.fillStyle = hs == null ? 'rgba(110,122,130,.92)' : css(wcol(hs)); x.fill();
-  x.strokeStyle = '#fff'; x.lineWidth = 1.6; x.stroke(); x.strokeStyle = 'rgba(0,0,0,.4)'; x.lineWidth = .8; x.beginPath(); x.roundRect(pad - 1, pad - 1, w + 2, h + 2, h / 2 + 1); x.stroke();
-  let cx = pad + 5.5; const my = pad + h / 2;
-  if (aw) { x.save(); x.translate(cx + aw / 2, my); x.rotate((db + 180) * deg); const a = aw * .5; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 2;
+  x.beginPath(); x.roundRect(pad, pad, w, h, h / 2); x.fillStyle = 'rgba(14,24,38,.92)'; x.fill(); x.strokeStyle = colr; x.lineWidth = 2; x.stroke();
+  let cx = pad + 7; const my = pad + h / 2;
+  x.beginPath(); for (let i = 0; i <= iw; i++) { const px = cx + i, py = my + Math.sin(i / iw * 3 * Math.PI) * (small ? 1.8 : 2.2); i ? x.lineTo(px, py) : x.moveTo(px, py); }   // the wave icon
+  x.strokeStyle = colr; x.lineWidth = 1.8; x.stroke(); cx += iw + 3;
+  if (aw) { x.save(); x.translate(cx + aw / 2, my); x.rotate((db + 180) * deg); const a = aw * .5; x.fillStyle = colr;
     x.beginPath(); x.moveTo(0, -a); x.lineTo(a * .7, a * .75); x.lineTo(0, a * .35); x.lineTo(-a * .7, a * .75); x.closePath(); x.fill(); x.restore(); cx += aw + 3; }
-  x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 2;
-  if (hs == null) { x.font = F; x.textAlign = 'center'; x.fillText(txt, pad + w / 2, my + .5); }
-  else { x.font = F; x.textAlign = 'left'; x.fillText(txt, cx, my + .5); x.font = U; x.fillText(uM(), cx + tw + 1, my + 1.5); }
+  x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#fff';
+  x.font = F; x.fillText(txt, cx, my + .5); if (hs != null) { x.font = U; x.fillText(uM(), cx + tw + 1, my + 1.5); }
   t = { c, w, h, pad }; if (BUOY_TAG.size > 600) BUOY_TAG.clear(); BUOY_TAG.set(key, t); return t;
 }
 document.fonts?.ready?.then(() => BUOY_TAG.clear());
