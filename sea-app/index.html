@@ -1783,7 +1783,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.196.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.196.1', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8065,6 +8065,8 @@ async function stnLoad(force) {
     // and showed as 'calm'
     const day = Date.now() - 24 * 3.6e6, often = s => s.obs.filter(o => o[0] >= day && o[2] != null).length >= 12;
     STN.data = all.filter(s => !s.error && s.lat != null && s.obs?.length && !STN_HIDE.has(String(s.wmo)) && often(s)).map(s => ({ ...s, ch: stnChanges(s.obs) }));
+    // (1.196.1) when tags would overlap, the first drawn wins: exposed front stations first, then other exposed ones (capes, islands...)
+    STN.data.sort((a, b) => (STN_FRONT.has(String(b.wmo)) - STN_FRONT.has(String(a.wmo))) || (STN_EXP.test(b.name || '') - STN_EXP.test(a.name || '')));
     STN.tas = STN.data.filter(s => s.st === 'tas');
     stnConfirm(STN.data); stnLearn(); setTimeout(mdlCheck, 0);
     frontLoad().then(() => { STN.ev = null; STN.surf = null; stnConfirm(STN.data); draw(); }).catch(() => {});   // (1.180.0) the forecast front, then the event again
@@ -8138,7 +8140,26 @@ function stnChanges(obs) {
 // (1.181.3) the slider is in the forecast (more than 30 min ahead, not the Now card): the area's colour is left off
 const stnFuture = () => (S.t || 0) > Date.now() + 30 * 60e3 && !(typeof nowIdx === 'function' && S.sel === nowIdx());
 const stnPast = () => (S.t || Date.now()) < Date.now() - 45 * 60e3 && !(typeof nowIdx === 'function' && S.sel === nowIdx() && S.t >= Date.now() - 75 * 60e3), stnT = () => stnPast() ? S.t : Date.now();
-function stnAt(s, T) { let best = null; for (const o of s.obs) { if (o[0] > T) break; best = o; } return best && T - best[0] <= 75 * 60e3 ? best : null; }
+function stnAt(s, T) {               // (1.196.1) binary search (was a scan of every reading, for every station, every frame)
+  const a = s.obs; let lo = 0, hi = a.length - 1, best = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m][0] <= T) { best = m; lo = m + 1; } else hi = m - 1; }
+  const o = best >= 0 ? a[best] : null; return o && T - o[0] <= 75 * 60e3 ? o : null; }
+// (1.196.1) each station tag is drawn once into a small picture and reused (the shadows made ~300 tags slow to redraw on tablets)
+const STN_TAG = new Map();
+function stnTag(kn, dir, small, gust0) {
+  const txt = kn == null ? '–' : kn === 0 ? 'calm' : small ? '' : String(kn), db = dir == null || !(kn > 0) ? -1 : Math.round(dir / 5) * 5 % 360;
+  const key = `${txt}|${db}|${small ? 1 : 0}|${kn > 0 ? Math.round(gust0) : 'g'}`; let t = STN_TAG.get(key); if (t) return t;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = '700 11px "Barlow Condensed",sans-serif';
+  const h = small ? 13 : 17, aw = db >= 0 ? (small ? 11 : 12) : 0, tw = txt ? x.measureText(txt).width : 0, w = Math.max(small ? 15 : 22, aw + tw + (aw && tw ? 3 : 0) + 8), pad = 4;
+  c.width = Math.ceil((w + pad * 2) * dpr); c.height = Math.ceil((h + pad * 2) * dpr); x.scale(dpr, dpr); x.font = '700 11px "Barlow Condensed",sans-serif'; x.lineJoin = x.lineCap = 'round';
+  x.beginPath(); x.roundRect(pad, pad, w, h, 5); x.fillStyle = kn > 0 ? css(col(gust0)) : 'rgba(110,122,130,.92)'; x.fill(); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1; x.stroke();
+  let cx = pad + 4; const my = pad + h / 2;
+  if (aw) { x.save(); x.translate(cx + aw / 2, my); x.rotate((db + 180) * deg); const a = aw * .5; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 2;
+    x.beginPath(); x.moveTo(0, -a); x.lineTo(a * .7, a * .75); x.lineTo(0, a * .35); x.lineTo(-a * .7, a * .75); x.closePath(); x.fill(); x.restore(); cx += aw + 3; }
+  if (txt) { x.textAlign = aw ? 'left' : 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 2; x.fillText(txt, aw ? cx : pad + w / 2, my + .5); }
+  t = { c, w, h, pad }; if (STN_TAG.size > 900) STN_TAG.clear(); STN_TAG.set(key, t); return t;
+}
+document.fonts?.ready?.then(() => STN_TAG.clear());   // pictures made before the font arrived are made again
 // local km from a middle point (good enough across Tasmania)
 const STN0 = [146.6, -42.0], kmXY = (lon, lat) => [(lon - STN0[0]) * 111.32 * Math.cos(STN0[1] * deg), (lat - STN0[1]) * 110.57], xyLL = (x, y) => [STN0[0] + x / (111.32 * Math.cos(STN0[1] * deg)), STN0[1] + y / 110.57];
 // (1.177.1) how much each station is trusted: exposed stations (islands, capes, points, heads, lighthouses) start at 1, the rest
@@ -8561,26 +8582,18 @@ function stnDraw() {
     const me = S.gps ? [S.gps.lon, S.gps.lat] : S.pll, e = me && !past && stnEta(me);       // (1.178.0) when it reaches the boat, or the spot last tapped
     if (e) tl.textContent += e.passed ? ` · the change has reached ${S.gps ? 'the boat' : 'your spot'}` : ` · change due ${S.gps ? 'at the boat' : 'at your spot'} about ${fmtH(e.t)} (±${e.pm} min)`; }
   fx.globalAlpha = past ? .7 : 1;
+  const used = new Set();   // (1.196.1) screen cells already holding a tag
   for (const s of STN.data) {
     if (s.lon < b.getWest() - .3 || s.lon > b.getEast() + .3 || s.lat < b.getSouth() - .3 || s.lat > b.getNorth() + .3) continue;
     const p = map.project([s.lon, s.lat]), o = stnAt(s, T), ea = !ev.none && ev.arr.get(s.wmo), ch = ea && ea.kind === 'swing' && ea.t <= T && T - ea.t <= 3 * 3.6e6 ? ea.c : null;   // ring: swung in the event, within 3 h
     // (1.184.0) Windy-style tags: a rounded tag in the wind's speed colour, a white arrow the way the wind blows and the speed in knots
-    // (gusts in the box when tapped); grey with a dash when there's no reading, grey 'calm' when calm
-    const kn = o && o[2] != null ? Math.round(o[2]) : null, small = z < 6, txt = kn == null ? '–' : kn === 0 ? 'calm' : small ? '' : String(kn);   // no wind figure: a dash, never 'calm'
-    fx.font = '700 11px "Barlow Condensed",sans-serif';   // (1.184.1) about a quarter smaller (user: they took too much of the map)
-    const h = small ? 13 : 17, aw = o && o[1] != null && kn > 0 ? (small ? 11 : 12) : 0, tw = txt ? fx.measureText(txt).width : 0;
-    const w = Math.max(small ? 15 : 22, aw + tw + (aw && tw ? 3 : 0) + 8), x0 = p.x - w / 2, y0 = p.y - h / 2;
+    // (gusts in the box when tapped); grey with a dash when there's no reading, grey 'calm' when calm. (1.196.1) Drawn from stnTag()'s
+    // saved pictures; where tags would sit on top of each other (zoomed out over many stations) only the first is drawn, as Windy does
+    const kn = o && o[2] != null ? Math.round(o[2]) : null, small = z < 6, tg = stnTag(kn, o && o[1], small, o ? o[2] : 0), w = tg.w, h = tg.h, x0 = p.x - w / 2, y0 = p.y - h / 2;
+    if (!ch) { const gx = Math.floor(p.x / (small ? 17 : 27)), gy = Math.floor(p.y / (small ? 15 : 19)), k = gx + ',' + gy; if (used.has(k)) continue; used.add(k); }
     if (ch) { fx.beginPath(); fx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, 7); fx.strokeStyle = '#ff6a1a'; fx.lineWidth = 3; fx.setLineDash(ch.conf ? [] : [4, 4]);   // dashed: no temperature or pressure to confirm it
       fx.globalAlpha = (past ? .7 : 1) * (f?.dropped?.some(d => d.wmo === s.wmo) ? .45 : 1); fx.stroke(); fx.setLineDash([]); fx.globalAlpha = past ? .7 : 1; }
-    fx.beginPath(); fx.roundRect(x0, y0, w, h, 5);
-    fx.fillStyle = kn > 0 ? css(col(o[2])) : 'rgba(110,122,130,.92)'; fx.fill();
-    fx.strokeStyle = 'rgba(0,0,0,.35)'; fx.lineWidth = 1; fx.stroke();
-    let cx = x0 + 4;
-    if (aw) { fx.save(); fx.translate(cx + aw / 2, p.y); fx.rotate((o[1] + 180) * deg); const a = aw * .5;
-      fx.fillStyle = '#fff'; fx.shadowColor = 'rgba(0,0,0,.45)'; fx.shadowBlur = 2;
-      fx.beginPath(); fx.moveTo(0, -a); fx.lineTo(a * .7, a * .75); fx.lineTo(0, a * .35); fx.lineTo(-a * .7, a * .75); fx.closePath(); fx.fill(); fx.restore(); cx += aw + 3; }
-    if (txt) { fx.textAlign = aw ? 'left' : 'center'; fx.textBaseline = 'middle'; fx.fillStyle = '#fff';
-      fx.save(); fx.shadowColor = 'rgba(0,0,0,.55)'; fx.shadowBlur = 2; fx.fillText(txt, aw ? cx : p.x, p.y + .5); fx.restore(); }
+    fx.drawImage(tg.c, x0 - tg.pad, y0 - tg.pad, w + tg.pad * 2, h + tg.pad * 2);
   }
   fx.globalAlpha = 1; fx.restore(); stnUI();
 }
