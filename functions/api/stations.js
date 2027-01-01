@@ -7,7 +7,8 @@
 // GET   for staff accounts only (Supabase user id in STAFF): hands back that file. Everyone else gets 403.
 import {json, whoIs} from '../../payments/util.js';
 
-const STAFF = ['81781d5b-2062-4ba2-80b2-8d64a4113cf6', 'effef1ee-293f-43ee-8652-4f8e4da6f98b'];          // same as LABS_IDS in sea-app/index.html (Supabase user ids)
+const STAFF = ['81781d5b-2062-4ba2-80b2-8d64a4113cf6', 'effef1ee-293f-43ee-8652-4f8e4da6f98b',
+  'f323a3d8-9c7d-4064-80ee-171753a65b6f'];   // + TESTER_IDS (Joe Harris, 1.196.4)          // same as LABS_IDS in sea-app/index.html (Supabase user ids)
 const BUCKET = 'staff-test', STATES = ['tas', 'vic', 'nsw', 'qld', 'sa', 'wa', 'nt'];
 // (1.196.0) one file per state: ?st=tas (the default, as before), vic, nsw, qld, sa, wa, nt. The relay merges each state's new
 // readings into that state's file itself (it reads the file with its GitHub token first), so this side only checks and stores.

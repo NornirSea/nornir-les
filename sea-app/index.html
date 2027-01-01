@@ -1757,7 +1757,10 @@ let D3 = false;                                    // (1.133.0) the 3D map is on
 // as this file is public), on their devices, unless they switch Labs off in the account box. Beta users never see them.
 // To release a feature, take its body.labs rule out of the CSS. Not a lock (the code is public), just out of sight.
 const LABS_IDS = ['81781d5b-2062-4ba2-80b2-8d64a4113cf6', 'effef1ee-293f-43ee-8652-4f8e4da6f98b'];          // hello@jurimegarrity.com, info@tassafe.com.au (1.180.3)
-const isStaff = () => typeof NA !== 'undefined' && !!NA.user() && LABS_IDS.includes(NA.user().id);
+// (1.196.4) testers: Labs (weather stations) only, not the staff usage page. Joe Harris (joe@intotrees.com), out on the water testing.
+const TESTER_IDS = ['f323a3d8-9c7d-4064-80ee-171753a65b6f'];
+const isOwner = () => typeof NA !== 'undefined' && !!NA.user() && LABS_IDS.includes(NA.user().id);
+const isStaff = () => isOwner() || (typeof NA !== 'undefined' && !!NA.user() && TESTER_IDS.includes(NA.user().id));
 const labsOn = () => isStaff() && store('labsOff') !== true;
 const SHADE_ZOOM = 1;   // (1.151.2) the same at every zoom (was full to zoom 12, half by 15)
 const TSHA = 190;                      // tide shading opacity out of 255 (125 until 1.68.0 looked washed out)
@@ -1783,7 +1786,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.196.3', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.196.4', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -5477,10 +5480,10 @@ function set3D(on) {
 $('d3Btn').onclick = () => { set3D(!D3); if (D3) logUse('d3'); };
 
 // Labs (1.134.0): the switch shows for staff only; in-testing features show when it's on
-function labsUI() { const on = labsOn(); document.body.classList.toggle('labs', on); $('labsBox').hidden = !isStaff(); $('useBox').hidden = !isStaff(); $('labsOn').checked = on;
+function labsUI() { const on = labsOn(); document.body.classList.toggle('labs', on); $('labsBox').hidden = !isStaff(); $('useBox').hidden = !isOwner(); $('labsOn').checked = on;
   try { tideModeSync(); } catch (e) {} try { chartMarks(); } catch (e) {}
   try { if (!on && !$('svpRoutes').hidden) svShow('svpWpts'); } catch (e) {}
-  setTimeout(() => { try { svList(); if (!$('svpCharts').hidden) chList(); } catch (e) {} }, 0); }   // after the rest of the script has loaded   // (1.174.0) Routes is a Labs tab   // (1.160.0) 3D is released: Labs no longer turns it off; (1.172.0) chart marks are in Labs
+  setTimeout(() => { try { svList(); if (!$('svpCharts').hidden) chList(); } catch (e) {} try { if (on) stnLoad(false); } catch (e) {} }, 0); }   // (1.196.4) stations straight away on sign-in   // after the rest of the script has loaded   // (1.174.0) Routes is a Labs tab   // (1.160.0) 3D is released: Labs no longer turns it off; (1.172.0) chart marks are in Labs
 $('labsOn').onchange = () => { store('labsOff', !$('labsOn').checked); labsUI(); };
 labsUI();
 
@@ -8688,7 +8691,7 @@ function stnTap(e) {
   return true;
 }
 $('lStn').onchange = () => { store('stnOn', $('lStn').checked); if ($('lStn').checked) stnLoad(true); stnUI(); draw(); };
-$('lStn').checked = !!store('stnOn');
+$('lStn').checked = store('stnOn') !== false;   // (1.196.4) on by default for Labs accounts; stays off once turned off
 setInterval(() => stnLoad(false), 60e3);
 setTimeout(() => stnLoad(true), 3000);
 function plDraw() {
