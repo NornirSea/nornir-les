@@ -1,0 +1,13 @@
+name: Probe wave buoy feed (prints only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/probe_waves.py, sparse-checkout-cone-mode: false }
+      - run: python3 scripts/probe_waves.py
