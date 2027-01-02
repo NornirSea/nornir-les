@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.208.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.209.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -3123,6 +3123,7 @@ function draw() {
     sx.lineWidth = 2.5; sx.strokeStyle = '#fff'; sx.fillStyle = '#1f8fff';
     sx.beginPath(); sx.arc(a.x, a.y, 6, 0, 7); sx.stroke(); sx.strokeStyle = '#1f8fff'; sx.lineWidth = 2; sx.beginPath(); sx.arc(a.x, a.y, 5, 0, 7); sx.stroke();
     sx.strokeStyle = '#fff'; sx.lineWidth = 2.5; sx.beginPath(); sx.arc(b.x, b.y, 6, 0, 7); sx.fill(); sx.stroke(); }
+  if (S.gps) ringsDraw(sx, W, H);                 // (1.209.0) range rings round the boat (base account)
   if (TRK.pts.length > 1) {                     // the track: a line on the water behind the boat
     sx.lineCap = 'round'; sx.lineJoin = 'round'; sx.beginPath();
     let lx = null, ly = null, n = 0;
@@ -3130,17 +3131,38 @@ function draw() {
       if (lx == null) sx.moveTo(p.x, p.y); else if (Math.abs(p.x - lx) + Math.abs(p.y - ly) < 1.5) continue; else sx.lineTo(p.x, p.y);
       lx = p.x; ly = p.y; n++; }
     if (S.gps) { const p = map.project([S.gps.lon, S.gps.lat]); sx.lineTo(p.x, p.y); }
-    sx.strokeStyle = 'rgba(255,255,255,.9)'; sx.lineWidth = 5; sx.stroke(); sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 2.5; sx.stroke(); }
+    sx.strokeStyle = 'rgba(11,15,19,.35)'; sx.lineWidth = 5.5; sx.stroke(); sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 3; sx.stroke(); }   // (1.209.0) a soft dark edge instead of white
   if (S.gps && S.gps.cog != null && S.gps.sog != null && S.gps.sog >= 0.3) {    // course: one fine orange line straight ahead, out past the edge of the screen
     const p = map.project([S.gps.lon, S.gps.lat]), a = (S.gps.cog - 90 - map.getBearing()) * deg, L = 3 * Math.hypot(innerWidth, innerHeight);
     sx.lineCap = 'butt'; sx.beginPath(); sx.moveTo(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18); sx.lineTo(p.x + Math.cos(a) * L, p.y + Math.sin(a) * L);
-    sx.strokeStyle = 'rgba(255,255,255,.75)'; sx.lineWidth = 3.5; sx.stroke(); sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 1.5; sx.stroke(); }
-  if (S.gps) { const p = map.project([S.gps.lon, S.gps.lat]), X = p.x, Y = p.y, a = ((S.gps.cog ?? 0) - 90 - map.getBearing()) * deg;
-    sx.fillStyle = '#ff6a1a'; sx.strokeStyle = '#fff'; sx.lineWidth = 2.5; sx.beginPath();
-    sx.moveTo(X + Math.cos(a) * 18, Y + Math.sin(a) * 18); sx.lineTo(X + Math.cos(a + 2.5) * 12, Y + Math.sin(a + 2.5) * 12); sx.lineTo(X + Math.cos(a - 2.5) * 12, Y + Math.sin(a - 2.5) * 12); sx.closePath(); sx.fill(); sx.stroke(); }
+    sx.strokeStyle = 'rgba(11,15,19,.3)'; sx.lineWidth = 2.6; sx.stroke(); sx.strokeStyle = '#ff6a1a'; sx.lineWidth = 1.2; sx.stroke(); }   // (1.209.0) a fine solid line, no fade, to the screen's edge (user, 2 Jan 2027)
+  if (S.gps) { const p = map.project([S.gps.lon, S.gps.lat]);   // (1.209.0) the boat: a rounded arrow with a soft glow and shadow, no white edge (user, 2 Jan 2027: B5)
+    sx.save(); sx.translate(p.x, p.y); sx.rotate(((S.gps.cog ?? 0) - map.getBearing()) * deg);
+    sx.fillStyle = 'rgba(255,106,26,.14)'; sx.beginPath(); sx.arc(0, 0, 24, 0, 7); sx.fill();
+    sx.beginPath(); sx.moveTo(0, -17); sx.lineTo(12, 13); sx.lineTo(0, 6.5); sx.lineTo(-12, 13); sx.closePath(); sx.lineJoin = 'round';
+    sx.shadowColor = 'rgba(0,0,0,.45)'; sx.shadowBlur = 3; sx.shadowOffsetY = 1.5; sx.fillStyle = '#ff6a1a'; sx.fill();
+    sx.shadowColor = 'transparent'; sx.strokeStyle = 'rgba(122,42,0,.6)'; sx.lineWidth = .8; sx.stroke(); sx.restore(); }
   if (!S.gps && HERE) { const p = map.project(HERE);              // where you are (from opening the app), when not tracking: a blue dot
     sx.fillStyle = 'rgba(30,136,229,.18)'; sx.beginPath(); sx.arc(p.x, p.y, 16, 0, 7); sx.fill();
     sx.fillStyle = '#1e88e5'; sx.strokeStyle = '#fff'; sx.lineWidth = 2.5; sx.beginPath(); sx.arc(p.x, p.y, 7, 0, 7); sx.fill(); sx.stroke(); }
+}
+// (1.209.0, base account) range rings: dashed rings round the boat while tracking, in nautical miles, spaced to suit the zoom
+// (about six across the shorter side of the screen, on a round step), each labelled up and to the right (user, 2 Jan 2027)
+const RING_STEPS = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100];
+function ringsDraw(sx, W, H) {
+  const c = map.project([S.gps.lon, S.gps.lat]), n = map.project([S.gps.lon, S.gps.lat + 1 / 60]), pxNm = Math.hypot(n.x - c.x, n.y - c.y);
+  if (!(pxNm > 0)) return;
+  const want = Math.min(W, H) / 6 / pxNm, step = RING_STEPS.reduce((b, v) => Math.abs(Math.log(v / want)) < Math.abs(Math.log(b / want)) ? v : b);   // the nearest round step
+  const far = Math.max(Math.hypot(c.x, c.y), Math.hypot(W - c.x, c.y), Math.hypot(c.x, H - c.y), Math.hypot(W - c.x, H - c.y));
+  sx.save(); sx.setLineDash([5, 4]); sx.lineWidth = 1.2; sx.strokeStyle = 'rgba(255,255,255,.8)';
+  sx.font = '700 12px "Barlow Condensed",sans-serif'; sx.lineJoin = 'round';
+  for (let k = 1; k * step * pxNm <= far && k <= 40; k++) { const r = k * step * pxNm;
+    sx.beginPath(); sx.arc(c.x, c.y, r, 0, 7); sx.stroke(); }
+  sx.setLineDash([]);
+  for (let k = 1; k * step * pxNm <= far && k <= 40; k++) { const r = k * step * pxNm, lx = c.x + r * .71 + 3, ly = c.y - r * .71 - 3;
+    if (lx > W - 30 || ly < 12) continue; const t = `${+(k * step).toFixed(2)} nm`;
+    sx.lineWidth = 3; sx.strokeStyle = '#0b0f13'; sx.strokeText(t, lx, ly); sx.fillStyle = '#fff'; sx.fillText(t, lx, ly); }
+  sx.restore();
 }
 // on opening: the map starts where you left it (1.176.2; the very first time, where you are) and the forecast is for where you are (the browser asks the first time; this
 // doesn't start tracking). If the location is refused or doesn't come, the map stays on the venue's area and the forecast
