@@ -1,80 +1,23 @@
 {
  "issued": {
-  "IDD20105": "2027-01-01T17:00:02+00:00",
-  "IDQ20085": "2027-01-01T17:00:02+00:00",
-  "IDT20100": "2027-01-01T17:00:03+00:00",
-  "IDW20100": "2027-01-01T17:01:02+00:00"
+  "IDD20105": "2027-01-01T23:20:20+00:00",
+  "IDQ20085": "2027-01-01T23:21:50+00:00",
+  "IDT20100": "2027-01-01T23:00:05+00:00",
+  "IDW20100": "2027-01-01T23:19:32+00:00"
  },
  "warnings": [
   {
    "state": "HS",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale warning 9 (Bureau of Meteorology high seas): Clockwise winds 30/40 knots developing from 021500 UTC within northern quadrant of low. Rough to very rough seas. Moderate to heavy swell.",
-   "areas": "High seas: Southern area",
-   "aac": [
-    "HS_AU9_gale_0"
-   ],
-   "effective": "2027-01-01T17:57:00+00:00",
-   "expires": "2027-01-02T02:00:00+00:00",
-   "sent": "2027-01-01T17:57:00+00:00",
-   "web": "https://www.bom.gov.au/marine/high-seas.shtml",
-   "src": "Bureau of Meteorology",
-   "product": "WWMIWS10",
-   "move": "",
-   "zones": [
-    {
-     "type": "Feature",
-     "geometry": {
-      "type": "Polygon",
-      "coordinates": [
-       [
-        [
-         159.0,
-         -54.0
-        ],
-        [
-         156.0,
-         -57.0
-        ],
-        [
-         150.0,
-         -57.0
-        ],
-        [
-         150.0,
-         -54.0
-        ],
-        [
-         159.0,
-         -54.0
-        ]
-       ]
-      ]
-     },
-     "properties": {
-      "aac": "HS_AU9_gale_0",
-      "name": "Southern area",
-      "lab": [
-       151.5,
-       -55.5
-      ]
-     }
-    }
-   ]
-  },
-  {
-   "state": "HS",
-   "level": "gale",
-   "rank": 2,
-   "headline": "Gale warning 8 (Bureau of Meteorology high seas): Southerly quarter winds 30/40 knots within 120 nm west of trough. Winds easing below 34 knots by 020300 UTC. Rough to very rough seas. Moderate to heavy swell.",
+   "headline": "Gale warning 8 (Bureau of Meteorology high seas): Gales are no longer occurring or expected in this area for the next 24 hours.",
    "areas": "High seas: Southeastern area",
    "aac": [
     "HS_AU8_gale_0"
    ],
-   "effective": "2027-01-01T17:58:00+00:00",
-   "expires": "2027-01-02T02:00:00+00:00",
-   "sent": "2027-01-01T17:58:00+00:00",
+   "effective": "2027-01-01T23:10:00+00:00",
+   "expires": "2027-01-02T06:10:00+00:00",
+   "sent": "2027-01-01T23:10:00+00:00",
    "web": "https://www.bom.gov.au/marine/high-seas.shtml",
    "src": "Bureau of Meteorology",
    "product": "WWMIWS10",
@@ -117,6 +60,120 @@
    ]
   },
   {
+   "state": "HS",
+   "level": "gale",
+   "rank": 2,
+   "headline": "Gale warning 9 (Bureau of Meteorology high seas): Clockwise winds 30/40 knots within 150 nm of the low in the northern semicircle developing from 021800 UTC. Rough to very rough seas. Moderate swell.",
+   "areas": "High seas: Southern area",
+   "aac": [
+    "HS_AU9_gale_0"
+   ],
+   "effective": "2027-01-01T23:45:00+00:00",
+   "expires": "2027-01-02T08:00:00+00:00",
+   "sent": "2027-01-01T23:45:00+00:00",
+   "web": "https://www.bom.gov.au/marine/high-seas.shtml",
+   "src": "Bureau of Meteorology",
+   "product": "WWMIWS10",
+   "move": "",
+   "zones": [
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         159.0,
+         -55.0
+        ],
+        [
+         156.0,
+         -58.0
+        ],
+        [
+         153.0,
+         -57.0
+        ],
+        [
+         153.0,
+         -56.0
+        ],
+        [
+         159.0,
+         -55.0
+        ]
+       ]
+      ]
+     },
+     "properties": {
+      "aac": "HS_AU9_gale_0",
+      "name": "Southern area",
+      "lab": [
+       155.693,
+       -56.702
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "state": "HS",
+   "level": "gale",
+   "rank": 2,
+   "headline": "Gale warning 10 (Bureau of Meteorology high seas): Westerly quarter winds within 120 nm west of trough, shifting northwesterly quarter within 120 nm east of trough. Wind speeds 30/40 knots developing at 021500 UTC, and easing below 34 knots throughout at 030000 UTC. Rough to very rough seas. Moderate swell.",
+   "areas": "High seas: Southern And Southeastern area",
+   "aac": [
+    "HS_AU10_gale_0"
+   ],
+   "effective": "2027-01-01T23:45:00+00:00",
+   "expires": "2027-01-02T08:00:00+00:00",
+   "sent": "2027-01-01T23:45:00+00:00",
+   "web": "https://www.bom.gov.au/marine/high-seas.shtml",
+   "src": "Bureau of Meteorology",
+   "product": "WWMIWS10",
+   "move": "",
+   "zones": [
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         149.0,
+         -49.0
+        ],
+        [
+         160.0,
+         -49.0
+        ],
+        [
+         162.0,
+         -53.0
+        ],
+        [
+         150.0,
+         -51.0
+        ],
+        [
+         149.0,
+         -49.0
+        ]
+       ]
+      ]
+     },
+     "properties": {
+      "aac": "HS_AU10_gale_0",
+      "name": "Southern And Southeastern area",
+      "lab": [
+       158.929,
+       -50.732
+      ]
+     }
+    }
+   ]
+  },
+  {
    "state": "NT",
    "level": "strong",
    "rank": 1,
@@ -128,25 +185,25 @@
    "effective": "2027-01-02T14:30:00+00:00",
    "expires": "2027-01-03T14:30:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2027-01-01T17:00:02+00:00",
+   "sent": "2027-01-01T23:20:20+00:00",
    "product": "IDD20105"
   },
   {
    "state": "NZ",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale warning 8 (MetService high seas): Clockwise 35 kt at times. Gale area moving with low.",
+   "headline": "Gale warning 10 (MetService high seas): Clockwise 35 kt at times. Gale area moving with low.",
    "areas": "High seas: Pacific",
    "aac": [
-    "HS_NZ8_gale_0"
+    "HS_NZ10_gale_0"
    ],
-   "effective": "2027-01-01T18:00:00+00:00",
-   "expires": "2027-01-02T01:00:00+00:00",
-   "sent": "2027-01-01T17:50:00+00:00",
+   "effective": "2027-01-02T00:00:00+00:00",
+   "expires": "2027-01-02T07:00:00+00:00",
+   "sent": "2027-01-01T23:48:00+00:00",
    "web": "https://wwmiws.wmo.int/index.php/metareas/display/14",
    "src": "MetService",
    "product": "WWMIWS14",
-   "move": "moving E 15 kn",
+   "move": "moving E 20 kn",
    "zones": [
     {
      "type": "Feature",
@@ -155,194 +212,194 @@
       "coordinates": [
        [
         [
-         -126.0,
+         -124.0,
          -43.003
         ],
         [
-         -126.0,
+         -124.0,
          -50.997
         ],
         [
-         -126.443,
+         -124.443,
          -50.987
         ],
         [
-         -126.882,
+         -124.882,
          -50.955
         ],
         [
-         -127.317,
+         -125.317,
          -50.903
         ],
         [
-         -127.743,
+         -125.743,
          -50.83
         ],
         [
-         -128.159,
+         -126.159,
          -50.737
         ],
         [
-         -128.562,
+         -126.562,
          -50.625
         ],
         [
-         -128.949,
+         -126.949,
          -50.493
         ],
         [
-         -129.318,
+         -127.318,
          -50.344
         ],
         [
-         -129.668,
+         -127.668,
          -50.178
         ],
         [
-         -129.997,
+         -127.997,
          -49.995
         ],
         [
-         -130.302,
+         -128.302,
          -49.798
         ],
         [
-         -130.583,
+         -128.583,
          -49.587
         ],
         [
-         -130.838,
+         -128.838,
          -49.362
         ],
         [
-         -131.067,
+         -129.067,
          -49.127
         ],
         [
-         -131.267,
+         -129.267,
          -48.881
         ],
         [
-         -131.439,
+         -129.439,
          -48.626
         ],
         [
-         -131.583,
+         -129.583,
          -48.364
         ],
         [
-         -131.697,
+         -129.697,
          -48.096
         ],
         [
-         -131.782,
+         -129.782,
          -47.823
         ],
         [
-         -131.837,
+         -129.837,
          -47.547
         ],
         [
-         -131.864,
+         -129.864,
          -47.269
         ],
         [
-         -131.862,
+         -129.862,
          -46.99
         ],
         [
-         -131.832,
+         -129.832,
          -46.712
         ],
         [
-         -131.774,
+         -129.774,
          -46.436
         ],
         [
-         -131.688,
+         -129.688,
          -46.163
         ],
         [
-         -131.577,
+         -129.577,
          -45.896
         ],
         [
-         -131.441,
+         -129.441,
          -45.634
         ],
         [
-         -131.28,
+         -129.28,
          -45.379
         ],
         [
-         -131.095,
+         -129.095,
          -45.132
         ],
         [
-         -130.889,
+         -128.889,
          -44.895
         ],
         [
-         -130.661,
+         -128.661,
          -44.667
         ],
         [
-         -130.413,
+         -128.413,
          -44.451
         ],
         [
-         -130.147,
+         -128.147,
          -44.248
         ],
         [
-         -129.864,
+         -127.864,
          -44.057
         ],
         [
-         -129.564,
+         -127.564,
          -43.88
         ],
         [
-         -129.25,
+         -127.25,
          -43.718
         ],
         [
-         -128.583,
+         -126.583,
          -43.44
         ],
         [
-         -128.234,
+         -126.234,
          -43.326
         ],
         [
-         -127.509,
+         -125.509,
          -43.147
         ],
         [
-         -126.761,
+         -124.761,
          -43.039
         ],
         [
-         -126.381,
+         -124.381,
          -43.012
         ],
         [
-         -126.0,
+         -124.0,
          -43.003
         ]
        ]
       ]
      },
      "properties": {
-      "aac": "HS_NZ8_gale_0",
+      "aac": "HS_NZ10_gale_0",
       "name": "Pacific",
       "lab": [
-       -128.924,
+       -126.924,
        -47.133
       ],
       "mv": [
        "E",
-       15
+       20
       ]
      }
     }
@@ -352,14 +409,14 @@
    "state": "NZ",
    "level": "gale",
    "rank": 2,
-   "headline": "Gale warning 9 (MetService high seas): Westerly 35 kt developing next 6 hours. Gale area moving with front.",
+   "headline": "Gale warning 11 (MetService high seas): Westerly 35 kt easing next 6-12 hours. Gale area moving with front.",
    "areas": "High seas: Southern",
    "aac": [
-    "HS_NZ9_gale_0"
+    "HS_NZ11_gale_0"
    ],
-   "effective": "2027-01-01T18:00:00+00:00",
-   "expires": "2027-01-02T01:00:00+00:00",
-   "sent": "2027-01-01T17:51:00+00:00",
+   "effective": "2027-01-02T00:00:00+00:00",
+   "expires": "2027-01-02T07:00:00+00:00",
+   "sent": "2027-01-01T23:49:00+00:00",
    "web": "https://wwmiws.wmo.int/index.php/metareas/display/14",
    "src": "MetService",
    "product": "WWMIWS14",
@@ -372,66 +429,70 @@
       "coordinates": [
        [
         [
-         161.233,
-         -57.945
+         166.431,
+         -55.929
         ],
         [
-         161.429,
-         -55.948
+         169.057,
+         -55.991
         ],
         [
-         163.181,
-         -55.987
-        ],
-        [
-         164.933,
+         169.933,
          -56.0
         ],
         [
-         165.001,
-         -55.983
+         170.018,
+         -55.987
         ],
         [
-         165.029,
-         -55.996
+         170.032,
+         -56.033
         ],
         [
-         165.0,
-         -56.037
+         171.0,
+         -57.0
         ],
         [
-         165.0,
+         171.0,
          -57.963
         ],
         [
-         165.03,
-         -57.996
+         171.03,
+         -58.004
         ],
         [
-         165.021,
-         -58.012
+         170.999,
+         -58.017
         ],
         [
-         164.93,
+         170.93,
          -58.0
         ],
         [
-         163.08,
-         -57.986
+         169.08,
+         -57.991
         ],
         [
-         161.233,
-         -57.945
+         167.232,
+         -57.954
+        ],
+        [
+         167.33,
+         -56.955
+        ],
+        [
+         166.431,
+         -55.929
         ]
        ]
       ]
      },
      "properties": {
-      "aac": "HS_NZ9_gale_0",
+      "aac": "HS_NZ11_gale_0",
       "name": "Southern",
       "lab": [
-       163.977,
-       -56.995
+       169.072,
+       -56.991
       ],
       "mv": [
        "E",
@@ -455,7 +516,7 @@
    "effective": "2027-01-02T14:00:00+00:00",
    "expires": "2027-01-03T14:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2027-01-01T17:00:02+00:00",
+   "sent": "2027-01-01T23:21:50+00:00",
    "product": "IDQ20085"
   },
   {
@@ -472,10 +533,10 @@
     "TAS_MW006",
     "TAS_MW007"
    ],
-   "effective": "2027-01-01T17:00:00+00:00",
+   "effective": "2027-01-01T23:00:00+00:00",
    "expires": "2027-01-02T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2027-01-01T17:00:03+00:00",
+   "sent": "2027-01-01T23:00:05+00:00",
    "product": "IDT20100"
   },
   {
@@ -494,7 +555,7 @@
    "effective": "2027-01-02T13:00:00+00:00",
    "expires": "2027-01-03T13:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2027-01-01T17:00:03+00:00",
+   "sent": "2027-01-01T23:00:05+00:00",
    "product": "IDT20100"
   },
   {
@@ -506,10 +567,10 @@
    "aac": [
     "WA_MW011"
    ],
-   "effective": "2027-01-01T17:00:00+00:00",
+   "effective": "2027-01-01T23:00:00+00:00",
    "expires": "2027-01-02T16:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2027-01-01T17:01:02+00:00",
+   "sent": "2027-01-01T23:19:32+00:00",
    "product": "IDW20100"
   },
   {
@@ -526,11 +587,11 @@
    "effective": "2027-01-02T16:00:00+00:00",
    "expires": "2027-01-03T16:00:00+00:00",
    "web": "https://www.bom.gov.au/australia/warnings",
-   "sent": "2027-01-01T17:01:02+00:00",
+   "sent": "2027-01-01T23:19:32+00:00",
    "product": "IDW20100"
   }
  ],
  "source": "Bureau of Meteorology; high seas: Bureau of Meteorology and MetService via WMO WWMIWS",
  "licence": "Bureau: non-commercial, with attribution",
- "fetched": "2027-01-01T20:21:37Z"
+ "fetched": "2027-01-02T01:20:37Z"
 }
