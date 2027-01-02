@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Nornir · Club</title>
+<!-- Club pack, steps 1 and 2 (2 Jan 2027): the committee's page for their club. Marks (add, move, edit, delete on the app's
+     map) and members (approve, decline, make committee). Staff test: the club pack is sold to clubs on an annual price.
+     Who can see and change what is set by the database rules in supabase/clubs.sql, not by this page. -->
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>
+@font-face{font-family:'Barlow';font-weight:400;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:500;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:600;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:600;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+:root{--bg:#0c1319;--side:#0a1015;--card:#121b23;--in:#0b1117;--ink:#e8eef3;--mute:#8996a1;--dim:#6f7d88;--line:rgba(255,255,255,.07);--sig:#ff6a1a;--ok:#34d399}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:radial-gradient(1200px 600px at 20% -10%,#1b3c5c,transparent),#0c1a27;color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif}
+button{font:600 13.5px Barlow,system-ui;border-radius:11px;padding:9px 14px;border:1px solid rgba(255,255,255,.12);background:#131c24;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:disabled{opacity:.5;cursor:default}button.pri{background:linear-gradient(180deg,#ff7a33,#f25a0f);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(255,106,26,.3)}
+button.danger{color:#f87171}button.sm{padding:6px 11px;font-size:12.5px}
+input,textarea{display:block;width:100%;margin-top:4px;background:var(--in);border:1px solid rgba(255,255,255,.09);border-radius:10px;color:var(--ink);font:500 15px Barlow,system-ui;padding:9px 11px}
+input:focus,textarea:focus{outline:2px solid var(--sig);outline-offset:-1px}
+label{display:block;font:500 12px Barlow;color:var(--mute);margin-top:10px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#app{display:flex;height:100%}
+aside{width:236px;flex:none;background:linear-gradient(180deg,#0f1921,#0a1015);padding:20px 16px;display:flex;flex-direction:column;gap:18px;border-right:1px solid var(--line)}
+.brand{display:flex;gap:12px;align-items:center}.lg{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#1e3a5f,#0f2136);font:700 15px 'Barlow Condensed';box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25);flex:none}
+.brand b{display:block;font:700 17px/1.1 'Barlow Condensed'}.brand small{font:500 12px Barlow;color:var(--mute)}
+nav{display:flex;flex-direction:column;gap:2px}nav a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;font:600 14px Barlow;color:#aab6c0;cursor:pointer;text-decoration:none}
+nav a span{flex:1}nav a.on{background:linear-gradient(90deg,rgba(255,106,26,.22),rgba(255,106,26,.06));color:#fff;box-shadow:inset 2px 0 0 var(--sig)}nav a.on svg{color:#ff8a45}
+nav i{font-style:normal;background:var(--sig);color:#fff;border-radius:99px;font:700 11px Barlow;padding:1px 7px}nav em{font-style:normal;font:600 12px Barlow;color:var(--dim)}
+nav em.soon{font-size:10px;text-transform:uppercase;letter-spacing:.08em;border:1px solid rgba(255,255,255,.14);border-radius:99px;padding:1px 6px}nav a.off{cursor:default;opacity:.6}
+.invite{margin-top:auto;background:linear-gradient(145deg,rgba(255,106,26,.16),rgba(255,106,26,.04));border:1px solid rgba(255,106,26,.25);border-radius:14px;padding:12px}
+.invite small{font:500 11.5px Barlow;color:#c6a48f}.invite .m{color:var(--mute);display:block}.code{display:flex;justify-content:space-between;align-items:center;margin:4px 0}
+.code b{font:700 24px 'Barlow Condensed';letter-spacing:.12em}.code button{padding:6px;background:none;border:0;color:#ffb38a}
+.me{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:14px}.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--sig);font:700 14px Barlow;color:#fff;flex:none}
+.me b{display:block;font:600 14px Barlow}.me small{color:var(--mute);font-size:12px}
+main{flex:1;min-width:0;display:flex;flex-direction:column;padding:20px 22px;gap:14px;overflow:auto}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}.crumb{font:500 12px Barlow;color:var(--dim)}header h2{font:700 28px/1 'Barlow Condensed';margin:2px 0 0}
+.act{display:flex;gap:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+#map{border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.08);height:min(62vh,620px);min-height:360px;position:relative}
+#map.adding{cursor:crosshair}#map.adding .maplibregl-canvas{cursor:crosshair}
+.hintbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;background:rgba(11,17,23,.85);color:#fff;font:600 13px Barlow;padding:8px 14px;border-radius:99px;display:none}
+#map.adding .hintbar{display:block}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;align-self:start}
+.ph{display:flex;gap:12px;align-items:center;margin-bottom:4px}.ph b{display:block;font:700 18px 'Barlow Condensed'}.ph small{color:var(--mute);font-size:12px}
+.two{display:flex;gap:8px}.two label{flex:1}
+.seg{display:flex;margin-top:4px;background:var(--in);border-radius:10px;padding:3px;border:1px solid rgba(255,255,255,.09)}
+.seg button{flex:1;justify-content:center;padding:6px 0;border:0;border-radius:8px;background:none;font-size:12.5px;color:#aab6c0}.seg button.on{background:#1f2a34;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.btns{display:flex;gap:8px;margin-top:16px}.btns .pri{flex:1;justify-content:center}.hint{font:500 12px Barlow;color:var(--dim);margin:10px 0 0}.msg{font:600 13px Barlow;color:var(--ok);min-height:1.2em;margin-top:8px}.msg.bad{color:#f87171}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mr{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line);cursor:pointer}.mr:first-child{border-top:0}.mr:hover{background:rgba(255,255,255,.02)}
+.mr.sel{background:linear-gradient(90deg,rgba(255,106,26,.12),transparent)}.mt{flex:1;min-width:0}.mt b{display:block;font:600 14.5px Barlow}.mt small{font:500 12px Barlow;color:var(--dim)}
+.md{--c:#fbbf24;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#0b1117;font:700 13px 'Barlow Condensed';box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent);flex:none}
+.md.big{width:38px;height:38px;font-size:16px}
+.chip{font:600 11px Barlow;text-transform:capitalize;color:#aab6c0;background:rgba(255,255,255,.06);border-radius:99px;padding:3px 9px}.chip.demo{background:rgba(125,211,252,.12);color:#7dd3fc}.chip.role{background:rgba(255,106,26,.14);color:#ffb38a}
+.pin{width:30px;height:38px;cursor:grab}.pin i{position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--pc,#fbbf24);border:2px solid #0b1117;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.pin span{position:absolute;left:0;top:0;width:30px;height:30px;display:grid;place-items:center;font:700 13px 'Barlow Condensed';color:#0b1117}.pin.sel i{outline:3px solid #fff;outline-offset:2px}
+.banner{display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,rgba(139,92,246,.18),rgba(139,92,246,.05));border:1px solid rgba(139,92,246,.3);border-radius:14px;padding:11px 14px;font:500 13.5px Barlow;color:#ddd6fe}
+.mem{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}.mem:first-child{border-top:0}.ok{color:var(--ok);font:600 12.5px Barlow}.ap{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.gate{max-width:460px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center}.gate h2{font:700 26px 'Barlow Condensed';margin:0 0 8px}.gate p{color:var(--mute)}
+.gate a{color:#ffb38a}
+.mblogo{position:absolute;left:8px;bottom:6px;z-index:2;font:700 12px system-ui;color:#333;text-decoration:none;opacity:.8}
+[hidden]{display:none!important}
+@media (max-width:860px){#app{flex-direction:column;height:auto}aside{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:12px}
+  nav{flex-direction:row;flex-wrap:wrap}.invite{margin:0;padding:8px 10px}.me{display:none}.grid2{grid-template-columns:1fr}#map{height:360px}main{padding:14px}}
+</style></head><body>
+<div id="gate" class="gate" hidden><h2 id="gateT">Club page</h2><p id="gateP"></p></div>
+<div id="app" hidden>
+  <aside>
+    <div class="brand"><div class="lg" id="clubLg">–</div><div><b id="clubName">Club</b><small id="clubSub">Club pack</small></div></div>
+    <nav>
+      <a data-v="marks" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Marks</span><em id="nMarks"></em></a>
+      <a data-v="members"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 4.8"/></svg><span>Members</span><i id="nWait" hidden></i></a>
+      <a class="off"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Races</span><em class="soon">Soon</em></a>
+    </nav>
+    <div class="invite"><small>Member join code</small><div class="code"><b id="joinCode">–</b><button id="copyCode" title="Copy"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div><small class="m">Members type this in the app to join</small></div>
+    <div class="me"><div class="av" id="meAv">?</div><div><b id="meName">–</b><small>Committee</small></div></div>
+  </aside>
+  <main>
+    <section id="vMarks">
+      <header><div><small class="crumb">Club › Marks</small><h2>Marks</h2></div><div class="act"><button class="pri" id="addBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add mark</button></div></header>
+      <div class="grid2" style="margin-top:14px">
+        <div id="map"><div class="hintbar">Tap the map where the new mark goes · Esc to cancel</div></div>
+        <div class="panel" id="ed">
+          <div class="ph"><span class="md big" id="edDot">?</span><div><b id="edTitle">Pick a mark</b><small id="edSub">or add a new one</small></div></div>
+          <div id="edBody" hidden>
+            <label>Name<input id="fName" maxlength="40"></label>
+            <div class="two"><label>Latitude<input id="fLat" inputmode="decimal"></label><label>Longitude<input id="fLon" inputmode="decimal"></label></div>
+            <label>Kind<div class="seg" id="fKind"><button data-k="mark" class="on">Mark</button><button data-k="start">Start</button><button data-k="finish">Finish</button><button data-k="mooring">Mooring</button></div></label>
+            <label>Note<input id="fNote" maxlength="200" placeholder="e.g. leave to port"></label>
+            <div class="btns"><button class="pri" id="saveBtn">Save</button><button class="danger" id="delBtn" title="Delete mark"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>
+            <p class="hint">Drag the pin on the map to move it. Positions in decimal degrees (south is negative).</p>
+          </div>
+          <div class="msg" id="msg"></div>
+        </div>
+      </div>
+      <div class="list" id="markList" style="margin-top:14px"></div>
+    </section>
+    <section id="vMembers" hidden>
+      <header><div><small class="crumb">Club › Members</small><h2>Members</h2></div></header>
+      <div class="banner" id="waitBanner" hidden style="margin-top:14px"></div>
+      <div class="list" id="memList" style="margin-top:14px"></div>
+      <div class="msg" id="msg2"></div>
+    </section>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="nornir-auth.js?a=6"></script>
+<script src="mapbox.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KCOL = { start: '#34d399', finish: '#f87171', mark: '#fbbf24', mooring: '#60a5fa', waypoint: '#c4b5fd' };
+const C = { club: null, me: null, marks: [], members: [], sel: null, draft: null, adding: false, pins: new Map() };
+let map = null;
+
+function gate(t, p) { $('gateT').textContent = t; $('gateP').innerHTML = p; $('gate').hidden = false; $('app').hidden = true; }
+function say(t, bad, el = 'msg') { const m = $(el); m.textContent = t || ''; m.classList.toggle('bad', !!bad); }
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const letter = m => { if (m.kind === 'start') return 'S'; if (m.kind === 'finish') return 'F'; const k = C.marks.filter(x => !x.deleted && x.kind !== 'start' && x.kind !== 'finish').indexOf(m); return String.fromCharCode(65 + (Math.max(0, k) % 26)); };
+
+async function start() {
+  const u = NA.user();
+  if (!u) return gate('Sign in first', 'Sign in to your Nornir account in <a href="./">Nornir Sea</a>, then come back to this page.');
+  let rows;
+  try { rows = await NA.db(`club_members?select=club_id,role,status,name,clubs(id,name,short_name,join_code,lat,lon)&user_id=eq.${u.id}`); }
+  catch (e) { return gate('Club page', esc(e.message)); }
+  const mine = (rows || []).filter(r => r.status === 'active' && r.role === 'committee' && r.clubs);
+  if (!mine.length) return gate('No club to manage', 'This page is for club committees. Your account isn\'t on a club committee yet.');
+  const pick = new URLSearchParams(location.search).get('club'), r = mine.find(x => x.club_id === pick) || mine[0];
+  C.club = r.clubs; C.me = { id: u.id, name: r.name || u.email };
+  $('clubName').textContent = C.club.name; $('clubLg').textContent = C.club.short_name; $('joinCode').textContent = C.club.join_code;
+  $('clubSub').textContent = 'Club pack · staff test'; $('meName').textContent = C.me.name; $('meAv').textContent = (C.me.name || '?')[0].toUpperCase();
+  document.title = `${C.club.name} · Nornir`;
+  $('gate').hidden = true; $('app').hidden = false;
+  makeMap(); await Promise.all([loadMarks(), loadMembers()]);
+}
+
+// ---- map: the app's own Mapbox map (light), marks as draggable pins
+function makeMap() {
+  const c = C.club, ctr = isFinite(c.lon) && isFinite(c.lat) ? [c.lon, c.lat] : [146.36, -41.15];
+  map = new maplibregl.Map({ container: 'map', style: MB.on ? MB.blank('light') : MB.blank('light'), center: ctr, zoom: 10.5,
+    transformRequest: u => MB.transformRequest(u), validateStyle: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true } });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  map.addControl(new maplibregl.ScaleControl({ maxWidth: 90, unit: 'nautical' }), 'bottom-left');
+  map.on('load', () => { if (MB.on) MB.set(map, 'light'); MB.logo($('map')); });
+  map.on('click', e => { if (!C.adding) return; addAt(e.lngLat.lng, e.lngLat.lat); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && C.adding) setAdding(false); });
+  addEventListener('resize', () => map.resize());
+}
+function fitMarks() {
+  const live = C.marks.filter(m => !m.deleted); if (!live.length || !map) return;
+  const b = new maplibregl.LngLatBounds(); live.forEach(m => b.extend([m.lon, m.lat]));
+  if (C.club.lon != null) b.extend([C.club.lon, C.club.lat]);
+  map.fitBounds(b, { padding: 60, maxZoom: 13, duration: 0 });
+}
+function drawPins() {
+  const live = C.marks.filter(m => !m.deleted), keep = new Set();
+  live.forEach((m, i) => {
+    keep.add(m.id); let mk = C.pins.get(m.id);
+    if (!mk) {
+      const el = document.createElement('div'); el.className = 'pin'; el.innerHTML = '<i></i><span></span>';
+      mk = new maplibregl.Marker({ element: el, draggable: true, anchor: 'bottom', offset: [0, 0] }).setLngLat([m.lon, m.lat]).addTo(map);
+      el.addEventListener('click', ev => { ev.stopPropagation(); pick(m.id); });
+      mk.on('dragstart', () => pick(m.id));
+      mk.on('drag', () => { const p = mk.getLngLat(); if (C.sel === m.id) { $('fLat').value = p.lat.toFixed(5); $('fLon').value = p.lng.toFixed(5); } });
+      mk.on('dragend', () => { const p = mk.getLngLat(); if (C.sel === m.id) { $('fLat').value = p.lat.toFixed(5); $('fLon').value = p.lng.toFixed(5); say('Moved: press Save to keep it.'); } });
+      C.pins.set(m.id, mk);
+    }
+    const el = mk.getElement(); el.style.setProperty('--pc', KCOL[m.kind] || KCOL.mark); el.querySelector('span').textContent = letter(m);
+    el.classList.toggle('sel', C.sel === m.id); el.title = m.name;
+  });
+  for (const [id, mk] of C.pins) if (!keep.has(id)) { mk.remove(); C.pins.delete(id); }
+}
+
+// ---- marks
+async function loadMarks() {
+  try { C.marks = await NA.db(`club_marks?select=id,name,kind,note,lat,lon,demo,deleted,updated_at&club_id=eq.${C.club.id}&deleted=eq.false&order=updated_at.asc`) || []; }
+  catch (e) { say(e.message, true); C.marks = []; }
+  C.marks.sort((a, b) => (a.kind === 'start' ? -1 : 0) - (b.kind === 'start' ? -1 : 0) || (b.kind === 'finish' ? -1 : 0) - (a.kind === 'finish' ? -1 : 0));
+  listMarks(); drawPins(); fitMarks();
+}
+function listMarks() {
+  const live = C.marks.filter(m => !m.deleted); $('nMarks').textContent = live.length || '';
+  $('markList').innerHTML = live.length ? live.map((m, i) => `<div class="mr${C.sel === m.id ? ' sel' : ''}" data-id="${m.id}"><span class="md" style="--c:${KCOL[m.kind] || KCOL.mark}">${letter(m)}</span>`
+    + `<div class="mt"><b>${esc(m.name)}</b><small>${Math.abs(m.lat).toFixed(4)}° ${m.lat < 0 ? 'S' : 'N'} · ${m.lon.toFixed(4)}° E${m.note ? ' · ' + esc(m.note) : ''}</small></div><span class="chip">${esc(m.kind)}</span>${m.demo ? '<span class="chip demo">demo</span>' : ''}</div>`).join('')
+    : '<div class="mr" style="cursor:default"><div class="mt"><b>No marks yet</b><small>Press Add mark, then tap the map.</small></div></div>';
+  $('markList').querySelectorAll('.mr[data-id]').forEach(r => r.onclick = () => { pick(r.dataset.id); const m = C.marks.find(x => x.id === r.dataset.id); if (m) map.easeTo({ center: [m.lon, m.lat] }); });
+}
+function pick(id) {
+  const m = C.marks.find(x => x.id === id); if (!m) return; setAdding(false);
+  C.sel = id; const i = C.marks.filter(x => !x.deleted).indexOf(m);
+  $('edBody').hidden = false; $('edTitle').textContent = m.name || 'New mark'; $('edSub').textContent = (m.demo ? 'Demo mark' : m._new ? 'Not saved yet' : 'Club mark');
+  $('edDot').textContent = letter(m); $('edDot').style.setProperty('--c', KCOL[m.kind] || KCOL.mark);
+  $('fName').value = m.name; $('fLat').value = (+m.lat).toFixed(5); $('fLon').value = (+m.lon).toFixed(5); $('fNote').value = m.note || '';
+  $('fKind').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === m.kind));
+  $('delBtn').hidden = !!m._new; say(''); listMarks(); drawPins();
+}
+function setAdding(on) { C.adding = on; $('map').classList.toggle('adding', on); $('addBtn').disabled = on; }
+function addAt(lon, lat) {
+  setAdding(false);
+  const m = { id: uuid(), name: 'New mark', kind: 'mark', note: '', lat, lon, demo: false, deleted: false, _new: true };
+  C.marks.push(m); drawPins(); listMarks(); pick(m.id); $('fName').select();
+}
+async function saveMark() {
+  const m = C.marks.find(x => x.id === C.sel); if (!m) return;
+  const name = $('fName').value.trim(), lat = parseFloat($('fLat').value), lon = parseFloat($('fLon').value), kind = $('fKind').querySelector('.on')?.dataset.k || 'mark';
+  if (!name) return say('Give the mark a name.', true);
+  if (!(lat >= -90 && lat <= 90) || !(lon >= -180 && lon <= 180)) return say('Check the latitude and longitude.', true);
+  const row = { id: m.id, club_id: C.club.id, name, kind, note: $('fNote').value.trim(), lat, lon, demo: m._new ? false : !!m.demo, deleted: false, updated_at: new Date().toISOString() };
+  $('saveBtn').disabled = true; say('Saving…');
+  try { await NA.db('club_marks?on_conflict=id', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates,return=minimal' });
+    Object.assign(m, row); delete m._new; C.pins.get(m.id)?.setLngLat([lon, lat]); pick(m.id); say('Saved. Members\' apps will pick it up.'); }
+  catch (e) { say(e.message, true); }
+  $('saveBtn').disabled = false;
+}
+async function deleteMark() {
+  const m = C.marks.find(x => x.id === C.sel); if (!m) return;
+  if (!confirm(`Delete "${m.name}"? Members' apps will drop it too.`)) return;
+  try { await NA.db(`club_marks?id=eq.${m.id}`, { method: 'PATCH', body: { deleted: true, updated_at: new Date().toISOString() }, prefer: 'return=minimal' });
+    m.deleted = true; C.sel = null; $('edBody').hidden = true; $('edTitle').textContent = 'Pick a mark'; $('edSub').textContent = 'or add a new one'; $('edDot').textContent = '?';
+    listMarks(); drawPins(); say('Deleted.'); }
+  catch (e) { say(e.message, true); }
+}
+
+// ---- members
+async function loadMembers() {
+  try { C.members = await NA.db(`club_members?select=user_id,role,status,name,boat,joined_at&club_id=eq.${C.club.id}&order=joined_at.asc`) || []; }
+  catch (e) { say(e.message, true, 'msg2'); C.members = []; }
+  listMembers();
+}
+function listMembers() {
+  const wait = C.members.filter(m => m.status === 'pending');
+  $('nWait').hidden = !wait.length; $('nWait').textContent = wait.length;
+  $('waitBanner').hidden = !wait.length; $('waitBanner').textContent = wait.length === 1 ? `${wait[0].name || 'Someone'} asked to join${wait[0].boat ? ' with ' + wait[0].boat : ''}.` : `${wait.length} people asked to join.`;
+  const cols = ['#8b5cf6', '#06b6d4', '#22c55e', '#f59e0b', '#ec4899', '#3b82f6'];
+  $('memList').innerHTML = C.members.map((m, i) => { const me = m.user_id === C.me.id, nm = m.name || 'No name given';
+    return `<div class="mem"><div class="av" style="background:${me ? 'var(--sig)' : cols[i % cols.length]}">${esc(nm[0].toUpperCase())}</div><div class="mt"><b>${esc(nm)}${me ? ' (you)' : ''}</b><small>${esc(m.boat || '—')}</small></div>`
+      + (m.role === 'committee' ? '<span class="chip role">Committee</span>' : '')
+      + `<div class="ap">${m.status === 'pending' ? `<button class="pri sm" data-a="ok" data-u="${m.user_id}">Approve</button><button class="sm" data-a="no" data-u="${m.user_id}">Decline</button>`
+        : me ? '<span class="ok">● Active</span>' : `<button class="sm" data-a="${m.role === 'committee' ? 'mem' : 'com'}" data-u="${m.user_id}">${m.role === 'committee' ? 'Make member' : 'Make committee'}</button><button class="sm danger" data-a="rm" data-u="${m.user_id}">Remove</button>`}</div></div>`; }).join('')
+    || '<div class="mem"><div class="mt"><b>No members yet</b><small>Share the join code.</small></div></div>';
+  $('memList').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => memAct(b.dataset.a, b.dataset.u));
+}
+async function memAct(a, uid) {
+  const m = C.members.find(x => x.user_id === uid); if (!m) return;
+  const q = `club_members?club_id=eq.${C.club.id}&user_id=eq.${uid}`;
+  try {
+    if (a === 'ok') await NA.db(q, { method: 'PATCH', body: { status: 'active' }, prefer: 'return=minimal' });
+    else if (a === 'com' || a === 'mem') await NA.db(q, { method: 'PATCH', body: { role: a === 'com' ? 'committee' : 'member' }, prefer: 'return=minimal' });
+    else if (a === 'no' || a === 'rm') { if (!confirm(a === 'no' ? `Decline ${m.name || 'this request'}?` : `Remove ${m.name || 'this member'} from the club?`)) return;
+      await NA.db(q, { method: 'DELETE', prefer: 'return=minimal' }); }
+    say('Done.', false, 'msg2'); await loadMembers();
+  } catch (e) { say(e.message, true, 'msg2'); }
+}
+
+// ---- wiring
+document.querySelectorAll('nav a[data-v]').forEach(a => a.onclick = () => {
+  document.querySelectorAll('nav a[data-v]').forEach(x => x.classList.toggle('on', x === a));
+  $('vMarks').hidden = a.dataset.v !== 'marks'; $('vMembers').hidden = a.dataset.v !== 'members'; if (a.dataset.v === 'marks') map?.resize();
+});
+$('addBtn').onclick = () => setAdding(true);
+$('saveBtn').onclick = saveMark; $('delBtn').onclick = deleteMark;
+$('fKind').querySelectorAll('button').forEach(b => b.onclick = () => { $('fKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+$('copyCode').onclick = () => { navigator.clipboard?.writeText(C.club?.join_code || ''); say('Join code copied.'); };
+['fLat', 'fLon'].forEach(id => $(id).addEventListener('change', () => { const m = C.marks.find(x => x.id === C.sel), la = parseFloat($('fLat').value), lo = parseFloat($('fLon').value);
+  if (m && isFinite(la) && isFinite(lo)) C.pins.get(m.id)?.setLngLat([lo, la]); }));
+start();
+</script>
+</body></html>
