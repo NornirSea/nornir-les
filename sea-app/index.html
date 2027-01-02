@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.208.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.208.1', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -4809,7 +4809,7 @@ function pastMark(id, t0, span, VW, H, y0 = 0) {   // y0 (1.192.0): the hatching
   const nowT = (typeof nowIdx === 'function' && FC.hours?.[nowIdx()]?.ms) || Date.now();
   const x = (nowT - t0) / span * VW; if (x <= 0) return '';
   const xc = Math.min(VW, x).toFixed(1);
-  return `<g class="pastH"><defs><pattern id="${id}PH" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V11" style="stroke:var(--mute)" stroke-width="4" opacity=".4"/></pattern></defs>`
+  return `<g class="pastH"><defs><pattern id="${id}PH" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V11" style="stroke:var(--mute)" stroke-width="4" opacity=".32"/></pattern></defs>`
     + `<rect x="0" y="${y0}" width="${xc}" height="${H - y0}" fill="url(#${id}PH)"/>`
     + (x < VW ? `<path d="M${xc} ${y0 || 2}V${H}" style="stroke:var(--ink)" stroke-width="1.4" stroke-dasharray="3 2"/>` + (Math.abs(x - (S.t - t0) / span * VW) < 40 ? '' : `<text x="${(x + 3).toFixed(1)}" y="${y0 + 9}" style="fill:var(--ink)" font-size="8.5" font-family="Barlow Condensed" font-weight="600">Now</text>`) : '') + '</g>';
 }
