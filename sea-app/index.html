@@ -27,6 +27,24 @@
 @font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
 @font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+100-113, U+116-12B, U+12D-130, U+133-137, U+139-13E, U+140-148, U+14A-14D, U+14F-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1D4, U+1E5, U+1E7, U+1E9, U+1EF, U+1FF, U+218-21B, U+21F, U+228-229, U+237, U+259, U+292, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+326-328, U+1E80-1E85, U+1EF2-1EF9, U+2020, U+20A3, U+20BA, U+20BD, U+2113}
 @font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
+/* (1.211.0) Tools as a clean list (user, 2 Jan 2027: mockup B): one row per tool with a fine line icon in a soft orange square,
+   the name and what it does, an orange dot when on and an arrow; 'Soon' tools as faded rows. Same on phone, tablet and computer */
+#pTools .tlList.plKinds{display:block;background:#1c242c;border-radius:12px;padding:0;overflow:hidden}
+#pTools .tlItem{aspect-ratio:auto;width:100%;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;padding:11px 12px;min-height:0;border-radius:0;background:none;box-shadow:none;border:0!important;border-top:1px solid rgba(255,255,255,.07)!important;text-align:left}
+#pTools .tlList>*:first-child{border-top:0!important}
+#pTools .tlItem .tlIc,html.night #pTools .tlItem .tlIc{width:34px;height:34px;border-radius:10px;background:rgba(255,106,26,.12)!important;box-shadow:none!important}
+#pTools .tlItem .tlIc svg{width:20px;height:20px;fill:none;stroke:#ff8a45!important;stroke-width:1.8}
+#pTools .tlItem .vtx{flex:1}
+#pTools .tlItem .vtx b{font:600 15px/1.2 var(--txt)}
+#pTools .tlItem .vtx small{display:block;font:500 12.5px/1.25 var(--txt);color:var(--mute);margin-top:1px;white-space:normal}
+#pTools .tlItem::after{content:'';flex:none;width:7px;height:7px;margin:0 4px 0 2px;border-top:2px solid #5f6b75;border-right:2px solid #5f6b75;transform:rotate(45deg)}
+#pTools .tlOn{position:static;flex:none;width:8px;height:8px;box-shadow:0 0 0 3px rgba(255,106,26,.25)}
+#pTools .tlItem[aria-pressed=true]{background:rgba(255,106,26,.08);box-shadow:none}
+#pTools .tlSoon{aspect-ratio:auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;padding:11px 12px;border:0;border-top:1px solid rgba(255,255,255,.07);border-radius:0;text-align:left;opacity:.55}
+#pTools .tlSoon::before{width:34px;height:34px;border-radius:10px;border:0;background:rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa7b1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 15c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0M3 19c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0M8 10l4-5 4 5M12 5v7'/%3E%3C/svg%3E") center/20px no-repeat}
+#pTools .tlSoon b{flex:1;font:600 15px var(--txt);opacity:1}
+#pTools .tlSoon span{border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:1px 7px;font:600 11px var(--num);letter-spacing:.08em}
+#pTools .tlSoon:not(:has(b)){display:none}
 </style>
 <style>
 /* VOICE: a race-boat nav station - terse, numeric, readable at a glance in spray and at night.
@@ -1595,8 +1613,8 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
       <section class="card tp" id="pTools">
         <div class="lbl">Tools</div>
         <div class="plKinds tlList">
-          <button type="button" class="plKind tlItem" id="measBtn" aria-pressed="false" aria-label="Measure distance and bearing"><span class="tlIc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8.5" width="19" height="7" rx="1.5" transform="rotate(-35 12 12)"/><path d="M8.4 10.6l1.2 1.7M11.1 8.7l1.2 1.7M13.8 6.8l1.2 1.7"/></svg></span><span class="vtx"><b>Measure</b><small>Distance, bearing and time</small></span><span class="tlOn">On</span></button>
-          <button type="button" class="plKind tlItem ancL" id="ancBtn" aria-pressed="false" aria-label="Anchor alarm"><span class="tlIc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.8" r="2.2"/><path d="M12 7v14M8.5 10.5h7M5 13.5l-1 .8A8 8 0 0 0 12 21a8 8 0 0 0 8-6.7l-1-.8"/></svg></span><span class="vtx"><b>Anchor alarm</b><small>Alarm if the boat drags</small></span><span class="tlOn">On</span></button>
+          <button type="button" class="plKind tlItem" id="measBtn" aria-pressed="false" aria-label="Measure distance and bearing"><span class="tlIc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="5.5" r="2"/><path d="M7 17 17 7" stroke-dasharray="2.2 2.4"/></svg></span><span class="vtx"><b>Measure</b><small>Distance, bearing and time</small></span><span class="tlOn">On</span></button>
+          <button type="button" class="plKind tlItem ancL" id="ancBtn" aria-pressed="false" aria-label="Anchor alarm"><span class="tlIc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 7v13M8.5 10.5h7M4.5 13.5a7.5 7.5 0 0 0 15 0M4.5 13.5l-1.5 1.2M19.5 13.5l1.5 1.2"/></svg></span><span class="vtx"><b>Anchor alarm</b><small>Alarm if the boat drags</small></span><span class="tlOn">On</span></button>
           <!-- (1.149.6) coming soon: names come from TL_SOON in the script; blank ones fill out the row -->
         </div>
         <p class="note">Tools open in the panel at the bottom of the map.</p>
@@ -1812,7 +1830,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.210.0', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.211.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
