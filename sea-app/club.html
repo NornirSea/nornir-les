@@ -5,7 +5,7 @@
 <title>Nornir · Club</title>
 <!-- Club pack, steps 1 and 2 (2 Jan 2027): the committee's page for their club. Marks (add, move, edit, delete on the app's
      map) and members (approve, decline, make committee). Staff test: the club pack is sold to clubs on an annual price.
-     Who can see and change what is set by the database rules in supabase/clubs.sql, not by this page. -->
+     Who can see and change what is set by the database rules (clubs.sql, kept in the private repo), not by this page. -->
 <link rel="stylesheet" href="maplibre-gl.css">
 <style>
 @font-face{font-family:'Barlow';font-weight:400;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
@@ -75,7 +75,7 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;
       <a data-v="members"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 4.8"/></svg><span>Members</span><i id="nWait" hidden></i></a>
       <a class="off"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Races</span><em class="soon">Soon</em></a>
     </nav>
-    <div class="invite"><small>Member join code</small><div class="code"><b id="joinCode">–</b><button id="copyCode" title="Copy"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div><small class="m">Members type this in the app to join</small></div>
+    <div class="invite"><small>Member join code</small><div class="code"><b id="joinCode">–</b><button id="copyCode" title="Copy"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div><small class="m">Members type this in the app to join</small><button class="sm" id="newCode" style="margin-top:8px">New code</button></div>
     <div class="me"><div class="av" id="meAv">?</div><div><b id="meName">–</b><small>Committee</small></div></div>
   </aside>
   <main>
@@ -265,6 +265,9 @@ document.querySelectorAll('nav a[data-v]').forEach(a => a.onclick = () => {
 $('addBtn').onclick = () => setAdding(true);
 $('saveBtn').onclick = saveMark; $('delBtn').onclick = deleteMark;
 $('fKind').querySelectorAll('button').forEach(b => b.onclick = () => { $('fKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+$('newCode').onclick = async () => { if (!confirm('Make a new join code? The old one stops working. Members already in the club stay in.')) return;
+  try { const k = await NA.db('rpc/club_new_code', { method: 'POST', body: { c: C.club.id } }); if (k) { C.club.join_code = k; $('joinCode').textContent = k; say('New join code made.'); } }
+  catch (e) { say(e.message, true); } };
 $('copyCode').onclick = () => { navigator.clipboard?.writeText(C.club?.join_code || ''); say('Join code copied.'); };
 ['fLat', 'fLon'].forEach(id => $(id).addEventListener('change', () => { const m = C.marks.find(x => x.id === C.sel), la = parseFloat($('fLat').value), lo = parseFloat($('fLon').value);
   if (m && isFinite(la) && isFinite(lo)) C.pins.get(m.id)?.setLngLat([lo, la]); }));
