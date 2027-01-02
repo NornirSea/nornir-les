@@ -1008,7 +1008,7 @@ body:not(.labs) .byL{display:none!important}   /* (1.197.0) wave buoys, in Labs 
 .byInfo{display:none;border-top:1px solid rgba(128,128,128,.3);margin-top:5px;padding-top:5px;font:500 13.5px/1.35 var(--num,"Barlow Condensed");color:var(--mute)}.byBox.open .byInfo{display:block}
 .byInfo div{margin-bottom:4px}.byInfo b{color:var(--ink);font-weight:700}.byCr{font-size:12.5px}
 /* (1.204.0) the small station box: three numbers, a one-line change banner, the temp / pressure graph and its key */
-.byCols.stCols{grid-template-columns:repeat(3,minmax(0,1fr))}.stRd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin:8px 0 7px}.stRd>div{min-width:0}.stRd span{display:block;font:500 11.5px var(--txt);color:var(--mute);margin-bottom:3px;white-space:nowrap}.stRd b{display:flex;align-items:baseline;height:25px;font:700 26px/25px var(--num);color:var(--ink);white-space:nowrap}.stRd b small{font-size:12px;color:var(--mute);margin:0 2px;font-weight:600}.stRd .g b{color:#f5d23a}.stRd .d b{align-items:center}.stRd .d b svg{width:22px;height:22px;flex:none;margin-right:3px;align-self:center}
+.byCols.stCols{grid-template-columns:repeat(3,minmax(0,1fr))}.stRd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin:8px 0 7px}.stRd>div{min-width:0}.stRd span{display:block;font:500 11.5px var(--txt);color:var(--mute);margin-bottom:3px;white-space:nowrap}.stRd b{display:flex;align-items:baseline;height:25px;font:700 26px/25px var(--num);color:var(--ink);white-space:nowrap}.stRd b small{font-size:12px;color:var(--mute);margin:0 2px;font-weight:600}.stRd .g b{color:var(--ink)}.stRd .fc b{color:#8fd3ff}.stRd .d b small.cp{font-size:16px;color:var(--ink);margin-left:2px}.stRd .d b{align-items:center}.stRd .d b svg{width:22px;height:22px;flex:none;margin-right:3px;align-self:center}
 .stBan{margin:5px 0 2px;border:1px solid #c8652a;background:#2a1a10;border-radius:7px;padding:2px 6px;font:600 14px/1.3 "Barlow Condensed";white-space:normal;overflow-wrap:anywhere}.stBan b{color:#ff8a3d}.stBan.w{border-color:#8a7a2a;background:#231f0e}.stBan.s{border-color:#55606a;background:#1c232a}.stBan.s b{color:#c9d3da}.stBan.p{border-color:#6a5bb0;background:#1b1830}.stBan.p b{color:#b9a7ff}
 .byK i.g{border-top:2px dashed var(--ink);opacity:.8}.byK i.c{width:0;height:9px;border:0;border-left:2px solid #ff8a3d}.byK i.t{border-top-color:#ffb26b}.byK i.p{border-top:2px dashed #b9a7ff}
 .stTP{aspect-ratio:214/60;margin-top:6px}.stnK i.sc{border-top-color:#ff6a1a;width:2px;height:10px;border-top:0;background:#ff6a1a}.stnK .sr{margin-left:auto}
@@ -1194,7 +1194,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
 .wst b{display:flex;align-items:baseline;font:700 30px/0.95 var(--num);color:var(--ink);white-space:nowrap}
 .wst b small{font-size:13px;font-weight:600;color:var(--mute);margin-left:2px}
 .wst:first-child b{font-size:44px}.wst:first-child b small{font-size:16px}
-.wst.g b{color:#f5d23a}.wst.cu b{color:var(--cur)}.wst.wv b{color:var(--wave)}
+.wst.g b{color:var(--ink)}.wst.cu b{color:var(--cur)}.wst.wv b{color:var(--wave)}
 #pTide .wst b svg{width:20px;height:20px;flex:none;align-self:center;margin-right:4px}
 .tmPill select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .seaNow.back{color:var(--ink)}.wst>span{white-space:nowrap}@container (max-width:290px){.seaNow .snH{display:none}}.tArr{width:22px!important;height:22px!important;margin:0!important;fill:var(--ink)}#cuHere[hidden],#wvLock[hidden],#cuLock[hidden]{display:none}#cuLock,#wvLock{margin:8px 0 0}
@@ -1812,7 +1812,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.207.1', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.208.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8704,9 +8704,18 @@ function byArrows(ob, t0, T, get, hrs = 24, L = 0, Rg = 0) {   // eight arrows a
     out.push(`<g transform="translate(${x} 9) rotate(${Math.round(g[0] + 180)})"><path d="M0 -7.5L5.5 5.5L0 2.2L-5.5 5.5Z" fill="${g[1]}" stroke="rgba(0,0,0,.45)" stroke-width=".7"/></g>`); }
   return out.length ? `<svg class="byA" viewBox="0 0 ${VW} 18">${out.join('')}</svg>` : '';
 }
-function stnMiniW(hit, T, ch) {   // (1.206.1) the last 12 hours (user, 2 Jan 2027; was 24 h)
+// (1.208.0) the wind forecast (kn) at a spot and time from the model picked in the wind pane (ECMWF, GFS or GEM), read from the
+// map's own forecast tiles (nothing extra downloaded); null outside that run or where its tiles aren't loaded
+function stnFcAt(lon, lat, t) {
+  const m = FW.meta; if (!m || !m.steps || !m.steps.length) return null;
+  const h = (t - m.base_ms) / 3.6e6; if (h < m.steps[0] || h > m.steps[m.steps.length - 1]) return null;
+  const sp = fwSpan(t); if (sp.k < 0) return null; const a = fwAtK(lon, lat, sp.k); if (!a) return null;
+  const b = sp.k1 !== sp.k ? fwAtK(lon, lat, sp.k1) : null, f = b ? sp.f : 0, c = b || a;
+  return Math.hypot(a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f) * 1.944;
+}
+function stnMiniW(hit, T, ch, fc = []) {   // (1.206.1) the last 12 hours (user, 2 Jan 2027; was 24 h)
   const t0 = T - 12 * 3.6e6, ob = hit.obs.filter(o => o[0] >= t0 && o[0] <= T && o[2] != null); if (ob.length < 2) return '';
-  const VW = 214, VH = 74, mx = Math.max(15, ...ob.map(o => Math.max(o[2], o[3] ?? 0))) * 1.12, GL = 17, GR = 0;   // (1.206.4: out to the right edge, user 2 Jan 2027) (1.206.3: narrow margins, no shading behind the marks) (1.206.2) marks in gutters, clear of the lines (user, 2 Jan 2027); both station graphs line up
+  const VW = 214, VH = 74, mx = Math.max(15, ...ob.map(o => Math.max(o[2], o[3] ?? 0)), ...fc.map(q => q[1])) * 1.12, GL = 17, GR = 0;   // (1.206.4: out to the right edge, user 2 Jan 2027) (1.206.3: narrow margins, no shading behind the marks) (1.206.2) marks in gutters, clear of the lines (user, 2 Jan 2027); both station graphs line up
   const X = t => GL + (t - t0) / (T - t0) * (VW - GL - GR), Y = k => VH - 1 - k / mx * (VH - 9), f = v => v.toFixed(1);
   const line = ob.map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[2]))}`).join('');
   const gust = ob.filter(o => o[3] != null).map((o, i) => `${i ? 'L' : 'M'}${f(X(o[0]))} ${f(Y(o[3]))}`).join('');
@@ -8717,7 +8726,7 @@ function stnMiniW(hit, T, ch) {   // (1.206.1) the last 12 hours (user, 2 Jan 20
   const cm = ch && ch.t >= t0 && ch.t <= T ? `<path d="M${f(X(ch.t))} 2V${VH}" stroke="#ff8a3d" stroke-width="1.5"/>` : '';
   return `<svg class="byG" viewBox="0 0 ${VW} ${VH}"><defs><linearGradient id="sw${hit.wmo}" gradientUnits="userSpaceOnUse" x1="${GL}" x2="${VW - GR}">${stops}</linearGradient></defs>`
     + `<path d="${line}L${f(X(ob[ob.length - 1][0]))} ${VH}L${f(X(ob[0][0]))} ${VH}Z" fill="url(#sw${hit.wmo})" fill-opacity=".55"/>${lines.join('')}`
-    + `${gust ? `<path d="${gust}" fill="none" style="stroke:var(--ink)" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 2.5"/>` : ''}<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${cm}${pills.join('')}</svg>`
+    + `${gust ? `<path d="${gust}" fill="none" style="stroke:var(--ink)" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 2.5"/>` : ''}${fc.length > 1 ? `<path d="${fc.map((q, i) => `${i ? 'L' : 'M'}${f(X(q[0]))} ${f(Y(q[1]))}`).join('')}" fill="none" stroke="#8fd3ff" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}<path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.6"/>${cm}${pills.join('')}</svg>`
     + byArrows(ob, t0, T, o => o[1] != null && o[2] >= 1 ? [o[1], `rgb(${col(o[2]).join(',')})`] : null, 12, GL, GR);
 }
 function stnMiniTP(hit, T, ch) {   // temperature (orange, marks on the left) and pressure (purple dashed, marks on the right), each on its own scale; last 12 h (1.206.1)
@@ -8758,6 +8767,7 @@ function stnTap(e) {
   if (!stnOn() || !STN.data.length) return false;
   let hit = null, bd = 22; for (const s of STN.data) { const p = map.project([s.lon, s.lat]), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if (d < bd) { bd = d; hit = s; } }
   if (!hit) return false;
+  const build = () => {   // (1.208.0) rebuilt once the forecast tiles for this spot have loaded
   // (1.205.0) only changes that passed the checks are shown; swings that didn't stay in the background maths (user, 2 Jan 2027)
   // (1.206.0) always the latest reading, whatever the slider is on (user, 2 Jan 2027: someone could read an old reading as current)
   const T = Date.now(), cur = stnAt(hit, T), ch = [...hit.ch].reverse().find(c => c.conf !== false && c.t <= T && T - c.t <= 12 * 3.6e6), past = false;
@@ -8767,12 +8777,17 @@ function stnTap(e) {
   const hasW = cur && cur[2] != null, calm = hasW && cur[2] < 1;
   const ar = hasW && !calm && cur[1] != null ? `<svg viewBox="-8 -8 16 16" style="transform:rotate(${Math.round(cur[1] + 180)}deg)"><path d="M0 -7.5L5.5 5.5L0 2.2L-5.5 5.5Z" fill="rgb(${col(cur[2]).join(',')})" stroke="rgba(0,0,0,.4)" stroke-width=".7"/></svg>` : '';
   const gf = hasW && cur[3] != null && cur[2] >= 1 ? cur[3] / Math.max(1, cur[2]) : null;
-  // (1.207.0) the numbers in the wind pane's style (user, 2 Jan 2027): Wind, Gusts (yellow), From with the arrow; the gust factor is under i
+  // (1.207.0) the numbers in the wind pane's style (user, 2 Jan 2027); (1.208.0) gusts white, the compass point small like 'kn',
+  // and the fourth number is the forecast from the model picked in the wind pane, with its line on the graph; the gust factor is under i
+  const fcNow = stnFcAt(hit.lon, hit.lat, cur ? cur[0] : T), fcL = [];
+  for (let t = Math.ceil((T - 12 * 3.6e6) / 3.6e6) * 3.6e6; t <= T + 1; t += 3.6e6) { const v = stnFcAt(hit.lon, hit.lat, Math.min(t, T)); if (v != null) fcL.push([Math.min(t, T), v]); }
+  if (fcL.length && fcNow != null && fcL[fcL.length - 1][0] < (cur ? cur[0] : T)) fcL.push([cur ? cur[0] : T, fcNow]);
+  const mdl = fmName(S.model);
   const kn = '<small>kn</small>', rd = (cls, lab, v) => `<div${cls ? ` class="${cls}"` : ''}><span>${lab}</span><b>${v}</b></div>`;
   const cols = rd('', 'Wind', !hasW ? '–' : calm ? 'Calm' : Math.round(cur[2]) + kn)
     + rd('g', 'Gusts', hasW && cur[3] != null ? Math.round(cur[3]) + kn : '–')
-    + rd('d', 'From', !hasW ? 'no sensor' : !calm && cur[1] != null ? ar + pt(cur[1]) : '–')
-    + rd('', 'Gust/wind', gf != null ? gf.toFixed(1) + '×' : '–');   // (1.207.1) back on the top row, all a little smaller (user, 2 Jan 2027)
+    + rd('d', 'From', !hasW ? 'no sensor' : !calm && cur[1] != null ? `${ar}<small class="cp">${pt(cur[1])}</small>` : '–')
+    + rd('fc', 'Forecast', fcNow != null ? Math.round(fcNow) + kn : '–');
   const dT = back(4, 1), dP = back(5, 3), dT6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 12 * 3.6e6 && x[4] != null)[0]; return cur && cur[4] != null && o ? cur[4] - o[4] : null; })();
   const dP6 = (() => { const o = hit.obs.filter(x => x[0] >= (cur ? cur[0] : T) - 12 * 3.6e6 && x[5] != null)[0]; return cur && cur[5] != null && o ? cur[5] - o[5] : null; })();
   const exposed = STN_EXP.test(hit.name), dropped = STN.fit?.dropped?.find(d => d.wmo === hit.wmo);
@@ -8788,14 +8803,17 @@ function stnTap(e) {
   const html = `<div class="byBox${STN.info ? ' open' : ''}"><div class="byHd"><b>${esc(hit.name)}</b></div><div class="byT">${when}</div>`
     + `<div class="stRd">${cols}</div>`
     + stnBanner(hit, cur, T, ch, dP, past)
-    + stnMiniW(hit, cur ? cur[0] : T, ch)
-    + `<div class="byK">${tp ? '' : btn}<span><i></i>wind</span><span><i class="g"></i>gust</span>${ch ? '<span><i class="c"></i>change</span>' : ''}<span class="r">last 12 h</span></div>`
+    + stnMiniW(hit, cur ? cur[0] : T, ch, fcL)
+    + `<div class="byK">${tp ? '' : btn}<span><i></i>wind</span><span><i class="g"></i>gust</span>${fcL.length > 1 ? `<span><i class="f"></i>${esc(mdl)}</span>` : ''}${ch ? '<span><i class="c"></i>change</span>' : ''}<span class="r">last 12 h</span></div>`
     + (tp ? tp + `<div class="byK">${btn}${cur && cur[4] != null ? `<span><i class="t"></i>temp${dT6 != null ? ' ' + sgn(dT6) + '°' : ''}</span>` : ''}${cur && cur[5] != null ? `<span><i class="p"></i>pressure${dP6 != null ? ' ' + sgn(dP6) : ''}</span>` : ''}</div>` : '')
-    + `<div class="byInfo">${info}</div></div>`;
+    + `<div class="byInfo">${info}${fcNow != null ? `<div>Forecast: the ${esc(mdl)} wind forecast for this spot (the model picked in the wind pane).</div>` : ''}</div></div>`;
+  return html; };
+  const html = build();
   if (STN.pop) STN.pop.remove();
   const pop = STN.pop = new maplibregl.Popup({ className: 'wpop plPop stnPop byPop', maxWidth: '232px', focusAfterOpen: false, closeOnClick: true, offset: 14 }).setLngLat([hit.lon, hit.lat]).setHTML(html).addTo(map);
   pop.getElement().addEventListener('click', ev => { if (!ev.target.closest('.byI')) return; ev.stopPropagation(); STN.info = !STN.info;
     pop.getElement().querySelector('.byBox')?.classList.toggle('open', STN.info); });
+  [1200, 3500].forEach(ms => setTimeout(() => { if (STN.pop === pop && pop.isOpen()) { const h = build(); if (h !== html) pop.setHTML(h); } }, ms));
   return true;
 }
 $('lStn').onchange = () => { store('stnOn', $('lStn').checked); if ($('lStn').checked) stnLoad(true); stnUI(); draw(); };
