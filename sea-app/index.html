@@ -999,7 +999,6 @@ body.d3 .mapwrap canvas.ov:not(#cs),body.d3 .legs{visibility:hidden}
 
 /* (1.134.0) Labs: in-testing features are hidden unless body.labs (staff, Labs on). Release one by deleting its line here */
 body:not(.labs) .stL{display:none!important}
-body:not(.labs) .byL{display:none!important}   /* (1.197.0) wave buoys, in Labs */
 .stnTime{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--mb,0px) + 46px);z-index:3;background:rgba(11,15,19,.88);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:600 13px var(--num);color:var(--ink);pointer-events:none;white-space:nowrap}
 .stnTime.past{border-color:#ff6a1a;color:#ffb27f}
 .stnT{width:100%;border-collapse:collapse;font:500 12.5px var(--num);margin:4px 0}.stnT td{padding:1px 4px}.stnT td:first-child{color:var(--mute);width:3.2em}
@@ -1709,7 +1708,7 @@ body.ancEdit #map .maplibregl-canvas{cursor:crosshair}
       <label class="tog wpL">Waypoints<input type="checkbox" id="lWpt" checked></label>
       <label class="tog stL">Weather stations (Labs)<input type="checkbox" id="lStn"></label>
       <p class="note stL" id="stnNote" style="margin:2px 0 6px;font-size:12.5px;color:var(--mute)"></p>
-      <label class="tog byL">Wave buoys (Labs)<input type="checkbox" id="lBuoy"></label>   <!-- (1.197.0) region pack -->
+      <label class="tog byL">Wave buoys<input type="checkbox" id="lBuoy"></label>   <!-- (1.197.0) region pack; released from Labs 3 Jan 2027 (1.212.0) -->
       <p class="note byL" id="buoyNote" style="margin:2px 0 6px;font-size:12.5px;color:var(--mute)"></p>
       <input type="checkbox" id="lChart" checked hidden>   <!-- (1.131.3) NZ charts are always on: they only draw over NZ waters. Credit (LINZ, not for navigation) is in the map credits -->
     </div>
@@ -1830,7 +1829,7 @@ const TRK = { pts: (store('track') || []).filter(q => Array.isArray(q)), back: n
 let SHOWN = null;                              // a saved track drawn on the map (Saved > Tracks > Show), if any
 
 // version: raise with every published change and add an entry to CHANGELOG.md (minor = feature, patch = fix)
-const APP_VERSION = '1.211.2', APP_DATE = '1 Jan 2027';
+const APP_VERSION = '1.212.0', APP_DATE = '1 Jan 2027';
 document.getElementById('appVer').textContent = `Nornir Sea ${APP_VERSION} · ${APP_DATE}`;
 // offline: sw.js keeps the app, packs, the last live forecast and viewed map tiles (keep its VERSION in step)
 const KEEP = [];                              // files this visit loaded, handed to the offline store
@@ -8865,7 +8864,7 @@ setTimeout(() => stnLoad(true), 3000);
 // measured values: readings the operator flagged suspect or bad are dropped by the relay; nothing is filled in. Drawn like the
 // weather stations (a pill in the wave-height colours with the height and an arrow the way the waves travel), thinned out by zoom.
 var BUOY = { data: [], at: 0, t: 0, busy: false, err: '', pop: null, info: false };
-function buoyOn() { return typeof BUOY === 'object' && document.body.classList.contains('labs') && featOk('buoys') && !!$('lBuoy') && $('lBuoy').checked; }
+function buoyOn() { return typeof BUOY === 'object' && featOk('buoys') && !!$('lBuoy') && $('lBuoy').checked; }   // (1.212.0) out of Labs: region pack
 async function buoyLoad(force) {
   if (!buoyOn() || BUOY.busy || (!force && Date.now() - BUOY.t < 9.5 * 60e3)) return;
   BUOY.busy = true; BUOY.err = '';
@@ -8924,7 +8923,7 @@ function buoyDraw() {
 }
 function buoyUI() {
   const el = $('buoyNote'); if (!el) return;
-  el.textContent = !buoyOn() ? '' : BUOY.busy && !BUOY.data.length ? 'Loading wave buoys…' : BUOY.err ? BUOY.err
+  el.textContent = $('lBuoy')?.checked && !featOk('buoys') ? 'Wave buoys are part of the region pack: measured wave height, period and direction from buoys around Australia.' : !buoyOn() ? '' : BUOY.busy && !BUOY.data.length ? 'Loading wave buoys…' : BUOY.err ? BUOY.err
     : `${BUOY.data.length} wave buoys · updated ${BUOY.at ? fmtH(BUOY.at) : '–'}. Measured at the buoy, not a forecast.`;
 }
 // (1.198.0) the wave forecast at a buoy: our wave map's model (ECMWF wave model) at the buoy's spot and that reading's time, only
@@ -9034,7 +9033,7 @@ function buoyTap(e) {
   return true;
 }
 $('lBuoy').onchange = () => { store('buoyOn', $('lBuoy').checked); if ($('lBuoy').checked) buoyLoad(true); buoyUI(); draw(); };
-$('lBuoy').checked = store('buoyOn') !== false;   // on by default (Labs accounts with a region pack)
+$('lBuoy').checked = store('buoyOn') !== false;   // on by default (accounts with a region pack)
 setInterval(() => buoyLoad(false), 60e3);
 window.stnLoad = stnLoad; window.buoyLoad = buoyLoad;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { stnLoad(false); buoyLoad(false); } });   // (1.204.2) coming back to the app   // (1.197.0) async functions here are block-scoped: labsUI (elsewhere) calls them on sign-in
